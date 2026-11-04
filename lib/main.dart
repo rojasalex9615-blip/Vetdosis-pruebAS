@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'modules/beta/domain/beta_repository.dart';
 import 'modules/beta/data/supabase_beta_repository.dart';
@@ -6,6 +9,8 @@ import 'modules/identity/domain/identity_repository.dart';
 import 'modules/identity/data/supabase_identity_repository.dart';
 import 'modules/core/domain/build_channel.dart';
 import 'modules/core/domain/module_access.dart';
+import 'modules/clinic_experience/domain/clinic_experience_repository.dart';
+import 'modules/clinic_experience/data/supabase_clinic_experience_repository.dart';
 import 'modules/core/data/supabase_module_access_repository.dart';
 import 'modules/support/domain/support_repository.dart';
 import 'modules/support/data/supabase_support_repository.dart';
@@ -19,12 +24,14 @@ import 'modules/attendance/domain/attendance_repository.dart';
 import 'modules/attendance/data/supabase_attendance_repository.dart';
 import 'modules/backup/domain/backup_repository.dart';
 import 'modules/backup/data/supabase_backup_repository.dart';
+import 'modules/backup/data/google_drive_backup_client.dart';
 import 'modules/inventory/domain/inventory_repository.dart';
 import 'modules/inventory/data/supabase_inventory_repository.dart';
 import 'modules/prescribing/domain/prescribing_repository.dart';
 import 'modules/prescribing/data/supabase_prescribing_repository.dart';
 import 'modules/review/domain/review_catalog_repository.dart';
 import 'modules/review/data/supabase_review_catalog_repository.dart';
+import 'modules/calculations/data/reference_library_repository.dart';
 import 'modules/forms/clinical/clinical_repository.dart';
 import 'modules/forms/domain/form_repository.dart';
 import 'modules/forms/data/supabase_form_repository.dart';
@@ -67,16 +74,15 @@ Future<void> main() async {
     defaultValue: true,
   );
   const googleEnabled = bool.fromEnvironment('SUPABASE_GOOGLE_ENABLED');
-  // The beta Android flavor is the only platform with a reviewed Firebase app.
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android &&
       channel == 'beta') {
     try {
       await Firebase.initializeApp();
     } catch (_) {
-      // Clinical flows remain available if Play services are unavailable.
-      // Push enrollment checks Firebase readiness separately.
+      // Never block patient care or local alarms when FCM is unavailable.
     }
   }
+  HospitalPushService? pushService;
   AuthViewModel? auth;
   HospitalPushService? pushService;
   BetaRepository? beta;
@@ -88,6 +94,7 @@ Future<void> main() async {
   IdentityRepository? identity;
   ClinicalRepository? clinical;
   PrescribingRepository? prescribing;
+  ReferenceLibraryRepository? referenceLibrary;
   InventoryRepository? inventory;
   OperationsRepository? operations;
   AttendanceRepository? attendance;
@@ -96,6 +103,7 @@ Future<void> main() async {
   SubscriptionRepository? subscriptions;
   SupportRepository? support;
   ModuleAccessRepository? moduleAccess;
+  ClinicExperienceRepository? experienceRepository;
   ReviewCatalogRepository? reviewCatalog;
   if (url.isNotEmpty && key.isNotEmpty) {
     const build = int.fromEnvironment('BETA_BUILD');
@@ -114,6 +122,7 @@ Future<void> main() async {
     identity = SupabaseIdentityRepository(Supabase.instance.client);
     clinical = SupabaseClinicalRepository(Supabase.instance.client);
     prescribing = SupabasePrescribingRepository(Supabase.instance.client);
+    referenceLibrary = SupabaseReferenceLibraryRepository(Supabase.instance.client);
     inventory = SupabaseInventoryRepository(Supabase.instance.client);
     operations = SupabaseOperationsRepository(Supabase.instance.client);
     attendance = SupabaseAttendanceRepository(Supabase.instance.client);
@@ -122,6 +131,7 @@ Future<void> main() async {
     support = SupabaseSupportRepository(Supabase.instance.client);
     subscriptions = SupabaseSubscriptionRepository(Supabase.instance.client);
     moduleAccess = SupabaseModuleAccessRepository(Supabase.instance.client);
+    experienceRepository = SupabaseClinicExperienceRepository(Supabase.instance.client);
     reviewCatalog = SupabaseReviewCatalogRepository(Supabase.instance.client);
     final localStore = LocalStore(await openOfflineDatabase());
     final authRepository = SupabaseAuthRepository(
@@ -205,14 +215,17 @@ Future<void> main() async {
       identity: identity,
       clinical: clinical,
       prescribing: prescribing,
+      referenceLibrary: referenceLibrary,
       inventory: inventory,
       operations: operations,
       attendance: attendance,
       backup: backup,
+      googleDriveBackup: GoogleDriveBackupClient(),
       ai: ai,
       subscriptions: subscriptions,
       support: support,
       moduleAccess: moduleAccess,
+      experienceRepository: experienceRepository,
       reviewCatalog: reviewCatalog,
       hospitalAlerts: alerts,
       requireAuth: true,
