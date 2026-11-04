@@ -1,3 +1,4 @@
+import { authorizedDispatch } from "../_shared/hospital_dispatch_auth.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { deliveryConfig, sendHospitalDelivery } from "../_shared/hospital_delivery.mjs";
 
@@ -9,7 +10,7 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 Deno.serve(async (request) => {
   if (request.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
   const secret = Deno.env.get("HOSPITAL_DISPATCH_SECRET");
-  if (!secret || request.headers.get("Authorization") !== `Bearer ${secret}`) {
+  if (!authorizedDispatch(request.headers.get("Authorization"), secret)) {
     return reply({ error: "authentication_required" }, 401);
   }
   const config = deliveryConfig();
@@ -18,8 +19,10 @@ Deno.serve(async (request) => {
     Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     { auth: { persistSession: false } },
   );
+  // Each provider request has a 15-second timeout; keep the claimed batch well
+  // below the two-minute lease so later notices are not sent after lease expiry.
   const { data: batch, error: claimError } = await server.rpc("hospital_delivery_claim", {
-    p_limit: 20, p_channels: config.channels,
+    p_limit: 4, p_channels: config.channels,
   });
   if (claimError || !Array.isArray(batch)) return reply({ error: "queue_unavailable" }, 503);
   let sent = 0;
