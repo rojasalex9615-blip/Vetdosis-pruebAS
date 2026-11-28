@@ -12,8 +12,9 @@ double? _kg(Object? value) {
 }
 
 bool _validDay(Object? value) {
-  if (value is! String || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value))
+  if (value is! String || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) {
     return false;
+  }
   final day = DateTime.tryParse(value);
   return day != null && day.toIso8601String().substring(0, 10) == value;
 }

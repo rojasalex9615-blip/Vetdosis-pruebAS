@@ -91,8 +91,9 @@ DoseRecord doseRecordFromRow(Map<String, dynamic> row) {
   final pauta = PautaFarmacologica.read(source);
   final peso = Quantity.parse(row['peso_kg'] as String);
   final dosis = calcularDosisFarmacologica(pauta: pauta, peso: peso);
-  if (dosis == null)
+  if (dosis == null) {
     throw const FormatException('Cálculo guardado no interpretable.');
+  }
   final concentration = row['concentracion_mg_ml'] == null
       ? null
       : Quantity.parse(row['concentracion_mg_ml'] as String);

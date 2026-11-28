@@ -126,7 +126,7 @@ class AppointmentDetails extends StatelessWidget {
             runSpacing: 8,
             children: [
               Text(
-                '${VetFormat.dateTimeFromIso(date.toIso8601String())}',
+                VetFormat.dateTimeFromIso(date.toIso8601String()),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

@@ -72,15 +72,17 @@ class _PatientDoseCalculationsScreenState
     });
     try {
       final snapshot = await widget.store.workspace(widget.patient.id);
-      if (mounted && request == generation && foreground)
+      if (mounted && request == generation && foreground) {
         setState(() => data = snapshot);
+      }
     } catch (_) {
-      if (mounted && request == generation)
+      if (mounted && request == generation) {
         setState(() {
           data = null;
           error =
               'No se pudo consultar el historial. Revisa conexión y permisos; no se muestran datos anteriores.';
         });
+      }
     } finally {
       if (mounted && request == generation) setState(() => busy = false);
     }
@@ -113,10 +115,11 @@ class _PatientDoseCalculationsScreenState
       );
       if (mounted && foreground) await load();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => error = 'No se pudo abrir el catálogo. Vuelve a intentarlo.',
         );
+      }
     }
   }
 
