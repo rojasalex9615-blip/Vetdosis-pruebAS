@@ -56,6 +56,12 @@ class _SectionMenuState extends State<SectionMenu> {
   Widget build(BuildContext context) {
     final filtered = <SectionGroup>[];
     for (final group in sectionGroups) {
+      // Producción animal y Exóticos ya se eligen arriba, en el Área de
+      // trabajo del cajón: repetirlos aquí como grupos de sección confunde.
+      if (group.title == 'Producción animal' ||
+          group.title == 'Exóticos y silvestres') {
+        continue;
+      }
       if (group.area == 'admin') {
         final adminIncluded =
             widget.includeAdmin ||
@@ -99,7 +105,7 @@ class _SectionMenuState extends State<SectionMenu> {
         TextField(
           decoration: const InputDecoration(
             labelText: 'Buscar secciones',
-            prefixIcon: Icon(VetIcons.search),
+            prefixIcon: Icon(VetIcons.search, color: VetColors.muted),
           ),
           onChanged: (value) => setState(() => query = normalizeSection(value)),
         ),
@@ -154,10 +160,12 @@ class _SectionMenuState extends State<SectionMenu> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        leading: VetIconBox(
-                          icon: sectionIcon(page),
-                          accent: _groupAccents[index % _groupAccents.length],
-                          size: 36,
+                        // Solo el icono coloreado, sin el cuadro tintado:
+                        // los principales (del grupo) conservan su VetIconBox.
+                        leading: Icon(
+                          sectionIcon(page),
+                          color: _groupAccents[index % _groupAccents.length],
+                          size: 24,
                         ),
                         title: Text(page),
                         trailing: const Icon(
