@@ -24,30 +24,41 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Sin reproductor de video la pantalla sigue en pie',
-    (tester) async {
-      // En la prueba no hay plugin de video: el arranque falla y la pantalla
-      // debe quedarse con el poster, sin excepciones ni hueco.
-      await pumpWelcome(tester);
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.byType(WelcomeIntroVideo), findsOneWidget);
-    },
-  );
+  testWidgets('Sin reproductor de video la pantalla sigue en pie', (
+    tester,
+  ) async {
+    // En la prueba no hay plugin de video: el arranque falla y la pantalla
+    // debe quedarse con el poster, sin excepciones ni hueco.
+    await pumpWelcome(tester);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(WelcomeIntroVideo), findsOneWidget);
+  });
 
   testWidgets('Las tres laminas se pueden recorrer', (tester) async {
     await pumpWelcome(tester);
     await tester.tap(find.text('Siguiente'));
     await tester.pumpAndSettle();
     expect(find.text('Qué incluye VetDosis Pro'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Cálculos con criterio'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Cálculos con criterio'), findsOneWidget);
 
     await tester.tap(find.text('Siguiente'));
     await tester.pumpAndSettle();
-    expect(find.text('Planes'), findsOneWidget);
-    expect(find.text('Beta cerrada. Planes y precios por anunciar.'),
-        findsOneWidget);
+    expect(find.text('Planes de lanzamiento'), findsOneWidget);
+    expect(find.text(r'$50 MXN/mes'), findsOneWidget);
+    expect(
+      find.text(r'Anual: $500 MXN de lanzamiento · regular $990 MXN'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Beta cerrada. Planes y precios por anunciar.'),
+      findsNothing,
+    );
     // Los planes ya no repiten el resumen de la lamina anterior.
     expect(find.text('IA que asiste, no decide'), findsNothing);
   });
