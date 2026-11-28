@@ -39,8 +39,13 @@ class DoseRecord {
     this.patientName,
     this.actorId,
     this.syncedAt,
+    this.catalogVersion = '',
+    this.actorLabel = '',
+    this.sourceSnapshot = const {},
   });
 
+  final String catalogVersion, actorLabel;
+  final Map<String, dynamic> sourceSnapshot;
   final String id;
   final DateTime createdAt;
   final String principio, dosisLiteral, cita, pesoKg, resultadoMg;
@@ -72,6 +77,9 @@ class DoseRecord {
     patientName: patientName,
     actorId: actorId,
     syncedAt: momento,
+    catalogVersion: catalogVersion,
+    actorLabel: actorLabel,
+    sourceSnapshot: sourceSnapshot,
   );
 
   String get resumen => resultadoMl == null
@@ -80,6 +88,9 @@ class DoseRecord {
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'catalog_version': catalogVersion,
+    'actor_label': actorLabel,
+    'source_snapshot': sourceSnapshot,
     'created_at': createdAt.toUtc().toIso8601String(),
     'principio': principio,
     'pauta_id': pautaId,
@@ -102,6 +113,11 @@ class DoseRecord {
 
   static DoseRecord fromJson(Map<String, dynamic> json) => DoseRecord(
     id: json['id'] as String,
+    catalogVersion: json['catalog_version'] as String? ?? '',
+    actorLabel: json['actor_label'] as String? ?? '',
+    sourceSnapshot: Map<String, dynamic>.from(
+      json['source_snapshot'] as Map? ?? const {},
+    ),
     createdAt: DateTime.parse(json['created_at'] as String),
     principio: json['principio'] as String,
     pautaId: json['pauta_id'] as String? ?? '',

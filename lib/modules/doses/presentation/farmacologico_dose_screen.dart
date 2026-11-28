@@ -1,3 +1,5 @@
+import '../domain/dose_species.dart';
+import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -94,6 +96,8 @@ class FarmacologicoDoseScreen extends StatefulWidget {
     this.embedded = false,
     this.records,
     this.actorId,
+    this.patient,
+    this.patientSpecies,
   });
 
   final FarmacologicoCatalog catalog;
@@ -118,7 +122,8 @@ class FarmacologicoDoseScreen extends StatefulWidget {
   /// Destino de los cálculos. Sin almacén no se ofrece guardar.
   final DoseRecordStore? records;
 
-  final String? actorId;
+  final String? actorId, patientSpecies;
+  final ({String clinicId, String patientId, String patientName})? patient;
 
   @override
   State<FarmacologicoDoseScreen> createState() =>
@@ -133,7 +138,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
   PrincipioActivo? _principio;
   PautaFarmacologica? _pauta;
   Quantity? _graduacion;
-  DoseRecord? _guardado;
+  DoseRecord? _guardado, _pendingSave;
   String? _guardandoError;
   bool _guardando = false;
   DoseRecordStore? _registros;
@@ -164,12 +169,10 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
     if (mounted) setState(() => _pesoVigente = vigente);
   }
 
-  /// El almacén usa la misma base sin conexión que el resto de la app y, si hay
-  /// sesión con paciente, también la ficha de la clínica. Si no se puede abrir,
-  /// el botón de guardar no aparece: mejor eso que fingir guardar.
+  /// Solo ofrece guardar cuando se inyectó explícitamente un destino.
   Future<void> _abrirAlmacen() async {
-    // Persistence is explicit: this port does not open an unscoped local
-    // store or start background sends from a calculator session.
+    // A destination is injected explicitly; there is no implicit local or
+    // background clinical save.
     _registros = widget.records;
   }
 
@@ -203,16 +206,20 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
   });
 
   String? get _clinica =>
-      widget.recordedWeight?.clinicId ?? widget.pesoDelExpediente?.clinicId;
+      widget.recordedWeight?.clinicId ??
+      widget.pesoDelExpediente?.clinicId ??
+      widget.patient?.clinicId;
 
   String get _pacienteId =>
       widget.recordedWeight?.patientId ??
       widget.pesoDelExpediente?.patientId ??
+      widget.patient?.patientId ??
       '';
 
   String? get _pacienteNombre =>
       widget.recordedWeight?.patientName ??
-      widget.pesoDelExpediente?.patientName;
+      widget.pesoDelExpediente?.patientName ??
+      widget.patient?.patientName;
 
   Quantity? _cantidad(TextEditingController controller) {
     final texto = controller.text.trim();
@@ -270,7 +277,9 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
       principio: _principio!.nombre,
       pautaId: pauta.id,
       indicacion: pauta.indicacion,
-      especie: pauta.especie,
+      especie: _especie!,
+      catalogVersion: widget.catalog.version,
+      sourceSnapshot: pauta.source,
       via: pauta.via ?? '',
       intervalo: pauta.intervalo ?? '',
       dosisLiteral: pauta.dosisTexto,
@@ -288,21 +297,38 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
 
   Future<void> _guardar(DosisCalculada dosis, VolumenDeEmpaque? volumen) async {
     final store = _registros;
-    if (store == null) return;
+    if (store == null || _guardando || _guardado != null) return;
     setState(() {
       _guardando = true;
       _guardandoError = null;
     });
     try {
-      final registro = _registro(dosis, volumen);
-      final guardado = await store.save(registro);
+      if (widget.recordedWeight case final weight?) {
+        if (!await (widget.validateRecordedWeight?.call(weight) ??
+            Future.value(false))) {
+          if (mounted) setState(() => _pesoVigente = false);
+          throw StateError('La medición ya no está vigente.');
+        }
+      }
+      if (!mounted) return;
+      final candidate = _registro(dosis, volumen);
+      String signature(DoseRecord value) => jsonEncode(
+        value.toJson()
+          ..remove('id')
+          ..remove('created_at'),
+      );
+      if (_pendingSave == null ||
+          signature(candidate) != signature(_pendingSave!)) {
+        _pendingSave = candidate;
+      }
+      final guardado = await store.save(_pendingSave!);
       if (!mounted) return;
       setState(() => _guardado = guardado);
     } catch (_) {
       if (mounted) {
         setState(
           () => _guardandoError =
-              'No se pudo guardar el cálculo en este dispositivo.',
+              'No se confirmó el guardado. Revisa la conexión, permisos y vigencia de la fuente; puedes reintentar.',
         );
       }
     } finally {
@@ -316,6 +342,13 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
     final compact =
         MediaQuery.sizeOf(context).width < 400 ||
         MediaQuery.textScalerOf(context).scale(16) > 20;
+    final availableSpecies = widget.catalog.especies
+        .where(
+          (s) =>
+              widget.patientSpecies == null ||
+              doseSpeciesKey(s) == doseSpeciesKey(widget.patientSpecies!),
+        )
+        .toList();
     final pautas = _principio == null
         ? const <PautaFarmacologica>[]
         : widget.catalog.pautasDe(_principio!.id, especie: _especie);
@@ -336,338 +369,359 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
             concentracionMgMl: concentracion,
           );
 
-    return ListView(
-      shrinkWrap: widget.embedded,
-      physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (widget.recordedWeight != null && !_pesoVigente) ...[
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                'El peso registrado ya no está vigente o cambió. Elige el '
-                'paciente otra vez antes de calcular.',
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ] else if (widget.recordedWeight != null)
-          _PacienteCard(widget.recordedWeight!)
-        else if (widget.pesoDelExpediente case final expediente?) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    expediente.patientName,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  Text(expediente.detalle),
-                  Text(
-                    'Revisa que sea el peso de hoy; si no, mide y registra el '
-                    'peso en el expediente antes de calcular.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ] else if (widget.onChoosePatient != null) ...[
-          const Text(
-            'Sin peso registrado, la dosis se calcula con un peso escrito a '
-            'mano y el cálculo no queda ligado a ningún paciente.',
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: widget.onChoosePatient,
-            icon: const Icon(VetIcons.userSearch),
-            label: const Text('Elegir paciente y peso registrado'),
-          ),
-          const SizedBox(height: 12),
-        ],
-        DropdownButtonFormField<String>(
-          initialValue: _especie,
-          decoration: const InputDecoration(labelText: 'Especie'),
-          items: [
-            for (final especie in widget.catalog.especies)
-              DropdownMenuItem(value: especie, child: Text(especie)),
-          ],
-          onChanged: _elegirEspecie,
-        ),
-        const SizedBox(height: 12),
-        if (_especie == null)
-          const Text(
-            'Elige la especie. Las pautas cambian con el paciente, así que '
-            'no se muestran dosis hasta saber de qué especie se trata.',
-          )
-        else ...[
-          TextField(
-            decoration: const InputDecoration(
-              labelText: 'Buscar principio activo',
-              prefixIcon: Icon(VetIcons.search),
-            ),
-            onChanged: (value) => setState(() {
-              _query = value;
-              _principio = null;
-              _pauta = null;
-            }),
-          ),
-          const SizedBox(height: 4),
-          Text('${principios.length} principios con pauta en $_especie'),
-          for (final principio in principios.take(25))
-            ListTile(
-              dense: true,
-              leading: const Icon(VetIcons.pills),
-              title: Text(principio.nombre),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${widget.catalog.pautasDe(principio.id, especie: _especie).length} '
-                    'pauta(s)',
-                  ),
-                  if (compact && principio.grupo != null)
-                    GrupoChip(grupo: principio.grupo!),
-                ],
-              ),
-              trailing: compact || principio.grupo == null
-                  ? null
-                  : GrupoChip(grupo: principio.grupo!),
-              selected: _principio?.id == principio.id,
-              onTap: () => _elegirPrincipio(principio),
-            ),
-          if (principios.length > 25)
-            Text('Escribe para acotar: hay ${principios.length}.'),
-        ],
-        if (_principio != null) ...[
-          const Divider(),
-          Text(
-            'Pautas de ${_principio!.nombre} en $_especie',
-            style: theme.textTheme.titleMedium,
-          ),
-          const Text('Elige la indicación. La app no elige por ti.'),
-          if (pautas.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text('Este principio no tiene pauta para esa especie.'),
-            ),
-          for (final pauta in pautas)
-            Card(
-              margin: const EdgeInsets.only(top: 8),
-              color: _pauta?.id == pauta.id
-                  ? theme.colorScheme.secondaryContainer
-                  : null,
-              child: ListTile(
-                title: Text(
-                  pauta.indicacion.isEmpty
-                      ? 'Sin indicación'
-                      : pauta.indicacion,
-                ),
-                subtitle: Text(
-                  '${pauta.dosisTexto}\n${pauta.cita}',
-                  style: theme.textTheme.bodySmall,
-                ),
-                isThreeLine: true,
-                trailing: _pauta?.id == pauta.id
-                    ? const Icon(Icons.check_circle)
-                    : null,
-                onTap: () => _elegirPauta(pauta),
-              ),
-            ),
-        ],
-        if (_pauta != null) ...[
-          const Divider(),
-          Text('Peso del paciente', style: theme.textTheme.titleMedium),
-          TextField(
-            controller: _peso,
-            readOnly: widget.recordedWeight != null,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: 'Peso en kg',
-              helperText: widget.recordedWeight == null
-                  ? null
-                  : 'Peso medido y registrado; no se escribe aquí',
-            ),
-            onChanged: (_) => setState(() => _guardado = null),
-          ),
-          if (!_pauta!.calculable)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text(
-                'Esta pauta no se calcula automáticamente: su unidad no se '
-                'convierte al peso del paciente (mg/m², gotas). Se consulta.',
-              ),
-            )
-          else if (peso != null) ...[
-            const SizedBox(height: 12),
+    return AbsorbPointer(
+      absorbing: _guardando,
+      child: ListView(
+        shrinkWrap: widget.embedded,
+        physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (widget.patient != null &&
+              widget.recordedWeight == null &&
+              widget.pesoDelExpediente == null) ...[
             Text(
-              _pauta!.porMasa ? 'Dosis en masa' : 'Dosis en volumen',
+              'Paciente: ${widget.patient!.patientName}',
               style: theme.textTheme.titleMedium,
             ),
-            Card(
+            const SizedBox(height: 6),
+            const Text(
+              'Escribe el peso usado para este cálculo. Guardarlo no registra una medición, receta ni aplicación.',
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (widget.recordedWeight != null && !_pesoVigente) ...[
+            const Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(dosis!.texto, style: theme.textTheme.headlineMedium),
-                    if (_pauta!.intervalo != null &&
-                        _pauta!.intervalo!.isNotEmpty &&
-                        _pauta!.intervalo != '--')
-                      Text('Frecuencia: ${_pauta!.intervalo}'),
-                    if (_pauta!.via != null &&
-                        _pauta!.via!.isNotEmpty &&
-                        _pauta!.via != '--')
-                      Text('Vía: ${_pauta!.via}'),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Desde ${_pauta!.dosisTexto} × ${_peso.text.trim()} kg',
-                    ),
-                    Text(_pauta!.cita, style: theme.textTheme.bodySmall),
-                  ],
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  'El peso registrado ya no está vigente o cambió. Elige el '
+                  'paciente otra vez antes de calcular.',
                 ),
               ),
             ),
-            if (_pauta!.porMasa) ...[
-              const SizedBox(height: 16),
-              Text(
-                'Concentración del empaque',
-                style: theme.textTheme.titleMedium,
-              ),
-              const Text(
-                'Lee la concentración del frasco o de la caja que tienes en la '
-                'mano. Es la que manda, no la del catálogo.',
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _concentracion,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Concentración en mg/mL',
-                ),
-                onChanged: (_) => setState(() => _guardado = null),
-              ),
-              if (_presets.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  'Declaradas por el fabricante (toca para usar):',
-                  style: theme.textTheme.bodySmall,
-                ),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    for (final (etiqueta, valor) in _presets)
-                      ActionChip(
-                        label: Text('$etiqueta · $valor mg/mL'),
-                        onPressed: () => setState(() {
-                          _concentracion.text = valor;
-                          _guardado = null;
-                        }),
-                      ),
-                  ],
-                ),
-              ],
-              if (volumen != null) ...[
-                const SizedBox(height: 12),
-                Card(
-                  color: theme.colorScheme.secondaryContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Volumen a administrar',
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          volumen.texto,
-                          style: theme.textTheme.headlineMedium,
-                        ),
-                        Text(
-                          '${dosis.texto} ÷ ${volumen.concentracion.display()} mg/mL',
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          children: [
-                            for (final paso in const ['0,01', '0,1', '1'])
-                              ChoiceChip(
-                                label: Text('Jeringa $paso mL'),
-                                selected:
-                                    _graduacion != null &&
-                                    _graduacion!.compareTo(
-                                          Quantity.parse(paso),
-                                        ) ==
-                                        0,
-                                onSelected: (_) => setState(
-                                  () => _graduacion = Quantity.parse(paso),
-                                ),
-                              ),
-                          ],
-                        ),
-                        if (volumen.redondeado(_graduacion) case final texto?)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              '$texto. El número exacto es el de arriba.',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-            const SizedBox(height: 16),
-            if (_registros != null)
-              CalculatorSaveButton(
-                enabled: !_guardando,
-                onPressed: () => _guardar(dosis, volumen),
-                paciente: _pacienteNombre,
-                guardando: _guardando,
-              ),
-            if (_guardado != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
+            const SizedBox(height: 12),
+          ] else if (widget.recordedWeight != null)
+            _PacienteCard(widget.recordedWeight!)
+          else if (widget.pesoDelExpediente case final expediente?) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Cálculo guardado: ${_guardado!.resumen}',
-                      style: theme.textTheme.bodyMedium,
+                      expediente.patientName,
+                      style: theme.textTheme.titleMedium,
                     ),
+                    Text(expediente.detalle),
                     Text(
-                      _guardado!.syncedAt != null
-                          ? 'En la ficha del paciente, con su cita y su '
-                                'concentración.'
-                          : 'Guardado en el destino configurado. No se confirmó '
-                                'una copia compartida.',
+                      'Revisa que sea el peso de hoy; si no, mide y registra el '
+                      'peso en el expediente antes de calcular.',
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
                 ),
               ),
-            if (_guardandoError != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _guardandoError!,
-                  style: TextStyle(color: theme.colorScheme.error),
+            ),
+            const SizedBox(height: 12),
+          ] else if (widget.onChoosePatient != null) ...[
+            const Text(
+              'Sin peso registrado, la dosis se calcula con un peso escrito a '
+              'mano y el cálculo no queda ligado a ningún paciente.',
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: widget.onChoosePatient,
+              icon: const Icon(VetIcons.userSearch),
+              label: const Text('Elegir paciente y peso registrado'),
+            ),
+            const SizedBox(height: 12),
+          ],
+          DropdownButtonFormField<String>(
+            initialValue: _especie,
+            decoration: const InputDecoration(labelText: 'Especie'),
+            items: [
+              for (final especie in availableSpecies)
+                DropdownMenuItem(value: especie, child: Text(especie)),
+            ],
+            onChanged: availableSpecies.isEmpty ? null : _elegirEspecie,
+          ),
+          const SizedBox(height: 12),
+          if (availableSpecies.isEmpty)
+            const Text(
+              'No hay pautas para la especie registrada de este paciente. Revisa su ficha; no se usarán las de otra especie.',
+            )
+          else if (_especie == null)
+            const Text(
+              'Elige la especie. Las pautas cambian con el paciente, así que '
+              'no se muestran dosis hasta saber de qué especie se trata.',
+            )
+          else ...[
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'Buscar principio activo',
+                prefixIcon: Icon(VetIcons.search),
+              ),
+              onChanged: (value) => setState(() {
+                _query = value;
+                _principio = null;
+                _pauta = null;
+              }),
+            ),
+            const SizedBox(height: 4),
+            Text('${principios.length} principios con pauta en $_especie'),
+            for (final principio in principios.take(25))
+              ListTile(
+                dense: true,
+                leading: const Icon(VetIcons.pills),
+                title: Text(principio.nombre),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${widget.catalog.pautasDe(principio.id, especie: _especie).length} '
+                      'pauta(s)',
+                    ),
+                    if (compact && principio.grupo != null)
+                      GrupoChip(grupo: principio.grupo!),
+                  ],
+                ),
+                trailing: compact || principio.grupo == null
+                    ? null
+                    : GrupoChip(grupo: principio.grupo!),
+                selected: _principio?.id == principio.id,
+                onTap: () => _elegirPrincipio(principio),
+              ),
+            if (principios.length > 25)
+              Text('Escribe para acotar: hay ${principios.length}.'),
+          ],
+          if (_principio != null) ...[
+            const Divider(),
+            Text(
+              'Pautas de ${_principio!.nombre} en $_especie',
+              style: theme.textTheme.titleMedium,
+            ),
+            const Text('Elige la indicación. La app no elige por ti.'),
+            if (pautas.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('Este principio no tiene pauta para esa especie.'),
+              ),
+            for (final pauta in pautas)
+              Card(
+                margin: const EdgeInsets.only(top: 8),
+                color: _pauta?.id == pauta.id
+                    ? theme.colorScheme.secondaryContainer
+                    : null,
+                child: ListTile(
+                  title: Text(
+                    pauta.indicacion.isEmpty
+                        ? 'Sin indicación'
+                        : pauta.indicacion,
+                  ),
+                  subtitle: Text(
+                    '${pauta.dosisTexto}\n${pauta.cita}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  isThreeLine: true,
+                  trailing: _pauta?.id == pauta.id
+                      ? const Icon(Icons.check_circle)
+                      : null,
+                  onTap: () => _elegirPauta(pauta),
                 ),
               ),
           ],
+          if (_pauta != null) ...[
+            const Divider(),
+            Text('Peso del paciente', style: theme.textTheme.titleMedium),
+            TextField(
+              controller: _peso,
+              readOnly: widget.recordedWeight != null,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Peso en kg',
+                helperText: widget.recordedWeight == null
+                    ? null
+                    : 'Peso medido y registrado; no se escribe aquí',
+              ),
+              onChanged: (_) => setState(() => _guardado = null),
+            ),
+            if (!_pauta!.calculable)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text(
+                  'Esta pauta no se calcula automáticamente: su unidad no se '
+                  'convierte al peso del paciente (mg/m², gotas). Se consulta.',
+                ),
+              )
+            else if (peso != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _pauta!.porMasa ? 'Dosis en masa' : 'Dosis en volumen',
+                style: theme.textTheme.titleMedium,
+              ),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(dosis!.texto, style: theme.textTheme.headlineMedium),
+                      if (_pauta!.intervalo != null &&
+                          _pauta!.intervalo!.isNotEmpty &&
+                          _pauta!.intervalo != '--')
+                        Text('Frecuencia: ${_pauta!.intervalo}'),
+                      if (_pauta!.via != null &&
+                          _pauta!.via!.isNotEmpty &&
+                          _pauta!.via != '--')
+                        Text('Vía: ${_pauta!.via}'),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Desde ${_pauta!.dosisTexto} × ${_peso.text.trim()} kg',
+                      ),
+                      Text(_pauta!.cita, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+              ),
+              if (_pauta!.porMasa) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'Concentración del empaque',
+                  style: theme.textTheme.titleMedium,
+                ),
+                const Text(
+                  'Lee la concentración del frasco o de la caja que tienes en la '
+                  'mano. Es la que manda, no la del catálogo.',
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _concentracion,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Concentración en mg/mL',
+                  ),
+                  onChanged: (_) => setState(() => _guardado = null),
+                ),
+                if (_presets.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Declaradas por el fabricante (toca para usar):',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final (etiqueta, valor) in _presets)
+                        ActionChip(
+                          label: Text('$etiqueta · $valor mg/mL'),
+                          onPressed: () => setState(() {
+                            _concentracion.text = valor;
+                            _guardado = null;
+                          }),
+                        ),
+                    ],
+                  ),
+                ],
+                if (volumen != null) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    color: theme.colorScheme.secondaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Volumen a administrar',
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            volumen.texto,
+                            style: theme.textTheme.headlineMedium,
+                          ),
+                          Text(
+                            '${dosis.texto} ÷ ${volumen.concentracion.display()} mg/mL',
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            children: [
+                              for (final paso in const ['0,01', '0,1', '1'])
+                                ChoiceChip(
+                                  label: Text('Jeringa $paso mL'),
+                                  selected:
+                                      _graduacion != null &&
+                                      _graduacion!.compareTo(
+                                            Quantity.parse(paso),
+                                          ) ==
+                                          0,
+                                  onSelected: (_) => setState(
+                                    () => _graduacion = Quantity.parse(paso),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          if (volumen.redondeado(_graduacion) case final texto?)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                '$texto. El número exacto es el de arriba.',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+              const SizedBox(height: 16),
+              if (_registros != null)
+                CalculatorSaveButton(
+                  enabled: !_guardando && _guardado == null,
+                  onPressed: () => _guardar(dosis, volumen),
+                  paciente: _pacienteNombre,
+                  guardando: _guardando,
+                ),
+              if (_guardado != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Cálculo guardado: ${_guardado!.resumen}',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      Text(
+                        _guardado!.syncedAt != null
+                            ? 'Guardado en el expediente compartido, con su fuente.'
+                            : 'Guardado en el destino configurado. No se confirmó '
+                                  'una copia compartida.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              if (_guardandoError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _guardandoError!,
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
+            ],
+          ],
         ],
-      ],
+      ),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'modules/doses/data/local_dose_record_store.dart';
+import 'modules/doses/data/supabase_dose_record_store.dart';
 import 'modules/aviculture/domain/poultry_farm.dart';
 import 'modules/aviculture/data/supabase_poultry_farm_repository.dart';
 import 'modules/aviculture/domain/rearing_project_repository.dart';
@@ -115,6 +117,7 @@ Future<void> main() async {
   BetaRepository? beta;
   SyncEngine? sync;
   PersonalDoseRepository? personalDoses;
+  DoseStoreFactory? doseStores;
   PatientRepository? patients;
   HospitalRepository? hospital;
   FormRepository? forms;
@@ -158,6 +161,8 @@ Future<void> main() async {
       beta = SupabaseBetaRepository(Supabase.instance.client, build);
     }
     personalDoses = SupabasePersonalDoseRepository(Supabase.instance.client);
+    doseStores = (clinic) =>
+        SupabaseDoseRecordStore(Supabase.instance.client, clinicId: clinic);
     patients = SupabasePatientRepository(Supabase.instance.client);
     hospital = SupabaseHospitalRepository(Supabase.instance.client);
     forms = SupabaseFormRepository(Supabase.instance.client);
@@ -274,6 +279,7 @@ Future<void> main() async {
       auth: auth,
       beta: beta,
       personalDoses: personalDoses,
+      doseStores: doseStores,
       patients: patients,
       hospital: hospital,
       hospitalPushService: pushService,

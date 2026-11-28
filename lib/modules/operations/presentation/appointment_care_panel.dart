@@ -1,3 +1,4 @@
+import '../../../vet_ui/vet_format.dart';
 import 'package:flutter/material.dart';
 import '../domain/appointment_care.dart';
 import '../../prescribing/presentation/rx_entry_screen.dart';
@@ -164,7 +165,7 @@ class AppointmentCarePanel extends StatelessWidget {
                 'admit' => 'Ingreso registrado',
                 'ready' => 'Indicaciones registradas',
                 _ => 'Entrega registrada',
-              }} · ${DateTime.parse(record['created_at'] as String).toLocal()}',
+              }} · ${VetFormat.dateTimeFromIso(record['created_at'])}',
             ),
           ),
           if (record['action'] == 'admit')

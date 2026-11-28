@@ -322,6 +322,10 @@ void main() {
         find.textContaining('Responsable: Veterinario sintético'),
         findsOneWidget,
       );
+      expect(find.text('Registrar ingreso'), findsNothing);
+      await tester.ensureVisible(find.text('Atención y detalles'));
+      await tester.tap(find.text('Atención y detalles'));
+      await tester.pumpAndSettle();
       expect(find.text('Registrar ingreso'), findsOneWidget);
       expect(tester.takeException(), isNull);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);

@@ -1,0 +1,169 @@
+rama,sha,relacion_con_beta,commits_no_ancestrales,tratamiento
+origin/20261029,56037bbf27b9f04642ade88fd4aec99c43f3c065,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin,f51f11e3f75ba785664074e62a69d1dfadcce410,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/ai/ayuda-chatbot,9142db1f71379c6a610095e342e9b836c8585f4b,historial_incluido,0,Sin merge adicional por ascendencia
+origin/ai/chat-directo,aacfd4d474017ef6d5b64a61e658d8165de20692,historial_incluido,0,Sin merge adicional por ascendencia
+origin/arena/62963890-vetdosis-pruebas,62cfe0462fd23f39c061ce507c7ce79f510cd5a7,historial_incluido,0,Sin merge adicional por ascendencia
+origin/audit/clinical-beta-gate-20261021,3c134b5393c82450563c6ba0ce2f863238fd9f79,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/audit/multiclinic-context-20261026,f7d670e89f80c685592793cf156d063d49c65b1c,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/audit/p0-module-contract-20261022,1444f3551cc99327fe668c7648f1755e991a34f4,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/beta/profesores-20261115,3704000ee8d8b0c5b99ac18f6fd43f310d8099f4,historial_incluido,0,Sin merge adicional por ascendencia
+origin/build/android-apk-candidate-20261028,43430566c404dcae93635df502247638f7e90547,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/ccr-22dd3e42-xrykk6,74c815fa88d388ec4e5b78e578be9033e615915b,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/ci/apk-instalable-y-google-20261105,4ff35dd6ba58f89a95ac382807e66a820967a015,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/ci/apk-marca-y-trazabilidad-20261105,1e7bccc115b6fb069f1ca6b7146c4118740556b9,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/ci/design-apk-preview-20261019,c0640505ccf5d4d5678939f7395e2f4facd5d5c1,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/ci/enable-integration-validation-20261031,c46688c69b698532d8d9e29373c4ecc954ca9dc0,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/ci/operations-permissions-20261021,4006d03ac0503e3d898b6961319ae8b832df66f1,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/ci/validar-clave-publicable-20261104,fa1631f302726491e1e6fc593ba7b761ba00f8fc,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/coderabbit/modo-revision-catalogos/ff72dd6b,032b503ab851285ac0ef394a46bc8b2a8f04f573,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/data/senasica-group-i-provenance-20261027,284d54bab45620e5ff8c627fab679714ba000810,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/design/acceso-y-arranque-20261105,efbdcdec32bbe11a76dc911463f5939f4d6f47cf,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/design/app-wide,c451b30c6376f62fdd8b9fefe9f89012ea9d3ab9,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/design/armonia-visual-20261121,1e3841c023fa083b74e942823167efd7976d2df8,historial_incluido,0,Sin merge adicional por ascendencia
+origin/design/neu-menta-lavanda,e41f4daa14fe228401ab0c38c230b75429f26edf,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/design/patients-pilot,f4060dc809108feb3340a0f1ce6898c638f2d690,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/design/production-tools,ec615ae924aeff2080567c991d78086b3248be07,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/design/pulido-pantallas-todo-en-uno,8082c0e5d0aae837930fe14c031823940e153519,historial_incluido,0,Sin merge adicional por ascendencia
+origin/design/ui-kit-home-agenda,91005f7ea0b3b6378e9b235e781b7328b7b9540a,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/diseno-visual-revision-20261121,c1bd566d728f2b6d00b15d67683d168b69d3e99d,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/diseno/vet-ui-tokens-20261120,f4fead17d7934960ce9c3f8df6db3903b69a529a,historial_incluido,0,Sin merge adicional por ascendencia
+origin/docs/17a-header-20261122,e2afe077a00ee9c548bf9e655b5c0fa8430fb077,historial_incluido,0,Sin merge adicional por ascendencia
+origin/docs/agents-md-main-20261120,d68512956e1b2484cd95ae4469b342512a6d8f31,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/docs/codex-handoff-20261022,2a6e9c2877366ccd8e408aec87c4d592a17b4bbf,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/docs/colaboradores-freebuff-20261106,4a8042440dbd9fc89509085f6592364d974e9f81,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/docs/colaboradores-integrado-20261106,5daf6a488d25444abaad7a2f586bb61f92a6f3c2,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/docs/exoticos-datos-20261106,8c4ee8b6f3352a925af214e91af41eeca207217a,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/docs/extraccion-fuentes-20261119,7dbe75e0e0ca6940d2f0fa3ec7290868fea43143,historial_incluido,0,Sin merge adicional por ascendencia
+origin/docs/handoff-extraccion-20261126,d735d5002095512661925470e94293d153b40e09,historia_compatible,17,"Fuentes y catálogo contrastados con servidor; 1077 pautas idénticas. Antecedentes documentales conservados, sin fusionar toda la rama"
+origin/docs/hospital-test-integration-20261024,a71a3993d6ec62d2a3dc9a44b43d5ed2d5c8fa07,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/docs/mistral-autonomia-20261106,87f01fdd23a9ebeb7cd35c2a6b0ba94a935255de,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/docs/piloto-beta-20261128,7b251aeef07f1db1b48acdee986f021858587216,historial_incluido,0,Sin merge adicional por ascendencia
+origin/docs/registro-colaboradores-20261105,71f90094c3bc843989ec434db4a440939e06c69b,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/docs/secciones-perdidas-20261119,e2a9f85e24aec2ffcd8f53839063187fef0e092a,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feat/areas-trabajo-20261122,ed2f6131d8d8c126bbc5ee2113e119e54c9243aa,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feat/perfil-personal-20261122,228f5e43ff66564ef7b6d7550125c355a8536687,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feat/vademecum-farmacologico-20261126,27bbcb2e4f3c15d54636597b1f00bfaa3d1ae881,historia_compatible,31,Catálogo portado en #161; guardado e historial adaptados en esta ronda; acceso conserva Flexible actual
+origin/feature/calculator-patient-selector-20261027,f3310c47dfae719db3cd7284c372e1053207a2ed,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/catalog-review-entry-20261024,610bc6e09fb58bfe80b0ccc3251a7c8330add67d,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/clinic-experience-config-20261025,f9f0b0ad6025e12ec30556384bd2cfe245f732a2,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/commission-recovery-20261027,bb0ff9cdbf956dc6ed174fe05786108d3aa722b5,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/crianza-postura-guias-20261127,a6be3ab1f2ba2ed2e129bef09f86b06a613a41ec,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feature/dashboard-produccion-pecuaria-20261123,fb434da079b1aa5b43289e14ffc0b40f15f7d202,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feature/drive-encrypted-backup-20261026,3bd2d633d721819099dc9106a3b9628c7aa81a98,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/estadisticas-ajustes-20261117,ef4bb6b1507544cefdf7edab66e3aff8b583d7d6,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feature/exoticos-estructura-20261106,289bf2ca6ee1bf31d2269e184bd147161c4ba644,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/exoticos-referencia-20261115,82a37873a9cb0df2d2dc0e38489a144f47b61618,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feature/grok-manufacturer-vademecum-20261027,28afa6edf5467f209c5aacdbec70db69008a5936,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/historia-carnet-20261020,01948555b85a1df9fb197da1af866f539fcf2e15,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/installments-service-returns-20261027,414ae12d5e43453e99e4e3c01039a682f182ed69,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/legal-links-20261122,33d081c4a2b7542c4762343e132592825aa60eef,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feature/manual-drive-export-receipt-20261023,f6af49b0c2c11c0b997d912b3f79a58c8e4a72fc,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/manufacturer-posology-section-20261022,736e7d82092d87896dfe83d09eb9ec9ae67aae2b,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/notificaciones-personales-20261106,e636f84f39ed06c9fc892a645d68de1026fc5c1e,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/organizar-produccion-20261128,55296c4b13786f1f0a6e3a44ec16b1c2f510d6d1,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feature/partial-product-returns-20261027,092c86c59e0c5cf7bb67b897c9b69cef21ba1066,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/porcino-tablas-propuesta-20261106,6570b81d0bb18209b96664a063835a54a689e3e9,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/postura-avicola-adicional-20261115,0e106650ab7cc0a77cd5b46642233fe3eb8b5bdf,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feature/produccion-pendientes-20261128,aa6d7825ac9ae22f1c9435350b86a3669f461896,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feature/produccion-unidades-20261107,44cedbac472d4b3ac904fd2b0b731791a2ac7b2f,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/profesores-design-polish,f884537bc6c8dff999dee1bbc8026f8bf0e4e483,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feature/profesores-pulido-visual-20261126,a98b22afaaae9cf03c66a3afbbbdc494f671361e,historial_incluido,0,Sin merge adicional por ascendencia
+origin/feature/reference-raw-intake-20261022,a36936482b3aef756eaa3f47c557aa390a5c00b7,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/reference-staging-20261021,da087c1325159a311c169152abd637ef8a34319a,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/signup-legal-review-20261021,f18f7e880fe954a0bce18faec6feeb7afc2c6b86,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/staff-medical-privacy-20261027,e86b31f0c1835cd6e41ca5d033e06050a4a24454,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/supabase-missing-contracts-20261028,d6152af653d87ff1c1bf68bae7822a1b39aca1e7,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/team-clinical-tools-20261022,c2825fccc7d1301d22f5decf07c3e377d3c4fda9,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/team-comms-commissions-20261022,58de091286f00efd59afa5e3d642608167116c81,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/feature/vial-incident-overview-20261027,95b0f3bf1c3aa6a6884af322c52805778edd86ff,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/acceso-inicio-calculos-20261121,0e2819bea209f2cb86e9e010dbffd86255326b4a,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/acuicultura-especie-obsoleta,035bd89b5a60547c7b67d3cefe08941d6396644d,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/agenda-visual-assertions-20261021,4360f2fdcad37b8fa7eb93701e76340ccd2e0d88,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/analyze-ai-fake-20261116,1e8d602a2f9c037dc99f26384f8b03a8b5c00974,historia_compatible,1,Firma corregida equivalente ya presente en tools/review_preview.dart; analyze actual sin errores
+origin/fix/appointment-billing-net-allocation-20261031,e4fc9b8ab54a61bae933107e543886630019eced,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/auth-login-diagnostics-20261028,68c0aa2245092aff75f652472d722b63f96c05a4,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/auth-mensajes-error-20261104,2557ce4583b1661cfbec26a763b00dabbdf2839a,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/caja-barcode-and-inventory-tests-20261030,1e894fef8183ea8d66285836ec65658e3c75df4c,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/caja-barcode-and-inventory-tests-20261030-12699953983735397000,a69356bbe07405befdbdc7220e0b75df1d835367,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/checado-control-asistencia-caja-20261118,cd2168eb107cdae411bb87a637d4e402b50853b4,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/dashboard-visual-build-20261029,09ea508d877ba5af82ef85f58ad749d93e642f46,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/dashboards-exoticos-produccion-20261127,33fc2308ceef33445469a7f9b8a71dfc296eccdb,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/encabezado-duplicado-20261122,5a053f59e0d97c5fbd0dd8fa37409a967c862fd8,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/financial-review-hardening-20261027,0882f6b3b3da7adffe8a14bd2adf3cc141f55d15,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/h1-preserve-uncertain-credit-operation-20261031,2226002a5a196fcf75f4d393fe0351fceabc1522,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/h2-appointment-billing-relevant-sales-20261031,585d7baaaa0fd481f64c80ea78d8da3adc6bdc5b,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/h6-workspace-cutover-fixture-20261031,d77ab05cbba1b46b63f01e763b611471e1b1fb04,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/hospital-runtime-fcm-cache-20261027,4c11f849ae00a62cce2de3204a74ab103da98c5f,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/hospital-target-revocation-20261027,3e76fc78e5c769f7397e102a72d7aa124e19b21c,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/hospital-token-refresh-20261027,dfd0db7bfd7b0bd1072913042da62b040b814b28,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/inicio-clasico-20261105,95be5ee4e282dcda881c141a33712677c5800196,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/integration-review-blockers-20261026,139033f482d113b899b2cc90139f970a6735ebff,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/jerarquia-inicio-20261128,8518a904b1d62e862122be02d517799c9949f564,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/octopus-111-filtro-responsable-20261120,32b28264ec8ab51ccb228ac8fae61fe80cf774e8,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/octopus-117-fechas-vetformat-20261120,cb7d404b9d22e95536f1712f96127b7fa2fc0aaa,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/p0-clinical-data-audit-20261028,e246f230051f46f8cfda40debfcdc743c6fbfc1e,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/p1-patient-context-partial-returns-20261028,08e87e606af5dda3c407956b85410ac0b1f3760b,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/p64-calculation-lifecycle-20261028,e308306e328a645ad44d34d2b8945a63ab1abbda,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/pantalla-roja-boundary-20261115,1461294a16dff5d80a8c6ec9d89102588140a6f9,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/pauta-kg-peso-vivo-20261122,cedf179ecbc7fadb12512b82b4dfdf1c62b03677,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/presentation-concentracion-opcional,d0dee084713ad999ac229c46e34b9b1a88234d01,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/produccion-calculadoras-20261122,a1b8795e742d8ada717ab77ef694884eee97ee38,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/profesores-textos-20261119,667e478792086dcdd808f9aff1075340f097629b,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/refresh-calculadoras-20261128,73235a56271d49df07554d94ee7a302b1db10b2c,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/registro-y-bienvenida-20261122,17537e81dce3f567659c9bb2e7d017f8264a6f76,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/remediation-12ba7165-0bd415,e021e0b1d7395e5160fed7e825adc7343b255763,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/remediation-6e1133a2-55ebde,e584d6b5444420f00497aec73d56bc1cb50f7c14,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/remediation-7bbdf7fe-bde80f,03f9e5b05d003e079fcab3f43d3b73d1cb23728d,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/remediation-9a871456-44ab73,5e64337bd115289b9d213ee2e4acb957f0ab7617,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/fix/revision-pantallas-20261128,c5085d863c993d06b17e24e96f7904c7efbebac7,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/revisor-ver-todo-20261119,2a09d4d31bd04d2798e23528ba5174ae20f54eaa,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/ronda2-agenda-pacientes-20261118,8d63f89a42f875107cb049dbfe823862c88c6e45,historial_incluido,0,Sin merge adicional por ascendencia
+origin/fix/tipografia-escala-20261120,fa1517c9ac47277f77c01aabca079abab2fc081a,historia_compatible,4,Escala y tipografía posteriores conservadas; no restaurar geometrías y capturas antiguas
+origin/fix/tipografia-neu,5c97a8014dfa013f543692d81b87d4279bfd9615,historia_compatible,2,Escala actual posterior conservada; rama antigua reemplazaría iconos y archivos recientes
+origin/fix/vial-reconciliation-board-20261027,5f659cb477220b388e6fd8b2c6eaae575c1261f6,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/freebuff/9b16ba150b1e86c7e98c0d76,355370baee4d9b5bb618f261ba83545830b028e7,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integracion/admin-visible-muse-20261119,ec7a4fd041cee1f5ed99175b4bf961dd8fbbe841,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integracion/calendario-iconos-20261128,c3d6f4137649bed3557dbfa266c3a4bf784110ef,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integracion/diseno-20261123,4533a00945458cf9396e247371ffec321fd23de2,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integracion/gitlab-pendiente-20261122,0bbea1d1bd2329d45de74307a15a701b372376a7,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integracion/gitlab-pendiente-integracion-20261122,4cd9257233ad5b9a693a20e1baa85d250480a350,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integracion/m15-en-linea-nueva-20261115,88724837168f37dd46b5d47ad9d3d617a2324bc0,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integracion/profesores-design-20261122,1e3841c023fa083b74e942823167efd7976d2df8,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integracion/ramas-descolgadas-20261115,7a7f0f8ed13490b8c39ccaecf7a8aeebefa20a78,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integracion/ramas-nuevas-20261123,321e13f0f9fcb719952d9f5bf80f9bd1fb250d69,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integracion/todo-en-uno-20261116,db3b53b3838685b14dd32a2bc14fea71daf90f4c,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integracion/todo-en-uno-muse-20261118,68ac8309ea758dfe9ea3a11ed92f5d2e5fd0d6e9,historial_incluido,0,Sin merge adicional por ascendencia
+origin/integration/consolidacion-caja-20261103,ceb193d1693ffd9f15f914d4bb27b54df20e4e26,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/consolidation-20261026,37392447dd263cd012c78f41513d1b648703dae6,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/drive-sol-visual-20261028,5f288a3041480031aeb4f2f454616726a2d8337c,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/neu-fluidoterapia-20261023,32faa989d27c76d2fedd224b80100cc20c7c1371,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/neu-menta-vademecum-20261023,c572b89c3796f501ee0687cecef844ab2e8d5384,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/pequenas-beta-validation-20261028,9308469d46493a17f3c01b85c2e32ec30e5d63bd,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/pr82-corrected-20261103,56037bbf27b9f04642ade88fd4aec99c43f3c065,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/sol-drive-auth-20261030,415b0614cc2ac031adf140ba9dd9349068d47ce3,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/sol-drive-auth-final-20261030,415b0614cc2ac031adf140ba9dd9349068d47ce3,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/sol6-sol61-visual-preview-20261026,abd2f22cb0aa279f7ef0ce0f3a8ffea57ef72635,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/vetdosis-unificada-20261030,585d7baaaa0fd481f64c80ea78d8da3adc6bdc5b,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/visual-caja-beta-20261030,f62af1ccb6ef6c29feab88d0776f5f401eadd133,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/visual-caja-rebase-20261030,41bdb881fa50f18b26e640725ac229e641ef9c7e,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/visual-caja-rebase2-20261030,8160ab392ef85965b461a72616496993faba5bac,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/integration/visual-clinical-20261025,3268d7adcc848f1e5c708529fa4847fd9c72813f,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/kilo/bionic-index-ch4,cbd1b2f854ceab8ce3af33ae72e7fe43432a31cd,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/kilo/stormy-voxel-jby,fbf5a428c0754e8b6b1aa8d7db8404a5cefb7dac,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/main,f51f11e3f75ba785664074e62a69d1dfadcce410,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/marca/login-variante-a-20261104,d75b0815a46203ab9aeb0771bdcf418a9dc2a3f6,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/marca/slides-icono-20261104,355b98d18e7de0ab7cfb286dda82cbb57682e4f8,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/profesores,9dd83996d9086c3b9dc75aa241356aa7ca407569,historial_incluido,0,Sin merge adicional por ascendencia
+origin/reconcile/main-overlap-20261101,f0fb49d92080ceccd8be5d2426f68d31bd41e415,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/revision-datos-clinicos-20261104,74bbf8a2913439c4d307b145fd05a9b295893049,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/style/accent-glow-preview-20261028,cb5fc9c86942317194062a736cfebc63731b770c,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/style/app-wide-accent-glow-20261028,2d7c3af97763019c63ee81657eea88eea086da10,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/style/calculator-neu-reference-20261027,08092aad4b3975cc0800026e75da0d193deecda4,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/style/calculator-pastels-20261027,6cae2966ed0a6d1fdb10ea719b9449301964c9b8,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/style/calculators-neu-family-20261027,f90fada8db807e18ff5a36187bafe84d362b7722,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/style/glow-header-hierarchy-20261028,3aae0e1115718a52a6d25c4f6b8fdaa9cd66610c,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/test/ai-key-rotation-race-20261019,a59d9d1380dbd25b8c2d149ef3865c263242272e,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/test/appointment-billing-net-allocation-isolated,dd9e4826fb0cf55888e0176f76e8b660e4a80b1b,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta
+origin/todo-en-uno,9dd83996d9086c3b9dc75aa241356aa7ca407569,historial_incluido,0,Sin merge adicional por ascendencia
+origin/web/public-site-initial,8b0ae6e821d09e189553051490e7584f6d659c95,historia_distinta,,Comparación selectiva; conservar correcciones posteriores de beta

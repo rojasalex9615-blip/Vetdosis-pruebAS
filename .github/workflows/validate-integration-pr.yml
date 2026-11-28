@@ -97,6 +97,8 @@ jobs:
           persist-credentials: false
       - name: Run isolated two-clinic SQL suite
         run: bash supabase/tests/run_module_navigation_dashboard.sh
+      - name: Shared dose sources, receipts and permissions
+        run: bash supabase/tests/run_dose_calculations.sh
       - name: Run workspace management cutover SQL regression
         run: bash supabase/tests/run_workspace_management_cutover.sh
 
