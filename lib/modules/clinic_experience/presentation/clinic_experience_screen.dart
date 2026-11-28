@@ -228,7 +228,11 @@ class _ClinicExperienceScreenState extends State<ClinicExperienceScreen> {
                     'Producción',
                     'Aves, peces, bovinos, porcinos y equinos.',
                   ),
-                  ('exotic', 'Exóticos', 'Mamíferos pequeños de compañía.'),
+                  (
+                    'exotic',
+                    'Exóticos y silvestres',
+                    'Mamíferos, aves, reptiles y fauna silvestre.',
+                  ),
                 ])
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
