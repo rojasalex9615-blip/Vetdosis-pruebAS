@@ -58,7 +58,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('no identifica por'), findsOneWidget);
+    expect(
+      find.textContaining('requieren confirmación explícita'),
+      findsOneWidget,
+    );
     expect(find.text('Dosis por principio activo'), findsNothing);
     await tester.tap(find.text('Tomar foto de etiqueta'));
     await tester.pumpAndSettle();

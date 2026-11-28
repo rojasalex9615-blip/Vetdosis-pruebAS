@@ -1,3 +1,7 @@
+import '../../../core/widgets/workspace_panel.dart';
+import '../domain/dose_math_seed.dart';
+import 'dose_input_review_screen.dart';
+import 'dose_math_tools.dart';
 import 'farmacologico_dose_screen.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -13,8 +17,8 @@ import 'dose_screen.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
 
-/// OCR is only a search aid. Neither a dose nor a product concentration is
-/// inferred from an untrusted photo; the clinician must choose a known record.
+/// OCR supports search and review. Printed values remain unconfirmed until
+/// the person checks the original text, units and presentation.
 String normalizeDoseLabel(String value) => normalizeDoseSearch(value);
 
 List<DrugDose> doseLabelSuggestions(DoseCatalog catalog, String label) {
@@ -162,6 +166,33 @@ class _DoseLabelScannerScreenState extends State<DoseLabelScannerScreen> {
     }
   }
 
+  Future<void> reviewForQuickCalculation() async {
+    final values = await Navigator.of(context).push<DoseMathSeed>(
+      MaterialPageRoute(
+        builder: (_) =>
+            DoseInputReviewScreen(seed: suggestDoseMathInputs(recognizedText)),
+      ),
+    );
+    if (values == null || !mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Cálculo rápido')),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: DoseMathTools(
+              initialInputs: values,
+              showHeading: false,
+              visualReference:
+                  Theme.of(context).extension<WorkspaceStyle>()?.neumorphic ==
+                  true,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   List<DrugDose> get results {
     final data = catalog;
     if (data == null) return [];
@@ -215,7 +246,7 @@ class _DoseLabelScannerScreenState extends State<DoseLabelScannerScreen> {
       children: [
         const AppPageHeading(
           title: 'Escanear etiqueta para dosis',
-          screens: {'Escanear etiqueta para dosis'},
+          screens: {'Escanear etiqueta para dosis', 'Escanear etiqueta'},
         ),
         const SizedBox(height: 6),
         Text(
@@ -252,14 +283,14 @@ class _DoseLabelScannerScreenState extends State<DoseLabelScannerScreen> {
         const _ScannerStep(
           number: 3,
           text:
-              'Confirma el fármaco en el catálogo antes de calcular la dosis.',
+              'Busca en el catálogo o revisa los parámetros para un cálculo rápido.',
         ),
         const VetCallout(
           text:
-              'La lectura no identifica por código de barras ni calcula dosis '
-              'desde la foto. Comprueba fármaco, especie, presentación, '
-              'concentración, fuente y peso antes de calcular. Ningún dato '
-              'leído se considera una dosis verificada.',
+              'Comprueba fármaco, especie, presentación, concentración, fuente '
+              'y peso. Los parámetros leídos requieren confirmación explícita '
+              'antes de trasladarlos al cálculo; siguen siendo una lectura '
+              'de etiqueta, no una pauta clínica verificada.',
           icon: VetIcons.alertOctagon,
         ),
         if (!supportsCamera)
@@ -303,6 +334,12 @@ class _DoseLabelScannerScreenState extends State<DoseLabelScannerScreen> {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           SelectableText(recognizedText),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: busy ? null : reviewForQuickCalculation,
+            icon: const Icon(VetIcons.calculator),
+            label: const Text('Revisar datos para cálculo rápido'),
+          ),
         ],
         const SizedBox(height: 20),
         TextField(

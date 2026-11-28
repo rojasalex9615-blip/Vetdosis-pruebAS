@@ -131,6 +131,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Escanear y revisar etiqueta'));
+      await tester.pumpAndSettle();
       await auth.refresh(background: true);
       await tester.pumpAndSettle();
       expect(find.byType(DoseLabelScannerScreen), findsOneWidget);

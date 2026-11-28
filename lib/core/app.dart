@@ -1,3 +1,9 @@
+import '../vet_ui/vet_format.dart';
+import '../modules/doses/presentation/farmacologico_dose_screen.dart';
+import '../modules/doses/presentation/calculation_quick_actions.dart';
+import '../modules/doses/presentation/commercial_package_dose_screen.dart';
+import '../modules/doses/presentation/dose_input_review_screen.dart';
+import '../modules/doses/domain/dose_math_seed.dart';
 import '../modules/doses/data/local_dose_record_store.dart';
 import '../modules/doses/presentation/patient_dose_calculations_screen.dart';
 import 'widgets/app_heading_scope.dart';
@@ -862,7 +868,7 @@ class CoreShell extends StatelessWidget {
       hospitalWeightContext(auth!.active!) &&
       serverAllowed('Cálculo rápido');
 
-  Future<void> chooseDosePatient(BuildContext context) async {
+  Future<void> chooseDosePatient(BuildContext context, {bool quickArithmetic = false}) async {
     final member = auth?.active;
     if (!canChooseDosePatient || member == null) return;
     await Navigator.push<void>(
@@ -885,6 +891,7 @@ class CoreShell extends StatelessWidget {
               validate,
               contextIsCurrent: () => access.current,
               validateAccess: access.revalidate,
+              quickArithmetic: quickArithmetic,
             ),
           ),
         ),
@@ -903,6 +910,7 @@ class CoreShell extends StatelessWidget {
     Future<bool> Function(RecordedPatientWeight) validate, {
     bool Function()? contextIsCurrent,
     Future<bool> Function()? validateAccess,
+    bool quickArithmetic = false,
   }) async {
     final member = auth?.active;
     bool sessionCurrent() =>
@@ -925,6 +933,23 @@ class CoreShell extends StatelessWidget {
     }
 
     if (!await current(weight) || !context.mounted) return;
+    if (quickArithmetic) {
+      final approved = await Navigator.push<DoseMathSeed>(context, MaterialPageRoute(
+        builder: (_) => DoseInputReviewScreen(
+          seed: DoseMathSeed(weight: weight.kg, patientName: weight.patientName,
+            recordedWeight: true, sourceText: 'Peso registrado: ${weight.kg} kg · ${VetFormat.dateTimeFromIso(weight.observedAt.toIso8601String())}'),
+          validate: () => current(weight),
+        ),
+      ));
+      if (approved == null || !context.mounted || !await current(weight)) return;
+      if (!context.mounted) return;
+      await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Scaffold(
+        appBar: AppBar(title: const Text('Cálculo rápido')),
+        body: SingleChildScrollView(padding: const EdgeInsets.all(20),
+          child: DoseMathTools(visualReference: _neu(context), showHeading: false, initialInputs: approved, validateInputs: () => current(weight))),
+      )));
+      return;
+    }
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -963,8 +988,78 @@ class CoreShell extends StatelessWidget {
   bool serverAllowed(String page) =>
       navigationAllowed(page, auth?.active, moduleAccess);
 
+  Set<String> get selectedWorkAreas =>
+      experienceReady ? (experience?.workAreas ?? model.settings.workAreas) : model.settings.workAreas;
+  bool get selectedIncludeAdmin => experienceReady ? (experience?.includeAdmin ?? model.settings.includeAdmin) : model.settings.includeAdmin;
+  bool branchEnabled(ClinicalBranch value) => value == ClinicalBranch.management || selectedWorkAreas.contains(value.areaId);
+  ClinicalBranch get selectedBranch => branchEnabled(model.branch) ? model.branch : ClinicalBranch.management;
+  bool areaPageVisible(String page) => switch (page) {
+    'Producción y grandes especies' || 'Dashboard Pecuario' || 'Producción pecuaria' => selectedWorkAreas.contains('production'),
+    'Exóticos' || 'Dashboard Exóticos' => selectedWorkAreas.contains('exotic'),
+    _ => true,
+  };
   bool allowed(String page) =>
-      serverAllowed(page) && (experience?.visible(page) ?? true);
+      serverAllowed(page) && (experience?.visible(page) ?? true) && areaPageVisible(page);
+  Future<void> openCalculationActions(BuildContext context) async {
+    final member = auth?.active;
+    if (member == null) return;
+    final clinician = [ClinicRole.admin, ClinicRole.mvz].contains(member.role);
+    final actions = <CalculationQuickAction>{
+      if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.scanner,
+      if (allowed('Operaciones de dosis')) CalculationQuickAction.arithmetic,
+      if (allowed('Cálculo rápido')) CalculationQuickAction.commercial,
+      if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.activeIngredient,
+      if (canChooseDosePatient) CalculationQuickAction.patientWeight,
+    };
+    if (actions.isEmpty) return;
+    final choice = await showCalculationQuickActions(context, actions: actions);
+    final active = auth?.active;
+    if (choice == null || !context.mounted || active == null ||
+        active.userId != member.userId || active.clinicId != member.clinicId || active.role != member.role) {
+      return;
+    }
+    ModuleAccess? refreshedAccess = moduleAccess;
+    if (moduleAccessRepository != null) {
+      try {
+        refreshedAccess = ModuleAccess.read(await moduleAccessRepository!.workspace(member.clinicId));
+      } catch (_) { return; }
+      if (!context.mounted || auth?.active?.userId != member.userId ||
+          auth?.active?.clinicId != member.clinicId || auth?.active?.role != member.role) {
+        return;
+      }
+    }
+    if (choice == CalculationQuickAction.patientWeight) {
+      if (canChooseDosePatient) await chooseDosePatient(context, quickArithmetic: true);
+      return;
+    }
+    final page = choice == CalculationQuickAction.arithmetic ? 'Operaciones de dosis' : 'Cálculo rápido';
+    if (!navigationAllowed(page, auth?.active, refreshedAccess) || !allowed(page)) return;
+    Widget content;
+    String title;
+    switch (choice) {
+      case CalculationQuickAction.scanner:
+        title = 'Escanear etiqueta';
+        content = SingleChildScrollView(padding: const EdgeInsets.all(20),
+          child: DoseLabelScannerScreen(member: member, personalRepository: personalDoses, offline: auth!.offline));
+      case CalculationQuickAction.arithmetic:
+        title = 'Cálculo rápido';
+        content = SingleChildScrollView(padding: const EdgeInsets.all(20), child: DoseMathTools(visualReference: _neu(context), showHeading: false, patientChooserLabel: 'Elegir paciente y peso registrado',
+          onChoosePatient: canChooseDosePatient ? () => chooseDosePatient(context, quickArithmetic: true) : null));
+      case CalculationQuickAction.commercial:
+        await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const CommercialPackageDoseScreen()));
+        return;
+      case CalculationQuickAction.activeIngredient:
+        title = 'Dosis por principio activo';
+        content = const FarmacologicoDoseLoader();
+      case CalculationQuickAction.patientWeight:
+        return;
+    }
+    if (!context.mounted) return;
+    await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Scaffold(
+      appBar: AppBar(title: Text(title)), body: AppHeadingScope(screen: title, child: content),
+    )));
+  }
+
   Future<void> openAccount(BuildContext context) async {
     if (auth == null) return;
     await Navigator.push(
@@ -1291,12 +1386,12 @@ class CoreShell extends StatelessWidget {
                 child: Text('Área de trabajo'),
               ),
               for (final branch in ClinicalBranch.values.where(
-                (b) => b != ClinicalBranch.management,
+                (b) => b != ClinicalBranch.management && branchEnabled(b),
               ))
                 ListTile(
                   leading: Icon(branch.icon),
                   title: Text(branch.label),
-                  selected: model.branch == branch,
+                  selected: selectedBranch == branch,
                   onTap: () {
                     Navigator.pop(context);
                     model.selectBranch(branch);
@@ -1317,9 +1412,9 @@ class CoreShell extends StatelessWidget {
                   member: auth?.active,
                   access: moduleAccess,
                   experience: experience,
-                  workAreas: experience?.workAreas ?? model.settings.workAreas,
+                  workAreas: selectedWorkAreas,
                   includeAdmin:
-                      experience?.includeAdmin ?? model.settings.includeAdmin,
+                      selectedIncludeAdmin,
                   onNavigate: (page) {
                     Navigator.pop(context);
                     model.navigate(page);
@@ -1339,7 +1434,7 @@ class CoreShell extends StatelessWidget {
       bottomNavigationBar: bottomNavigation(context),
       floatingActionButton:
           auth?.active != null &&
-              allowed('Cálculo rápido') &&
+              (allowed('Cálculo rápido') || allowed('Operaciones de dosis')) &&
               model.screen != 'Escanear etiqueta para dosis'
           ? AccentGlow(
               color: VetColors.violet,
@@ -1351,7 +1446,7 @@ class CoreShell extends StatelessWidget {
                 ),
                 child: FloatingActionButton(
                   heroTag: 'dose-label-scanner',
-                  tooltip: 'Escanear etiqueta para dosis',
+                  tooltip: 'Accesos de cálculo',
                   // El degradado lo pinta el contenedor; el botón aporta la
                   // pulsación y el foco, sin tapar ese fondo.
                   backgroundColor: Colors.transparent,
@@ -1362,28 +1457,8 @@ class CoreShell extends StatelessWidget {
                   focusElevation: 0,
                   hoverElevation: 0,
                   highlightElevation: 0,
-                  onPressed: () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => Scaffold(
-                        appBar: AppBar(
-                          title: const Text('Escanear etiqueta para dosis'),
-                        ),
-                        body: AppHeadingScope(
-                          screen: 'Escanear etiqueta para dosis',
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(24),
-                            child: DoseLabelScannerScreen(
-                              member: auth!.active!,
-                              personalRepository: personalDoses,
-                              offline: auth!.offline,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  child: const Icon(VetIcons.documentScan),
+                  onPressed: () => openCalculationActions(context),
+                  child: const Icon(VetIcons.calculator),
                 ),
               ),
             )
@@ -1398,7 +1473,7 @@ class CoreShell extends StatelessWidget {
               key: ValueKey((
                 auth?.active?.userId,
                 auth?.active?.clinicId,
-                model.branch,
+                selectedBranch,
                 model.screen,
               )),
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 220),
@@ -1420,7 +1495,8 @@ class CoreShell extends StatelessWidget {
                 ],
                 if (model.screen == 'Inicio')
                   HomePracticeSelector(
-                    selected: model.branch,
+                    selected: selectedBranch,
+                    workAreas: selectedWorkAreas,
                     onChanged: model.selectBranch,
                   )
                 else if (![
@@ -1432,14 +1508,14 @@ class CoreShell extends StatelessWidget {
                   'Dashboard Exóticos',
                 ].contains(model.screen))
                   DropdownButtonFormField<ClinicalBranch>(
-                    initialValue: model.branch,
-                    key: ValueKey(model.branch),
+                    initialValue: selectedBranch,
+                    key: ValueKey(selectedBranch),
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Rama de trabajo',
                       border: OutlineInputBorder(),
                     ),
-                    items: ClinicalBranch.values
+                    items: ClinicalBranch.values.where(branchEnabled)
                         .map(
                           (branch) => DropdownMenuItem(
                             value: branch,
@@ -1463,7 +1539,7 @@ class CoreShell extends StatelessWidget {
                     'Este apartado no está disponible con tus permisos actuales.',
                   )
                 else if (auth?.active != null &&
-                    !(experience?.visible(model.screen) ?? true) &&
+                    (!(experience?.visible(model.screen) ?? true) || !areaPageVisible(model.screen)) &&
                     !(model.screen == 'Hospitalización' &&
                         serverAllowed('Hospitalización')))
                   const Text(
@@ -1495,11 +1571,10 @@ class CoreShell extends StatelessWidget {
                     access: moduleAccess,
                     experience: experience,
                       workAreas:
-                          experience?.workAreas ?? model.settings.workAreas,
+                          selectedWorkAreas,
                       includeAdmin:
-                          experience?.includeAdmin ??
-                          model.settings.includeAdmin,
-                    initialGroup: model.branch == ClinicalBranch.management
+                          selectedIncludeAdmin,
+                    initialGroup: selectedBranch == ClinicalBranch.management
                         ? 'Administración y finanzas'
                         : null,
                     onNavigate: model.navigate,
@@ -1658,12 +1733,12 @@ class CoreShell extends StatelessWidget {
                           referenceLibrary: referenceLibrary,
                           clinicId: auth?.active?.clinicId,
                           showAviculture:
-                              model.branch == ClinicalBranch.production,
-                          branch: model.branch == ClinicalBranch.management
+                              selectedBranch == ClinicalBranch.production,
+                          branch: selectedBranch == ClinicalBranch.management
                               ? ClinicalBranch.small
-                              : model.branch,
+                              : selectedBranch,
                           key: ValueKey(
-                            '${model.branch}:${auth?.active?.userId}:${auth?.active?.clinicId}',
+                            '$selectedBranch:${auth?.active?.userId}:${auth?.active?.clinicId}',
                           ),
                         )
                       : const Text(
@@ -2384,10 +2459,32 @@ class CoreShell extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Elige las áreas que quieres ver. Las secciones de las demás se ocultan del menú.',
+              experienceReady && experienceRepository != null ? 'Líneas de trabajo y apartados visibles para esta clínica.' : 'Preferencias de este dispositivo. Las líneas desactivadas se ocultan del menú y los selectores.',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
+            if (experienceReady && experienceRepository != null && auth?.active != null) ...[
+              Text('Configuración compartida de ${auth!.active!.clinicName}. Cambiar una línea no elimina sus registros.'),
+              const SizedBox(height: 8),
+              for (final branch in ClinicalBranch.values.where((b) => b.areaId != null))
+                ListTile(contentPadding: EdgeInsets.zero,
+                  leading: Icon(branchEnabled(branch) ? VetIcons.check : VetIcons.eyeOff),
+                  title: Text(branch.label),
+                  subtitle: Text(branchEnabled(branch) ? 'Activa' : 'Oculta')),
+              OutlinedButton.icon(
+                icon: const Icon(VetIcons.sliders),
+                label: const Text('Configurar líneas y apartados'),
+                onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
+                  builder: (_) => ClinicExperienceScreen(member: auth!.active!,
+                    initial: experience ?? ClinicExperience.defaults(), repository: experienceRepository!,
+                    ready: experienceReady, onSaved: onExperienceSaved),
+                )),
+              ),
+              Text(auth!.active!.role == ClinicRole.admin
+                ? 'En Áreas de trabajo activa o desactiva las líneas. En Módulos y submódulos agrega o quita los accesos existentes.'
+                : 'Puedes consultar las opciones; la administración de la clínica guarda los cambios.',
+                style: theme.textTheme.bodySmall),
+            ] else ...[
             for (final (id, label, description) in [
               ('small', 'Pequeñas especies', 'Perro, gato y clínica general.'),
               (
@@ -2395,7 +2492,7 @@ class CoreShell extends StatelessWidget {
                 'Producción',
                 'Aves, peces, bovinos, porcinos y equinos.',
               ),
-              ('exotic', 'Exóticos', 'Mamíferos pequeños de compañía.'),
+              ('exotic', 'Exóticos y silvestres', 'Mamíferos, aves, reptiles y fauna silvestre.'),
             ])
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -2423,6 +2520,7 @@ class CoreShell extends StatelessWidget {
                 onChanged: (value) =>
                     model.updateSettings(includeAdmin: value == true),
               ),
+            ],
           ],
         ),
       ),

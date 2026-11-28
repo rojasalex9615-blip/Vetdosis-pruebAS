@@ -100,7 +100,9 @@ class HomePracticeSelector extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onChanged,
+    this.workAreas = const {'small', 'production', 'exotic'},
   });
+  final Set<String> workAreas;
   final ClinicalBranch selected;
   final ValueChanged<ClinicalBranch> onChanged;
   @override
@@ -112,16 +114,25 @@ class HomePracticeSelector extends StatelessWidget {
         style: Theme.of(context).textTheme.labelLarge,
       ),
       const SizedBox(height: 12),
+      if (workAreas.isEmpty)
+        Text(
+          'Activa una línea en Ajustes para mostrar sus apartados.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       LayoutBuilder(
         builder: (context, constraints) {
           final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.4;
-          final columns = largeText || constraints.maxWidth < 280 ? 1 : 3;
+          final columns = largeText || constraints.maxWidth < 280
+              ? 1
+              : workAreas.length.clamp(1, 3);
           return Wrap(
             spacing: 12,
             runSpacing: 12,
             children: [
               for (final branch in ClinicalBranch.values.where(
-                (b) => b != ClinicalBranch.management,
+                (b) =>
+                    b != ClinicalBranch.management &&
+                    workAreas.contains(b.areaId),
               ))
                 SizedBox(
                   width: (constraints.maxWidth - 12 * (columns - 1)) / columns,

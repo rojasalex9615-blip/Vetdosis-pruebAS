@@ -12,6 +12,12 @@ enum ClinicalBranch {
   const ClinicalBranch(this.label, this.icon);
   final String label;
   final IconData icon;
+  String? get areaId => switch (this) {
+    ClinicalBranch.small => 'small',
+    ClinicalBranch.production => 'production',
+    ClinicalBranch.exotic => 'exotic',
+    ClinicalBranch.management => null,
+  };
 }
 
 class CoreViewModel extends ChangeNotifier {
@@ -29,6 +35,7 @@ class CoreViewModel extends ChangeNotifier {
     'dark' => ThemeMode.dark,
     _ => ThemeMode.system,
   };
+
   /// Cambiar de rama lleva al tablero de esa rama, no a su catálogo.
   ///
   /// Quien elige «Pequeñas especies» cae en Inicio, que ya es su tablero. Por
