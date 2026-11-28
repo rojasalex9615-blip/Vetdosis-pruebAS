@@ -38,6 +38,7 @@ class SectionMenu extends StatefulWidget {
     this.initialGroup,
     this.workAreas = defaultWorkAreas,
     this.includeAdmin = true,
+    this.hideWorkAreaGroups = false,
   });
   final ValueChanged<String> onNavigate;
   final ClinicMembership? member;
@@ -47,6 +48,7 @@ class SectionMenu extends StatefulWidget {
   final String? initialGroup;
   final Set<String> workAreas;
   final bool includeAdmin;
+  final bool hideWorkAreaGroups;
   @override
   State<SectionMenu> createState() => _SectionMenuState();
 }
@@ -59,8 +61,9 @@ class _SectionMenuState extends State<SectionMenu> {
     for (final group in sectionGroups) {
       // Producción animal y Exóticos ya se eligen arriba, en el Área de
       // trabajo del cajón: repetirlos aquí como grupos de sección confunde.
-      if (group.title == 'Producción animal' ||
-          group.title == 'Exóticos y silvestres') {
+      if (widget.hideWorkAreaGroups &&
+          (group.title == 'Producción animal' ||
+              group.title == 'Exóticos y silvestres')) {
         continue;
       }
       if (group.area == 'admin') {

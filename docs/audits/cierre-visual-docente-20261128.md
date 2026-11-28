@@ -47,3 +47,9 @@ Capturas de widgets con fuentes e iconos reales: 360 px claros y 320 px oscuros 
 | Lohmann Brown-Classic | Piso, abril 2018 histórico | Semanas 0–18 |
 
 Son perfiles/tablas extraídos, con URL, página, fecha de consulta y SHA-256; no se empaquetan los manuales PDF completos. Hy-Line semana 18 no reutiliza mortalidad reiniciada de postura para crianza. Lohmann distingue cifras orientativas de presupuesto de límites de ración. No están cargadas todas las líneas de cada marca: no se incluyen, por ejemplo, Hy-Line W-80/Silver Brown o Bovans White como perfiles de crianza. La referencia W-36 Parent Stock de incubación es un módulo separado, no un perfil de crianza de postura. Permanecen identificadas las ediciones históricas; no se presentan como guías actuales ni se mezclan sus cifras.
+
+## Integración de GLM
+
+Se incorporan por merge los tres commits de PR 164 (hasta b4ebb2c): centrado de iconos, estadísticas compactas de caja, ayuda de inicio de sesión y pulido del menú. La eliminación de grupos duplicados se limita al cajón; Más conserva Producción y Exóticos. También se completa el icono gris de la búsqueda principal. `test/work_area_navigation_test.dart` comprueba ambos usos.
+
+Selectores de periodo compactos, alineados a la derecha y con glow morado. Chat claro: degradado verde, turquesa, azul y violeta con contraste comprobado. Las capturas de widgets y sus limitaciones están en `review/cierre-visual-20261128/README.md`.

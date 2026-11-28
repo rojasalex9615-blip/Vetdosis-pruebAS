@@ -1414,6 +1414,7 @@ class CoreShell extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: SectionMenu(
+                  hideWorkAreaGroups: true,
                   member: auth?.active,
                   access: moduleAccess,
                   experience: experience,
@@ -2951,7 +2952,7 @@ class _ModuleSearchState extends State<_ModuleSearch> {
       children: [
         TextField(
           decoration: const InputDecoration(
-            prefixIcon: Icon(VetIcons.search),
+            prefixIcon: Icon(VetIcons.search, color: VetColors.muted),
             labelText: 'Buscar apartados y herramientas',
           ),
           onChanged: (value) => setState(() => query = value),
