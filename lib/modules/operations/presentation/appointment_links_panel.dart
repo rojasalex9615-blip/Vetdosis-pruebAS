@@ -26,10 +26,13 @@ class AppointmentLinksPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(billing),
+        Text(billing, style: Theme.of(context).textTheme.bodySmall),
         if (data?['billing'] is Map)
-          const Text(
-            'Servicios registrados vinculados a esta cita; atención, entrega y pago son estados independientes.',
+          Text(
+            'Atención, entrega y pago se registran por separado.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         if (data?['contact'] is Map)
           ExpansionTile(

@@ -79,31 +79,34 @@ class _OperationsScreenState extends State<OperationsScreen>
     // cada cita dentro del predicado; se calcula una sola vez por llamada.
     final multipleProfessionals = professionalIds.length >= 2;
     return model
-      .rows('appointments')
-      .where(
-        (a) =>
-            (!careEnabled ||
-                !careDay ||
-                (model.careWindow != null &&
-                    inCareQueue(
-                      a,
-                      DateTime.parse(model.careWindow!['day_start'] as String),
-                      DateTime.parse(model.careWindow!['day_end'] as String),
-                    ))) &&
-            (widget.initialPatientId == null ||
-                a['patient_id'] == widget.initialPatientId) &&
-            (appointmentState == null || a['state'] == appointmentState) &&
-            (filterProfessional == null ||
-                !multipleProfessionals ||
-                a['professional_id'] == filterProfessional) &&
-            (calendarDay == null ||
-                DateUtils.isSameDay(
-                  DateTime.parse(a['starts_at'] as String).toLocal(),
-                  calendarDay,
-                )),
-      )
-      .toList();
+        .rows('appointments')
+        .where(
+          (a) =>
+              (!careEnabled ||
+                  !careDay ||
+                  (model.careWindow != null &&
+                      inCareQueue(
+                        a,
+                        DateTime.parse(
+                          model.careWindow!['day_start'] as String,
+                        ),
+                        DateTime.parse(model.careWindow!['day_end'] as String),
+                      ))) &&
+              (widget.initialPatientId == null ||
+                  a['patient_id'] == widget.initialPatientId) &&
+              (appointmentState == null || a['state'] == appointmentState) &&
+              (filterProfessional == null ||
+                  !multipleProfessionals ||
+                  a['professional_id'] == filterProfessional) &&
+              (calendarDay == null ||
+                  DateUtils.isSameDay(
+                    DateTime.parse(a['starts_at'] as String).toLocal(),
+                    calendarDay,
+                  )),
+        )
+        .toList();
   }
+
   bool get admin => widget.member.role == ClinicRole.admin;
 
   // Profesionales con citas. El filtro por responsable solo existe si hay
@@ -676,8 +679,12 @@ class _OperationsScreenState extends State<OperationsScreen>
             ),
             if (model.careWindow != null && careDay)
               Text(
-                '${model.careWindow!['day']} · ${model.careWindow!['timezone']} · ${visibleAppointments.length} citas',
+                '${VetFormat.dateFromIso(model.careWindow!['day'])} · ${VetFormat.timezone(model.careWindow!['timezone'] as String?)} · ${VetFormat.plural(visibleAppointments.length, 'cita', 'citas')}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
+            const SizedBox(height: 14),
           ],
           // Do not hide the failure message when care mode falls back.
           if (model.careError != null) Text(model.careError!),
@@ -736,6 +743,7 @@ class _OperationsScreenState extends State<OperationsScreen>
                       : null,
                   title: Text(
                     '${a['patient_name'] as String? ?? 'Sin nombre'} · ${appointmentKindLabel(a['kind'])}${a['patient_id'] == null ? '' : ' · Vinculado al expediente'}',
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -746,49 +754,63 @@ class _OperationsScreenState extends State<OperationsScreen>
                       ),
                       Text(
                         'Responsable: ${responsibleName(a['professional_id'] as String?)}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                      if (widget.repository is ServiceContactRepository)
-                        TextButton.icon(
-                          onPressed: () => reminderWithAi(a),
-                          icon: const Icon(VetIcons.sparkles),
-                          label: const Text('Recordatorio y seguimiento'),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: const EdgeInsets.only(bottom: 8),
+                        title: Text(
+                          'Atención y detalles',
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
-                      if (a['patient_id'] != null &&
-                          widget.onOpenPatient != null &&
-                          (!model.explicitPermissions ||
-                              model.allowed('patient.read')))
-                        TextButton.icon(
-                          icon: const Icon(VetIcons.folder),
-                          label: const Text('Abrir expediente'),
-                          onPressed: () =>
-                              openPatient(a['patient_id'] as String),
-                        ),
-                      if (careEnabled)
-                        AppointmentCarePanel(
-                          key: ValueKey(
-                            'care-${widget.member.userId}-${widget.member.clinicId}-${a['id']}-${a['version']}',
+                        children: [
+                          if (widget.repository is ServiceContactRepository)
+                            TextButton.icon(
+                              onPressed: () => reminderWithAi(a),
+                              icon: const Icon(VetIcons.sparkles),
+                              label: const Text('Recordatorio y seguimiento'),
+                            ),
+                          if (a['patient_id'] != null &&
+                              widget.onOpenPatient != null &&
+                              (!model.explicitPermissions ||
+                                  model.allowed('patient.read')))
+                            TextButton.icon(
+                              icon: const Icon(VetIcons.folder),
+                              label: const Text('Abrir expediente'),
+                              onPressed: () =>
+                                  openPatient(a['patient_id'] as String),
+                            ),
+                          if (careEnabled)
+                            AppointmentCarePanel(
+                              key: ValueKey(
+                                'care-${widget.member.userId}-${widget.member.clinicId}-${a['id']}-${a['version']}',
+                              ),
+                              appointment: a,
+                              data: model.care[a['id']],
+                              repository:
+                                  widget.repository
+                                      as AppointmentCareRepository,
+                              clinic: widget.member.clinicId,
+                              onSaved: model.load,
+                              isCurrent: () =>
+                                  mounted &&
+                                  model.care[a['id']] != null &&
+                                  model
+                                      .rows('appointments')
+                                      .any(
+                                        (r) =>
+                                            r['id'] == a['id'] &&
+                                            r['version'] == a['version'],
+                                      ),
+                            ),
+                          AppointmentLinksPanel(
+                            data: model.links[a['id']],
+                            patientName:
+                                a['patient_name'] as String? ?? 'el paciente',
                           ),
-                          appointment: a,
-                          data: model.care[a['id']],
-                          repository:
-                              widget.repository as AppointmentCareRepository,
-                          clinic: widget.member.clinicId,
-                          onSaved: model.load,
-                          isCurrent: () =>
-                              mounted &&
-                              model.care[a['id']] != null &&
-                              model
-                                  .rows('appointments')
-                                  .any(
-                                    (r) =>
-                                        r['id'] == a['id'] &&
-                                        r['version'] == a['version'],
-                                  ),
-                        ),
-                      AppointmentLinksPanel(
-                        data: model.links[a['id']],
-                        patientName:
-                            a['patient_name'] as String? ?? 'el paciente',
+                        ],
                       ),
                     ],
                   ),

@@ -48,6 +48,7 @@ class PrincipioActivo {
 /// Pauta de un libro, tal como la publica su autor.
 class PautaFarmacologica {
   const PautaFarmacologica({
+    this.source = const {},
     required this.id,
     required this.idFarmaco,
     required this.especie,
@@ -88,6 +89,7 @@ class PautaFarmacologica {
   final String? autor, titulo, edicion, pagina, seccion;
   final int? anio;
   final String? estado, motivo, grupo;
+  final Map<String, dynamic> source;
 
   /// La calculadora solo actúa si el autor publicó un rango numérico en una
   /// unidad convertible. Que falte no impide leer la pauta.
@@ -147,6 +149,7 @@ class PautaFarmacologica {
     }
     final anio = row['anio'];
     return PautaFarmacologica(
+      source: Map<String, dynamic>.unmodifiable(row),
       id: id,
       idFarmaco: idFarmaco,
       especie: (row['especie'] as String?)?.trim() ?? '',

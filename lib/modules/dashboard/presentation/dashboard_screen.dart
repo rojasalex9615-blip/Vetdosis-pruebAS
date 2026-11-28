@@ -763,7 +763,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const SizedBox(height: 12),
                         Text(
                           'Existencias disponibles por unidad',
-                          style: Theme.of(context).textTheme.titleMedium,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
                         if (m.stockByUnit == null)
@@ -775,7 +776,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             in (m.stockByUnit ?? <String, Quantity>{}).entries)
                           Text(
                             '${e.value.display()} ${e.key == 'unidad' && e.value.compareTo(Quantity.parse('1')) != 0 ? 'unidades' : e.key}',
-                            style: Theme.of(context).textTheme.titleLarge,
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
                         const SizedBox(height: 8),
                         Text('No incluye lotes caducados.', style: noteStyle),
@@ -789,6 +790,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           controller: search,
                           decoration: const InputDecoration(
                             labelText: 'Buscar producto por nombre o código',
+                            hintText: 'Nombre o código',
                             prefixIcon: Icon(VetIcons.search),
                           ),
                           onChanged: (_) => setState(() {}),

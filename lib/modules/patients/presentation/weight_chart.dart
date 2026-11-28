@@ -1,22 +1,45 @@
+import '../../../vet_ui/vet_format.dart';
 import 'package:flutter/material.dart';
 import '../domain/patient_models.dart';
+
+/// Peso en kg aceptando la coma decimal que se escribe en la consulta.
+/// Un texto inválido no entra a la curva: se omite en vez de romper la hoja.
+double? _kg(Object? value) {
+  final texto = '${value ?? ''}'.trim().replaceAll(',', '.');
+  if (!RegExp(r'^\d+(?:\.\d+)?$').hasMatch(texto)) return null;
+  final kg = double.tryParse(texto);
+  return kg != null && kg.isFinite && kg > 0 ? kg : null;
+}
+
+bool _validDay(Object? value) {
+  if (value is! String || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value))
+    return false;
+  final day = DateTime.tryParse(value);
+  return day != null && day.toIso8601String().substring(0, 10) == value;
+}
 
 class WeightChart extends StatelessWidget {
   const WeightChart({super.key, required this.events});
   final List<PatientEvent> events;
   @override
   Widget build(BuildContext context) {
-    final weights = events.where((e) => e.kind == EventKind.weight).toList()
-      ..sort((a, b) {
-        final date = (a.data['date'] as String).compareTo(
-          b.data['date'] as String,
-        );
-        return date == 0 ? a.createdAt.compareTo(b.createdAt) : date;
-      });
+    final weights =
+        events
+            .where(
+              (e) =>
+                  e.kind == EventKind.weight &&
+                  _kg(e.data['kg']) != null &&
+                  _validDay(e.data['date']),
+            )
+            .toList()
+          ..sort((a, b) {
+            final date = (a.data['date'] as String).compareTo(
+              b.data['date'] as String,
+            );
+            return date == 0 ? a.createdAt.compareTo(b.createdAt) : date;
+          });
     if (weights.isEmpty) return const Text('Sin pesos registrados.');
-    final values = weights
-        .map((e) => double.parse(e.data['kg'] as String))
-        .toList();
+    final values = weights.map((e) => _kg(e.data['kg'])!).toList();
     final min = values.reduce((a, b) => a < b ? a : b),
         max = values.reduce((a, b) => a > b ? a : b);
     final days = weights
@@ -31,7 +54,7 @@ class WeightChart extends StatelessWidget {
       children: [
         const Text('Curva de peso (kg)'),
         Text(
-          'Escala: $min–$max kg · ${weights.first.data['date']} a ${weights.last.data['date']}',
+          'Escala: ${'$min'.replaceAll('.', ',')}–${'$max'.replaceAll('.', ',')} kg · ${VetFormat.dateFromIso(weights.first.data['date'])} a ${VetFormat.dateFromIso(weights.last.data['date'])}',
         ),
         if (weights.length > 1)
           SizedBox(
@@ -46,7 +69,7 @@ class WeightChart extends StatelessWidget {
           ),
         for (final event in weights)
           Text(
-            '${event.data['date']} · ${(event.data['kg'] as String).replaceAll('.', ',')} kg',
+            '${VetFormat.dateFromIso(event.data['date'])} · ${'${event.data['kg']}'.replaceAll('.', ',')} kg',
           ),
       ],
     );

@@ -11,3 +11,15 @@ abstract interface class DoseRecordStore {
   Future<List<DoseRecord>> forPatient(String patientId, {int limit = 50});
   Future<List<DoseRecord>> recent({int limit = 50});
 }
+
+class DoseWorkspace {
+  const DoseWorkspace({required this.canRecord, required this.records});
+  final bool canRecord;
+  final List<DoseRecord> records;
+}
+
+abstract interface class SharedDoseRecordStore implements DoseRecordStore {
+  Future<DoseWorkspace> workspace(String patientId, {int limit = 50});
+}
+
+typedef DoseStoreFactory = SharedDoseRecordStore Function(String clinicId);

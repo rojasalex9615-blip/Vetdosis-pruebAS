@@ -1,3 +1,5 @@
+import '../modules/doses/data/local_dose_record_store.dart';
+import '../modules/doses/presentation/patient_dose_calculations_screen.dart';
 import 'widgets/app_heading_scope.dart';
 import '../modules/aviculture/domain/poultry_farm.dart';
 import '../modules/aviculture/domain/rearing_project_repository.dart';
@@ -256,6 +258,7 @@ class VetDosisApp extends StatelessWidget {
     this.requireAuth = false,
     this.beta,
     this.personalDoses,
+    this.doseStores,
     this.patients,
     this.hospital,
     this.hospitalAlerts,
@@ -298,6 +301,7 @@ class VetDosisApp extends StatelessWidget {
   final bool requireAuth;
   final BetaRepository? beta;
   final PersonalDoseRepository? personalDoses;
+  final DoseStoreFactory? doseStores;
   final PatientRepository? patients;
   final HospitalRepository? hospital;
   final HospitalAlerts? hospitalAlerts;
@@ -439,6 +443,7 @@ class VetDosisApp extends StatelessWidget {
           : null,
       inputDecorationTheme: neumorphic
           ? InputDecorationTheme(
+              floatingLabelBehavior: FloatingLabelBehavior.always,
               filled: true,
               fillColor: surface,
               contentPadding: const EdgeInsets.symmetric(
@@ -465,7 +470,7 @@ class VetDosisApp extends StatelessWidget {
                 color: dark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
               ),
               floatingLabelStyle: TextStyle(
-                fontSize: 12,
+                fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: primary,
               ),
@@ -694,6 +699,7 @@ class VetDosisApp extends StatelessWidget {
               poultryFarms: poultryFarms,
               inboxSeenStore: inboxSeenStore,
               personalDoses: personalDoses,
+              doseStores: doseStores,
               patients: patients,
               hospital: hospital,
               hospitalAlerts: hospitalAlerts,
@@ -730,6 +736,7 @@ class CoreShell extends StatelessWidget {
     required this.model,
     this.auth,
     this.personalDoses,
+    this.doseStores,
     this.patients,
     this.hospital,
     this.hospitalAlerts,
@@ -774,6 +781,7 @@ class CoreShell extends StatelessWidget {
   final CoreViewModel model;
   final AuthViewModel? auth;
   final PersonalDoseRepository? personalDoses;
+  final DoseStoreFactory? doseStores;
   final PatientRepository? patients;
   final HospitalRepository? hospital;
   final HospitalAlerts? hospitalAlerts;
@@ -1672,6 +1680,25 @@ class CoreShell extends StatelessWidget {
                                 key: ValueKey(
                                   '${auth!.active!.userId}:${auth!.active!.clinicId}:${auth!.active!.role.name}',
                                 ),
+                                onOpenDoseCalculations: doseStores == null
+                                    ? null
+                                    : (patient) async {
+                                        final member = auth!.active!;
+                                        await Navigator.push<void>(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                PatientDoseCalculationsScreen(
+                                                  patient: patient,
+                                                  clinicId: member.clinicId,
+                                                  actorId: member.userId,
+                                                  store: doseStores!(
+                                                    member.clinicId,
+                                                  ),
+                                                ),
+                                          ),
+                                        );
+                                      },
                                 repository: patients!,
                                 member: auth!.active!,
                                 canOpenActivity: allowed,
