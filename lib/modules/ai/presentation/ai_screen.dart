@@ -847,15 +847,20 @@ class _AiScreenState extends State<AiScreen> {
                         required maxLength,
                       }) => null,
                   decoration: InputDecoration(
+                    labelText: 'Mensaje',
                     hintText: 'Escribe tu mensaje...',
                     filled: true,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 18,
                       vertical: 12,
                     ),
-                    border: OutlineInputBorder(
+                    border: NeuInputBorder(
+                      dark: theme.brightness == Brightness.dark,
                       borderRadius: BorderRadius.circular(28),
-                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: NeuInputBorder(
+                      dark: theme.brightness == Brightness.dark,
+                      borderRadius: BorderRadius.circular(28),
                     ),
                   ),
                   onChanged: (_) => setState(() {
@@ -1116,7 +1121,19 @@ class _AiNotice extends StatelessWidget {
 /// Degradado de marca del chat: el recorrido aqua → azul → lila que se usa en
 /// el resto de la app (icono de IA, botón de acceso, cabeceras), en vez de los
 /// dos tonos del esquema.
-LinearGradient _aiGradient() => LinearGradient(colors: brandGradientColors);
+LinearGradient _aiGradient(BuildContext context) => LinearGradient(
+  colors: [
+    if (Theme.of(context).brightness == Brightness.light)
+      const Color(0xFFACE8CF),
+    ...brandGradientColors,
+  ],
+);
+List<Color> _aiActionColors(BuildContext context) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return [if (!dark) const Color(0xFF16856A), ...neuActionGradient(dark)]
+      .map((color) => readableOn(color, neuActionInk(dark), objetivo: 4.5))
+      .toList();
+}
 
 /// Tinta legible sobre [_aiGradient].
 ///
@@ -1124,33 +1141,28 @@ LinearGradient _aiGradient() => LinearGradient(colors: brandGradientColors);
 /// aqua. Se mide contra el peor tramo, igual que en el botón del escáner.
 final _aiInk = inkOnGradient(brandGradientColors);
 
-/// Icono del asistente: el mismo azul en degradado y el mismo relieve que el
-/// boton de enviar, para que se lea como parte del asistente y no como una
-/// caja aparte.
+/// Avatar sobre la misma superficie Neu que las tarjetas; el glifo conserva
+/// el tono turquesa y no recibe una segunda caja de color.
 class _AiBotAvatar extends StatelessWidget {
   const _AiBotAvatar({this.size = 36});
   final double size;
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: _aiGradient(),
+        color: dark ? VetColors.darkSurface : neuBackground,
         borderRadius: BorderRadius.circular(size * .3),
-        boxShadow: [
-          ...neuShadows(dark, depth: size / 48),
-          // Halo de marca: refuerza el relieve neu para que la figura se
-          // despegue del lienzo en el estado vacío.
-          BoxShadow(
-            color: VetColors.brandLilac.withValues(alpha: .35),
-            blurRadius: size * .35,
-            spreadRadius: size * .04,
-          ),
-        ],
+        boxShadow: neuShadows(dark, depth: (size / 88).clamp(.4, 1)),
       ),
-      child: Icon(Icons.smart_toy_rounded, size: size * .6, color: _aiInk),
+      child: Icon(
+        Icons.smart_toy_rounded,
+        size: size * .6,
+        color: theme.colorScheme.primary,
+      ),
     );
   }
 }
@@ -1177,16 +1189,10 @@ class _AiBubble extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: maxWidth),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        gradient: isUser ? _aiGradient() : null,
+        gradient: isUser ? _aiGradient(context) : null,
         color: isUser ? null : cs.surface,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: cs.shadow.withValues(alpha: .06),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: neuShadows(theme.brightness == Brightness.dark, depth: .6),
       ),
       child: SelectableText(
         text,
@@ -1249,8 +1255,12 @@ class _AiSendButton extends StatelessWidget {
           color: Colors.transparent,
           child: Ink(
             decoration: BoxDecoration(
-              gradient: _aiGradient(),
+              gradient: _aiGradient(context),
               shape: BoxShape.circle,
+              boxShadow: neuShadows(
+                Theme.of(context).brightness == Brightness.dark,
+                depth: .6,
+              ),
             ),
             child: InkWell(
               key: const ValueKey('ai-send'),
@@ -1290,40 +1300,46 @@ class _AiEmptyState extends StatelessWidget {
                 const _AiBotAvatar(size: 88),
                 const SizedBox(height: 20),
                 Text(
-                  'Inicia una conversación para obtener ayuda con diagnósticos, dosis y más.',
+                  'Inicia una conversación.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium,
                 ),
                 if (onNew != null) ...[
                   const SizedBox(height: 24),
-                  Material(
-                    color: Colors.transparent,
-                    child: Ink(
-                      decoration: BoxDecoration(
-                        gradient: _aiGradient(),
-                        borderRadius: BorderRadius.circular(28),
-                        // Relieve neu como el de la figura: plano se confundía
-                        // con el lienzo.
-                        boxShadow: neuShadows(
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: _aiActionColors(context),
+                      ),
+                      borderRadius: BorderRadius.circular(26),
+                      boxShadow: neuShadows(
+                        theme.brightness == Brightness.dark,
+                        depth: .8,
+                      ),
+                    ),
+                    child: FilledButton(
+                      onPressed: onNew,
+                      style: FilledButton.styleFrom(
+                        backgroundBuilder: plainButtonLayer,
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: neuActionInk(
                           theme.brightness == Brightness.dark,
-                          depth: .7,
+                        ),
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 16,
                         ),
                       ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(28),
-                        onTap: onNew,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 32,
-                            vertical: 14,
+                      child: Text(
+                        'Nueva Conversación',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: neuActionInk(
+                            theme.brightness == Brightness.dark,
                           ),
-                          child: Text(
-                            'Nueva Conversación',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: _aiInk,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),

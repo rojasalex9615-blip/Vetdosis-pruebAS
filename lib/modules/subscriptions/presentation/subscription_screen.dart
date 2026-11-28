@@ -1,3 +1,4 @@
+import '../../welcome/presentation/launch_catalog_panel.dart';
 import 'storage_budget_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -150,7 +151,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     Text(
                       model.data['billing_enabled'] == true
                           ? 'Consulta tu plan, precios y pagos confirmados. El consumo de tu API key depende de tu proveedor.'
-                          : 'Precios propuestos de lanzamiento. Los cobros siguen desactivados. El consumo de tu API key depende de tu proveedor.',
+                          : 'Planes de lanzamiento en MXN. Los cobros siguen desactivados. El consumo de tu API key depende de tu proveedor.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -193,7 +194,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${effective['name']}',
+                            'Acceso vigente: ${effective['name']}',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
@@ -265,98 +266,102 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ),
             const SizedBox(height: 14),
           ],
-          const VetCallout(
-            text:
-                'El pago se realiza en una página segura del proveedor. VetDosis no solicita ni guarda número de tarjeta o CVV. El regreso a la app no confirma un pago: actualiza para consultar el estado verificado.',
-            icon: VetIcons.lock,
-            kind: VetBadgeKind.information,
-          ),
-          const SizedBox(height: 14),
-          Center(
-            child: Column(
-              children: [
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 'monthly',
-                      icon: Icon(VetIcons.calendar),
-                      label: Text('Mensual'),
-                    ),
-                    ButtonSegment(
-                      value: 'annual',
-                      icon: Icon(VetIcons.certificate),
-                      label: Text('Anual'),
-                    ),
-                  ],
-                  selected: {period},
-                  onSelectionChanged: (s) => setState(() => period = s.first),
-                ),
-                if (period == 'annual')
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      'El plan anual equivale a 10 mensualidades (ahorras 2 meses).',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-              ],
+          if (model.data['billing_enabled'] == true) ...[
+            const VetCallout(
+              text:
+                  'El pago se realiza en una página segura del proveedor. VetDosis no solicita ni guarda número de tarjeta o CVV. El regreso a la app no confirma un pago: actualiza para consultar el estado verificado.',
+              icon: VetIcons.lock,
+              kind: VetBadgeKind.information,
             ),
-          ),
-          const SizedBox(height: 16),
-          for (final p in model.data['plans'] as List? ?? []) ...[
-            AccentGlow(
-              color: theme.colorScheme.primary,
-              enabled: effective?['code'] == p['code'],
-              radius: 26,
-              emphasis: 0.5,
-              child: VetPlanCard(
-                name: '${p['name']}',
-                price: p['code'] == 'free'
-                    ? 'Gratis'
-                    : price(
-                        p[period == 'annual'
-                            ? 'annual_cents'
-                            : 'monthly_cents'],
+            const SizedBox(height: 14),
+            Center(
+              child: Column(
+                children: [
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 'monthly',
+                        icon: Icon(VetIcons.calendar),
+                        label: Text('Mensual'),
                       ),
-                current: effective?['code'] == p['code'],
-                rows: [
-                  VetDataRow(
-                    label: 'Pacientes',
-                    value: '${p['patient_limit']}',
-                    icon: VetIcons.paw,
+                      ButtonSegment(
+                        value: 'annual',
+                        icon: Icon(VetIcons.certificate),
+                        label: Text('Anual'),
+                      ),
+                    ],
+                    selected: {period},
+                    onSelectionChanged: (s) => setState(() => period = s.first),
                   ),
-                  VetDataRow(
-                    label: 'Almacenamiento',
-                    value: storageSize(p['storage_bytes']),
-                    icon: VetIcons.folder,
-                  ),
-                  VetDataRow(
-                    label: 'Consultas con clave propia por día',
-                    value: '${p['ai_daily']}',
-                    icon: VetIcons.robot,
-                  ),
+                  if (period == 'annual')
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'El plan anual equivale a 10 mensualidades (ahorras 2 meses).',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                 ],
-                note: p['team'] == true
-                    ? 'Todos los integrantes de la clínica; sin cobro por asiento.'
-                    : 'Inventario, ventas y corte manual propios; sin equipo compartido.',
-                footer:
-                    p['code'] != 'free' &&
-                        canManageWorkspace &&
-                        (workspace?['kind'] == 'personal') ==
-                            (p['code'] == 'individual')
-                    ? FilledButton.tonal(
-                        onPressed: saving
-                            ? null
-                            : () => request(p['code'] as String),
-                        child: const Text('Registrar interés (sin cobro)'),
-                      )
-                    : null,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            for (final p in model.data['plans'] as List? ?? []) ...[
+              AccentGlow(
+                color: theme.colorScheme.primary,
+                enabled: effective?['code'] == p['code'],
+                radius: 26,
+                emphasis: 0.5,
+                child: VetPlanCard(
+                  name: '${p['name']}',
+                  price: p['code'] == 'free'
+                      ? 'Gratis'
+                      : price(
+                          p[period == 'annual'
+                              ? 'annual_cents'
+                              : 'monthly_cents'],
+                        ),
+                  current: effective?['code'] == p['code'],
+                  rows: [
+                    VetDataRow(
+                      label: 'Pacientes',
+                      value: '${p['patient_limit']}',
+                      icon: VetIcons.paw,
+                    ),
+                    VetDataRow(
+                      label: 'Almacenamiento',
+                      value: storageSize(p['storage_bytes']),
+                      icon: VetIcons.folder,
+                    ),
+                    VetDataRow(
+                      label: 'Consultas con clave propia por día',
+                      value: '${p['ai_daily']}',
+                      icon: VetIcons.robot,
+                    ),
+                  ],
+                  note: p['team'] == true
+                      ? 'Todos los integrantes de la clínica; sin cobro por asiento.'
+                      : 'Inventario, ventas y corte manual propios; sin equipo compartido.',
+                  footer:
+                      p['code'] != 'free' &&
+                          canManageWorkspace &&
+                          (workspace?['kind'] == 'personal') ==
+                              (p['code'] == 'individual')
+                      ? FilledButton.tonal(
+                          onPressed: saving
+                              ? null
+                              : () => request(p['code'] as String),
+                          child: const Text('Registrar interés (sin cobro)'),
+                        )
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ] else ...[
+            const LaunchCatalogPanel(),
           ],
           if (model.data['reward_enabled'] == true && canManageWorkspace) ...[
             Padding(

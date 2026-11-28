@@ -1,3 +1,5 @@
+import 'launch_catalog_panel.dart';
+import '../domain/product_catalog.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/brand_gradient.dart';
@@ -209,61 +211,26 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
       accent: VetColors.violet,
       title: 'Producción animal',
       description:
-          'Avicultura e incubación. Bovinos, ovinos y cerdos '
-          'próximamente.',
+          'Aves, bovinos, ovinos/caprinos, porcinos, peces, abejas y equinos, con herramientas por especie.',
     ),
     const _FeatureCard(
       icon: VetIcons.leaf,
       accent: VetColors.pink,
       title: 'Exóticos',
-      description: 'Próximamente.',
+      description:
+          'Herramientas y registros para exóticos y silvestres, según permisos.',
     ),
     const SizedBox(height: 18),
     const _GroupLabel('Administración clínica'),
     const ClinicHighlights(),
     const SizedBox(height: 4),
     const _GroupLabel('Próximamente'),
-    const _SoonList([
-      'Trabajo sin conexión',
-      'Alarmas con la app cerrada',
-      'WhatsApp Business y pagos en línea',
-      'Libro de control de medicamentos controlados',
-    ]),
+    _SoonList([for (final feature in comingSoonFeatures) feature.$1]),
     const SizedBox(height: 16),
   ];
 
   List<Widget> _plansChildren(ThemeData theme) => [
-    const VetSectionHeader(
-      title: 'Planes',
-      subtitle: 'Elige el alcance cuando abramos las altas.',
-      large: true,
-    ),
-    const _Plan(
-      icon: VetIcons.playCircle,
-      accent: VetColors.turquoise,
-      name: 'Gratis',
-      description: 'Para empezar.',
-    ),
-    const _Plan(
-      icon: VetIcons.user,
-      accent: VetColors.violet,
-      name: 'Individual',
-      description: 'Para el MVZ independiente.',
-    ),
-    // Individual y Clinica iban en violeta y morado, 242° y 256°: 14° de
-    // separacion, el mismo problema que en Especies. Clinica pasa al rosa
-    // para que los tres planes se distingan por color.
-    const _Plan(
-      icon: VetIcons.usersGroup,
-      accent: VetColors.pink,
-      name: 'Clínica',
-      description: 'Para todo tu equipo.',
-    ),
-    const SizedBox(height: 10),
-    const VetNotice(
-      text: 'Beta cerrada. Planes y precios por anunciar.',
-      icon: VetIcons.lock,
-    ),
+    const LaunchCatalogPanel(showRoadmap: false),
     const SizedBox(height: 16),
   ];
 }
@@ -368,82 +335,6 @@ class _SoonList extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _Plan extends StatelessWidget {
-  const _Plan({
-    required this.icon,
-    required this.accent,
-    required this.name,
-    required this.description,
-  });
-
-  final IconData icon;
-  final Color accent;
-  final String name;
-  final String description;
-
-  static const double _radius = 24;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      // Cada plan lleva el contorno y un halo leve de su propio color, segun
-      // la referencia: asi los tres se distinguen de un vistazo y la
-      // lamina de precios no es una pila de tarjetas iguales. El contorno va
-      // en primer plano para no mover el contenido de la tarjeta.
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(_radius),
-          border: Border.all(color: accent.withValues(alpha: .7), width: 1.4),
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(_radius),
-            boxShadow: [
-              BoxShadow(
-                color: accent.withValues(alpha: .34),
-                blurRadius: 18,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: VetCard(
-            radius: _radius,
-            child: Row(
-              children: [
-                VetIconBox(icon: icon, accent: accent),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        description,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: VetColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

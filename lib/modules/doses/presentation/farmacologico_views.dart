@@ -1,3 +1,4 @@
+import '../../../core/widgets/species_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../vet_ui/vet_icons.dart';
@@ -222,6 +223,7 @@ class _PrincipioCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(detalle),
+            if (especies.isNotEmpty) SpeciesIcons(species: especies),
             if (compact && principio.grupo != null)
               GrupoChip(grupo: principio.grupo!),
           ],
@@ -290,6 +292,7 @@ class PrincipioActivoScreen extends StatelessWidget {
               child: Text('Este principio no tiene pautas cargadas.'),
             ),
           for (final especie in especies) ...[
+            SpeciesIcons(species: [especie]),
             Padding(
               padding: const EdgeInsets.only(top: 16, bottom: 4),
               child: Text(especie, style: theme.textTheme.titleSmall),

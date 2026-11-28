@@ -449,7 +449,7 @@ class VetDosisApp extends StatelessWidget {
           : null,
       inputDecorationTheme: neumorphic
           ? InputDecorationTheme(
-              floatingLabelBehavior: FloatingLabelBehavior.always,
+              floatingLabelBehavior: FloatingLabelBehavior.auto,
               filled: true,
               fillColor: surface,
               contentPadding: const EdgeInsets.symmetric(
@@ -1006,6 +1006,7 @@ class CoreShell extends StatelessWidget {
     final clinician = [ClinicRole.admin, ClinicRole.mvz].contains(member.role);
     final actions = <CalculationQuickAction>{
       if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.scanner,
+      if (inventory != null && auth?.offline == false && allowed('Escanear producto')) CalculationQuickAction.priceScanner,
       if (allowed('Operaciones de dosis')) CalculationQuickAction.arithmetic,
       if (allowed('Cálculo rápido')) CalculationQuickAction.commercial,
       if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.activeIngredient,
@@ -1032,11 +1033,15 @@ class CoreShell extends StatelessWidget {
       if (canChooseDosePatient) await chooseDosePatient(context, quickArithmetic: true);
       return;
     }
-    final page = choice == CalculationQuickAction.arithmetic ? 'Operaciones de dosis' : 'Cálculo rápido';
+    final page = choice == CalculationQuickAction.priceScanner ? 'Escanear producto' : choice == CalculationQuickAction.arithmetic ? 'Operaciones de dosis' : 'Cálculo rápido';
     if (!navigationAllowed(page, auth?.active, refreshedAccess) || !allowed(page)) return;
     Widget content;
     String title;
     switch (choice) {
+      case CalculationQuickAction.priceScanner:
+        if (inventory == null || auth!.offline) return;
+        title = 'Escáner de precios';
+        content = SingleChildScrollView(padding: const EdgeInsets.all(20), child: QuickScanScreen(repository: inventory!, member: member));
       case CalculationQuickAction.scanner:
         title = 'Escanear etiqueta';
         content = SingleChildScrollView(padding: const EdgeInsets.all(20),
@@ -1409,6 +1414,7 @@ class CoreShell extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: SectionMenu(
+                  hideWorkAreaGroups: true,
                   member: auth?.active,
                   access: moduleAccess,
                   experience: experience,
@@ -1434,7 +1440,7 @@ class CoreShell extends StatelessWidget {
       bottomNavigationBar: bottomNavigation(context),
       floatingActionButton:
           auth?.active != null &&
-              (allowed('Cálculo rápido') || allowed('Operaciones de dosis')) &&
+              (allowed('Cálculo rápido') || allowed('Operaciones de dosis') || inventory != null && auth?.offline == false && allowed('Escanear producto')) &&
               model.screen != 'Escanear etiqueta para dosis'
           ? AccentGlow(
               color: VetColors.violet,
@@ -2946,7 +2952,7 @@ class _ModuleSearchState extends State<_ModuleSearch> {
       children: [
         TextField(
           decoration: const InputDecoration(
-            prefixIcon: Icon(VetIcons.search),
+            prefixIcon: Icon(VetIcons.search, color: VetColors.muted),
             labelText: 'Buscar apartados y herramientas',
           ),
           onChanged: (value) => setState(() => query = value),

@@ -10,6 +10,7 @@ import '../../../vet_ui/vet_icons.dart';
 enum DoseMathMode {
   concentration('Volumen desde dosis y concentración'),
   ruleOfThree('Regla de tres por peso'),
+  perAnimal('Dosis fija por individuo'),
   internationalUnits('Unidades internacionales tras reconstitución'),
   conversion('Conversión métrica');
 
@@ -52,6 +53,8 @@ class _DoseMathToolsState extends State<DoseMathTools> {
       'finalVolume',
       'unitsPerKg',
       'amount',
+      'dosePerAnimal',
+      'animalCount',
     ])
       key: TextEditingController(),
   };
@@ -70,6 +73,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
   DoseMathMode mode = DoseMathMode.concentration;
   bool get referenceStyle => widget.visualReference;
   String fromUnit = 'kg';
+  String perAnimalUnit = 'mg';
   String toUnit = 'g';
   String? result;
   String? formula;
@@ -151,6 +155,18 @@ class _DoseMathToolsState extends State<DoseMathTools> {
           answer = '${value.display()} mL';
           equation =
               '${weight.display()} kg × ${dose.display()} mg/kg ÷ ${concentration.display()} mg/mL';
+        case DoseMathMode.perAnimal:
+          final each = _positive('dosePerAnimal', 'Cantidad por individuo');
+          final animals = _positive('animalCount', 'Número de individuos');
+          if (animals.d != BigInt.one) {
+            throw const FormatException(
+              'El número de individuos debe ser entero.',
+            );
+          }
+          value = each * animals;
+          answer = '${value.display()} $perAnimalUnit';
+          equation =
+              '${each.display()} $perAnimalUnit por individuo × ${animals.display()} individuos. El peso no interviene.';
         case DoseMathMode.ruleOfThree:
           final targetWeight = _positive('weight', 'Peso del paciente');
           final baselineWeight = _positive(
@@ -289,6 +305,39 @@ class _DoseMathToolsState extends State<DoseMathTools> {
       _field('weight', 'Peso (kg)'),
       _field('dose', 'Dosis indicada por el MVZ (mg/kg)'),
       _field('concentration', 'Concentración (mg/mL)'),
+    ],
+    DoseMathMode.perAnimal => [
+      const Text(
+        'Por animal, gato o individuo: la cantidad es fija y no se multiplica por kg. Captura únicamente la modalidad por individuo indicada en la fuente.',
+      ),
+      _field('dosePerAnimal', 'Cantidad indicada por individuo'),
+      DropdownButtonFormField<String>(
+        initialValue: perAnimalUnit,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'Unidad de la cantidad por individuo',
+        ),
+        items: [
+          for (final unit in [
+            'mg',
+            'mL',
+            'tableta',
+            'comprimido',
+            'cápsula',
+            'sobre',
+            'bolo',
+          ])
+            DropdownMenuItem(value: unit, child: Text(unit)),
+        ],
+        onChanged: (unit) => setState(() {
+          perAnimalUnit = unit ?? perAnimalUnit;
+          if (widget.initialInputs != null) reviewed = false;
+          result = null;
+          formula = null;
+          error = null;
+        }),
+      ),
+      _field('animalCount', 'Número de individuos'),
     ],
     DoseMathMode.ruleOfThree => [
       _field('baselineVolume', 'Volumen indicado de referencia (mL)'),

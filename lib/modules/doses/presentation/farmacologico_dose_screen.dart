@@ -1,3 +1,4 @@
+import '../../../core/widgets/species_icons.dart';
 import '../domain/dose_species.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -469,6 +470,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
               }),
             ),
             const SizedBox(height: 4),
+            SpeciesIcons(species: [_especie!]),
             Text('${principios.length} principios con pauta en $_especie'),
             for (final principio in principios.take(25))
               ListTile(

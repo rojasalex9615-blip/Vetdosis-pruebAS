@@ -231,7 +231,9 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
         return sum;
       }
       if (_period == StatisticsPeriod.month) {
-        final row = sales.where((s) => '${s['month']}' == currentMonth).firstOrNull;
+        final row = sales
+            .where((s) => '${s['month']}' == currentMonth)
+            .firstOrNull;
         if (row == null) return null;
         return Money.parse('${row['amount']}', signed: true);
       }
@@ -268,14 +270,11 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
   ];
 
   List<HospitalStay> get _stays =>
-      (m.ward?.stays ?? [])
-          .where((s) => _inBranch(s.species))
-          .toList();
+      (m.ward?.stays ?? []).where((s) => _inBranch(s.species)).toList();
 
-  List<Map<String, dynamic>> get _discharges =>
-      (m.discharges?.stays ?? [])
-          .where((s) => _inBranch('${s['species'] ?? ''}'))
-          .toList();
+  List<Map<String, dynamic>> get _discharges => (m.discharges?.stays ?? [])
+      .where((s) => _inBranch('${s['species'] ?? ''}'))
+      .toList();
 
   /// Lotes próximos a caducar: caducidad dentro de los próximos 30 días.
   /// El umbral es decisión de trabajo; la app no tenía uno definido.
@@ -382,8 +381,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
 
   String get _periodLabel => _period.label;
   String get _branchLabel => _branch?.label ?? 'Todas las ramas';
-  String get _exportTitle =>
-      'Estadísticas · $_periodLabel · $_branchLabel';
+  String get _exportTitle => 'Estadísticas · $_periodLabel · $_branchLabel';
 
   String get _fileName => 'estadisticas-${fileDate(m.now())}';
 
@@ -395,10 +393,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
       ['Generado', shortDate(m.now())],
       [],
       ['Caja del periodo'],
-      [
-        'Ventas netas del periodo',
-        periodNetSales?.display ?? 'No disponible',
-      ],
+      ['Ventas netas del periodo', periodNetSales?.display ?? 'No disponible'],
     ];
     final totals = m.dayTotals;
     if (totals != null) {
@@ -437,10 +432,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
       [],
       ['Hospitalización'],
       ['Internados ahora', '${_stays.length}'],
-      [
-        'Jaulas ocupadas',
-        '${_stays.map((s) => s.cageLabel).toSet().length}',
-      ],
+      ['Jaulas ocupadas', '${_stays.map((s) => s.cageLabel).toSet().length}'],
       ['Altas registradas', '${_discharges.length}'],
       [],
       ['Inventario'],
@@ -486,14 +478,8 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
         ..sort((a, b) => '${a['month']}'.compareTo('${b['month']}'));
       final current = sorted[sorted.length - 1];
       final previous = sorted[sorted.length - 2];
-      final currentAmount = Money.parse(
-        '${current['amount']}',
-        signed: true,
-      );
-      final previousAmount = Money.parse(
-        '${previous['amount']}',
-        signed: true,
-      );
+      final currentAmount = Money.parse('${current['amount']}', signed: true);
+      final previousAmount = Money.parse('${previous['amount']}', signed: true);
       return (
         '${current['month']}',
         '${previous['month']}',
@@ -565,9 +551,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
           ),
         )
         ..add(
-          utf8.encode(
-            '--$boundary\r\nContent-Type: application/pdf\r\n\r\n',
-          ),
+          utf8.encode('--$boundary\r\nContent-Type: application/pdf\r\n\r\n'),
         )
         ..add(pdf)
         ..add(utf8.encode('\r\n--$boundary--\r\n'));
@@ -587,20 +571,22 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
       if (uploaded.statusCode != 200 && uploaded.statusCode != 201) {
         throw const FormatException('Drive no confirmó la subida.');
       }
-      final id =
-          (jsonDecode(uploaded.body) as Map<String, dynamic>)['id'];
+      final id = (jsonDecode(uploaded.body) as Map<String, dynamic>)['id'];
       if (id is! String || !RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id)) {
-        throw const FormatException('Drive no devolvió un identificador válido.');
+        throw const FormatException(
+          'Drive no devolvió un identificador válido.',
+        );
       }
       try {
-        final request = http.Request(
-          'GET',
-          Uri.https('www.googleapis.com', '/drive/v3/files/$id', {
-            'alt': 'media',
-          }),
-        )
-          ..headers['Authorization'] = 'Bearer $token'
-          ..followRedirects = false;
+        final request =
+            http.Request(
+                'GET',
+                Uri.https('www.googleapis.com', '/drive/v3/files/$id', {
+                  'alt': 'media',
+                }),
+              )
+              ..headers['Authorization'] = 'Bearer $token'
+              ..followRedirects = false;
         final response = await client
             .send(request)
             .timeout(const Duration(seconds: 60));
@@ -608,8 +594,9 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
           throw const FormatException('Download failed');
         }
         final downloaded = BytesBuilder();
-        await for (final chunk
-            in response.stream.timeout(const Duration(seconds: 60))) {
+        await for (final chunk in response.stream.timeout(
+          const Duration(seconds: 60),
+        )) {
           if (downloaded.length + chunk.length > pdf.length) {
             throw const FormatException('Size mismatch');
           }
@@ -626,9 +613,8 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
       }
       if (mounted) {
         setState(
-          () =>
-              _exportMessage =
-                  'Copia verificada en Drive de ${account.email}. Archivo: $id.',
+          () => _exportMessage =
+              'Copia verificada en Drive de ${account.email}. Archivo: $id.',
         );
       }
     } on FormatException catch (e) {
@@ -679,8 +665,8 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _exportMessage =
-              'No se pudo preparar el archivo para compartir.',
+          () =>
+              _exportMessage = 'No se pudo preparar el archivo para compartir.',
         );
       }
     } finally {
@@ -691,8 +677,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
   String _comparisonText((String, String, Money, Money, Money) c) {
     final previous = c.$4.cents;
     if (previous == BigInt.zero) return 'Sin mes anterior para comparar.';
-    final pct =
-        c.$5.cents.toDouble() / previous.toDouble() * 100;
+    final pct = c.$5.cents.toDouble() / previous.toDouble() * 100;
     final direction = pct > 0
         ? 'Subió'
         : pct < 0
@@ -721,15 +706,11 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
     final doneTasks = (m.ward?.tasks ?? [])
         .where(
           (t) =>
-              stayIds.contains(t.stayId) &&
-              t.state == HospitalTaskState.done,
+              stayIds.contains(t.stayId) && t.state == HospitalTaskState.done,
         )
         .toList();
     final onTimeTasks = doneTasks
-        .where(
-          (t) =>
-              t.performedAt != null && !t.performedAt!.isAfter(t.dueAt),
-        )
+        .where((t) => t.performedAt != null && !t.performedAt!.isAfter(t.dueAt))
         .length;
     final comparison = _comparison();
     return Column(
@@ -739,22 +720,12 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
         const SizedBox(height: 8),
         SegmentedButton<StatisticsPeriod>(
           segments: const [
-            ButtonSegment(
-              value: StatisticsPeriod.week,
-              label: Text('Semana'),
-            ),
-            ButtonSegment(
-              value: StatisticsPeriod.month,
-              label: Text('Mes'),
-            ),
-            ButtonSegment(
-              value: StatisticsPeriod.year,
-              label: Text('Año'),
-            ),
+            ButtonSegment(value: StatisticsPeriod.week, label: Text('Semana')),
+            ButtonSegment(value: StatisticsPeriod.month, label: Text('Mes')),
+            ButtonSegment(value: StatisticsPeriod.year, label: Text('Año')),
           ],
           selected: {_period},
-          onSelectionChanged: (value) =>
-              setState(() => _period = value.single),
+          onSelectionChanged: (value) => setState(() => _period = value.single),
         ),
         const SizedBox(height: 16),
         Text('Rama de trabajo', style: Theme.of(context).textTheme.titleMedium),
@@ -763,20 +734,24 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              glowChip(ChoiceChip(
-                avatar: const Icon(VetIcons.layers, size: 16),
-                label: const Text('Todas las ramas'),
-                selected: _branch == null,
-                onSelected: (_) => setState(() => _branch = null),
-              )),
+              glowChip(
+                ChoiceChip(
+                  avatar: const Icon(VetIcons.layers, size: 16),
+                  label: const Text('Todas las ramas'),
+                  selected: _branch == null,
+                  onSelected: (_) => setState(() => _branch = null),
+                ),
+              ),
               for (final b in branches) ...[
                 const SizedBox(width: 8),
-                glowChip(ChoiceChip(
-                  avatar: Icon(_branchIcon(b), size: 16),
-                  label: Text(b.label),
-                  selected: _branch == b,
-                  onSelected: (_) => setState(() => _branch = b),
-                )),
+                glowChip(
+                  ChoiceChip(
+                    avatar: Icon(_branchIcon(b), size: 16),
+                    label: Text(b.label),
+                    selected: _branch == b,
+                    onSelected: (_) => setState(() => _branch = b),
+                  ),
+                ),
               ],
             ],
           ),
@@ -842,10 +817,11 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
               ],
             ),
           ),
-          for (final s in m
-              .rows(stats, 'sales')
-              .reversed
-              .take(widget.statisticsOnly ? 12 : 3))
+          for (final s
+              in m
+                  .rows(stats, 'sales')
+                  .reversed
+                  .take(widget.statisticsOnly ? 12 : 3))
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('${s['month']}'),
@@ -899,10 +875,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
           _metric('Tarjeta (hoy)', money(totals['card'])),
           _metric('Transferencia (hoy)', money(totals['transfer'])),
           _metric('Ventas netas del día', money(totals['gross'])),
-          _metric(
-            'Margen tras costos y comisiones',
-            money(totals['margin']),
-          ),
+          _metric('Margen tras costos y comisiones', money(totals['margin'])),
           _metric('Ingresos (hoy)', money(totals['income'])),
           _metric('Retiros (hoy)', money(totals['withdrawal'])),
           _metric('Gastos (hoy)', money(totals['expense'])),
@@ -922,7 +895,9 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
             ),
         // 2. Citas por estado y responsable.
         _sectionTitle('Citas por estado y responsable'),
-        const Text('Últimos 90 días · citas cargadas en el resumen.'),
+        const Text(
+          'Citas cargadas en el resumen · consulta de hasta seis meses.',
+        ),
         if (m.errors['Agenda'] != null)
           Text(m.errors['Agenda']!)
         else if (m.agenda == null)
@@ -939,9 +914,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
           if (byProfessional.isNotEmpty) const Text('Por responsable'),
           for (final entry in byProfessional.entries)
             _metric(
-              entry.key.isEmpty
-                  ? 'Sin asignar'
-                  : staffLabel(entry.key, people),
+              entry.key.isEmpty ? 'Sin asignar' : staffLabel(entry.key, people),
               '${entry.value}',
             ),
         ],
@@ -1049,8 +1022,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
               final day = DateTime(r.date.year, r.date.month, r.date.day);
               byDay[day] = (byDay[day] ?? 0) + r.eggs;
             }
-            final days = byDay.keys.toList()
-              ..sort((a, b) => b.compareTo(a));
+            final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
             return [
               if (days.isEmpty) const Text('Sin registros de producción.'),
               for (final d in days.take(5))

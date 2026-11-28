@@ -33,6 +33,19 @@ void main() {
       throwsFormatException,
     );
   });
+  test('Allows start-only booking without claiming a completion time', () {
+    expect(
+      () => validateAppointmentTimes({'starts_at': '2026-11-28T10:00:00Z'}),
+      returnsNormally,
+    );
+    expect(
+      () => validateAppointmentTimes({
+        'starts_at': '2026-11-28T10:00:00Z',
+        'ends_at': 'invalid',
+      }),
+      throwsFormatException,
+    );
+  });
   test('Rejects missing timestamps and durations over one day', () {
     expect(() => validateAppointmentTimes({}), throwsFormatException);
     expect(

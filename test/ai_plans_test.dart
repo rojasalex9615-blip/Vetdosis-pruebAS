@@ -310,7 +310,7 @@ void main() {
     },
   );
   testWidgets(
-    'Individual annual price is shown but purchasing is disabled until published',
+    'Launch offers match public monthly prices without enabling legacy purchases',
     (tester) async {
       final repo = PlanFake();
       await tester.pumpWidget(
@@ -323,18 +323,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('\$199.00 MXN'), findsOneWidget);
-      await tester.ensureVisible(find.text('Anual'));
-      await tester.tap(find.text('Anual'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('\$1,990.00 MXN'), findsOneWidget);
+      expect(find.text('\$50 MXN/mes'), findsOneWidget);
+      expect(find.text('\$100 MXN/mes'), findsOneWidget);
+      expect(find.text('\$300 MXN/mes'), findsOneWidget);
+      expect(find.text('Anual'), findsNothing);
       expect(find.textContaining('Abrir pago seguro'), findsNothing);
-      await tester.ensureVisible(find.text('Registrar interés (sin cobro)'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Registrar interés (sin cobro)'));
-      await tester.pumpAndSettle();
-      expect(repo.requests, 1);
-      expect(find.textContaining('No hubo cobro'), findsOneWidget);
+      expect(find.text('Registrar interés (sin cobro)'), findsNothing);
+      expect(find.text('Control de RPBI'), findsOneWidget);
+      expect(repo.requests, 0);
     },
   );
   testWidgets(
@@ -550,6 +546,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Inicia una conversación'), findsOneWidget);
       expect(find.text('Nueva Conversación'), findsOneWidget);
+      final button = find.widgetWithText(FilledButton, 'Nueva Conversación');
+      final decoration =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .ancestor(
+                          of: button,
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      final ink = tester
+          .widget<Text>(find.text('Nueva Conversación'))
+          .style!
+          .color!;
+      for (final color in (decoration.gradient! as LinearGradient).colors) {
+        expect(contrastRatio(ink, color), greaterThanOrEqualTo(4.5));
+      }
+
       expect(find.byKey(const ValueKey('ai-send')), findsNothing);
       expect(tester.takeException(), isNull);
     },

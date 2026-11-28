@@ -12,6 +12,7 @@ void main() {
 
   test('el asset de pautas carga y conserva cada fila del maestro', () async {
     expect(catalog.pautas.length, 1197);
+    expect(catalog.pautas.where((p) => p.canCalculate).length, 346);
     expect(catalog.pautas.map((p) => p.id).toSet().length, 1195);
     expect(catalog.note, isNotEmpty);
   });
@@ -83,6 +84,45 @@ void main() {
     expect(aves.canCalculate, true);
   });
 
+  test(
+    'PC and P.C. explicitly mean body weight without enabling alternative animal doses',
+    () {
+      for (final reference in [
+        'por 15 kg de PC',
+        'por kg de P.C.',
+        'cada 30 kg PC',
+        'x Kg',
+        'x 20 kg',
+        'x kg de PC',
+      ]) {
+        expect(
+          PautaWeightReference.parse(
+            amount: '1',
+            unit: 'mL',
+            reference: reference,
+          ),
+          isNotNull,
+        );
+      }
+      for (final reference in [
+        'por kg de PC o por gato',
+        'por 20 kg de peso vivo (o por animal en transporte a rastro)',
+        'x kg de alimento',
+        'x kg o por gato',
+        'por kg de PC en alimento',
+        'por kg de peso seco',
+      ]) {
+        expect(
+          PautaWeightReference.parse(
+            amount: '1',
+            unit: 'mL',
+            reference: reference,
+          ),
+          isNull,
+        );
+      }
+    },
+  );
   test('solo interpreta kg cuando la referencia declara peso vivo', () {
     final exacta = PautaWeightReference.parse(
       amount: '1',
@@ -138,6 +178,18 @@ void main() {
       );
     }
   });
+
+  test(
+    'Sural preserves its alternative individual rule without weight prefill',
+    () {
+      final p = catalog.pautas.singleWhere(
+        (p) => p.id == 'CHINOIN-SURAL-PORC-ESTRES',
+      );
+      expect(p.hasAlternativeDoseBases, isTrue);
+      expect(p.canCalculate, isFalse);
+      expect(p.weightReference, isNull);
+    },
+  );
 
   test('un rango de kg sigue sin precargar aunque diga por kg', () {
     final rangos = catalog.pautas.where(

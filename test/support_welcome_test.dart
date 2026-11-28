@@ -80,7 +80,7 @@ void main() {
     },
   );
   testWidgets(
-    'Product page fits phone and identifies draft prices and pending integrations',
+    'Product page fits phone and identifies the launch catalog and upcoming features',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -91,8 +91,9 @@ void main() {
           home: Scaffold(body: SingleChildScrollView(child: ProductScreen())),
         ),
       );
-      expect(find.text('Planes y costos'), findsOneWidget);
-      expect(find.textContaining('cobros aún desactivados'), findsOneWidget);
+      expect(find.text('Planes de lanzamiento'), findsOneWidget);
+      expect(find.text('Control de RPBI'), findsOneWidget);
+      expect(find.textContaining('Cobros aún desactivados'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -156,24 +157,20 @@ void main() {
       expect(find.text('Abrir reporte para soporte humano'), findsOneWidget);
     },
   );
-  testWidgets(
-    'Support screen hides the app-help slot when none is injected',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: SupportScreen(
-                repository: SupportFake(),
-                member: _member,
-              ),
-            ),
+  testWidgets('Support screen hides the app-help slot when none is injected', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SupportScreen(repository: SupportFake(), member: _member),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Ayuda IA incluida'), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ayuda IA incluida'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

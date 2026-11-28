@@ -60,8 +60,9 @@ class PautaWeightReference {
   });
   final String amount, unit, kg, text;
 
-  /// Interpreta kg de peso vivo/corporal o la referencia exacta «kg de peso».
+  /// Interpreta peso vivo/corporal y referencias exactas a «kg de peso» o «kg de PC».
   ///
+  /// La abreviatura exacta «x kg» también significa peso corporal.
   /// No convierte «por kg» genérico, kg de alimento/producto ni rangos en
   /// una dosis por peso vivo. Una referencia sin cifra equivale a 1 kg solo
   /// cuando declara «por kg de peso vivo» o la referencia exacta «por kg de peso».
@@ -76,12 +77,25 @@ class PautaWeightReference {
     if (dose.isEmpty || doseUnit.isEmpty || source.isEmpty) return null;
 
     final normalized = source.toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    // Una ficha puede ofrecer reglas distintas según indicación. Nunca
+    // seleccionar la regla por peso si comparte referencia con una individual.
+    if (RegExp(
+      r'\b(?:por|x)\s+(?:gatos?|perros?|animal(?:es)?|individuos?)\b',
+    ).hasMatch(normalized)) {
+      return null;
+    }
     final match =
         RegExp(
           r'\b(?:por\s+(?:cada\s+)?|cada\s+)(?:(\d+(?:[.,]\d+)?)\s*)?kg\s+(?:de\s+)?peso\s+(?:vivo|corporal)\b',
         ).firstMatch(normalized) ??
         RegExp(
           r'^(?:por\s+(?:cada\s+)?|cada\s+)(?:(\d+(?:[.,]\d+)?)\s*)?kg\s+de\s+peso\.?$',
+        ).firstMatch(normalized) ??
+        RegExp(
+          r'^(?:por\s+(?:cada\s+)?|cada\s+)(?:(\d+(?:[.,]\d+)?)\s*)?kg\s+(?:de\s+)?p\.?\s*c\.?$',
+        ).firstMatch(normalized) ??
+        RegExp(
+          r'^x\s*(?:(\d+(?:[.,]\d+)?)\s*)?kg(?:\s+(?:de\s+)?(?:peso(?:\s+(?:vivo|corporal))?|p\.?\s*c\.?))?\.?$',
         ).firstMatch(normalized);
     if (match == null) return null;
 
@@ -179,6 +193,14 @@ class ManufacturerPauta {
     if (mass.contains(unit)) return PautaCalculator.agent;
     if (packaged.contains(unit)) return PautaCalculator.package;
     return null;
+  }
+
+  bool get hasAlternativeDoseBases {
+    final ref = doseReference.toLowerCase();
+    return RegExp(r'\bpeso\b|\bp\.?\s*c\.?\b').hasMatch(ref) &&
+        RegExp(
+          r'\b(?:por|x)\s+(?:gatos?|perros?|animal(?:es)?|individuos?)\b',
+        ).hasMatch(ref);
   }
 
   bool get canCalculate =>

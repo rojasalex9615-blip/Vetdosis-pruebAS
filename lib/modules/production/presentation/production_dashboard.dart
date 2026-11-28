@@ -875,6 +875,15 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
           child: Column(
             children: const [
               VetCard(
+                child: ListTile(
+                  leading: Icon(VetIcons.trash, color: Colors.grey),
+                  title: Text('Control de RPBI'),
+                  subtitle: Text(
+                    'Registro y seguimiento de residuos peligrosos biológico-infecciosos. Próximamente.',
+                  ),
+                ),
+              ),
+              VetCard(
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 radius: 16,
                 child: Row(

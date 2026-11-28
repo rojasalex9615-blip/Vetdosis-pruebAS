@@ -68,17 +68,19 @@ Future<void> showDashboard(
 }
 
 void main() {
-
-  test('Clásico preserves the exact palette and avoids neumorphic overrides', () {
-    final base = ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: Colors.pink),
-      extensions: [const WorkspaceStyle(neumorphic: false)],
-    );
-    final themed = homePilotTheme(base);
-    expect(themed.colorScheme.primary, base.colorScheme.primary);
-    expect(themed.extension<WorkspaceStyle>()?.neumorphic, isFalse);
-    expect(identical(themed, base), isTrue);
-  });
+  test(
+    'Clásico preserves the exact palette and avoids neumorphic overrides',
+    () {
+      final base = ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.pink),
+        extensions: [const WorkspaceStyle(neumorphic: false)],
+      );
+      final themed = homePilotTheme(base);
+      expect(themed.colorScheme.primary, base.colorScheme.primary);
+      expect(themed.extension<WorkspaceStyle>()?.neumorphic, isFalse);
+      expect(identical(themed, base), isTrue);
+    },
+  );
 
   testWidgets('Denied summaries never read or display private pilot activity', (
     tester,
@@ -114,13 +116,14 @@ void main() {
       );
       final summary = tester.widget<HomeSummary>(find.byType(HomeSummary));
       expect(summary.activity!.map((e) => e.$2).reduce((a, b) => a + b), 2);
-      expect(summary.activity!.last.$2, 1);
+      expect(summary.activity!.first.$2, 1);
+      expect(summary.activity![1].$2, 1);
       expect(
         summary.metrics.firstWhere((e) => e.$1 == 'Citas por venir').$2,
         '1',
       );
       expect(summary.metrics.firstWhere((e) => e.$1 == 'Pacientes').$2, '—');
-      expect(find.text('Citas consultadas · últimos 7 días'), findsOneWidget);
+      expect(find.text('Citas consultadas · Semana'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
@@ -198,26 +201,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(HomePracticeSelector), findsOneWidget);
       expect(
-        Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme.primary,
+        Theme.of(
+          tester.element(find.byType(Scaffold).first),
+        ).colorScheme.primary,
         original,
       );
       core.navigate('Agenda');
       await tester.pumpAndSettle();
       expect(find.byType(HomePracticeSelector), findsNothing);
       expect(
-        Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme.primary,
+        Theme.of(
+          tester.element(find.byType(Scaffold).first),
+        ).colorScheme.primary,
         original,
       );
       core.navigate('Pacientes');
       await tester.pumpAndSettle();
       expect(
-        Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme.primary,
+        Theme.of(
+          tester.element(find.byType(Scaffold).first),
+        ).colorScheme.primary,
         original,
       );
       core.navigate('Ajustes');
       await tester.pumpAndSettle();
       expect(
-        Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme.primary,
+        Theme.of(
+          tester.element(find.byType(Scaffold).first),
+        ).colorScheme.primary,
         original,
       );
       expect(core.settings.palette, 1);
@@ -243,19 +254,18 @@ void main() {
         MaterialApp(
           theme: ThemeData(
             brightness: brillo,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: VetColors.purple,
-              brightness: brillo,
-            ).copyWith(
-              surface: brillo == Brightness.dark
-                  ? VetColors.darkSurface
-                  : VetColors.surface,
-            ),
+            colorScheme:
+                ColorScheme.fromSeed(
+                  seedColor: VetColors.purple,
+                  brightness: brillo,
+                ).copyWith(
+                  surface: brillo == Brightness.dark
+                      ? VetColors.darkSurface
+                      : VetColors.surface,
+                ),
           ),
           home: const Scaffold(
-            body: SingleChildScrollView(
-              child: HomeSummary(metrics: metricas),
-            ),
+            body: SingleChildScrollView(child: HomeSummary(metrics: metricas)),
           ),
         ),
       );
@@ -274,8 +284,7 @@ void main() {
         expect(
           contrastRatio(icono.color!, fondo),
           greaterThanOrEqualTo(3),
-          reason:
-              '${metrica.$1} no se distingue sobre su tarjeta en $brillo',
+          reason: '${metrica.$1} no se distingue sobre su tarjeta en $brillo',
         );
       }
       await tester.pumpWidget(const SizedBox());

@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_heading_scope.dart';
 import 'package:flutter/material.dart';
 
 /// Allows a module to share the host's scroll view or open as a full page.
@@ -20,12 +21,13 @@ class ModulePage extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.headlineSmall,
+                if (!AppHeadingScope.owns(context, {title}))
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
                   ),
-                ),
                 ...actions,
               ],
             ),

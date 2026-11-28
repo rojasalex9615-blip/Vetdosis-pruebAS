@@ -1,3 +1,6 @@
+import 'inventory_test.dart' as inventory;
+import 'module_navigation_dashboard_test.dart' show contract, AccessRepo;
+import 'package:vetdosis_pro/modules/inventory/presentation/quick_scan_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +16,51 @@ import 'support/fake_auth.dart';
 import 'dose_label_scanner_test.dart' show LabelCatalog, testClinician;
 
 void main() {
+  testWidgets(
+    'Inventory access for a nonclinical role offers the price scanner and preserves the source page',
+    (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = FakeAuth()
+        ..rows = [
+          const ClinicMembership(
+            clinicId: 'a',
+            userId: 'user-a',
+            role: ClinicRole.auxiliar,
+            clinicName: 'DEMO',
+          ),
+        ];
+      final auth = AuthViewModel(repo);
+      await auth.start();
+      final core = CoreViewModel(SettingsRepository(), const AppSettings())
+        ..navigate('Inventario');
+      await t.pumpWidget(
+        VetDosisApp(
+          model: core,
+          auth: auth,
+          inventory: inventory.Repo(),
+          moduleAccess: AccessRepo(
+            Future.value(contract(enabled: 'inventory')),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byType(FloatingActionButton));
+      await t.pumpAndSettle();
+      expect(find.text('Escáner de precios'), findsOneWidget);
+      expect(find.text('Por principio activo'), findsNothing);
+      expect(find.text('Escanear y revisar etiqueta'), findsNothing);
+      await t.tap(find.text('Escáner de precios'));
+      await t.pumpAndSettle();
+      expect(find.byType(QuickScanScreen), findsOneWidget);
+      expect(core.screen, 'Inventario');
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      core.dispose();
+      auth.dispose();
+      await repo.controller.close();
+    },
+  );
+
   testWidgets(
     'floating menu opens arithmetic and commercial routes without replacing the source screen',
     (t) async {

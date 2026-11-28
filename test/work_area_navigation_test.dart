@@ -1,3 +1,4 @@
+import 'package:vetdosis_pro/modules/core/presentation/section_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +13,27 @@ import 'clinic_experience_test.dart'
 import 'support/fake_auth.dart';
 
 void main() {
+  testWidgets('work area groups stay available outside the drawer', (t) async {
+    Widget screen(bool hide) => MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: SectionMenu(
+            onNavigate: (_) {},
+            workAreas: const {'production', 'exotic'},
+            hideWorkAreaGroups: hide,
+          ),
+        ),
+      ),
+    );
+    await t.pumpWidget(screen(false));
+    expect(find.text('Producción animal'), findsOneWidget);
+    expect(find.text('Exóticos y silvestres'), findsOneWidget);
+    await t.pumpWidget(screen(true));
+    expect(find.text('Producción animal'), findsNothing);
+    expect(find.text('Exóticos y silvestres'), findsNothing);
+    expect(find.text('Cuenta y ajustes'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
   testWidgets(
     'home selector only offers enabled lines and reports an empty selection',
     (t) async {
