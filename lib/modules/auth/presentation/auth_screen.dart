@@ -100,7 +100,9 @@ class _AuthScreenState extends State<AuthScreen> {
                         ? 'Consulta y cambia la clínica con la que trabajas.'
                         : _register
                         ? 'Crea tu cuenta para empezar a usar VetDosis Pro.'
-                        : 'Entra con tu correo y contraseña para consultar tu clínica.',
+                        : 'Ingresa tu correo y contraseña',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: veiled && entering ? TextAlign.center : null,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
