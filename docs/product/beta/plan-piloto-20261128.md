@@ -2,11 +2,11 @@
 
 Corte del 28 de noviembre de 2026. Objetivo: iniciar un grupo pequeño con una versión identificable, guardados comprobados y un alcance que cada participante entienda. La primera ronda será con datos ficticios en espacios de prueba; incorporar datos reales exige una decisión posterior basada en los resultados.
 
-La base integrada es **4ff65d9e7ab4783e515ad0063839b918e6562461**, mediante [PR 162](https://github.com/rojasalex9615-blip/Vetdosis-pruebAS/pull/162). Su APK firmado **218050348**, fuente ce951388, está identificado por la [compilación 46171008762](https://github.com/rojasalex9615-blip/Vetdosis-pruebAS/actions/runs/46171008762). Incluye guardado bibliográfico compartido y ajustes visuales; la suite local aprobó 1,505 pruebas y omitió una, y la integración continua aprobó el código final.
+La base de esta ronda es **fa2e42c76bed1a62ddd54701bbc84382152dc3e0**, mediante [PR 162](https://github.com/rojasalex9615-blip/Vetdosis-pruebAS/pull/162). Su APK firmado **218050348**, fuente ce951388, está identificado por la [compilación 46171008762](https://github.com/rojasalex9615-blip/Vetdosis-pruebAS/actions/runs/46171008762). Incluye guardado bibliográfico compartido y ajustes visuales; la suite local aprobó 1,505 pruebas y omitió una, y la integración continua aprobó el código final.
 
 La ronda de accesos de cálculo y líneas de trabajo se documenta en [el cierre de accesos](../../audits/accesos-calculo-lineas-20261128.md). Necesita su compilación posterior: **218050348 todavía no contiene ese menú nuevo**. La etiqueta [beta-apk](https://github.com/rojasalex9615-blip/Vetdosis-pruebAS/releases/tag/beta-apk) es móvil; cotejar siempre versión y BUILD-INFO antes de distribuir. Por indicación de Ale, las pruebas manuales completas se realizan al terminar la integración; siguen pendientes, con dos o más teléfonos disponibles.
 
-La [matriz editable de pruebas](matriz-aceptacion-20261128.csv) contiene **48 casos**: 23 antes del grupo, 22 por área, 1 antes de datos reales y 2 fuera del alcance inicial, con sus pasos y resultados esperados. Todas las ejecuciones manuales comienzan en **Pendiente**. La coordinación de desarrollo conserva el [tablón existente 31](https://github.com/rojasalex9615-blip/Vetdosis-pruebAS/issues/31); este plan no crea otro tablero ni invita usuarios.
+La [matriz editable de pruebas](matriz-aceptacion-20261128.csv) contiene **50 casos**: 25 antes del grupo, 22 por área, 1 antes de datos reales y 2 fuera del alcance inicial, con sus pasos y resultados esperados. Todas las ejecuciones manuales comienzan en **Pendiente**. La coordinación de desarrollo conserva el [tablón existente 31](https://github.com/rojasalex9615-blip/Vetdosis-pruebAS/issues/31); este plan no crea otro tablero ni invita usuarios.
 
 ## Áreas en las que debemos enfocarnos ahora
 
@@ -129,3 +129,5 @@ Cada fila ejecutada necesita: persona, APK/commit, teléfono/Android, fecha, evi
 - [Respaldo protegido y recuperación](../../respaldo-protegido-recuperacion.md) y [Drive OAuth](../../respaldo-drive-oauth-beta.md): métodos y límites distintos.
 - [Arranque de sincronización](../../../lib/main.dart): el motor se crea sin adaptadores de dominio; no se declara captura clínica offline conectada.
 - [Prueba operativa histórica](../../prueba-operativa-beta.md): conserva antecedentes de permisos y pruebas; no acredita el teléfono ni la versión actuales.
+
+La ronda visual y docente posterior se describe en [la auditoría del cierre](../../audits/cierre-visual-docente-20261128.md). Los horarios se configuran en Agenda → Calendario y separan apertura del local del horario de servicios. No se cargan horarios ni citas ficticias. La información comercial anunciada no cambia beneficios ni cuotas vigentes de beta.

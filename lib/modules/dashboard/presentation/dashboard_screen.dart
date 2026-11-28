@@ -1,3 +1,4 @@
+import '../../../core/widgets/glow_period_selector.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/neu_identity.dart';
@@ -59,6 +60,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final search = TextEditingController();
   Timer? timer;
   bool openingCash = false;
+  ViewPeriod activityPeriod = ViewPeriod.week;
+  ViewPeriod appointmentsPeriod = ViewPeriod.today;
 
   /// Combines server-provided navigation access with clinic preferences.
   bool routeAuthorized(String page) =>
@@ -90,7 +93,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   String time(DateTime date) {
     final d = model.localTime(date);
-    return '${d.day}/${d.month}/${d.year} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    return '${VetFormat.date(DateTime(d.year, d.month, d.day))} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
   }
 
   /// Solo la hora, para la etiqueta de las citas de hoy.
@@ -170,6 +173,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  List<Map<String, dynamic>> get periodAppointments {
+    final now = model.localTime(model.now());
+    final today = DateTime(now.year, now.month, now.day);
+    final rows = model.rows(model.agenda, 'appointments').where((row) {
+      final instant = model.starts(row);
+      if (instant == null || row['state'] == 'cancelado') return false;
+      final d = model.localTime(instant);
+      return appointmentsPeriod.includes(
+        DateTime(d.year, d.month, d.day),
+        today,
+      );
+    }).toList();
+    rows.sort(
+      (a, b) => appointmentsPeriod == ViewPeriod.sixMonths
+          ? model.starts(b)!.compareTo(model.starts(a)!)
+          : model.starts(a)!.compareTo(model.starts(b)!),
+    );
+    return rows;
+  }
+
   List<(String, int)>? get activity {
     if (model.member == null ||
         !model.canSummarize('agenda') ||
@@ -178,17 +201,79 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return null;
     }
     final local = model.localTime(model.now());
-    final today = DateTime.utc(local.year, local.month, local.day);
-    const labels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    return List.generate(7, (i) {
-      final day = today.subtract(Duration(days: 6 - i));
-      final count = model.rows(model.agenda, 'appointments').where((row) {
-        final date = model.starts(row);
-        if (date == null || row['state'] == 'cancelado') return false;
-        return DateUtils.isSameDay(model.localTime(date), day);
-      }).length;
-      return (labels[day.weekday - 1], count);
-    });
+    final range = activityPeriod.window(
+      DateTime(local.year, local.month, local.day),
+    );
+    const weekdays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const months = [
+      'Ene',
+      'Feb',
+      'Mar',
+      'Abr',
+      'May',
+      'Jun',
+      'Jul',
+      'Ago',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dic',
+    ];
+    final buckets = <(String, DateTime, DateTime)>[];
+    if (activityPeriod == ViewPeriod.sixMonths) {
+      for (var i = 0; i < 6; i++) {
+        final start = DateTime(range.start.year, range.start.month + i);
+        buckets.add((
+          months[start.month - 1],
+          start,
+          DateTime(start.year, start.month + 1),
+        ));
+      }
+    } else if (activityPeriod == ViewPeriod.month) {
+      for (
+        var start = range.start;
+        start.isBefore(range.end);
+        start = DateTime(start.year, start.month, start.day + 7)
+      ) {
+        final after = DateTime(start.year, start.month, start.day + 7);
+        final end = after.isAfter(range.end) ? range.end : after;
+        buckets.add((
+          '${start.day}–${end.subtract(const Duration(days: 1)).day}',
+          start,
+          end,
+        ));
+      }
+    } else {
+      for (
+        var start = range.start;
+        start.isBefore(range.end);
+        start = DateTime(start.year, start.month, start.day + 1)
+      ) {
+        buckets.add((
+          activityPeriod == ViewPeriod.today
+              ? 'Hoy'
+              : weekdays[start.weekday - 1],
+          start,
+          DateTime(start.year, start.month, start.day + 1),
+        ));
+      }
+    }
+    return [
+      for (final bucket in buckets)
+        (
+          bucket.$1,
+          model.rows(model.agenda, 'appointments').where((row) {
+            final date = model.starts(row);
+            if (date == null || row['state'] == 'cancelado') return false;
+            final local = model.localTime(date);
+            final wall = DateTime(local.year, local.month, local.day);
+            return !wall.isBefore(bucket.$2) &&
+                wall.isBefore(bucket.$3) &&
+                !wall.isBefore(range.start) &&
+                wall.isBefore(range.end);
+          }).length,
+        ),
+    ];
   }
 
   List<(String, String, IconData, Color)> get summaryMetrics => [
@@ -357,7 +442,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
             statisticsPanel,
           if (widget.homePilot && !widget.statisticsOnly) ...[
             const SizedBox(height: 16),
-            HomeSummary(metrics: summaryMetrics, activity: activity),
+            HomeSummary(
+              metrics: summaryMetrics,
+              activity: activity,
+              activityTitle: 'Citas consultadas · ${activityPeriod.label}',
+              activitySelector: GlowPeriodSelector(
+                value: activityPeriod,
+                onChanged: (value) =>
+                    setState(() => activityPeriod = value ?? ViewPeriod.week),
+              ),
+            ),
           ],
           if (!widget.homePilot &&
               !widget.statisticsOnly &&
@@ -676,7 +770,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
             if (m.canSummarize('agenda') && routeVisible('Agenda')) ...[
-              panel('Próximas citas de hoy', 'Agenda', [
+              panel('Citas del periodo', 'Agenda', [
+                GlowPeriodSelector(
+                  value: appointmentsPeriod,
+                  onChanged: (value) => setState(
+                    () => appointmentsPeriod = value ?? ViewPeriod.today,
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Text(
                   m.clinicTimezone == null
                       ? 'Día y horas del teléfono'
@@ -690,12 +791,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   m.agenda != null,
                   Column(
                     children: [
-                      if (m.todayAppointments.isEmpty)
+                      if (periodAppointments.isEmpty)
                         const VetEmptyState(
-                          text: 'No hay citas futuras agendadas para hoy.',
+                          text:
+                              'No hay citas en los datos consultados de este periodo.',
                           icon: VetIcons.calendar,
                         ),
-                      for (final a in m.todayAppointments)
+                      for (final a in periodAppointments.take(4))
                         HomeAppointmentRow(
                           title: '${a['patient_name']}',
                           subtitle: '${time(m.starts(a)!)} · ${a['kind']}',
@@ -703,28 +805,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           color: sectionColor('Agenda'),
                           onTap: () => openPage('Agenda'),
                         ),
-                    ],
-                  ),
-                ),
-              ]),
-              panel('Citas recientes', 'Agenda', [
-                unavailable(
-                  'Agenda',
-                  m.agenda != null,
-                  Column(
-                    children: [
-                      if (m.recent.isEmpty)
-                        const VetEmptyState(
-                          text:
-                              'No hay citas recientes en los datos consultados.',
-                          icon: VetIcons.calendarClock,
-                        ),
-                      for (final a in m.recent.take(3))
-                        HomeAppointmentRow(
-                          title: '${a['patient_name']}',
-                          subtitle: '${time(m.starts(a)!)} · ${a['state']}',
-                          color: sectionColor('Agenda'),
-                          onTap: () => openPage('Agenda'),
+                      if (periodAppointments.length > 4)
+                        Text(
+                          '4 de ${periodAppointments.length} citas; abre Agenda para verlas todas.',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                     ],
                   ),
@@ -1210,12 +1294,6 @@ class _DashboardActionCapsule extends StatelessWidget {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: dark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.white.withValues(alpha: 0.85),
-          width: 1.2,
-        ),
         boxShadow: neu ? neuShadows(dark, depth: 0.65) : null,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -1238,20 +1316,7 @@ class _DashboardActionCapsule extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AccentGlow(
-                  color: vivid,
-                  radius: 10,
-                  emphasis: 0.75,
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: .15),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Icon(sectionIcon(page), size: 18, color: vivid),
-                  ),
-                ),
+                Icon(sectionIcon(page), size: 20, color: vivid),
                 const SizedBox(width: 7),
                 Flexible(
                   child: Text(

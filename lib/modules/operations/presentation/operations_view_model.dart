@@ -171,6 +171,16 @@ String operationError(Object e) {
     'appointment_not_scheduled': 'Solo se puede reprogramar una cita agendada.',
     'invalid_professional':
         'El profesional ya no está disponible en esta clínica.',
+    'outside_booking_hours':
+        'El horario de la cita queda fuera del horario de servicios de la clínica.',
+    'invalid_booking_hours':
+        'Completa apertura, cierre e inicio y fin de servicios de cada día activo.',
+    'services_outside_opening_hours':
+        'El horario de servicios debe quedar dentro del horario de apertura del local.',
+    'booking_hours_minimum_hour':
+        'El horario de servicios debe permitir al menos un bloque de una hora.',
+    'invalid_timezone':
+        'Selecciona una zona horaria válida, por ejemplo America/Mexico_City.',
     'appointment_overlap': 'Ese profesional ya tiene una cita en ese horario.',
     'version_conflict': 'El registro cambió. Actualiza antes de guardar.',
     'consent_required': 'Confirma tu consentimiento para guardar la ficha.',
@@ -207,10 +217,12 @@ String operationError(Object e) {
 void validateAppointmentTimes(Map<String, dynamic> data) {
   final start = DateTime.tryParse('${data['starts_at'] ?? ''}');
   final end = DateTime.tryParse('${data['ends_at'] ?? ''}');
-  if (start == null || end == null) {
-    throw const FormatException(
-      'Selecciona las fechas y horas de inicio y fin.',
-    );
+  if (start == null) {
+    throw const FormatException('Selecciona la fecha y hora de inicio.');
+  }
+  if ('${data['ends_at'] ?? ''}'.trim().isEmpty) return;
+  if (end == null) {
+    throw const FormatException('Selecciona una fecha y hora de fin válidas.');
   }
   if (!end.isAfter(start)) {
     throw const FormatException(

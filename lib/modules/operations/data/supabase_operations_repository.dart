@@ -1,3 +1,4 @@
+import '../domain/booking_calendar.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/operations_repository.dart';
 import '../domain/appointment_links.dart';
@@ -6,6 +7,7 @@ import '../domain/appointment_care.dart';
 class SupabaseOperationsRepository
     implements
         OperationsRepository,
+        AppointmentBookingRepository,
         StaffMedicalRepository,
         StaffMedicalSharingRepository,
         AppointmentPatientRepository,
@@ -20,6 +22,53 @@ class SupabaseOperationsRepository
         MarketingRepository {
   SupabaseOperationsRepository(this.client);
   final SupabaseClient client;
+  @override
+  Future<Map<String, dynamic>> bookingCalendar(
+    String clinic,
+    DateTime month,
+    String? professional,
+  ) async {
+    final day = '${month.year}-${month.month.toString().padLeft(2, '0')}-01';
+    final raw = await client.rpc(
+      'appointment_booking_calendar',
+      params: {
+        'p_clinic': clinic,
+        'p_month': day,
+        'p_professional': professional,
+      },
+    );
+    if (raw is! Map ||
+        raw['schema_version'] != 1 ||
+        raw['clinic_id'] != clinic ||
+        raw['professional_id'] != professional ||
+        raw['month'] != day ||
+        raw['config'] is! Map ||
+        raw['days'] is! List) {
+      throw const FormatException(
+        'Calendario de otra clínica o versión desconocida.',
+      );
+    }
+    return Map<String, dynamic>.from(raw);
+  }
+
+  @override
+  Future<void> saveBookingHours(
+    String clinic,
+    Map<String, dynamic> config,
+    int revision,
+    String operation,
+  ) async {
+    await client.rpc(
+      'appointment_booking_hours_save',
+      params: {
+        'p_clinic': clinic,
+        'p_config': config,
+        'p_revision': revision,
+        'p_operation': operation,
+      },
+    );
+  }
+
   @override
   Future<void> commitWeekPlan(
     String clinic,
@@ -217,34 +266,69 @@ class SupabaseOperationsRepository
   ) async {
     await client.rpc(
       'ops_contact_save',
-      params: {'p_clinic': clinic, 'p_kind': kind == 'suppliers' ? 'supplier' : kind, 'p_id': id, 'p_data': data},
+      params: {
+        'p_clinic': clinic,
+        'p_kind': kind == 'suppliers' ? 'supplier' : kind,
+        'p_id': id,
+        'p_data': data,
+      },
     );
   }
 
   @override
-  Future<void> recordServiceCommissionRecovery(String clinic, String settlement,
-      String amount, String method, String reference, String reason, String operation) async {
-    await client.rpc('ops_commission_recovery', params: {
-      'p_clinic': clinic, 'p_settlement': settlement, 'p_amount': amount,
-      'p_method': method, 'p_reference': reference, 'p_reason': reason, 'p_operation': operation,
-    });
+  Future<void> recordServiceCommissionRecovery(
+    String clinic,
+    String settlement,
+    String amount,
+    String method,
+    String reference,
+    String reason,
+    String operation,
+  ) async {
+    await client.rpc(
+      'ops_commission_recovery',
+      params: {
+        'p_clinic': clinic,
+        'p_settlement': settlement,
+        'p_amount': amount,
+        'p_method': method,
+        'p_reference': reference,
+        'p_reason': reason,
+        'p_operation': operation,
+      },
+    );
   }
 
   @override
-  Future<Map<String, dynamic>> commissionServiceAccount(String clinic, {int offset = 0}) async =>
-      Map<String, dynamic>.from(await client.rpc('ops_commission_account',
-          params: {'p_clinic': clinic, 'p_offset': offset}) as Map);
+  Future<Map<String, dynamic>> commissionServiceAccount(
+    String clinic, {
+    int offset = 0,
+  }) async => Map<String, dynamic>.from(
+    await client.rpc(
+          'ops_commission_account',
+          params: {'p_clinic': clinic, 'p_offset': offset},
+        )
+        as Map,
+  );
 
   @override
-  Future<void> settleServiceCommission(String clinic, String serviceAct,
-      String method, String reference, String operation) async {
-    await client.rpc('ops_commission_settle', params: {
-      'p_clinic': clinic,
-      'p_act': serviceAct,
-      'p_method': method,
-      'p_reference': reference,
-      'p_operation': operation,
-    });
+  Future<void> settleServiceCommission(
+    String clinic,
+    String serviceAct,
+    String method,
+    String reference,
+    String operation,
+  ) async {
+    await client.rpc(
+      'ops_commission_settle',
+      params: {
+        'p_clinic': clinic,
+        'p_act': serviceAct,
+        'p_method': method,
+        'p_reference': reference,
+        'p_operation': operation,
+      },
+    );
   }
 
   @override
@@ -407,22 +491,62 @@ class SupabaseOperationsRepository
   }
 
   @override
-  Future<Map<String,dynamic>> staffMedicalWorkspace(String clinic,String actor) async => Map<String,dynamic>.from(await client.rpc('ops_staff_medical_workspace',params:{'p_clinic':clinic,'p_actor':actor}) as Map);
+  Future<Map<String, dynamic>> staffMedicalWorkspace(
+    String clinic,
+    String actor,
+  ) async => Map<String, dynamic>.from(
+    await client.rpc(
+          'ops_staff_medical_workspace',
+          params: {'p_clinic': clinic, 'p_actor': actor},
+        )
+        as Map,
+  );
   @override
-  Future<void> staffMedicalWrite(Map<String,dynamic> parameters) async { await client.rpc('ops_staff_medical_write',params:parameters); }
+  Future<void> staffMedicalWrite(Map<String, dynamic> parameters) async {
+    await client.rpc('ops_staff_medical_write', params: parameters);
+  }
+
   @override
-  Future<Map<String,dynamic>> staffMedicalDirectory(String clinic,String actor,{int offset=0}) async => Map<String,dynamic>.from(await client.rpc('ops_staff_medical_directory',params:{'p_clinic':clinic,'p_actor':actor,'p_offset':offset}) as Map);
+  Future<Map<String, dynamic>> staffMedicalDirectory(
+    String clinic,
+    String actor, {
+    int offset = 0,
+  }) async => Map<String, dynamic>.from(
+    await client.rpc(
+          'ops_staff_medical_directory',
+          params: {'p_clinic': clinic, 'p_actor': actor, 'p_offset': offset},
+        )
+        as Map,
+  );
   @override
-  Future<Map<String,dynamic>> staffMedicalView(String clinic,String actor,String subject,String purpose) async => Map<String,dynamic>.from(await client.rpc('ops_staff_medical_view',params:{'p_clinic':clinic,'p_actor':actor,'p_subject':subject,'p_purpose':purpose}) as Map);
+  Future<Map<String, dynamic>> staffMedicalView(
+    String clinic,
+    String actor,
+    String subject,
+    String purpose,
+  ) async => Map<String, dynamic>.from(
+    await client.rpc(
+          'ops_staff_medical_view',
+          params: {
+            'p_clinic': clinic,
+            'p_actor': actor,
+            'p_subject': subject,
+            'p_purpose': purpose,
+          },
+        )
+        as Map,
+  );
   @override
-  Future<Map<String, dynamic>> staffMedicalDelegates(String clinic, String actor) async =>
-      Map<String, dynamic>.from(
-        await client.rpc(
-              'ops_staff_medical_delegates',
-              params: {'p_clinic': clinic, 'p_actor': actor},
-            )
-            as Map,
-      );
+  Future<Map<String, dynamic>> staffMedicalDelegates(
+    String clinic,
+    String actor,
+  ) async => Map<String, dynamic>.from(
+    await client.rpc(
+          'ops_staff_medical_delegates',
+          params: {'p_clinic': clinic, 'p_actor': actor},
+        )
+        as Map,
+  );
   @override
   Future<void> staffMedicalDelegateSet(
     String clinic,
@@ -460,14 +584,16 @@ class SupabaseOperationsRepository
         as Map,
   );
   @override
-  Future<Map<String, dynamic>> staffMedicalAccessLog(String clinic, String actor) async =>
-      Map<String, dynamic>.from(
-        await client.rpc(
-              'ops_staff_medical_access_log',
-              params: {'p_clinic': clinic, 'p_actor': actor},
-            )
-            as Map,
-      );
+  Future<Map<String, dynamic>> staffMedicalAccessLog(
+    String clinic,
+    String actor,
+  ) async => Map<String, dynamic>.from(
+    await client.rpc(
+          'ops_staff_medical_access_log',
+          params: {'p_clinic': clinic, 'p_actor': actor},
+        )
+        as Map,
+  );
 
   @override
   Future<List<Map<String, dynamic>>> medical(

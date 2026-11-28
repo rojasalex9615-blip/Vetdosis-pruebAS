@@ -1,3 +1,7 @@
+import '../../../core/widgets/glow_period_selector.dart';
+import '../domain/booking_calendar.dart';
+import 'appointment_booking_panel.dart';
+import 'appointment_calendar.dart';
 import '../../../core/widgets/horizontal_choice_strip.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/accent_glow.dart';
@@ -64,6 +68,7 @@ class _OperationsScreenState extends State<OperationsScreen>
   );
   String section = 'appointments', filter = 'pendientes';
   DateTime? calendarDay;
+  ViewPeriod? period;
   DateTime commissionMonth = DateTime(
     DateTime.now().year,
     DateTime.now().month,
@@ -95,6 +100,11 @@ class _OperationsScreenState extends State<OperationsScreen>
               (widget.initialPatientId == null ||
                   a['patient_id'] == widget.initialPatientId) &&
               (appointmentState == null || a['state'] == appointmentState) &&
+              (period == null ||
+                  period!.includes(
+                    DateTime.parse(a['starts_at'] as String).toLocal(),
+                    DateTime.now(),
+                  )) &&
               (filterProfessional == null ||
                   !multipleProfessionals ||
                   a['professional_id'] == filterProfessional) &&
@@ -278,6 +288,10 @@ class _OperationsScreenState extends State<OperationsScreen>
           title: title,
           fields: fields,
           initial: initial,
+          reviewText:
+              action == 'appointment' || action == 'appointment_reschedule'
+              ? 'Puedes indicar un fin previsto o dejarlo vacío: sin fin se reserva una hora en agenda. El cierre del servicio siempre es manual.'
+              : null,
           submit: (d, op) async {
             if (action == 'appointment' || action == 'appointment_reschedule') {
               validateAppointmentTimes(d);
@@ -498,7 +512,11 @@ class _OperationsScreenState extends State<OperationsScreen>
           type: 'local_instant',
           required: true,
         ),
-        const RxField('ends_at', 'Fin', type: 'local_instant', required: true),
+        const RxField(
+          'ends_at',
+          'Fin previsto (opcional)',
+          type: 'local_instant',
+        ),
         const RxField('notes', 'Observaciones'),
       ],
       initial: patient.isEmpty
@@ -669,6 +687,16 @@ class _OperationsScreenState extends State<OperationsScreen>
                   setState(() => appointmentState = value),
             ),
           if (!model.busy && model.error == null) _professionalFilter(),
+          GlowPeriodSelector(
+            value: period,
+            allowAll: true,
+            onChanged: (value) => setState(() {
+              period = value;
+              calendarDay = null;
+              if (value != null) careDay = false;
+            }),
+          ),
+          const SizedBox(height: 12),
           if (careEnabled) ...[
             glowChip(
               FilterChip(
@@ -702,14 +730,47 @@ class _OperationsScreenState extends State<OperationsScreen>
           VetCard(
             padding: EdgeInsets.zero,
             child: ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
               title: const Text('Calendario'),
               children: [
-                CalendarDatePicker(
-                  initialDate: calendarDay ?? DateTime.now(),
-                  firstDate: DateTime.now().subtract(const Duration(days: 90)),
-                  lastDate: DateTime(DateTime.now().year + 5, 12, 31),
-                  onDateChanged: (d) => setState(() => calendarDay = d),
-                ),
+                if (widget.repository is AppointmentBookingRepository)
+                  AppointmentBookingPanel(
+                    repository:
+                        widget.repository as AppointmentBookingRepository,
+                    clinic: widget.member.clinicId,
+                    people: people,
+                    appointments: model.rows('appointments'),
+                    selectedDay: calendarDay,
+                    onDateChanged: (d) => setState(() {
+                      calendarDay = d;
+                      period = null;
+                    }),
+                  )
+                else
+                  AppointmentCalendar(
+                    selectedDay: calendarDay,
+                    unavailable: model.busy || model.error != null,
+                    appointments: model
+                        .rows('appointments')
+                        .where(
+                          (a) =>
+                              (widget.initialPatientId == null ||
+                                  a['patient_id'] == widget.initialPatientId) &&
+                              (filterProfessional == null ||
+                                  professionalIds.length < 2 ||
+                                  a['professional_id'] == filterProfessional),
+                        )
+                        .toList(),
+                    firstDate: DateTime.now().subtract(
+                      const Duration(days: 90),
+                    ),
+                    lastDate: DateTime(DateTime.now().year + 5, 12, 31),
+                    onDateChanged: (d) => setState(() {
+                      calendarDay = d;
+                      period = null;
+                    }),
+                  ),
                 TextButton(
                   onPressed: () => setState(() => calendarDay = null),
                   child: const Text('Mostrar todas las citas'),
@@ -831,9 +892,8 @@ class _OperationsScreenState extends State<OperationsScreen>
                               ),
                               RxField(
                                 'ends_at',
-                                'Nuevo fin',
+                                'Nuevo fin previsto (opcional)',
                                 type: 'local_instant',
-                                required: true,
                               ),
                               RxField(
                                 'reason',
@@ -845,7 +905,9 @@ class _OperationsScreenState extends State<OperationsScreen>
                               'id': a['id'],
                               'version': a['version'],
                               'starts_at': a['starts_at'],
-                              'ends_at': a['ends_at'],
+                              'ends_at': a['end_is_estimate'] == true
+                                  ? null
+                                  : a['ends_at'],
                             },
                           )
                         : confirmAppointmentState(a, state),

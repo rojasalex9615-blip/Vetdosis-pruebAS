@@ -300,7 +300,13 @@ Color _placa(BuildContext context, Color color) => composite(
 /// Cada cifra lleva el color de su modulo, retocado si hiciera falta para
 /// que el icono se distinga sobre su propia tarjeta tenida.
 class HomeSummary extends StatelessWidget {
-  const HomeSummary({super.key, required this.metrics, this.activity});
+  const HomeSummary({
+    super.key,
+    required this.metrics,
+    this.activity,
+    this.activityTitle = 'Citas consultadas · últimos 7 días',
+    this.activitySelector,
+  });
 
   /// Cada tarjeta del resumen: etiqueta, valor, icono y color de identidad.
   ///
@@ -308,6 +314,8 @@ class HomeSummary extends StatelessWidget {
   /// se mide contra esa tarjeta ya tenida, no contra el lienzo.
   final List<(String, String, IconData, Color)> metrics;
   final List<(String, int)>? activity;
+  final String activityTitle;
+  final Widget? activitySelector;
   @override
   Widget build(BuildContext context) => HomeSurface(
     child: Column(
@@ -407,10 +415,11 @@ class HomeSummary extends StatelessWidget {
         ),
         if (activity != null) ...[
           const SizedBox(height: 20),
-          Text(
-            'Citas consultadas · últimos 7 días',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          if (activitySelector != null) ...[
+            activitySelector!,
+            const SizedBox(height: 12),
+          ],
+          Text(activityTitle, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
           if (activity!.every((day) => day.$2 == 0))
             Text(

@@ -1,3 +1,4 @@
+import '../../../core/widgets/species_icons.dart';
 import '../../../core/widgets/calculator_surface.dart';
 import 'package:flutter/foundation.dart';
 import '../../patients/domain/recorded_weight.dart';
@@ -379,6 +380,8 @@ class _CommercialPackageDoseScreenState
               field(product, 'Nombre comercial'),
               field(presentation, 'Presentación / concentración del empaque'),
               field(species, 'Especie indicada'),
+              if (species.text.trim().isNotEmpty)
+                SpeciesIcons(species: [species.text]),
               field(
                 labelWording,
                 'Posología literal del empaque',

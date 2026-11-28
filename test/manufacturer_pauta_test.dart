@@ -83,6 +83,39 @@ void main() {
     expect(aves.canCalculate, true);
   });
 
+  test(
+    'PC and P.C. explicitly mean body weight without enabling alternative animal doses',
+    () {
+      for (final reference in [
+        'por 15 kg de PC',
+        'por kg de P.C.',
+        'cada 30 kg PC',
+      ]) {
+        expect(
+          PautaWeightReference.parse(
+            amount: '1',
+            unit: 'mL',
+            reference: reference,
+          ),
+          isNotNull,
+        );
+      }
+      for (final reference in [
+        'por kg de PC o por gato',
+        'por kg de PC en alimento',
+        'por kg de peso seco',
+      ]) {
+        expect(
+          PautaWeightReference.parse(
+            amount: '1',
+            unit: 'mL',
+            reference: reference,
+          ),
+          isNull,
+        );
+      }
+    },
+  );
   test('solo interpreta kg cuando la referencia declara peso vivo', () {
     final exacta = PautaWeightReference.parse(
       amount: '1',

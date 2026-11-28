@@ -60,7 +60,7 @@ class PautaWeightReference {
   });
   final String amount, unit, kg, text;
 
-  /// Interpreta kg de peso vivo/corporal o la referencia exacta «kg de peso».
+  /// Interpreta peso vivo/corporal y referencias exactas a «kg de peso» o «kg de PC».
   ///
   /// No convierte «por kg» genérico, kg de alimento/producto ni rangos en
   /// una dosis por peso vivo. Una referencia sin cifra equivale a 1 kg solo
@@ -82,6 +82,9 @@ class PautaWeightReference {
         ).firstMatch(normalized) ??
         RegExp(
           r'^(?:por\s+(?:cada\s+)?|cada\s+)(?:(\d+(?:[.,]\d+)?)\s*)?kg\s+de\s+peso\.?$',
+        ).firstMatch(normalized) ??
+        RegExp(
+          r'^(?:por\s+(?:cada\s+)?|cada\s+)(?:(\d+(?:[.,]\d+)?)\s*)?kg\s+(?:de\s+)?p\.?\s*c\.?$',
         ).firstMatch(normalized);
     if (match == null) return null;
 
@@ -179,6 +182,12 @@ class ManufacturerPauta {
     if (mass.contains(unit)) return PautaCalculator.agent;
     if (packaged.contains(unit)) return PautaCalculator.package;
     return null;
+  }
+
+  bool get hasAlternativeDoseBases {
+    final ref = doseReference.toLowerCase();
+    return RegExp(r'\bpeso\b|\bpc\b').hasMatch(ref) &&
+        RegExp(r'\bpor\s+(?:gato|perro|animal|individuo)\b').hasMatch(ref);
   }
 
   bool get canCalculate =>

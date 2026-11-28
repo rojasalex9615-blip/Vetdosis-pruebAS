@@ -1,3 +1,4 @@
+import '../../../core/widgets/glass_surface.dart';
 import 'package:flutter/material.dart';
 import '../domain/review_catalog_repository.dart';
 import '../../../vet_ui/vet_icons.dart';
@@ -110,9 +111,7 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
       }
       setState(() => canManageGlobal = allowed);
     } catch (_) {
-      if (!mounted ||
-          widget.user != user ||
-          widget.repository != repository) {
+      if (!mounted || widget.user != user || widget.repository != repository) {
         return;
       }
       setState(() => canManageGlobal = false);
@@ -149,8 +148,12 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
         ),
         widget.repository.progress(clinic, source: currentSource),
       ]);
-      if (!mounted || request != generation || widget.clinic != clinic ||
-          widget.user != user || widget.offline || source != currentSource) {
+      if (!mounted ||
+          request != generation ||
+          widget.clinic != clinic ||
+          widget.user != user ||
+          widget.offline ||
+          source != currentSource) {
         return;
       }
       setState(() {
@@ -166,7 +169,8 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
         progress = null;
         more = false;
         loading = false;
-        error = 'No se pudo comprobar el catálogo y tus permisos. Reintenta con conexión.';
+        error =
+            'No se pudo comprobar el catálogo y tus permisos. Reintenta con conexión.';
       });
     }
   }
@@ -200,8 +204,12 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
         offset,
         source: currentSource,
       );
-      if (!mounted || request != generation || widget.clinic != clinic ||
-          widget.user != user || widget.offline || source != currentSource) {
+      if (!mounted ||
+          request != generation ||
+          widget.clinic != clinic ||
+          widget.user != user ||
+          widget.offline ||
+          source != currentSource) {
         return;
       }
       setState(() {
@@ -216,7 +224,8 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
         progress = null;
         more = false;
         loading = false;
-        error = 'La lectura falló; se retiraron los datos previos. Actualiza tus permisos y conexión.';
+        error =
+            'La lectura falló; se retiraron los datos previos. Actualiza tus permisos y conexión.';
       });
     }
   }
@@ -235,11 +244,15 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
       }
       switch (scope) {
         case _ReviewScope.global:
-          if (!canManageGlobal) throw StateError('platform_catalog_owner_required');
+          if (!canManageGlobal) {
+            throw StateError('platform_catalog_owner_required');
+          }
           await widget.repository.setGlobalStatus(item.key, status);
           break;
         case _ReviewScope.clinic:
-          if (!widget.canManageClinic) throw StateError('clinic_admin_required');
+          if (!widget.canManageClinic) {
+            throw StateError('clinic_admin_required');
+          }
           await widget.repository.setClinicStatus(clinic, item.key, status);
           break;
         case _ReviewScope.personal:
@@ -253,9 +266,9 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
       setState(() {
         pickerRevision[pickerKey] = (pickerRevision[pickerKey] ?? 0) + 1;
       });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('No se pudo cambiar el estado.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo cambiar el estado.')),
+      );
       await reload();
     }
   }
@@ -303,30 +316,43 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
     required List<String> statuses,
     required ValueChanged<String> onChanged,
     IconData? icon,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: DropdownButtonFormField<String>(
-          key: ValueKey('$key-$value-${pickerRevision[key] ?? 0}'),
-          initialValue: value,
-          isDense: true,
-          isExpanded: true,
-          decoration: InputDecoration(
-            labelText: label,
-            prefixIcon: icon != null ? Icon(icon, size: 18) : null,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: GlassSurface(
+      radius: 16,
+      padding: EdgeInsets.zero,
+      child: DropdownButtonFormField<String>(
+        key: ValueKey('$key-$value-${pickerRevision[key] ?? 0}'),
+        initialValue: value,
+        isDense: true,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          labelStyle: Theme.of(context).textTheme.bodySmall,
+          prefixIcon: icon != null ? Icon(icon, size: 18) : null,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 8,
           ),
-          items: statuses
-              .map((status) => DropdownMenuItem(
-                    value: status,
-                    child: Text(reviewStatusLabel(status)),
-                  ))
-              .toList(),
-          onChanged: (next) {
-            if (next != null && next != value) onChanged(next);
-          },
         ),
-      );
+        items: statuses
+            .map(
+              (status) => DropdownMenuItem(
+                value: status,
+                child: Text(reviewStatusLabel(status)),
+              ),
+            )
+            .toList(),
+        onChanged: (next) {
+          if (next != null && next != value) onChanged(next);
+        },
+      ),
+    ),
+  );
   Future<void> report(ReviewCatalogItem item) async {
     final clinic = widget.clinic, user = widget.user;
     await showDialog<void>(
@@ -334,12 +360,18 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
       builder: (_) => _ReportDialog(
         item: item,
         submit: (comment, expected, source) async {
-          if (widget.offline || widget.clinic != clinic || widget.user != user) {
+          if (widget.offline ||
+              widget.clinic != clinic ||
+              widget.user != user) {
             throw StateError('review_session_changed');
           }
           await widget.repository.report(
-            clinic: clinic, reviewer: user, item: item,
-            comment: comment, expected: expected, source: source,
+            clinic: clinic,
+            reviewer: user,
+            item: item,
+            comment: comment,
+            expected: expected,
+            source: source,
           );
         },
       ),
@@ -354,7 +386,9 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.6),
+          color: Theme.of(
+            context,
+          ).colorScheme.errorContainer.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: Theme.of(context).colorScheme.error.withValues(alpha: 0.35),
@@ -383,21 +417,31 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
       if (widget.offline)
         const Text('El modo revisión requiere conexión y permisos vigentes.')
       else ...[
-        SegmentedButton<String>(
-          key: const ValueKey('review-source'),
-          segments: const [
-            ButtonSegment(
-              value: 'inventario_comercial',
-              label: Text('Catálogo comercial'),
+        GlassSurface(
+          padding: const EdgeInsets.all(6),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<String>(
+              style: const ButtonStyle(
+                side: WidgetStatePropertyAll(BorderSide.none),
+              ),
+              key: const ValueKey('review-source'),
+              segments: const [
+                ButtonSegment(
+                  value: 'inventario_comercial',
+                  label: Text('Catálogo comercial'),
+                ),
+                ButtonSegment(
+                  value: 'grok_pautas',
+                  label: Text('Pautas de fabricante'),
+                ),
+              ],
+              selected: {source},
+              onSelectionChanged: (selection) => selectSource(selection.first),
             ),
-            ButtonSegment(
-              value: 'grok_pautas',
-              label: Text('Pautas de fabricante'),
-            ),
-          ],
-          selected: {source},
-          onSelectionChanged: (selection) => selectSource(selection.first),
+          ),
         ),
+
         if (progress != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -431,169 +475,226 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
             labelText: 'Buscar producto, laboratorio o ingrediente',
             prefixIcon: const Icon(VetIcons.search, size: 20),
             suffixIcon: IconButton(
-              tooltip: 'Buscar', icon: const Icon(VetIcons.search), onPressed: reload,
+              tooltip: 'Buscar',
+              icon: const Icon(VetIcons.search),
+              onPressed: reload,
             ),
           ),
           onSubmitted: (_) => reload(),
         ),
-        if (error != null) Text(error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        if (error != null)
+          Text(
+            error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
         if (loading) const LinearProgressIndicator(),
         for (final item in items)
           Card(
             margin: const EdgeInsets.only(top: 10),
             child: Padding(
               padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(
-                  item.title,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item.laboratory,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (canManageGlobal)
-                  statusPicker(
-                    key: '${item.key}-global',
-                    label: 'Estado global (todas las clínicas)',
-                    value: item.globalStatus,
-                    statuses: _globalReviewStatuses,
-                    icon: VetIcons.cloudCheck,
-                    onChanged: (value) => confirmGlobalStatusChange(item, value),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Icon(VetIcons.cloudCheck, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text('Global (solo lectura): ${reviewStatusLabel(item.globalStatus)}', style: Theme.of(context).textTheme.bodySmall),
-                        ),
-                      ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                if (widget.canManageClinic)
-                  statusPicker(
-                    key: '${item.key}-clinic',
-                    label: 'Estado de esta clínica',
-                    value: item.status,
-                    statuses: _clinicPersonalReviewStatuses,
-                    icon: VetIcons.clinic,
-                    onChanged: (value) => changeStatus(
-                      item,
-                      value,
-                      scope: _ReviewScope.clinic,
-                    ),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Icon(VetIcons.clinic, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text('Clínica: ${reviewStatusLabel(item.status)}', style: Theme.of(context).textTheme.bodySmall),
-                        ),
-                      ],
+                  const SizedBox(height: 2),
+                  Text(
+                    item.laboratory,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                statusPicker(
-                  key: '${item.key}-personal',
-                  label: 'Mi estado personal',
-                  value: item.personalStatus,
-                  statuses: _clinicPersonalReviewStatuses,
-                  icon: VetIcons.user,
-                  onChanged: (value) => changeStatus(
-                    item,
-                    value,
-                    scope: _ReviewScope.personal,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (item.doseText?.isNotEmpty == true)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(VetIcons.pills, size: 14, color: Theme.of(context).colorScheme.primary),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text('Posología documentada: ${item.doseText}', style: Theme.of(context).textTheme.bodySmall),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (item.ingredient?.isNotEmpty == true)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
-                      children: [
-                        Icon(VetIcons.flask, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Ingrediente: ${item.ingredient}',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  const SizedBox(height: 8),
+                  if (canManageGlobal)
+                    statusPicker(
+                      key: '${item.key}-global',
+                      label: 'Estado global (todas las clínicas)',
+                      value: item.globalStatus,
+                      statuses: _globalReviewStatuses,
+                      icon: VetIcons.cloudCheck,
+                      onChanged: (value) =>
+                          confirmGlobalStatusChange(item, value),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            VetIcons.cloudCheck,
+                            size: 16,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (item.presentation?.isNotEmpty == true)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
-                      children: [
-                        Icon(VetIcons.medicineBottle, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Presentación: ${item.presentation}',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Global (solo lectura): ${reviewStatusLabel(item.globalStatus)}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    children: [
-                      Icon(VetIcons.book, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Fuente: ${item.source ?? 'No registrada'}${item.page == null ? '' : ', pág. ${item.page}'}',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                            fontSize: 12,
-                          ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
+                  if (widget.canManageClinic)
+                    statusPicker(
+                      key: '${item.key}-clinic',
+                      label: 'Estado de esta clínica',
+                      value: item.status,
+                      statuses: _clinicPersonalReviewStatuses,
+                      icon: VetIcons.clinic,
+                      onChanged: (value) =>
+                          changeStatus(item, value, scope: _ReviewScope.clinic),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            VetIcons.clinic,
+                            size: 16,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Clínica: ${reviewStatusLabel(item.status)}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  statusPicker(
+                    key: '${item.key}-personal',
+                    label: 'Mi estado personal',
+                    value: item.personalStatus,
+                    statuses: _clinicPersonalReviewStatuses,
+                    icon: VetIcons.user,
+                    onChanged: (value) =>
+                        changeStatus(item, value, scope: _ReviewScope.personal),
                   ),
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => report(item),
-                    icon: const Icon(VetIcons.megaphone, size: 16),
-                    label: const Text('Reportar error / comentar'),
+                  const SizedBox(height: 8),
+                  if (item.doseText?.isNotEmpty == true)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            VetIcons.pills,
+                            size: 14,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Posología documentada: ${item.doseText}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (item.ingredient?.isNotEmpty == true)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            VetIcons.flask,
+                            size: 14,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Ingrediente: ${item.ingredient}',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (item.presentation?.isNotEmpty == true)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            VetIcons.medicineBottle,
+                            size: 14,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Presentación: ${item.presentation}',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Icon(
+                          VetIcons.book,
+                          size: 14,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Fuente: ${item.source ?? 'No registrada'}${item.page == null ? '' : ', pág. ${item.page}'}',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                  fontSize: 12,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ]),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => report(item),
+                      icon: const Icon(VetIcons.megaphone, size: 16),
+                      label: const Text('Reportar error / comentar'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         if (more && !loading)
@@ -606,7 +707,8 @@ class _ReviewCatalogScreenState extends State<ReviewCatalogScreen> {
 class _ReportDialog extends StatefulWidget {
   const _ReportDialog({required this.item, required this.submit});
   final ReviewCatalogItem item;
-  final Future<void> Function(String comment, String expected, String source) submit;
+  final Future<void> Function(String comment, String expected, String source)
+  submit;
   @override
   State<_ReportDialog> createState() => _ReportDialogState();
 }
@@ -628,13 +730,24 @@ class _ReportDialogState extends State<_ReportDialog> {
 
   Future<void> send() async {
     if (busy || comment.text.trim().isEmpty) return;
-    setState(() { busy = true; error = null; });
+    setState(() {
+      busy = true;
+      error = null;
+    });
     try {
-      await widget.submit(comment.text.trim(), expected.text.trim(), source.text.trim());
+      await widget.submit(
+        comment.text.trim(),
+        expected.text.trim(),
+        source.text.trim(),
+      );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Comentario registrado. No cambia el estado clínico.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Comentario registrado. No cambia el estado clínico.',
+            ),
+          ),
+        );
         Navigator.pop(context);
       }
     } catch (_) {
@@ -650,23 +763,45 @@ class _ReportDialogState extends State<_ReportDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Reportar error / comentar'),
-    content: SingleChildScrollView(child: Column(
-      mainAxisSize: MainAxisSize.min, children: [
-        Text('${widget.item.title} · ${widget.item.version}'),
-        const SizedBox(height: 12),
-        TextField(controller: expected, maxLength: 8000,
-          decoration: const InputDecoration(labelText: 'Valor esperado (opcional)')),
-        TextField(controller: source, maxLength: 2000,
-          decoration: const InputDecoration(labelText: 'Fuente y página (opcional)')),
-        TextField(controller: comment, maxLines: 3, maxLength: 8000,
-          decoration: const InputDecoration(labelText: 'Comentario')),
-        if (error != null) Text(error!,
-          style: TextStyle(color: Theme.of(context).colorScheme.error)),
-      ],
-    )),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('${widget.item.title} · ${widget.item.version}'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: expected,
+            maxLength: 8000,
+            decoration: const InputDecoration(
+              labelText: 'Valor esperado (opcional)',
+            ),
+          ),
+          TextField(
+            controller: source,
+            maxLength: 2000,
+            decoration: const InputDecoration(
+              labelText: 'Fuente y página (opcional)',
+            ),
+          ),
+          TextField(
+            controller: comment,
+            maxLines: 3,
+            maxLength: 8000,
+            decoration: const InputDecoration(labelText: 'Comentario'),
+          ),
+          if (error != null)
+            Text(
+              error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+        ],
+      ),
+    ),
     actions: [
-      TextButton(onPressed: busy ? null : () => Navigator.pop(context),
-        child: const Text('Cancelar')),
+      TextButton(
+        onPressed: busy ? null : () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
       TextButton(onPressed: busy ? null : send, child: const Text('Enviar')),
     ],
   );

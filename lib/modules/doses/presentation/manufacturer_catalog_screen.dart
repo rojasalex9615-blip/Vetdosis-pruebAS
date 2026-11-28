@@ -1,3 +1,4 @@
+import '../../../core/widgets/species_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../domain/manufacturer_catalog.dart';
@@ -197,10 +198,15 @@ class _ManufacturerProductDetail extends StatelessWidget {
         // Duplicados exactos (misma especie y misma pauta) no son una eleccion.
         final distintas = <ManufacturerPauta>[];
         for (final p in deEmpaque) {
-          final key = '${p.species}|${p.doseAmount}|${p.doseUnit}|'
+          final key =
+              '${p.species}|${p.doseAmount}|${p.doseUnit}|'
               '${p.doseReference}';
-          if (distintas.any((q) => '${q.species}|${q.doseAmount}|'
-              '${q.doseUnit}|${q.doseReference}' == key)) {
+          if (distintas.any(
+            (q) =>
+                '${q.species}|${q.doseAmount}|'
+                    '${q.doseUnit}|${q.doseReference}' ==
+                key,
+          )) {
             continue;
           }
           distintas.add(p);
@@ -237,14 +243,15 @@ class _ManufacturerProductDetail extends StatelessWidget {
                 )
               else ...[
                 const VetNotice(
-                  text: 'Este producto tiene una pauta distinta por especie. '
+                  text:
+                      'Este producto tiene una pauta distinta por especie. '
                       'Elige la del animal que vas a tratar.',
                   icon: VetIcons.alertOctagon,
                   kind: VetBadgeKind.danger,
                 ),
                 for (final pauta in distintas)
                   OutlinedButton.icon(
-                    icon: const Icon(VetIcons.calculator),
+                    icon: SpeciesIcons(species: [pauta.species]),
                     label: Text(
                       '${pauta.species.isEmpty ? 'Especie sin indicar' : pauta.species}'
                       ' · ${pauta.doseAmount} ${pauta.doseUnit} ${pauta.doseReference}',
