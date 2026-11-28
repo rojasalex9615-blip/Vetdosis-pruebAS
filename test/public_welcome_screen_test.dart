@@ -43,7 +43,12 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Cálculos con criterio'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find
+          .ancestor(
+            of: find.text('Qué incluye VetDosis Pro'),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     expect(find.text('Cálculos con criterio'), findsOneWidget);
 
