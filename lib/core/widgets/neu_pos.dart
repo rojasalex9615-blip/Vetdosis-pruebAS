@@ -80,8 +80,8 @@ class NeuStatTile extends StatelessWidget {
                       child: Text(
                         value!,
                         maxLines: 1,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),

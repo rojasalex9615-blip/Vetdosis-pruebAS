@@ -191,6 +191,7 @@ class VetDosisBrand extends StatelessWidget {
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         mark,
         const SizedBox(width: 10),
@@ -198,6 +199,7 @@ class VetDosisBrand extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [name, slogan],
           ),
         ),
