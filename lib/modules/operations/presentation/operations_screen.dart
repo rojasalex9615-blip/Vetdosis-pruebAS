@@ -745,6 +745,7 @@ class _OperationsScreenState extends State<OperationsScreen>
                     onDateChanged: (d) => setState(() {
                       calendarDay = d;
                       period = null;
+                      careDay = false;
                     }),
                   )
                 else
@@ -769,10 +770,15 @@ class _OperationsScreenState extends State<OperationsScreen>
                     onDateChanged: (d) => setState(() {
                       calendarDay = d;
                       period = null;
+                      careDay = false;
                     }),
                   ),
                 TextButton(
-                  onPressed: () => setState(() => calendarDay = null),
+                  onPressed: () => setState(() {
+                    calendarDay = null;
+                    period = null;
+                    careDay = false;
+                  }),
                   child: const Text('Mostrar todas las citas'),
                 ),
               ],
