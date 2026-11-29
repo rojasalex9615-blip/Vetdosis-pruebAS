@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/operations/domain/appointment_care.dart';
 import 'package:vetdosis_pro/modules/operations/presentation/appointment_care_panel.dart';
+import 'package:vetdosis_pro/modules/operations/presentation/appointment_calendar.dart';
 import 'package:vetdosis_pro/modules/operations/presentation/operations_view_model.dart';
 import 'package:vetdosis_pro/modules/operations/presentation/operations_screen.dart';
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
@@ -70,7 +71,73 @@ class CareFake extends FakeOperations implements AppointmentCareRepository {
   }
 }
 
+class FutureCareFake extends CareFake {
+  @override
+  Future<Map<String, dynamic>> dashboard(String clinic) async {
+    final data = await super.dashboard(clinic);
+    final rows = data['appointments'] as List<Map<String, dynamic>>;
+    return {
+      ...data,
+      'appointments': [
+        ...rows,
+        {
+          ...rows.first,
+          'id': 'b',
+          'patient_name': 'Cita futura sintética',
+          'state': 'agendado',
+          'starts_at': '2026-10-21T12:00:00Z',
+          'ends_at': '2026-10-21T13:00:00Z',
+        },
+      ],
+    };
+  }
+}
+
 void main() {
+  testWidgets('Calendar day clears the care queue and shows future visits', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: OperationsScreen(
+              repository: FutureCareFake(),
+              member: const ClinicMembership(
+                clinicId: 'c',
+                clinicName: 'Synthetic',
+                userId: 'u',
+                role: ClinicRole.mvz,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Cita futura sintética'), findsNothing);
+    await tester.ensureVisible(find.text('Calendario'));
+    await tester.tap(find.text('Calendario'));
+    await tester.pumpAndSettle();
+    tester
+        .widget<AppointmentCalendar>(find.byType(AppointmentCalendar))
+        .onDateChanged(DateTime.parse('2026-10-21T12:00:00Z').toLocal());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Cita futura sintética'), findsOneWidget);
+    expect(
+      tester.widget<FilterChip>(
+        find.widgetWithText(
+          FilterChip,
+          'Atención del día y pendientes anteriores',
+        ),
+      ).selected,
+      isFalse,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+
   test(
     'Queue uses clinic day and carries only active previous appointments',
     () {
