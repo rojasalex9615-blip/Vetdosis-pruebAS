@@ -1116,7 +1116,7 @@ class CoreShell extends StatelessWidget {
       ('Inicio', VetIcons.home),
       if (allowed('Agenda')) ('Agenda', VetIcons.calendar),
       if (allowed('Pacientes')) ('Pacientes', VetIcons.paw),
-      if (allowed('Cálculos')) ('Cálculos', VetIcons.calculator),
+      if (allowed('Cálculos')) ('Cálculos', VetIcons.mathOps),
       // «Más» abria SectionMenu, el MISMO widget que el cajon lateral: el
       // quinto hueco de la barra repetia lo que el boton de hamburguesa ya
       // daba. Lo cede al asistente, que antes solo se alcanzaba por un icono
@@ -1464,7 +1464,7 @@ class CoreShell extends StatelessWidget {
                   hoverElevation: 0,
                   highlightElevation: 0,
                   onPressed: () => openCalculationActions(context),
-                  child: const Icon(VetIcons.calculator),
+                  child: const Icon(VetIcons.mathOps),
                 ),
               ),
             )
