@@ -472,7 +472,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ('Pacientes', 'Pacientes'),
                     ('Recetas', 'Receta'),
                     ('Agenda', 'Agenda'),
-                    ('Cálculo rápido', 'Cálculo rápido'),
                     ('Hospital', 'Hospitalización'),
                     ('Caja', 'Caja'),
                   ])
@@ -491,7 +490,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   'Agenda': m.agenda == null || !m.canSummarize('agenda')
                       ? 'Citas y recordatorios'
                       : '${m.upcoming.length} por venir',
-                  'Cálculo rápido': 'Dosis por peso',
                   'Hospitalización':
                       m.ward == null || !m.canSummarize('hospital')
                       ? 'Pacientes internados'
@@ -546,7 +544,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ('Pacientes', 'Pacientes'),
                     ('Agenda', 'Agenda'),
                     ('Hospitalización', 'Hospitalización'),
-                    ('Cálculo rápido', 'Cálculo rápido'),
                     ('Cálculos clínicos', 'Cálculos clínicos'),
                     ('Escáner', 'Escanear producto'),
                     ('Caja', 'Caja'),

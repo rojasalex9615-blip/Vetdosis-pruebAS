@@ -1,13 +1,18 @@
 import '../../../core/widgets/accent_glow.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+
 import '../../../vet_ui/vet_components.dart';
+
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../auth/domain/clinic_membership.dart';
 import '../../auth/domain/staff_labels.dart';
 import '../../backup/data/drive_backup_authorization.dart';
@@ -447,7 +452,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
           .fold<int>(0, (sum, r) => sum + r.eggs);
       rows.addAll([
         [],
-        ['Producción M15'],
+        ['Producción'],
         ['Huevos hoy', '$today'],
         for (final flock in avi.activeFlocks)
           [
@@ -770,8 +775,8 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'El filtro por rama aplica a citas, hospitalización y producción '
-                  'M15. Caja e inventario son datos de toda la clínica.',
+                  'El filtro por rama aplica a citas, hospitalización y producción. '
+                  'Caja e inventario son datos de toda la clínica.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
@@ -989,46 +994,46 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
               _listTile(e.$1, expiryLabel(e.$2)),
           if (_expiredLots > 0) Text('Lotes caducados: $_expiredLots'),
         ],
-        // 5. Producción M15.
-        _sectionTitle('Producción M15'),
-        if (_branch != null && !_branchIsProduction)
-          const Text('La producción M15 pertenece a la rama Producción.')
-        else if (m.errors['Producción M15'] != null)
-          Text(m.errors['Producción M15']!)
-        else if (m.avi == null)
-          const Text('Producción M15 no disponible.')
-        else ...[
-          _metric('Parvadas activas', '${m.avi!.activeFlocks.length}'),
-          _metric(
-            'Huevos hoy',
-            '${m.avi!.records.where((r) => DateUtils.isSameDay(r.date, m.avi!.day)).fold<int>(0, (sum, r) => sum + r.eggs)}',
-          ),
-          const Text('Huevos por parvada (último registro)'),
-          if (m.avi!.activeFlocks.isEmpty)
-            const Text('Sin parvadas activas.')
-          else
-            for (final flock in m.avi!.activeFlocks)
-              _listTile(
-                'Parvada ${flock.code} · ${flock.house}',
-                '${flock.lastEggs ?? flock.eggsTotal} huevos',
-                flock.lastRecord == null
-                    ? null
-                    : 'Último registro: ${shortDate(flock.lastRecord!)}',
-              ),
-          const Text('Últimos días'),
-          ...() {
-            final byDay = <DateTime, int>{};
-            for (final r in m.avi!.records) {
-              final day = DateTime(r.date.year, r.date.month, r.date.day);
-              byDay[day] = (byDay[day] ?? 0) + r.eggs;
-            }
-            final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
-            return [
-              if (days.isEmpty) const Text('Sin registros de producción.'),
-              for (final d in days.take(5))
-                _metric(shortDate(d), '${byDay[d]} huevos'),
-            ];
-          }(),
+        if (_branch == null || _branchIsProduction) ...[
+          // 5. Producción M15.
+          _sectionTitle('Producción'),
+          if (m.errors['Producción M15'] != null)
+            Text(m.errors['Producción M15']!)
+          else if (m.avi == null)
+            const Text('Producción no disponible.')
+          else ...[
+            _metric('Parvadas activas', '${m.avi!.activeFlocks.length}'),
+            _metric(
+              'Huevos hoy',
+              '${m.avi!.records.where((r) => DateUtils.isSameDay(r.date, m.avi!.day)).fold<int>(0, (sum, r) => sum + r.eggs)}',
+            ),
+            const Text('Huevos por parvada (último registro)'),
+            if (m.avi!.activeFlocks.isEmpty)
+              const Text('Sin parvadas activas.')
+            else
+              for (final flock in m.avi!.activeFlocks)
+                _listTile(
+                  'Parvada ${flock.code} · ${flock.house}',
+                  '${flock.lastEggs ?? flock.eggsTotal} huevos',
+                  flock.lastRecord == null
+                      ? null
+                      : 'Último registro: ${shortDate(flock.lastRecord!)}',
+                ),
+            const Text('Últimos días'),
+            ...() {
+              final byDay = <DateTime, int>{};
+              for (final r in m.avi!.records) {
+                final day = DateTime(r.date.year, r.date.month, r.date.day);
+                byDay[day] = (byDay[day] ?? 0) + r.eggs;
+              }
+              final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
+              return [
+                if (days.isEmpty) const Text('Sin registros de producción.'),
+                for (final d in days.take(5))
+                  _metric(shortDate(d), '${byDay[d]} huevos'),
+              ];
+            }(),
+          ],
         ],
         // 6. Comparativa mes actual vs anterior + compartir/exportar.
         _sectionTitle('Comparativa y exportar'),

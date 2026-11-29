@@ -1464,7 +1464,7 @@ class CoreShell extends StatelessWidget {
                   hoverElevation: 0,
                   highlightElevation: 0,
                   onPressed: () => openCalculationActions(context),
-                  child: const Icon(VetIcons.mathOps),
+                  child: const Icon(VetIcons.quickActions),
                 ),
               ),
             )

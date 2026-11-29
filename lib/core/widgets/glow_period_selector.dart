@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../../vet_ui/vet_theme.dart';
 import 'accent_glow.dart';
 import 'glass_surface.dart';
@@ -80,63 +82,62 @@ class GlowPeriodSelector extends StatelessWidget {
           math.max(text.width + 46, 88.0),
           math.min(260.0, available),
         );
+        final textHeight = text.height;
         text.dispose();
         return Align(
           alignment: Alignment.centerRight,
-          child: Tooltip(
-            message: 'Periodo: $label',
-            child: Semantics(
-              label: 'Periodo de consulta',
-              child: AccentGlow(
-                color: VetColors.violet,
-                radius: 18,
-                emphasis: .65,
-                child: SizedBox(
-                  width: width,
+          child: SizedBox(
+            width: width,
+            height: math.max(48, textHeight + 12),
+            child: PopupMenuButton<int>(
+              tooltip: 'Periodo: $label',
+              padding: EdgeInsets.zero,
+              initialValue: value?.index ?? -1,
+              onSelected: (index) =>
+                  onChanged(index == -1 ? null : ViewPeriod.values[index]),
+              itemBuilder: (_) => [
+                if (allowAll)
+                  const PopupMenuItem(
+                    value: -1,
+                    child: Text('Todas las consultadas'),
+                  ),
+                for (final period in ViewPeriod.values)
+                  PopupMenuItem(value: period.index, child: Text(period.label)),
+              ],
+              child: Center(
+                child: AccentGlow(
+                  color: VetColors.violet,
+                  radius: 16,
+                  emphasis: .65,
                   child: GlassSurface(
-                    padding: EdgeInsets.zero,
-                    radius: 18,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    radius: 16,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: VetColors.violet.withValues(alpha: .08),
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<ViewPeriod>(
-                            value: value,
-                            isExpanded: true,
-                            isDense: false,
-                            style: style,
-                            icon: Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: purple,
-                              size: 18,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              label,
+                              style: style,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            items: [
-                              if (allowAll)
-                                const DropdownMenuItem<ViewPeriod>(
-                                  value: null,
-                                  child: Text(
-                                    'Todas las consultadas',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              for (final period in ViewPeriod.values)
-                                DropdownMenuItem(
-                                  value: period,
-                                  child: Text(
-                                    period.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                            ],
-                            onChanged: onChanged,
                           ),
-                        ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: purple,
+                            size: 18,
+                          ),
+                        ],
                       ),
                     ),
                   ),

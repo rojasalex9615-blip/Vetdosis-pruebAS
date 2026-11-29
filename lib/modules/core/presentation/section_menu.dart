@@ -237,7 +237,7 @@ class CalculationMenu extends StatelessWidget {
         ),
         if (experience?.visible('Vademécum') ?? true)
           _CalculationChoice(
-            icon: VetIcons.pills,
+            icon: VetIcons.medicineBottle,
             title: 'Vademécum',
             description:
                 'Consulta fichas de la app, compartidas con la clínica y personales.',

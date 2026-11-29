@@ -177,6 +177,7 @@ abstract final class VetIcons {
   static const IconData printer = IconData(0xe99d, fontFamily: _family);
   static const IconData qrCode = IconData(0xe99e, fontFamily: _family);
   static const IconData qrScan = IconData(0xe99f, fontFamily: _family);
+  static const IconData quickActions = IconData(0xe9e8, fontFamily: _family);
   static const IconData rabbit = IconData(0xe9a0, fontFamily: _family);
   static const IconData receipt = IconData(0xe9a1, fontFamily: _family);
   static const IconData refresh = IconData(0xe9a2, fontFamily: _family);
@@ -412,6 +413,7 @@ abstract final class VetIcons {
     'printer': printer,
     'qr_code': qrCode,
     'qr_scan': qrScan,
+    'quick_actions': quickActions,
     'rabbit': rabbit,
     'receipt': receipt,
     'refresh': refresh,
