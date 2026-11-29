@@ -547,6 +547,8 @@ void main() {
       expect(find.textContaining('Inicia una conversación'), findsOneWidget);
       expect(find.text('Nueva Conversación'), findsOneWidget);
       final button = find.widgetWithText(FilledButton, 'Nueva Conversación');
+      expect(tester.getSize(button).height, lessThanOrEqualTo(48));
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(40));
       final decoration =
           tester
                   .widget<DecoratedBox>(

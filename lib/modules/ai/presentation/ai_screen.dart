@@ -1327,15 +1327,17 @@ class _AiEmptyState extends StatelessWidget {
                         ),
                         elevation: 0,
                         shadowColor: Colors.transparent,
+                        minimumSize: const Size(64, 40),
+                        tapTargetSize: MaterialTapTargetSize.padded,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 16,
+                          horizontal: 20,
+                          vertical: 8,
                         ),
                       ),
                       child: Text(
                         'Nueva Conversación',
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.titleMedium?.copyWith(
+                        style: theme.textTheme.labelLarge?.copyWith(
                           color: neuActionInk(
                             theme.brightness == Brightness.dark,
                           ),

@@ -172,7 +172,26 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                       builder: (context) {
                         final number = week * 7 + weekday - offset + 1;
                         if (number < 1 || number > days) {
-                          return SizedBox(height: math.max(44, 32 * scale));
+                          final adjacent = DateTime(
+                            month.year,
+                            month.month,
+                            number,
+                          );
+                          return ExcludeSemantics(
+                            child: SizedBox(
+                              height: math.max(44, 32 * scale),
+                              child: Center(
+                                child: Text(
+                                  '${adjacent.day}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: cs.onSurfaceVariant.withValues(
+                                      alpha: .45,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
                         }
                         final day = DateTime(month.year, month.month, number);
                         final booking = widget.unavailable
@@ -204,7 +223,7 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                             padding: const EdgeInsets.all(2),
                             child: AccentGlow(
                               color: accent,
-                              radius: 14,
+                              radius: 22,
                               emphasis: isSelected
                                   ? .75
                                   : isToday
@@ -227,7 +246,7 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                                     ? accent.withValues(alpha: .10)
                                     : Colors.transparent,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(22),
                                   side: isToday
                                       ? BorderSide(color: cs.tertiary)
                                       : BorderSide.none,
@@ -236,7 +255,7 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                                   key: ValueKey(
                                     'calendar-day-${day.year}-${day.month}-${day.day}',
                                   ),
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(22),
                                   onTap: enabled ? () => selectDay(day) : null,
                                   child: SizedBox(
                                     height: math.max(40, 32 * scale),

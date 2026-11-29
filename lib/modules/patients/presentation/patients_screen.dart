@@ -594,6 +594,14 @@ class _PatientsScreenState extends State<PatientsScreen>
                 ),
               if (widget.onOpenClinical != null)
                 OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
                   onPressed: model.busy
                       ? null
                       : () async {
@@ -610,6 +618,14 @@ class _PatientsScreenState extends State<PatientsScreen>
                   for (final kind in EventKind.values)
                     if (model.access.canAdd(kind))
                       OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.padded,
+                        ),
                         onPressed: model.busy ? null : () => add(kind),
                         child: Text('Agregar ${kind.label.toLowerCase()}'),
                       ),
@@ -630,6 +646,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                 ),
                 onChanged: (value) => setState(() => historyQuery = value),
               ),
+              const SizedBox(height: 16),
               DropdownButtonFormField<EventKind?>(
                 key: ValueKey(
                   'history-kind:${patient.id}:${historyKind?.name}',
@@ -647,8 +664,10 @@ class _PatientsScreenState extends State<PatientsScreen>
                 ],
                 onChanged: (value) => setState(() => historyKind = value),
               ),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
                   glowChip(
                     FilterChip(

@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/core/widgets/glow_period_selector.dart';
 import 'package:vetdosis_pro/modules/operations/domain/booking_calendar.dart';
 import 'package:vetdosis_pro/modules/operations/presentation/appointment_calendar.dart';
+import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
+import 'package:vetdosis_pro/modules/operations/presentation/operations_screen.dart';
+import 'agenda_permission_test.dart' show PermissionAgendaFake;
 
 class BookingFixture implements AppointmentBookingRepository {
   bool fail = false;
@@ -51,7 +54,73 @@ class BookingFixture implements AppointmentBookingRepository {
   }
 }
 
+class _MaskedMemberBookingFixture extends PermissionAgendaFake
+    implements AppointmentBookingRepository {
+  final booking = BookingFixture();
+
+  @override
+  Future<Map<String, dynamic>> bookingCalendar(
+    String clinic,
+    DateTime month,
+    String? professional,
+  ) => booking.bookingCalendar(clinic, month, professional);
+
+  @override
+  Future<void> saveBookingHours(
+    String clinic,
+    Map<String, dynamic> config,
+    int revision,
+    String operation,
+  ) => booking.saveBookingHours(clinic, config, revision, operation);
+}
+
 void main() {
+  testWidgets(
+    'Agenda renders with masked member role and no visible staff name',
+    (t) async {
+      final repo = _MaskedMemberBookingFixture();
+      repo.response['appointments'] = <Map<String, dynamic>>[];
+      repo.response['members'] = [
+        {'user_id': 'u1', 'role': 'member', 'display_name': null},
+      ];
+      repo.response['people'] = <Map<String, dynamic>>[];
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: OperationsScreen(
+                repository: repo,
+                member: const ClinicMembership(
+                  clinicId: 'c1',
+                  clinicName: 'Synthetic',
+                  userId: 'u1',
+                  role: ClinicRole.admin,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.text('Calendario'), findsOneWidget);
+      expect(find.text('No hay citas registradas.'), findsOneWidget);
+      expect(
+        t.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Agendar cita'),
+        ).onPressed,
+        isNull,
+      );
+      await t.ensureVisible(find.text('Calendario'));
+      await t.tap(find.text('Calendario'));
+      await t.pumpAndSettle();
+      expect(find.byType(AppointmentCalendar), findsOneWidget);
+      expect(find.text('Integrante · u1', skipOffstage: false), findsWidgets);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
   test('Annual launch and regular prices equal ten monthly payments', () {
     expect(launchOffers.map((p) => p.launchAnnualPesos).toList(), [
       500,
