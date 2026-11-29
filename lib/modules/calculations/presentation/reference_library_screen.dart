@@ -233,19 +233,12 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             const SizedBox(height: 6),
-            Text(
-              highlighted
-                  ? 'Fuente externa contrastada · pendiente de revisión MVZ'
-                  : 'Transcripción pendiente de revisión MVZ',
-            ),
-            const Text(
-              'Consulta la fuente antes de decidir: esta ficha no calcula ni '
-              'prescribe.',
-            ),
+            if (!highlighted)
+              Text('No revisado', style: Theme.of(context).textTheme.bodySmall),
             if (distinctIntervals > 1)
               Text(
                 '$distinctIntervals intervalos distintos para esta especie, '
-                'parámetro y unidad. Revisa condiciones y fuentes.',
+                'parámetro y unidad.',
               ),
             if (distinctIntervals == 1 && alternatives > 1)
               Text('$alternatives fuentes registradas para este intervalo.'),
@@ -253,11 +246,13 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
             const SizedBox(height: 6),
             Text(
               'Fuente: ${value('source_title').isEmpty ? 'No identificada' : value('source_title')}',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
             if (value('source_row').isNotEmpty)
               Text(
                 'Origen: ${value('source_filename')} · '
                 '${value('source_sheet')} · fila ${value('source_row')}',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             if (value('source_url').isNotEmpty)
               TextButton.icon(
