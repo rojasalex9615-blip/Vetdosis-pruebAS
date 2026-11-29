@@ -74,12 +74,18 @@ void main() {
     },
   );
   test('Masked or unknown staff roles do not crash display labels', () {
-    expect(staffLabel('12345678-abcd', [], role: 'member'),
-        'Integrante · 12345678');
-    expect(staffLabel('12345678-abcd', [], role: 'unknown'),
-        'Integrante · 12345678');
-    expect(staffLabel('12345678-abcd', [], role: null),
-        'Integrante · 12345678');
+    expect(
+      staffLabel('12345678-abcd', [], role: 'member'),
+      'Integrante · 12345678',
+    );
+    expect(
+      staffLabel('12345678-abcd', [], role: 'unknown'),
+      'Integrante · 12345678',
+    );
+    expect(
+      staffLabel('12345678-abcd', [], role: null),
+      'Integrante · 12345678',
+    );
     expect(
       staffLabel('u1', [
         {'user_id': 'u1', 'display_name': ' Ana '},
