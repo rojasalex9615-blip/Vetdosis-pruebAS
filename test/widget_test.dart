@@ -15,7 +15,7 @@ void main() {
     final repository = SettingsRepository();
     final model = CoreViewModel(repository, await repository.load());
     await tester.pumpWidget(VetDosisApp(model: model));
-    expect(find.text('Cálculo rápido'), findsOneWidget);
+    expect(find.text('Cálculo rápido'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
@@ -30,9 +30,9 @@ void main() {
     // Antes esta prueba solo comprobaba lo segundo, y por eso convivio con el
     // defecto: el chip quedaba marcado, el indice se guardaba y el tema seguia
     // igual, porque el estilo neu ignoraba la paleta.
-    final antes = Theme.of(
-      tester.element(find.byType(Scaffold).first),
-    ).colorScheme.primary;
+    final antes = Theme.of(tester.element(find.byType(Scaffold).first))
+        .colorScheme
+        .primary;
     await tester.ensureVisible(find.text('Amatista'));
     await tester.tap(find.text('Amatista'));
     await tester.pumpAndSettle();
