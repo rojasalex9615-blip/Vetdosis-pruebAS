@@ -1,17 +1,24 @@
-# Propuesta de planes VetDosis Pro
+# Planes de lanzamiento y configuración de beta
 
-Estado: propuesta de lanzamiento, no lista de precios publicada ni cobros activados.
+Oferta de Muse en `web/public-site-initial@8b0ae6e`, con anuales aprobados por Ale el 28 nov 2026. Catálogo compartido de la interfaz: `lib/modules/welcome/domain/product_catalog.dart`. Web actualizada por PR 165.
 
-| Plan | Mensual MXN | Anual MXN | Alcance |
-|---|---:|---:|---|
-| Gratis | 0 | 0 | Espacio personal y funciones limitadas |
-| Individual | 199 | 1,990 | Médico independiente, POS manual y expediente propio |
-| Clínica | 799 | 7,990 | Una clínica y todos sus integrantes |
-| Beta/regalo | 0 | 0 | Beneficios temporales asignados por administrador global |
+| Plan | Lanzamiento mensual | Lanzamiento anual | Regular mensual | Regular anual |
+|---|---:|---:|---:|---:|
+| Individual | $50 MXN | $500 MXN | $99 MXN | $990 MXN |
+| Individual Completo | $100 MXN | $1,000 MXN | $199 MXN | $1,990 MXN |
+| Clínica | $300 MXN | $3,000 MXN | $499 MXN | $4,990 MXN |
 
-El anual equivale a diez mensualidades. Los precios, impuestos, límites, facturación fiscal y comisiones de cobro se revisarán antes de publicar. No incluyen consumo de proveedores de IA con API key propia.
+El anual paga diez mensualidades: 16.7% menos que doce mensualidades del mismo precio. Lanzamiento anunciado para primeros 100 suscriptores y tarifa conservada mientras la suscripción permanezca activa. Prueba anunciada de 30 días; la beta tiene su propia admisión. Hospital/múltiples sucursales y especialidades no tienen precio anunciado.
 
-## Límites iniciales propuestos
+Individual anuncia 500 pacientes, un área y 1 GB; extensiones de +500 pacientes $30, +1 GB $30 y área extra $50. Individual Completo anuncia 5,000 pacientes, tres áreas y 2 GB, hospitalización, estadísticas y respaldo. Clínica añade equipo, roles, invitaciones, panel completo, estadísticas avanzadas y asistente. No se inventan cupos IA o límites clínicos no especificados por la web.
+
+Los cobros siguen desactivados. Esta actualización comercial no migra ni reduce concesiones de beta existentes. Las cuotas operativas y el acceso efectivo continúan viniendo del servidor, identificados como acceso vigente. Los planes históricos no publicados y sus solicitudes se conservan como historia; no se ofrecen como la tarifa de lanzamiento. La programación de checkout, extensiones y elegibilidad de la promoción requiere su propia implementación antes de cobrar.
+
+## Configuración técnica histórica
+
+La tabla siguiente conserva la configuración anterior para distinguirla de la oferta comercial nueva; no representa los límites prometidos de lanzamiento.
+
+### Límites del catálogo técnico previo
 
 | Plan | Pacientes | Presupuesto de almacenamiento | Intentos IA/día UTC | Equipo |
 |---|---:|---:|---:|---|

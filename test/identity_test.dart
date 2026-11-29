@@ -102,7 +102,7 @@ void main() {
       expect(model.screen, 'Cálculos clínicos');
       // Clinical OCR appears only with a signed-in authorized clinician.
       expect(find.byTooltip('Escáner'), findsNothing);
-      expect(find.byTooltip('Escanear etiqueta para dosis'), findsNothing);
+      expect(find.byTooltip('Accesos de cálculo'), findsNothing);
       expect(model.screen, 'Cálculos clínicos');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

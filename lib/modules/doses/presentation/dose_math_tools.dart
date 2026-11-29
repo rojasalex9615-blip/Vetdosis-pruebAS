@@ -1,3 +1,4 @@
+import '../domain/dose_math_seed.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import '../../../core/widgets/neu_identity.dart';
 import '../../../core/widgets/neu_header_card.dart';
@@ -9,6 +10,7 @@ import '../../../vet_ui/vet_icons.dart';
 enum DoseMathMode {
   concentration('Volumen desde dosis y concentración'),
   ruleOfThree('Regla de tres por peso'),
+  perAnimal('Dosis fija por individuo'),
   internationalUnits('Unidades internacionales tras reconstitución'),
   conversion('Conversión métrica');
 
@@ -22,10 +24,17 @@ class DoseMathTools extends StatefulWidget {
     super.key,
     this.onChoosePatient,
     this.visualReference = false,
+    this.initialInputs,
+    this.validateInputs,
+    this.showHeading = true,
+    this.patientChooserLabel = 'Elegir paciente, peso y fármaco',
   });
 
   /// Shared cushioned family; enabled by the app when neumorphic style is selected.
-  final bool visualReference;
+  final bool visualReference, showHeading;
+  final String patientChooserLabel;
+  final DoseMathSeed? initialInputs;
+  final Future<bool> Function()? validateInputs;
   final Future<void> Function()? onChoosePatient;
 
   @override
@@ -44,12 +53,27 @@ class _DoseMathToolsState extends State<DoseMathTools> {
       'finalVolume',
       'unitsPerKg',
       'amount',
+      'dosePerAnimal',
+      'animalCount',
     ])
       key: TextEditingController(),
   };
+  bool reviewed = true, checking = false;
+  @override
+  void initState() {
+    super.initState();
+    final inputs = widget.initialInputs;
+    if (inputs != null) {
+      _controllers['weight']!.text = inputs.weight;
+      _controllers['dose']!.text = inputs.dose;
+      _controllers['concentration']!.text = inputs.concentration;
+    }
+  }
+
   DoseMathMode mode = DoseMathMode.concentration;
   bool get referenceStyle => widget.visualReference;
   String fromUnit = 'kg';
+  String perAnimalUnit = 'mg';
   String toUnit = 'g';
   String? result;
   String? formula;
@@ -72,7 +96,46 @@ class _DoseMathToolsState extends State<DoseMathTools> {
     return value;
   }
 
-  void calculate() {
+  Future<void> calculate() async {
+    if (checking) return;
+    if (widget.initialInputs != null && !reviewed) {
+      setState(() => error = 'Confirma los datos actuales antes de calcular.');
+      return;
+    }
+    if (widget.validateInputs != null) {
+      setState(() => checking = true);
+      var valid = false;
+      try {
+        valid = await widget.validateInputs!();
+      } catch (_) {
+        valid = false;
+      }
+      if (!mounted) return;
+      setState(() => checking = false);
+      if (!valid) {
+        setState(() {
+          result = null;
+          formula = null;
+          concentrationDetail = null;
+          _controllers['weight']!.clear();
+          reviewed = false;
+          error =
+              'El peso o los permisos ya no están vigentes. Vuelve a seleccionar al paciente.';
+        });
+        return;
+      }
+    }
+    if (widget.initialInputs != null && !reviewed) {
+      setState(
+        () => error =
+            'Los datos cambiaron. Confirma los valores actuales antes de calcular.',
+      );
+      return;
+    }
+    performCalculation();
+  }
+
+  void performCalculation() {
     setState(() {
       result = null;
       formula = null;
@@ -92,6 +155,18 @@ class _DoseMathToolsState extends State<DoseMathTools> {
           answer = '${value.display()} mL';
           equation =
               '${weight.display()} kg × ${dose.display()} mg/kg ÷ ${concentration.display()} mg/mL';
+        case DoseMathMode.perAnimal:
+          final each = _positive('dosePerAnimal', 'Cantidad por individuo');
+          final animals = _positive('animalCount', 'Número de individuos');
+          if (animals.d != BigInt.one) {
+            throw const FormatException(
+              'El número de individuos debe ser entero.',
+            );
+          }
+          value = each * animals;
+          answer = '${value.display()} $perAnimalUnit';
+          equation =
+              '${each.display()} $perAnimalUnit por individuo × ${animals.display()} individuos. El peso no interviene.';
         case DoseMathMode.ruleOfThree:
           final targetWeight = _positive('weight', 'Peso del paciente');
           final baselineWeight = _positive(
@@ -155,6 +230,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
 
   Widget _field(String key, String label) {
     void change(String _) => setState(() {
+      if (widget.initialInputs != null) reviewed = false;
       result = null;
       formula = null;
       concentrationDetail = null;
@@ -166,6 +242,8 @@ class _DoseMathToolsState extends State<DoseMathTools> {
         child: TextField(
           key: ValueKey(key),
           controller: _controllers[key],
+          readOnly:
+              key == 'weight' && widget.initialInputs?.recordedWeight == true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             labelText: label,
@@ -199,6 +277,9 @@ class _DoseMathToolsState extends State<DoseMathTools> {
               child: TextField(
                 key: ValueKey(key),
                 controller: _controllers[key],
+                readOnly:
+                    key == 'weight' &&
+                    widget.initialInputs?.recordedWeight == true,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -224,6 +305,39 @@ class _DoseMathToolsState extends State<DoseMathTools> {
       _field('weight', 'Peso (kg)'),
       _field('dose', 'Dosis indicada por el MVZ (mg/kg)'),
       _field('concentration', 'Concentración (mg/mL)'),
+    ],
+    DoseMathMode.perAnimal => [
+      const Text(
+        'Por animal, gato o individuo: la cantidad es fija y no se multiplica por kg. Captura únicamente la modalidad por individuo indicada en la fuente.',
+      ),
+      _field('dosePerAnimal', 'Cantidad indicada por individuo'),
+      DropdownButtonFormField<String>(
+        initialValue: perAnimalUnit,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'Unidad de la cantidad por individuo',
+        ),
+        items: [
+          for (final unit in [
+            'mg',
+            'mL',
+            'tableta',
+            'comprimido',
+            'cápsula',
+            'sobre',
+            'bolo',
+          ])
+            DropdownMenuItem(value: unit, child: Text(unit)),
+        ],
+        onChanged: (unit) => setState(() {
+          perAnimalUnit = unit ?? perAnimalUnit;
+          if (widget.initialInputs != null) reviewed = false;
+          result = null;
+          formula = null;
+          error = null;
+        }),
+      ),
+      _field('animalCount', 'Número de individuos'),
     ],
     DoseMathMode.ruleOfThree => [
       _field('baselineVolume', 'Volumen indicado de referencia (mL)'),
@@ -276,6 +390,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
           if (next != null) {
             changed(next);
             setState(() {
+              if (widget.initialInputs != null) reviewed = false;
               result = null;
               formula = null;
               concentrationDetail = null;
@@ -298,7 +413,17 @@ class _DoseMathToolsState extends State<DoseMathTools> {
   Widget form(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      CalculatorHeading(id: mode.name, title: 'Operaciones de dosis'),
+      if (widget.showHeading)
+        CalculatorHeading(id: mode.name, title: 'Operaciones de dosis'),
+      if (widget.initialInputs case final inputs?) ...[
+        const SizedBox(height: 8),
+        if (inputs.patientName != null) Text('Paciente: ${inputs.patientName}'),
+        Text(
+          inputs.recordedWeight
+              ? 'Peso registrado revisado; se comprueba su vigencia antes de calcular.'
+              : 'Datos revisados desde la etiqueta. Puedes corregirlos antes de calcular.',
+        ),
+      ],
       const SizedBox(height: 8),
       const Text(
         'Operaciones matemáticas. Ingresa únicamente parámetros ya indicados y confirma las unidades y la presentación con el MVZ.',
@@ -349,6 +474,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
               .toList(),
           onChanged: (value) => setState(() {
             mode = value ?? mode;
+            if (widget.initialInputs != null) reviewed = false;
             result = null;
             formula = null;
             concentrationDetail = null;
@@ -365,14 +491,14 @@ class _DoseMathToolsState extends State<DoseMathTools> {
             dense: true,
             color: calculatorActionColor(context, mode.name),
             onPressed: widget.onChoosePatient,
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(VetIcons.userSearch, size: 20),
+                const Icon(VetIcons.userSearch, size: 20),
                 SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    'Elegir paciente, peso y fármaco',
+                    widget.patientChooserLabel,
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -383,7 +509,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
           OutlinedButton.icon(
             onPressed: widget.onChoosePatient,
             icon: const Icon(VetIcons.userSearch),
-            label: const Text('Elegir paciente, peso y fármaco'),
+            label: Text(widget.patientChooserLabel),
           ),
         if (referenceStyle) const SizedBox(height: 16),
       ],
@@ -399,13 +525,30 @@ class _DoseMathToolsState extends State<DoseMathTools> {
           ),
         ),
       if (!referenceStyle) ..._inputs(),
+      if (widget.initialInputs != null)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          value: reviewed,
+          title: const Text(
+            'Confirmo que los valores y unidades actuales son correctos',
+          ),
+          onChanged: checking
+              ? null
+              : (v) => setState(() {
+                  reviewed = v == true;
+                  result = null;
+                  formula = null;
+                  concentrationDetail = null;
+                }),
+        ),
+      if (checking) const LinearProgressIndicator(),
       if (referenceStyle) const SizedBox(height: 22),
       if (referenceStyle)
         NeuPrimaryButton(
           soft: true,
           dense: true,
           color: calculatorActionColor(context, mode.name),
-          onPressed: calculate,
+          onPressed: checking ? null : calculate,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -424,7 +567,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
         )
       else
         FilledButton.icon(
-          onPressed: calculate,
+          onPressed: checking ? null : calculate,
           icon: const Icon(VetIcons.calculator),
           label: const Text('Calcular'),
         ),

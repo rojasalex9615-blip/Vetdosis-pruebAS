@@ -1,3 +1,9 @@
+import '../../../core/widgets/glow_period_selector.dart';
+import '../domain/booking_calendar.dart';
+import 'appointment_booking_panel.dart';
+import 'appointment_calendar.dart';
+import '../../../core/widgets/horizontal_choice_strip.dart';
+import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/accent_glow.dart';
 import 'staff_medical_screen.dart';
 import '../domain/service_catalog.dart';
@@ -62,6 +68,7 @@ class _OperationsScreenState extends State<OperationsScreen>
   );
   String section = 'appointments', filter = 'pendientes';
   DateTime? calendarDay;
+  ViewPeriod? period;
   DateTime commissionMonth = DateTime(
     DateTime.now().year,
     DateTime.now().month,
@@ -72,41 +79,76 @@ class _OperationsScreenState extends State<OperationsScreen>
       model.careWindow != null;
   String? appointmentState;
   String? filterProfessional;
-  List<Map<String, dynamic>> get visibleAppointments => model
-      .rows('appointments')
-      .where(
-        (a) =>
-            (!careEnabled ||
-                !careDay ||
-                (model.careWindow != null &&
-                    inCareQueue(
-                      a,
-                      DateTime.parse(model.careWindow!['day_start'] as String),
-                      DateTime.parse(model.careWindow!['day_end'] as String),
-                    ))) &&
-            (widget.initialPatientId == null ||
-                a['patient_id'] == widget.initialPatientId) &&
-            (appointmentState == null || a['state'] == appointmentState) &&
-            (filterProfessional == null ||
-                a['professional_id'] == filterProfessional) &&
-            (calendarDay == null ||
-                DateUtils.isSameDay(
-                  DateTime.parse(a['starts_at'] as String).toLocal(),
-                  calendarDay,
-                )),
-      )
-      .toList();
+  List<Map<String, dynamic>> get visibleAppointments {
+    // CodeRabbit, PR #146, linea 91: professionalIds se recalculaba por
+    // cada cita dentro del predicado; se calcula una sola vez por llamada.
+    final multipleProfessionals = professionalIds.length >= 2;
+    return model
+        .rows('appointments')
+        .where(
+          (a) =>
+              (!careEnabled ||
+                  !careDay ||
+                  (model.careWindow != null &&
+                      inCareQueue(
+                        a,
+                        DateTime.parse(
+                          model.careWindow!['day_start'] as String,
+                        ),
+                        DateTime.parse(model.careWindow!['day_end'] as String),
+                      ))) &&
+              (widget.initialPatientId == null ||
+                  a['patient_id'] == widget.initialPatientId) &&
+              (appointmentState == null || a['state'] == appointmentState) &&
+              (period == null ||
+                  period!.includes(
+                    DateTime.parse(a['starts_at'] as String).toLocal(),
+                    DateTime.now(),
+                  )) &&
+              (filterProfessional == null ||
+                  !multipleProfessionals ||
+                  a['professional_id'] == filterProfessional) &&
+              (calendarDay == null ||
+                  DateUtils.isSameDay(
+                    DateTime.parse(a['starts_at'] as String).toLocal(),
+                    calendarDay,
+                  )),
+        )
+        .toList();
+  }
+
   bool get admin => widget.member.role == ClinicRole.admin;
 
-  // Filtro por responsable: solo aparece si hay 2 o más profesionales
-  // con citas. "Todos" no filtra.
-  Widget _professionalFilter() {
+  // Profesionales con citas. El filtro por responsable solo existe si hay
+  // 2 o más; con uno solo no filtra nada (Octopus Review, PR #111: el filtro
+  // quedaba activo en silencio cuando su menú se ocultaba).
+  Set<String> get professionalIds {
     final ids = <String>{};
     for (final a in model.rows('appointments')) {
       final id = a['professional_id'];
       if (id is String && id.isNotEmpty) ids.add(id);
     }
-    if (ids.length < 2) return const SizedBox.shrink();
+    return ids;
+  }
+
+  // Filtro por responsable: solo aparece si hay 2 o más profesionales
+  // con citas. "Todos" no filtra.
+  Widget _professionalFilter() {
+    final ids = professionalIds;
+    if (ids.length < 2) {
+      // El filtro quedó activo de cuando había 2+ profesionales: se limpia
+      // para que no siga filtrando en silencio sin menú visible. Se hace
+      // fuera del build (post-frame) para no llamar a setState construyendo.
+      if (filterProfessional != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          if (filterProfessional != null && professionalIds.length < 2) {
+            setState(() => filterProfessional = null);
+          }
+        });
+      }
+      return const SizedBox.shrink();
+    }
     final options = {...ids, ?filterProfessional};
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -128,6 +170,7 @@ class _OperationsScreenState extends State<OperationsScreen>
       ),
     );
   }
+
   int? supplierVisitDays(Map<String, dynamic> supplier) {
     final visit = DateTime.tryParse('${supplier['visit_on'] ?? ''}');
     if (visit == null) return null;
@@ -192,6 +235,7 @@ class _OperationsScreenState extends State<OperationsScreen>
     }
     return person(id);
   }
+
   @override
   void initState() {
     super.initState();
@@ -244,6 +288,10 @@ class _OperationsScreenState extends State<OperationsScreen>
           title: title,
           fields: fields,
           initial: initial,
+          reviewText:
+              action == 'appointment' || action == 'appointment_reschedule'
+              ? 'Puedes indicar un fin previsto o dejarlo vacío: sin fin se reserva una hora en agenda. El cierre del servicio siempre es manual.'
+              : null,
           submit: (d, op) async {
             if (action == 'appointment' || action == 'appointment_reschedule') {
               validateAppointmentTimes(d);
@@ -464,7 +512,11 @@ class _OperationsScreenState extends State<OperationsScreen>
           type: 'local_instant',
           required: true,
         ),
-        const RxField('ends_at', 'Fin', type: 'local_instant', required: true),
+        const RxField(
+          'ends_at',
+          'Fin previsto (opcional)',
+          type: 'local_instant',
+        ),
         const RxField('notes', 'Observaciones'),
       ],
       initial: patient.isEmpty
@@ -506,11 +558,17 @@ class _OperationsScreenState extends State<OperationsScreen>
     builder: (context, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          activeSection == 'blocked'
-              ? sectionTitle(section)
-              : sectionTitle(activeSection),
-          style: Theme.of(context).textTheme.headlineSmall,
+        AppPageHeading(
+          title: sectionTitle(
+            activeSection == 'blocked' ? section : activeSection,
+          ),
+          screens: {
+            switch (activeSection == 'blocked' ? section : activeSection) {
+              'appointments' => 'Agenda',
+              'messages' => 'Equipo y avisos',
+              final value => sectionTitle(value),
+            },
+          },
         ),
         const Text(
           'La agenda y los servicios no autorizan procedimientos ni sustituyen el registro clínico.',
@@ -521,59 +579,71 @@ class _OperationsScreenState extends State<OperationsScreen>
             icon: const Icon(VetIcons.clock),
             label: const Text('Horarios, faltas y coberturas'),
           ),
-        Wrap(
-          spacing: 8,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final e in {
-              'appointments': 'Agenda y citas',
-              'services': 'Servicios',
-              if (!widget.member.isPersonal) 'tasks': 'Pendientes',
-              if (!widget.member.isPersonal) 'notices': 'Avisos',
-              if (!widget.member.isPersonal) 'messages': 'Grupo',
-              if (!widget.member.isPersonal) 'private_messages': 'Privados',
-              'acts': 'Desempeño',
-            }.entries)
-              if (!model.explicitPermissions || model.sectionAllowed(e.key))
-                glowChip(ChoiceChip(
-                  label: Text(e.value),
-                  selected: section == e.key,
-                  onSelected: (_) => setState(() => section = e.key),
-                )),
-            TextButton(
-              onPressed: model.busy
-                  ? null
-                  : () => form(
-                      'Mi nombre visible en la clínica',
-                      'display_name',
-                      const [
-                        RxField(
-                          'name',
-                          'Nombre que verán los integrantes de esta clínica',
-                          required: true,
-                        ),
-                      ],
-                      initial: {
-                        'name':
-                            model
-                                .rows('people')
-                                .where(
-                                  (p) => p['user_id'] == widget.member.userId,
-                                )
-                                .firstOrNull?['display_name'] ??
-                            '',
-                      },
+            HorizontalChoiceStrip(
+              children: [
+                for (final e in {
+                  'appointments': 'Agenda y citas',
+                  'services': 'Servicios',
+                  if (!widget.member.isPersonal) 'tasks': 'Pendientes',
+                  if (!widget.member.isPersonal) 'notices': 'Avisos',
+                  if (!widget.member.isPersonal) 'messages': 'Grupo',
+                  if (!widget.member.isPersonal) 'private_messages': 'Privados',
+                  'acts': 'Desempeño',
+                }.entries)
+                  if (!model.explicitPermissions || model.sectionAllowed(e.key))
+                    glowChip(
+                      ChoiceChip(
+                        label: Text(e.value),
+                        selected: section == e.key,
+                        onSelected: (_) => setState(() => section = e.key),
+                      ),
                     ),
-              child: const Text('Mi nombre en el equipo'),
+              ],
             ),
-            if (!model.explicitPermissions)
-              TextButton(
-                onPressed: model.busy ? null : medical,
-                child: const Text('Ficha médica privada'),
-              ),
-            IconButton(
-              tooltip: 'Actualizar registros',
-              onPressed: model.busy ? null : model.load,
-              icon: const Icon(VetIcons.refresh),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: model.busy
+                      ? null
+                      : () => form(
+                          'Mi nombre visible en la clínica',
+                          'display_name',
+                          const [
+                            RxField(
+                              'name',
+                              'Nombre que verán los integrantes de esta clínica',
+                              required: true,
+                            ),
+                          ],
+                          initial: {
+                            'name':
+                                model
+                                    .rows('people')
+                                    .where(
+                                      (p) =>
+                                          p['user_id'] == widget.member.userId,
+                                    )
+                                    .firstOrNull?['display_name'] ??
+                                '',
+                          },
+                        ),
+                  child: const Text('Mi nombre en el equipo'),
+                ),
+                if (!model.explicitPermissions)
+                  TextButton(
+                    onPressed: model.busy ? null : medical,
+                    child: const Text('Ficha médica privada'),
+                  ),
+                IconButton(
+                  tooltip: 'Actualizar registros',
+                  onPressed: model.busy ? null : model.load,
+                  icon: const Icon(VetIcons.refresh),
+                ),
+              ],
             ),
           ],
         ),
@@ -617,16 +687,32 @@ class _OperationsScreenState extends State<OperationsScreen>
                   setState(() => appointmentState = value),
             ),
           if (!model.busy && model.error == null) _professionalFilter(),
+          GlowPeriodSelector(
+            value: period,
+            allowAll: true,
+            onChanged: (value) => setState(() {
+              period = value;
+              calendarDay = null;
+              if (value != null) careDay = false;
+            }),
+          ),
+          const SizedBox(height: 12),
           if (careEnabled) ...[
-            glowChip(FilterChip(
-              label: const Text('Atención del día y pendientes anteriores'),
-              selected: careDay,
-              onSelected: (value) => setState(() => careDay = value),
-            )),
+            glowChip(
+              FilterChip(
+                label: const Text('Atención del día y pendientes anteriores'),
+                selected: careDay,
+                onSelected: (value) => setState(() => careDay = value),
+              ),
+            ),
             if (model.careWindow != null && careDay)
               Text(
-                '${model.careWindow!['day']} · ${model.careWindow!['timezone']} · ${visibleAppointments.length} citas',
+                '${VetFormat.dateFromIso(model.careWindow!['day'])} · ${VetFormat.timezone(model.careWindow!['timezone'] as String?)} · ${VetFormat.plural(visibleAppointments.length, 'cita', 'citas')}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
+            const SizedBox(height: 14),
           ],
           // Do not hide the failure message when care mode falls back.
           if (model.careError != null) Text(model.careError!),
@@ -644,16 +730,55 @@ class _OperationsScreenState extends State<OperationsScreen>
           VetCard(
             padding: EdgeInsets.zero,
             child: ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
               title: const Text('Calendario'),
               children: [
-                CalendarDatePicker(
-                  initialDate: calendarDay ?? DateTime.now(),
-                  firstDate: DateTime.now().subtract(const Duration(days: 90)),
-                  lastDate: DateTime(DateTime.now().year + 5, 12, 31),
-                  onDateChanged: (d) => setState(() => calendarDay = d),
-                ),
+                if (widget.repository is AppointmentBookingRepository)
+                  AppointmentBookingPanel(
+                    repository:
+                        widget.repository as AppointmentBookingRepository,
+                    clinic: widget.member.clinicId,
+                    people: people,
+                    appointments: model.rows('appointments'),
+                    selectedDay: calendarDay,
+                    onDateChanged: (d) => setState(() {
+                      calendarDay = d;
+                      period = null;
+                      careDay = false;
+                    }),
+                  )
+                else
+                  AppointmentCalendar(
+                    selectedDay: calendarDay,
+                    unavailable: model.busy || model.error != null,
+                    appointments: model
+                        .rows('appointments')
+                        .where(
+                          (a) =>
+                              (widget.initialPatientId == null ||
+                                  a['patient_id'] == widget.initialPatientId) &&
+                              (filterProfessional == null ||
+                                  professionalIds.length < 2 ||
+                                  a['professional_id'] == filterProfessional),
+                        )
+                        .toList(),
+                    firstDate: DateTime.now().subtract(
+                      const Duration(days: 90),
+                    ),
+                    lastDate: DateTime(DateTime.now().year + 5, 12, 31),
+                    onDateChanged: (d) => setState(() {
+                      calendarDay = d;
+                      period = null;
+                      careDay = false;
+                    }),
+                  ),
                 TextButton(
-                  onPressed: () => setState(() => calendarDay = null),
+                  onPressed: () => setState(() {
+                    calendarDay = null;
+                    period = null;
+                    careDay = false;
+                  }),
                   child: const Text('Mostrar todas las citas'),
                 ),
               ],
@@ -685,6 +810,7 @@ class _OperationsScreenState extends State<OperationsScreen>
                       : null,
                   title: Text(
                     '${a['patient_name'] as String? ?? 'Sin nombre'} · ${appointmentKindLabel(a['kind'])}${a['patient_id'] == null ? '' : ' · Vinculado al expediente'}',
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -695,49 +821,63 @@ class _OperationsScreenState extends State<OperationsScreen>
                       ),
                       Text(
                         'Responsable: ${responsibleName(a['professional_id'] as String?)}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                      if (widget.repository is ServiceContactRepository)
-                        TextButton.icon(
-                          onPressed: () => reminderWithAi(a),
-                          icon: const Icon(VetIcons.sparkles),
-                          label: const Text('Recordatorio y seguimiento'),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: const EdgeInsets.only(bottom: 8),
+                        title: Text(
+                          'Atención y detalles',
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
-                      if (a['patient_id'] != null &&
-                          widget.onOpenPatient != null &&
-                          (!model.explicitPermissions ||
-                              model.allowed('patient.read')))
-                        TextButton.icon(
-                          icon: const Icon(VetIcons.folder),
-                          label: const Text('Abrir expediente'),
-                          onPressed: () =>
-                              openPatient(a['patient_id'] as String),
-                        ),
-                      if (careEnabled)
-                        AppointmentCarePanel(
-                          key: ValueKey(
-                            'care-${widget.member.userId}-${widget.member.clinicId}-${a['id']}-${a['version']}',
+                        children: [
+                          if (widget.repository is ServiceContactRepository)
+                            TextButton.icon(
+                              onPressed: () => reminderWithAi(a),
+                              icon: const Icon(VetIcons.sparkles),
+                              label: const Text('Recordatorio y seguimiento'),
+                            ),
+                          if (a['patient_id'] != null &&
+                              widget.onOpenPatient != null &&
+                              (!model.explicitPermissions ||
+                                  model.allowed('patient.read')))
+                            TextButton.icon(
+                              icon: const Icon(VetIcons.folder),
+                              label: const Text('Abrir expediente'),
+                              onPressed: () =>
+                                  openPatient(a['patient_id'] as String),
+                            ),
+                          if (careEnabled)
+                            AppointmentCarePanel(
+                              key: ValueKey(
+                                'care-${widget.member.userId}-${widget.member.clinicId}-${a['id']}-${a['version']}',
+                              ),
+                              appointment: a,
+                              data: model.care[a['id']],
+                              repository:
+                                  widget.repository
+                                      as AppointmentCareRepository,
+                              clinic: widget.member.clinicId,
+                              onSaved: model.load,
+                              isCurrent: () =>
+                                  mounted &&
+                                  model.care[a['id']] != null &&
+                                  model
+                                      .rows('appointments')
+                                      .any(
+                                        (r) =>
+                                            r['id'] == a['id'] &&
+                                            r['version'] == a['version'],
+                                      ),
+                            ),
+                          AppointmentLinksPanel(
+                            data: model.links[a['id']],
+                            patientName:
+                                a['patient_name'] as String? ?? 'el paciente',
                           ),
-                          appointment: a,
-                          data: model.care[a['id']],
-                          repository:
-                              widget.repository as AppointmentCareRepository,
-                          clinic: widget.member.clinicId,
-                          onSaved: model.load,
-                          isCurrent: () =>
-                              mounted &&
-                              model.care[a['id']] != null &&
-                              model
-                                  .rows('appointments')
-                                  .any(
-                                    (r) =>
-                                        r['id'] == a['id'] &&
-                                        r['version'] == a['version'],
-                                  ),
-                        ),
-                      AppointmentLinksPanel(
-                        data: model.links[a['id']],
-                        patientName:
-                            a['patient_name'] as String? ?? 'el paciente',
+                        ],
                       ),
                     ],
                   ),
@@ -758,9 +898,8 @@ class _OperationsScreenState extends State<OperationsScreen>
                               ),
                               RxField(
                                 'ends_at',
-                                'Nuevo fin',
+                                'Nuevo fin previsto (opcional)',
                                 type: 'local_instant',
-                                required: true,
                               ),
                               RxField(
                                 'reason',
@@ -772,7 +911,9 @@ class _OperationsScreenState extends State<OperationsScreen>
                               'id': a['id'],
                               'version': a['version'],
                               'starts_at': a['starts_at'],
-                              'ends_at': a['ends_at'],
+                              'ends_at': a['end_is_estimate'] == true
+                                  ? null
+                                  : a['ends_at'],
                             },
                           )
                         : confirmAppointmentState(a, state),
@@ -1319,9 +1460,9 @@ class _OperationsScreenState extends State<OperationsScreen>
             padding: EdgeInsets.all(16),
             child: Text('Sin registros visibles en esta sección.'),
           ),
-          // Espacio libre al final para que el botón flotante del
-          // escáner no tape el último elemento de la lista.
-          const SizedBox(height: 100),
+        // Espacio libre al final para que el botón flotante del
+        // escáner no tape el último elemento de la lista.
+        const SizedBox(height: 100),
       ],
     ),
   );

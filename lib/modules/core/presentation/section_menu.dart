@@ -1,3 +1,4 @@
+import '../../doses/presentation/commercial_package_dose_screen.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -37,6 +38,7 @@ class SectionMenu extends StatefulWidget {
     this.initialGroup,
     this.workAreas = defaultWorkAreas,
     this.includeAdmin = true,
+    this.hideWorkAreaGroups = false,
   });
   final ValueChanged<String> onNavigate;
   final ClinicMembership? member;
@@ -46,6 +48,7 @@ class SectionMenu extends StatefulWidget {
   final String? initialGroup;
   final Set<String> workAreas;
   final bool includeAdmin;
+  final bool hideWorkAreaGroups;
   @override
   State<SectionMenu> createState() => _SectionMenuState();
 }
@@ -56,6 +59,13 @@ class _SectionMenuState extends State<SectionMenu> {
   Widget build(BuildContext context) {
     final filtered = <SectionGroup>[];
     for (final group in sectionGroups) {
+      // Producción animal y Exóticos ya se eligen arriba, en el Área de
+      // trabajo del cajón: repetirlos aquí como grupos de sección confunde.
+      if (widget.hideWorkAreaGroups &&
+          (group.title == 'Producción animal' ||
+              group.title == 'Exóticos y silvestres')) {
+        continue;
+      }
       if (group.area == 'admin') {
         final adminIncluded =
             widget.includeAdmin ||
@@ -99,7 +109,7 @@ class _SectionMenuState extends State<SectionMenu> {
         TextField(
           decoration: const InputDecoration(
             labelText: 'Buscar secciones',
-            prefixIcon: Icon(VetIcons.search),
+            prefixIcon: Icon(VetIcons.search, color: VetColors.muted),
           ),
           onChanged: (value) => setState(() => query = normalizeSection(value)),
         ),
@@ -154,9 +164,12 @@ class _SectionMenuState extends State<SectionMenu> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
+                        // Solo el icono coloreado, sin el cuadro tintado:
+                        // los principales (del grupo) conservan su VetIconBox.
                         leading: Icon(
                           sectionIcon(page),
                           color: _groupAccents[index % _groupAccents.length],
+                          size: 24,
                         ),
                         title: Text(page),
                         trailing: const Icon(
@@ -203,6 +216,10 @@ class CalculationMenu extends StatelessWidget {
     final canDose =
         navigationAllowed('Cálculo rápido', member, access) &&
         (experience?.visible('Cálculo rápido') ?? true);
+    final canAgentDose =
+        canDose &&
+        (member == null ||
+            [ClinicRole.admin, ClinicRole.mvz].contains(member!.role));
     final canClinical =
         navigationAllowed('Cálculos clínicos', member, access) &&
         (experience?.visible('Cálculos clínicos') ?? true);
@@ -220,19 +237,31 @@ class CalculationMenu extends StatelessWidget {
         ),
         if (experience?.visible('Vademécum') ?? true)
           _CalculationChoice(
-            icon: VetIcons.pills,
+            icon: VetIcons.medicineBottle,
             title: 'Vademécum',
             description:
                 'Consulta fichas de la app, compartidas con la clínica y personales.',
             onTap: () => onNavigate('Vademécum'),
           ),
-        if (canDose)
+        if (canAgentDose)
           _CalculationChoice(
-            icon: VetIcons.gauge,
-            title: 'Calcular dosis de un producto',
+            icon: VetIcons.pills,
+            title: 'Dosis por principio activo',
             description:
                 'Usa un catálogo con fuente y concentración por presentación; requiere revisión y confirmación.',
             onTap: () => onNavigate('Cálculo rápido'),
+          ),
+        if (canDose)
+          _CalculationChoice(
+            icon: VetIcons.medicineBottle,
+            title: 'Dosis por marca comercial',
+            description:
+                'Pauta del fabricante o parámetros del empaque, con revisión y confirmación.',
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => const CommercialPackageDoseScreen(),
+              ),
+            ),
           ),
         if (navigationAllowed('Operaciones de dosis', member, access) &&
             (experience?.visible('Operaciones de dosis') ?? true))

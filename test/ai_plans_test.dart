@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vetdosis_pro/core/widgets/brand_gradient.dart';
+import 'package:vetdosis_pro/core/widgets/contrast.dart';
 import 'package:vetdosis_pro/modules/ai/domain/ai_repository.dart';
 import 'package:vetdosis_pro/modules/ai/presentation/ai_view_model.dart';
 import 'package:vetdosis_pro/modules/ai/presentation/ai_screen.dart';
@@ -308,7 +310,7 @@ void main() {
     },
   );
   testWidgets(
-    'Individual annual price is shown but purchasing is disabled until published',
+    'Launch offers match public monthly prices without enabling legacy purchases',
     (tester) async {
       final repo = PlanFake();
       await tester.pumpWidget(
@@ -321,18 +323,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('\$199.00 MXN'), findsOneWidget);
-      await tester.ensureVisible(find.text('Anual'));
-      await tester.tap(find.text('Anual'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('\$1,990.00 MXN'), findsOneWidget);
+      expect(find.text('\$50 MXN/mes'), findsOneWidget);
+      expect(find.text('\$100 MXN/mes'), findsOneWidget);
+      expect(find.text('\$300 MXN/mes'), findsOneWidget);
+      expect(find.text('Anual'), findsNothing);
       expect(find.textContaining('Abrir pago seguro'), findsNothing);
-      await tester.ensureVisible(find.text('Registrar interés (sin cobro)'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Registrar interés (sin cobro)'));
-      await tester.pumpAndSettle();
-      expect(repo.requests, 1);
-      expect(find.textContaining('No hubo cobro'), findsOneWidget);
+      expect(find.text('Registrar interés (sin cobro)'), findsNothing);
+      expect(find.text('Control de RPBI'), findsOneWidget);
+      expect(repo.requests, 0);
     },
   );
   testWidgets(
@@ -368,6 +366,56 @@ void main() {
         find.byKey(const ValueKey('ai-send')),
       );
       expect(send.onTap, isNull);
+    },
+  );
+
+  testWidgets(
+    'La burbuja propia y el envío se leen sobre el degradado de marca',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: AiScreen(repository: AiFake(), member: personal),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Historial'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mi chat'));
+      await tester.pumpAndSettle();
+
+      // Los tramos de marca son claros: el blanco fijo que llevaba la burbuja
+      // daba 1.8:1 sobre el aqua. Se mide contra cada tramo, no el promedio.
+      final burbuja = tester
+          .widgetList<SelectableText>(find.byType(SelectableText))
+          .firstWhere((w) => w.data == 'Privado');
+      final tinta = burbuja.style!.color!;
+      for (final tramo in brandGradientColors) {
+        expect(
+          contrastRatio(tinta, tramo),
+          greaterThanOrEqualTo(3),
+          reason: 'el texto de la burbuja se pierde sobre un tramo',
+        );
+      }
+
+      final envio = tester.widget<Icon>(
+        find.descendant(
+          of: find.byKey(const ValueKey('ai-send')),
+          matching: find.byType(Icon),
+        ),
+      );
+      expect(
+        envio.color,
+        tinta,
+        reason: 'el envío no comparte la tinta medida para el degradado',
+      );
     },
   );
 
@@ -498,6 +546,29 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Inicia una conversación'), findsOneWidget);
       expect(find.text('Nueva Conversación'), findsOneWidget);
+      final button = find.widgetWithText(FilledButton, 'Nueva Conversación');
+      expect(tester.getSize(button).height, lessThanOrEqualTo(48));
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(40));
+      final decoration =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .ancestor(
+                          of: button,
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      final ink = tester
+          .widget<Text>(find.text('Nueva Conversación'))
+          .style!
+          .color!;
+      for (final color in (decoration.gradient! as LinearGradient).colors) {
+        expect(contrastRatio(ink, color), greaterThanOrEqualTo(4.5));
+      }
+
       expect(find.byKey(const ValueKey('ai-send')), findsNothing);
       expect(tester.takeException(), isNull);
     },

@@ -1,3 +1,6 @@
+import '../../../core/widgets/horizontal_choice_strip.dart';
+import '../../../vet_ui/vet_format.dart';
+import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../domain/patient_contacts.dart';
 import '../../ai/domain/ai_repository.dart';
@@ -32,6 +35,7 @@ class PatientsScreen extends StatefulWidget {
     required this.repository,
     required this.member,
     this.onOpenClinical,
+    this.onOpenDoseCalculations,
     this.onOpenLab,
     this.initialPatientId,
     this.onOpenActivity,
@@ -46,6 +50,7 @@ class PatientsScreen extends StatefulWidget {
   final PatientRepository repository;
   final ClinicMembership member;
   final Future<void> Function(VetPatient)? onOpenClinical;
+  final Future<void> Function(VetPatient)? onOpenDoseCalculations;
 
   /// Abre las analiticas del paciente. Nulo cuando el modulo clinico no
   /// esta disponible para esta cuenta: entonces el boton no se pinta, en
@@ -269,11 +274,10 @@ class _PatientsScreenState extends State<PatientsScreen>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Pacientes y expedientes',
-            style: Theme.of(context).textTheme.headlineMedium,
+          AppPageHeading(
+            title: 'Pacientes y expedientes',
+            screens: const {'Pacientes'},
           ),
-          const SizedBox(height: 16),
           Wrap(
             spacing: 12,
             runSpacing: 8,
@@ -310,36 +314,42 @@ class _PatientsScreenState extends State<PatientsScreen>
             Text(
               snapshot == null
                   ? 'Actividad de pacientes'
-                  : 'Actividad · ${snapshot.day} · ${snapshot.timezone}',
+                  : 'Actividad · ${VetFormat.dateFromIso(snapshot.day)} · ${VetFormat.timezone(snapshot.timezone)}',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             if (activity!.busy) const LinearProgressIndicator(),
             if (activity!.error != null) Text(activity!.error!),
             if (snapshot != null) ...[
-              const Text(
+              const SizedBox(height: 6),
+              Text(
                 'Incluye hospitalización activa y atenciones pendientes de días anteriores. Contadores de pacientes cargados, sin duplicados.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
-              // Wrap y no una fila con desplazamiento horizontal: en el
-              // telefono el ultimo filtro quedaba cortado a media palabra y
-              // parecia roto. Asi se ven todos, en una o dos lineas.
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              HorizontalChoiceStrip(
                 children: [
-                  glowChip(ChoiceChip(
-                    label: Text('Todos (${model.patients.length})'),
-                    selected: selectedActivity == null,
-                    onSelected: (_) => setState(() => activityFilter = null),
-                  )),
+                  glowChip(
+                    ChoiceChip(
+                      label: Text('Todos (${model.patients.length})'),
+                      selected: selectedActivity == null,
+                      onSelected: (_) => setState(() => activityFilter = null),
+                    ),
+                  ),
                   for (final kind in PatientActivityKind.values)
                     if (snapshot.allowed(kind))
-                      glowChip(ChoiceChip(
-                        label: Text(
-                          '${kind.label} (${snapshot.count(kind, model.patients.map((p) => p.id).toSet())})',
+                      glowChip(
+                        ChoiceChip(
+                          label: Text(
+                            '${kind.label} (${snapshot.count(kind, model.patients.map((p) => p.id).toSet())})',
+                          ),
+                          selected: selectedActivity == kind,
+                          onSelected: (_) =>
+                              setState(() => activityFilter = kind),
                         ),
-                        selected: selectedActivity == kind,
-                        onSelected: (_) =>
-                            setState(() => activityFilter = kind),
-                      )),
+                      ),
                 ],
               ),
               if (!snapshot.hospitalAllowed || !snapshot.appointmentsAllowed)
@@ -353,6 +363,7 @@ class _PatientsScreenState extends State<PatientsScreen>
             controller: search,
             decoration: const InputDecoration(
               labelText: 'Buscar paciente o especie',
+              hintText: 'Nombre o especie',
               prefixIcon: Icon(VetIcons.search),
             ),
             onChanged: (s) => setState(() => query = patientSearchText(s)),
@@ -368,21 +379,23 @@ class _PatientsScreenState extends State<PatientsScreen>
               model.error == null &&
               model.patients.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            HorizontalChoiceStrip(
               children: [
-                glowChip(ChoiceChip(
-                  label: const Text('Todas las especies'),
-                  selected: selectedSpecies == null,
-                  onSelected: (_) => setState(() => species = null),
-                )),
+                glowChip(
+                  ChoiceChip(
+                    label: const Text('Todas las especies'),
+                    selected: selectedSpecies == null,
+                    onSelected: (_) => setState(() => species = null),
+                  ),
+                ),
                 for (final key in speciesKeys)
-                  glowChip(ChoiceChip(
-                    label: Text(speciesNames[key]!),
-                    selected: selectedSpecies == key,
-                    onSelected: (_) => setState(() => species = key),
-                  )),
+                  glowChip(
+                    ChoiceChip(
+                      label: Text(speciesNames[key]!),
+                      selected: selectedSpecies == key,
+                      onSelected: (_) => setState(() => species = key),
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: 12),
@@ -571,8 +584,24 @@ class _PatientsScreenState extends State<PatientsScreen>
                         },
                 ),
 
+              if (widget.onOpenDoseCalculations != null)
+                OutlinedButton.icon(
+                  icon: const Icon(VetIcons.calculator),
+                  label: const Text('Cálculos guardados por principio activo'),
+                  onPressed: model.busy
+                      ? null
+                      : () => widget.onOpenDoseCalculations!(patient),
+                ),
               if (widget.onOpenClinical != null)
                 OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
                   onPressed: model.busy
                       ? null
                       : () async {
@@ -589,6 +618,14 @@ class _PatientsScreenState extends State<PatientsScreen>
                   for (final kind in EventKind.values)
                     if (model.access.canAdd(kind))
                       OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.padded,
+                        ),
                         onPressed: model.busy ? null : () => add(kind),
                         child: Text('Agregar ${kind.label.toLowerCase()}'),
                       ),
@@ -609,6 +646,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                 ),
                 onChanged: (value) => setState(() => historyQuery = value),
               ),
+              const SizedBox(height: 16),
               DropdownButtonFormField<EventKind?>(
                 key: ValueKey(
                   'history-kind:${patient.id}:${historyKind?.name}',
@@ -626,21 +664,27 @@ class _PatientsScreenState extends State<PatientsScreen>
                 ],
                 onChanged: (value) => setState(() => historyKind = value),
               ),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
-                  glowChip(FilterChip(
-                    label: const Text('Más antiguas primero'),
-                    selected: historyOldestFirst,
-                    onSelected: (value) =>
-                        setState(() => historyOldestFirst = value),
-                  )),
-                  glowChip(FilterChip(
-                    label: const Text('Agrupar por motivo'),
-                    selected: historyByReason,
-                    onSelected: (value) =>
-                        setState(() => historyByReason = value),
-                  )),
+                  glowChip(
+                    FilterChip(
+                      label: const Text('Más antiguas primero'),
+                      selected: historyOldestFirst,
+                      onSelected: (value) =>
+                          setState(() => historyOldestFirst = value),
+                    ),
+                  ),
+                  glowChip(
+                    FilterChip(
+                      label: const Text('Agrupar por motivo'),
+                      selected: historyByReason,
+                      onSelected: (value) =>
+                          setState(() => historyByReason = value),
+                    ),
+                  ),
                 ],
               ),
               const Text(
@@ -773,10 +817,10 @@ class _PatientsScreenState extends State<PatientsScreen>
                   'Tu rol permite consultar datos generales del paciente. El expediente clínico requiere acceso de MVZ, admin o auxiliar.',
                 ),
               ),
-          // Espacio libre al final para que el botón flotante del
-          // escáner no tape el último elemento de la lista.
-          const SizedBox(height: 100),
-        ],
+            // Espacio libre al final para que el botón flotante del
+            // escáner no tape el último elemento de la lista.
+            const SizedBox(height: 100),
+          ],
         ],
       );
     },

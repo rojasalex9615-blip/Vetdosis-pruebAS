@@ -303,7 +303,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(inventory.reads, 1);
     // Label OCR belongs to clinical dose permission, not inventory access.
-    expect(find.byTooltip('Escanear etiqueta para dosis'), findsNothing);
+    if (find.byType(FloatingActionButton).evaluate().isNotEmpty) {
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Escanear y revisar etiqueta'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
     expect(find.textContaining('Existencias disponibles por unidad'), findsOneWidget);
     await tester.pumpWidget(app(ModuleAccess.denied));
     await tester.pumpAndSettle();

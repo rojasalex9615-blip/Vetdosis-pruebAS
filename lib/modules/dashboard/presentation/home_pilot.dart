@@ -1,3 +1,4 @@
+import '../../../vet_ui/vet_components.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/contrast.dart';
 import 'package:flutter/material.dart';
@@ -99,7 +100,9 @@ class HomePracticeSelector extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onChanged,
+    this.workAreas = const {'small', 'production', 'exotic'},
   });
+  final Set<String> workAreas;
   final ClinicalBranch selected;
   final ValueChanged<ClinicalBranch> onChanged;
   @override
@@ -111,16 +114,25 @@ class HomePracticeSelector extends StatelessWidget {
         style: Theme.of(context).textTheme.labelLarge,
       ),
       const SizedBox(height: 12),
+      if (workAreas.isEmpty)
+        Text(
+          'Activa una línea en Ajustes para mostrar sus apartados.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       LayoutBuilder(
         builder: (context, constraints) {
           final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.4;
-          final columns = largeText || constraints.maxWidth < 280 ? 1 : 3;
+          final columns = largeText || constraints.maxWidth < 280
+              ? 1
+              : workAreas.length.clamp(1, 3);
           return Wrap(
             spacing: 12,
             runSpacing: 12,
             children: [
               for (final branch in ClinicalBranch.values.where(
-                (b) => b != ClinicalBranch.management,
+                (b) =>
+                    b != ClinicalBranch.management &&
+                    workAreas.contains(b.areaId),
               ))
                 SizedBox(
                   width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
@@ -234,46 +246,10 @@ class HomeModuleGrid extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          // Cada modulo con su tono, no todos con el mismo
-                          // lavanda y el mismo primary: asi se distinguen de
-                          // un vistazo, que es para lo que esta la cuadricula.
-                          Builder(
-                            builder: (context) {
-                              final tono = sectionAccent(actions[i].$2);
-                              final placa = _placa(context, tono);
-                              return AccentGlow(
-                                color: tono,
-                                radius: 16,
-                                emphasis: .35,
-                                child: Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: placa,
-                                    borderRadius: BorderRadius.circular(16),
-                                    // La placa se levanta un punto sobre la
-                                    // tarjeta, como en las referencias.
-                                    boxShadow:
-                                        Theme.of(context)
-                                                .extension<WorkspaceStyle>()
-                                                ?.neumorphic ==
-                                            true
-                                        ? neuShadows(
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark,
-                                            depth: .45,
-                                          )
-                                        : null,
-                                  ),
-                                  // Los tonos de marca son claros: sobre su
-                                  // propia placa el glifo se oscurece lo justo
-                                  // para ser legible, como en las cifras.
-                                  child: Icon(
-                                    sectionIcon(actions[i].$2),
-                                    color: readableOn(tono, placa),
-                                  ),
-                                ),
-                              );
-                            },
+                          VetIconBox(
+                            icon: sectionIcon(actions[i].$2),
+                            accent: sectionAccent(actions[i].$2),
+                            size: 48,
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -324,7 +300,13 @@ Color _placa(BuildContext context, Color color) => composite(
 /// Cada cifra lleva el color de su modulo, retocado si hiciera falta para
 /// que el icono se distinga sobre su propia tarjeta tenida.
 class HomeSummary extends StatelessWidget {
-  const HomeSummary({super.key, required this.metrics, this.activity});
+  const HomeSummary({
+    super.key,
+    required this.metrics,
+    this.activity,
+    this.activityTitle = 'Citas consultadas · últimos 7 días',
+    this.activitySelector,
+  });
 
   /// Cada tarjeta del resumen: etiqueta, valor, icono y color de identidad.
   ///
@@ -332,6 +314,8 @@ class HomeSummary extends StatelessWidget {
   /// se mide contra esa tarjeta ya tenida, no contra el lienzo.
   final List<(String, String, IconData, Color)> metrics;
   final List<(String, int)>? activity;
+  final String activityTitle;
+  final Widget? activitySelector;
   @override
   Widget build(BuildContext context) => HomeSurface(
     child: Column(
@@ -339,10 +323,13 @@ class HomeSummary extends StatelessWidget {
       children: [
         Text(
           'Tu espacio en cifras',
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 4),
-        const Text('Datos consultados · según tus permisos'),
+        Text(
+          'Datos consultados · según tus permisos',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
         const SizedBox(height: 16),
         if (metrics.isEmpty)
           const Text('Elige un espacio con acceso para consultar su resumen.'),
@@ -409,7 +396,7 @@ class HomeSummary extends StatelessWidget {
                           Text(
                             metric.$2,
                             textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleMedium,
+                            style: Theme.of(context).textTheme.titleSmall,
                           ),
                           Text(
                             metric.$1,
@@ -428,10 +415,17 @@ class HomeSummary extends StatelessWidget {
         ),
         if (activity != null) ...[
           const SizedBox(height: 20),
-          const Text('Citas consultadas · últimos 7 días'),
+          if (activitySelector != null) ...[
+            activitySelector!,
+            const SizedBox(height: 12),
+          ],
+          Text(activityTitle, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
           if (activity!.every((day) => day.$2 == 0))
-            const Text('Sin citas en los datos consultados de este periodo.')
+            Text(
+              'Sin citas en los datos consultados de este periodo.',
+              style: Theme.of(context).textTheme.bodySmall,
+            )
           else
             LayoutBuilder(
               builder: (context, constraints) {

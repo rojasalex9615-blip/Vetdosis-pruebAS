@@ -1,3 +1,4 @@
+import '../../../core/widgets/species_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../domain/manufacturer_pauta.dart';
@@ -10,24 +11,32 @@ class ManufacturerPautaCard extends StatelessWidget {
   const ManufacturerPautaCard({super.key, required this.pauta});
   final ManufacturerPauta pauta;
 
-  String get _ruleNote => switch (pauta.rule) {
-    PautaRule.proportionalToWeight => 'Proporcional al peso',
-    PautaRule.fixedPerAnimal =>
-      'Dosis fija por animal: no usar la calculadora proporcional.',
-    PautaRule.weightBands =>
-      'Bandas de peso: requiere su propia tabla, no es proporcional.',
-    PautaRule.waterFeed =>
-      'Va en agua o alimento: requiere la regla de consumo.',
-    PautaRule.vaccination =>
-      'Esquema vacunal: no es una dosis proporcional simple.',
-    PautaRule.other => 'Regla especial: revisa el texto literal.',
-    PautaRule.unspecified => 'La fuente no clasifica la regla.',
-  };
+  String get _ruleNote {
+    if (pauta.hasAlternativeDoseBases) {
+      return 'Dos modalidades distintas: por kg de peso corporal (PC) o por individuo, independiente del peso.';
+    }
+    return switch (pauta.rule) {
+      PautaRule.proportionalToWeight => 'Proporcional al peso',
+      PautaRule.fixedPerAnimal =>
+        'Dosis fija por individuo, independiente del peso. En Cálculo rápido elige Dosis fija por individuo.',
+      PautaRule.weightBands =>
+        'Bandas de peso: requiere su propia tabla, no es proporcional.',
+      PautaRule.waterFeed =>
+        'Va en agua o alimento: requiere la regla de consumo.',
+      PautaRule.vaccination =>
+        'Esquema vacunal: no es una dosis proporcional simple.',
+      PautaRule.other => 'Regla especial: revisa el texto literal.',
+      PautaRule.unspecified => 'La fuente no clasifica la regla.',
+    };
+  }
 
   /// Indica a qué calculadora pertenece la pauta. El nombre comercial y la
   /// posología del empaque van a la calculadora de empaque; la dosis en masa
   /// por kg (mg/kg) va a la calculadora por agente farmacéutico.
   String get _calculatorNote {
+    if (pauta.hasAlternativeDoseBases) {
+      return 'Revisa la cantidad correspondiente a cada modalidad. Para la dosis por individuo usa Dosis fija por individuo; no se precargan juntas las cantidades ni sus rangos.';
+    }
     if (pauta.rule != PautaRule.proportionalToWeight) {
       return 'Calculadora: no aplica (la regla no es proporcional al peso).';
     }
@@ -52,9 +61,19 @@ class ManufacturerPautaCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(pauta.presentation, style: theme.textTheme.titleMedium),
+            Text(
+              pauta.productName,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (pauta.manufacturer.isNotEmpty)
+              Text(pauta.manufacturer, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 4),
+            Text(pauta.presentation),
             const SizedBox(height: 4),
             Text('Especie: ${pauta.species}'),
+            SpeciesIcons(species: [pauta.species]),
             if (pauta.route.isNotEmpty) Text('Vía: ${pauta.route}'),
             if (pauta.ingredients.isNotEmpty)
               Text('Principios activos: ${pauta.ingredients}'),

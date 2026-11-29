@@ -1,3 +1,4 @@
+import '../../../vet_ui/vet_format.dart';
 import '../../core/domain/plan_errors.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -278,10 +279,28 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
           title: Text('${f.label}${f.required ? ' *' : ''}'),
           subtitle: Text(
             instant == null
-                ? 'Selecciona fecha y hora local'
-                : '${instant.day.toString().padLeft(2, '0')}/${instant.month.toString().padLeft(2, '0')}/${instant.year} · ${instant.hour.toString().padLeft(2, '0')}:${instant.minute.toString().padLeft(2, '0')}',
+                ? (f.required
+                      ? 'Selecciona fecha y hora local'
+                      : 'Sin horario asignado (opcional)')
+                : VetFormat.dateTimeFromIso(instant.toIso8601String()),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-          trailing: const Icon(VetIcons.calendar),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!f.required && instant != null)
+                IconButton(
+                  tooltip: 'Quitar fecha y hora',
+                  icon: const Icon(VetIcons.close),
+                  onPressed: busy
+                      ? null
+                      : () => setState(() => data.remove(f.key)),
+                ),
+              const Icon(VetIcons.calendar),
+            ],
+          ),
           onTap: busy
               ? null
               : () async {
@@ -296,6 +315,12 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
                   final time = await showTimePicker(
                     context: context,
                     initialTime: TimeOfDay.fromDateTime(instant ?? now),
+                    builder: (context, child) => MediaQuery(
+                      data: MediaQuery.of(
+                        context,
+                      ).copyWith(alwaysUse24HourFormat: true),
+                      child: child!,
+                    ),
                   );
                   if (time == null || !mounted) return;
                   setState(

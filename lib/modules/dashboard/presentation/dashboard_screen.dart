@@ -1,3 +1,5 @@
+import '../../../core/widgets/glow_period_selector.dart';
+import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/neu_identity.dart';
 import '../../../core/widgets/neu_header_card.dart';
@@ -58,6 +60,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final search = TextEditingController();
   Timer? timer;
   bool openingCash = false;
+  ViewPeriod activityPeriod = ViewPeriod.week;
+  ViewPeriod appointmentsPeriod = ViewPeriod.today;
 
   /// Combines server-provided navigation access with clinic preferences.
   bool routeAuthorized(String page) =>
@@ -89,7 +93,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   String time(DateTime date) {
     final d = model.localTime(date);
-    return '${d.day}/${d.month}/${d.year} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    return '${VetFormat.date(DateTime(d.year, d.month, d.day))} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
   }
 
   /// Solo la hora, para la etiqueta de las citas de hoy.
@@ -106,6 +110,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget panel(String title, String page, List<Widget> children) =>
       NeuHeaderCard(
         title: title,
+        showHeader:
+            !(widget.statisticsOnly &&
+                AppHeadingScope.owns(context, {'Estadísticas'})),
         icon: sectionIcon(page),
         color: sectionColor(page),
         trailing: IconButton(
@@ -148,8 +155,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(v.$2, style: Theme.of(context).textTheme.titleLarge),
-                    Text(v.$1),
+                    Text(v.$2, style: Theme.of(context).textTheme.titleMedium),
+                    Text(v.$1, style: Theme.of(context).textTheme.bodySmall),
                   ],
                 ),
               ),
@@ -166,6 +173,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  List<Map<String, dynamic>> get periodAppointments {
+    final now = model.localTime(model.now());
+    final today = DateTime(now.year, now.month, now.day);
+    final rows = model.rows(model.agenda, 'appointments').where((row) {
+      final instant = model.starts(row);
+      if (instant == null || row['state'] == 'cancelado') return false;
+      final d = model.localTime(instant);
+      return appointmentsPeriod.includes(
+        DateTime(d.year, d.month, d.day),
+        today,
+      );
+    }).toList();
+    rows.sort(
+      (a, b) => appointmentsPeriod == ViewPeriod.sixMonths
+          ? model.starts(b)!.compareTo(model.starts(a)!)
+          : model.starts(a)!.compareTo(model.starts(b)!),
+    );
+    return rows;
+  }
+
   List<(String, int)>? get activity {
     if (model.member == null ||
         !model.canSummarize('agenda') ||
@@ -174,17 +201,79 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return null;
     }
     final local = model.localTime(model.now());
-    final today = DateTime.utc(local.year, local.month, local.day);
-    const labels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    return List.generate(7, (i) {
-      final day = today.subtract(Duration(days: 6 - i));
-      final count = model.rows(model.agenda, 'appointments').where((row) {
-        final date = model.starts(row);
-        if (date == null || row['state'] == 'cancelado') return false;
-        return DateUtils.isSameDay(model.localTime(date), day);
-      }).length;
-      return (labels[day.weekday - 1], count);
-    });
+    final range = activityPeriod.window(
+      DateTime(local.year, local.month, local.day),
+    );
+    const weekdays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const months = [
+      'Ene',
+      'Feb',
+      'Mar',
+      'Abr',
+      'May',
+      'Jun',
+      'Jul',
+      'Ago',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dic',
+    ];
+    final buckets = <(String, DateTime, DateTime)>[];
+    if (activityPeriod == ViewPeriod.sixMonths) {
+      for (var i = 0; i < 6; i++) {
+        final start = DateTime(range.start.year, range.start.month + i);
+        buckets.add((
+          months[start.month - 1],
+          start,
+          DateTime(start.year, start.month + 1),
+        ));
+      }
+    } else if (activityPeriod == ViewPeriod.month) {
+      for (
+        var start = range.start;
+        start.isBefore(range.end);
+        start = DateTime(start.year, start.month, start.day + 7)
+      ) {
+        final after = DateTime(start.year, start.month, start.day + 7);
+        final end = after.isAfter(range.end) ? range.end : after;
+        buckets.add((
+          '${start.day}–${end.subtract(const Duration(days: 1)).day}',
+          start,
+          end,
+        ));
+      }
+    } else {
+      for (
+        var start = range.start;
+        start.isBefore(range.end);
+        start = DateTime(start.year, start.month, start.day + 1)
+      ) {
+        buckets.add((
+          activityPeriod == ViewPeriod.today
+              ? 'Hoy'
+              : weekdays[start.weekday - 1],
+          start,
+          DateTime(start.year, start.month, start.day + 1),
+        ));
+      }
+    }
+    return [
+      for (final bucket in buckets)
+        (
+          bucket.$1,
+          model.rows(model.agenda, 'appointments').where((row) {
+            final date = model.starts(row);
+            if (date == null || row['state'] == 'cancelado') return false;
+            final local = model.localTime(date);
+            final wall = DateTime(local.year, local.month, local.day);
+            return !wall.isBefore(bucket.$2) &&
+                wall.isBefore(bucket.$3) &&
+                !wall.isBefore(range.start) &&
+                wall.isBefore(range.end);
+          }).length,
+        ),
+    ];
   }
 
   List<(String, String, IconData, Color)> get summaryMetrics => [
@@ -279,7 +368,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     listenable: Listenable.merge([model, ?widget.alerts]),
     builder: (context, _) {
       final m = model;
+      final theme = Theme.of(context);
       final totals = m.dayTotals;
+      final showHeading =
+          !widget.homePilot &&
+          !AppHeadingScope.owns(context, {
+            widget.statisticsOnly ? 'Estadísticas' : 'Inicio',
+          });
+      final noteStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      );
       final statisticsPanel = panel('Estadísticas', 'Estadísticas', [
         StatisticsPanel(
           model: model,
@@ -298,12 +396,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  widget.statisticsOnly
-                      ? 'Estadísticas de la clínica'
-                      : 'Resumen de tu espacio',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
+                child: showHeading
+                    ? Text(
+                        widget.statisticsOnly
+                            ? 'Estadísticas de la clínica'
+                            : 'Resumen de tu espacio',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      )
+                    : m.updated != null
+                    ? Text(
+                        'Última consulta: ${time(m.updated!)}',
+                        style: noteStyle,
+                      )
+                    : const SizedBox.shrink(),
               ),
               IconButton(
                 tooltip: 'Actualizar resumen',
@@ -330,13 +435,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 'Revisa los permisos de tu cuenta con quien lo administra.',
               ),
             ),
-          if (m.updated != null) Text('Última consulta: ${time(m.updated!)}'),
+          if (showHeading && m.updated != null)
+            Text('Última consulta: ${time(m.updated!)}', style: noteStyle),
           if (m.busy) const LinearProgressIndicator(),
           if (widget.statisticsOnly && routeVisible('Estadísticas'))
             statisticsPanel,
           if (widget.homePilot && !widget.statisticsOnly) ...[
             const SizedBox(height: 16),
-            HomeSummary(metrics: summaryMetrics, activity: activity),
+            HomeSummary(
+              metrics: summaryMetrics,
+              activity: activity,
+              activityTitle: 'Citas consultadas · ${activityPeriod.label}',
+              activitySelector: GlowPeriodSelector(
+                value: activityPeriod,
+                onChanged: (value) =>
+                    setState(() => activityPeriod = value ?? ViewPeriod.week),
+              ),
+            ),
           ],
           if (!widget.homePilot &&
               !widget.statisticsOnly &&
@@ -347,7 +462,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             if (widget.homePilot) ...[
               Text(
                 'Módulos principales',
-                style: Theme.of(context).textTheme.titleLarge,
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 16),
               HomeModuleGrid(
@@ -357,7 +472,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ('Pacientes', 'Pacientes'),
                     ('Recetas', 'Receta'),
                     ('Agenda', 'Agenda'),
-                    ('Cálculo rápido', 'Cálculo rápido'),
                     ('Hospital', 'Hospitalización'),
                     ('Caja', 'Caja'),
                   ])
@@ -376,7 +490,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   'Agenda': m.agenda == null || !m.canSummarize('agenda')
                       ? 'Citas y recordatorios'
                       : '${m.upcoming.length} por venir',
-                  'Cálculo rápido': 'Dosis por peso',
                   'Hospitalización':
                       m.ward == null || !m.canSummarize('hospital')
                       ? 'Pacientes internados'
@@ -431,7 +544,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ('Pacientes', 'Pacientes'),
                     ('Agenda', 'Agenda'),
                     ('Hospitalización', 'Hospitalización'),
-                    ('Cálculo rápido', 'Cálculo rápido'),
                     ('Cálculos clínicos', 'Cálculos clínicos'),
                     ('Escáner', 'Escanear producto'),
                     ('Caja', 'Caja'),
@@ -507,6 +619,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 ? VetColors.success
                                 : VetColors.danger,
                             emphasized: true,
+                            compactValue: true,
                           ),
                           if (m.overdue.isEmpty)
                             const Padding(
@@ -568,6 +681,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 ? VetColors.success
                                 : VetColors.warning,
                             emphasized: true,
+                            compactValue: true,
                           ),
                           if (m.lowStock.isEmpty)
                             const Padding(
@@ -653,7 +767,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
             if (m.canSummarize('agenda') && routeVisible('Agenda')) ...[
-              panel('Próximas citas de hoy', 'Agenda', [
+              panel('Citas del periodo', 'Agenda', [
+                GlowPeriodSelector(
+                  value: appointmentsPeriod,
+                  onChanged: (value) => setState(
+                    () => appointmentsPeriod = value ?? ViewPeriod.today,
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Text(
                   m.clinicTimezone == null
                       ? 'Día y horas del teléfono'
@@ -667,12 +788,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   m.agenda != null,
                   Column(
                     children: [
-                      if (m.todayAppointments.isEmpty)
+                      if (periodAppointments.isEmpty)
                         const VetEmptyState(
-                          text: 'No hay citas futuras agendadas para hoy.',
+                          text:
+                              'No hay citas en los datos consultados de este periodo.',
                           icon: VetIcons.calendar,
                         ),
-                      for (final a in m.todayAppointments)
+                      for (final a in periodAppointments.take(4))
                         HomeAppointmentRow(
                           title: '${a['patient_name']}',
                           subtitle: '${time(m.starts(a)!)} · ${a['kind']}',
@@ -680,28 +802,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           color: sectionColor('Agenda'),
                           onTap: () => openPage('Agenda'),
                         ),
-                    ],
-                  ),
-                ),
-              ]),
-              panel('Citas recientes', 'Agenda', [
-                unavailable(
-                  'Agenda',
-                  m.agenda != null,
-                  Column(
-                    children: [
-                      if (m.recent.isEmpty)
-                        const VetEmptyState(
-                          text:
-                              'No hay citas recientes en los datos consultados.',
-                          icon: VetIcons.calendarClock,
-                        ),
-                      for (final a in m.recent.take(3))
-                        HomeAppointmentRow(
-                          title: '${a['patient_name']}',
-                          subtitle: '${time(m.starts(a)!)} · ${a['state']}',
-                          color: sectionColor('Agenda'),
-                          onTap: () => openPage('Agenda'),
+                      if (periodAppointments.length > 4)
+                        Text(
+                          '4 de ${periodAppointments.length} citas; abre Agenda para verlas todas.',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                     ],
                   ),
@@ -720,6 +824,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       children: [
                         Text(
                           '${m.products.length} artículos activos · ${m.lowStock.length} por revisar',
+                          style: noteStyle,
                         ),
                         if (m.canSeeClinicSales && routeVisible('Caja'))
                           metrics([
@@ -736,21 +841,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               m.potentialMargin?.display ?? 'No disponible',
                             ),
                           ]),
-                        const Text(
-                          'Existencias disponibles por unidad; no incluye lotes caducados.',
+                        const SizedBox(height: 12),
+                        Text(
+                          'Existencias disponibles por unidad',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
+                        const SizedBox(height: 6),
                         if (m.stockByUnit == null)
-                          const Text('Existencias por unidad no disponibles.'),
+                          Text(
+                            'Existencias por unidad no disponibles.',
+                            style: noteStyle,
+                          ),
                         for (final e
                             in (m.stockByUnit ?? <String, Quantity>{}).entries)
-                          Text('${e.value.display()} ${e.key}'),
-                        const Text(
+                          Text(
+                            '${e.value.display()} ${e.key == 'unidad' && e.value.compareTo(Quantity.parse('1')) != 0 ? 'unidades' : e.key}',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        const SizedBox(height: 8),
+                        Text('No incluye lotes caducados.', style: noteStyle),
+                        const SizedBox(height: 8),
+                        Text(
                           'Margen potencial antes de comisiones y gastos; no es utilidad neta.',
+                          style: noteStyle,
                         ),
+                        const SizedBox(height: 20),
                         TextField(
                           controller: search,
                           decoration: const InputDecoration(
                             labelText: 'Buscar producto por nombre o código',
+                            hintText: 'Nombre o código',
                             prefixIcon: Icon(VetIcons.search),
                           ),
                           onChanged: (_) => setState(() {}),
@@ -787,9 +908,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (m.ownShift == null) ...[
-                          const Text(
-                            'Tu caja está cerrada. Captura el fondo inicial al abrir.',
+                          Row(
+                            children: [
+                              Icon(
+                                VetIcons.lockOpen,
+                                size: 18,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Caja cerrada',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Captura el fondo inicial al abrir el turno.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
                           FilledButton.icon(
                             onPressed: widget.offline || m.busy || openingCash
                                 ? null
@@ -798,26 +942,85 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             label: const Text('Abrir caja'),
                           ),
                         ] else ...[
-                          Text(
-                            'Tu caja está abierta · fondo inicial: ${money(m.ownShift!['opening_cash'])}',
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle,
+                                size: 18,
+                                color: VetColors.successOn(context),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Caja abierta',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Fondo inicial',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: .8,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            money(m.ownShift!['opening_cash']),
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              // onSurface y no la tinta clara: en el tema
+                              // oscuro el importe quedaría invisible.
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
                           FilledButton(
                             onPressed: () => openPage('Caja'),
                             child: const Text('Venta o revisión del turno'),
                           ),
                         ],
-                        const Text('Últimos cortes visibles'),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Divider(height: 1),
+                        ),
+                        Text(
+                          'ÚLTIMOS CORTES',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
                         if (m.recentCuts.isEmpty)
-                          const Text(
-                            'No hay cortes cerrados en los datos consultados.',
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              'No hay cortes cerrados en los datos consultados.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
                           ),
                         for (final sh in m.recentCuts)
                           ListTile(
+                            contentPadding: EdgeInsets.zero,
                             title: Text(
                               'Cierre: ${time(DateTime.parse(sh['closed_at']))}',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             subtitle: Text(
                               'Contado: ${money(sh['counted_cash'])}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                             onTap: () => openPage('Caja'),
                           ),
@@ -870,8 +1073,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             title: Text(entry.$1),
                             trailing: Text(money(totals?[entry.$2])),
                           ),
-                        const Text(
-                          'Importes netos de reversos. No acreditan que estén incluidos todos los gastos ni costos pendientes.',
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text(
+                            'Importes netos de reversos. No acreditan que estén incluidos todos los gastos ni costos pendientes.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: VetColors.muted,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -1081,12 +1291,6 @@ class _DashboardActionCapsule extends StatelessWidget {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: dark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.white.withValues(alpha: 0.85),
-          width: 1.2,
-        ),
         boxShadow: neu ? neuShadows(dark, depth: 0.65) : null,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -1109,16 +1313,7 @@ class _DashboardActionCapsule extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AccentGlow(
-                  color: vivid,
-                  radius: 10,
-                  emphasis: 0.75,
-                  child: Icon(
-                    sectionIcon(page),
-                    size: 19,
-                    color: vivid,
-                  ),
-                ),
+                Icon(sectionIcon(page), size: 20, color: vivid),
                 const SizedBox(width: 7),
                 Flexible(
                   child: Text(

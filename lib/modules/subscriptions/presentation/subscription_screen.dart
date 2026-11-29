@@ -1,3 +1,4 @@
+import '../../welcome/presentation/launch_catalog_panel.dart';
 import 'storage_budget_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -123,15 +124,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final grants = model.data['grants'] as List? ?? [];
-    final effective = model.data['effective'] as Map?;
-    final workspace = model.data['workspace'] as Map?;
-
-    return ListenableBuilder(
-      listenable: model,
-      builder: (context, _) => Column(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: model,
+    builder: (context, _) {
+      final theme = Theme.of(context);
+      final grants = model.data['grants'] as List? ?? [];
+      final effective = model.data['effective'] as Map?;
+      final workspace = model.data['workspace'] as Map?;
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
@@ -151,7 +151,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     Text(
                       model.data['billing_enabled'] == true
                           ? 'Consulta tu plan, precios y pagos confirmados. El consumo de tu API key depende de tu proveedor.'
-                          : 'Precios propuestos de lanzamiento. Los cobros siguen desactivados. El consumo de tu API key depende de tu proveedor.',
+                          : 'Planes de lanzamiento en MXN. Los cobros siguen desactivados. El consumo de tu API key depende de tu proveedor.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -194,20 +194,28 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${effective['name']}',
+                            'Acceso vigente: ${effective['name']}',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
                         const VetStatusBadge(
                           label: 'Plan activo',
                           kind: VetBadgeKind.success,
                         ),
                         if (workspace != null &&
-                            VetFormat.enumLabel(workspace['kind']).toLowerCase() !=
+                            VetFormat.enumLabel(
+                                  workspace['kind'],
+                                ).toLowerCase() !=
                                 '${effective['name']}'.toLowerCase()) ...[
-                          const SizedBox(width: 6),
                           VetStatusBadge(
                             label: VetFormat.enumLabel(workspace['kind']),
                             kind: VetBadgeKind.information,
@@ -258,93 +266,102 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ),
             const SizedBox(height: 14),
           ],
-          const VetCallout(
-            text:
-                'El pago se realiza en una página segura del proveedor. VetDosis no solicita ni guarda número de tarjeta o CVV. El regreso a la app no confirma un pago: actualiza para consultar el estado verificado.',
-            icon: VetIcons.lock,
-            kind: VetBadgeKind.information,
-          ),
-          const SizedBox(height: 14),
-          Center(
-            child: Column(
-              children: [
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 'monthly',
-                      icon: Icon(VetIcons.calendar),
-                      label: Text('Mensual'),
-                    ),
-                    ButtonSegment(
-                      value: 'annual',
-                      icon: Icon(VetIcons.certificate),
-                      label: Text('Anual'),
-                    ),
-                  ],
-                  selected: {period},
-                  onSelectionChanged: (s) => setState(() => period = s.first),
-                ),
-                if (period == 'annual')
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      'El plan anual equivale a 10 mensualidades (ahorras 2 meses).',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
+          if (model.data['billing_enabled'] == true) ...[
+            const VetCallout(
+              text:
+                  'El pago se realiza en una página segura del proveedor. VetDosis no solicita ni guarda número de tarjeta o CVV. El regreso a la app no confirma un pago: actualiza para consultar el estado verificado.',
+              icon: VetIcons.lock,
+              kind: VetBadgeKind.information,
+            ),
+            const SizedBox(height: 14),
+            Center(
+              child: Column(
+                children: [
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 'monthly',
+                        icon: Icon(VetIcons.calendar),
+                        label: Text('Mensual'),
+                      ),
+                      ButtonSegment(
+                        value: 'annual',
+                        icon: Icon(VetIcons.certificate),
+                        label: Text('Anual'),
+                      ),
+                    ],
+                    selected: {period},
+                    onSelectionChanged: (s) => setState(() => period = s.first),
+                  ),
+                  if (period == 'annual')
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'El plan anual equivale a 10 mensualidades (ahorras 2 meses).',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          for (final p in model.data['plans'] as List? ?? []) ...[
-            AccentGlow(
-              color: theme.colorScheme.primary,
-              enabled: effective?['code'] == p['code'],
-              radius: 26,
-              emphasis: 0.5,
-              child: VetPlanCard(
-                name: '${p['name']}',
-                price: p['code'] == 'free'
-                    ? 'Gratis'
-                    : price(p[period == 'annual' ? 'annual_cents' : 'monthly_cents']),
-                current: effective?['code'] == p['code'],
-                rows: [
-                  VetDataRow(
-                    label: 'Pacientes',
-                    value: '${p['patient_limit']}',
-                    icon: VetIcons.paw,
-                  ),
-                  VetDataRow(
-                    label: 'Almacenamiento',
-                    value: storageSize(p['storage_bytes']),
-                    icon: VetIcons.folder,
-                  ),
-                  VetDataRow(
-                    label: 'Consultas con clave propia por día',
-                    value: '${p['ai_daily']}',
-                    icon: VetIcons.robot,
-                  ),
                 ],
-                note: p['team'] == true
-                    ? 'Todos los integrantes de la clínica; sin cobro por asiento.'
-                    : 'Inventario, ventas y corte manual propios; sin equipo compartido.',
-                footer: p['code'] != 'free' &&
-                        canManageWorkspace &&
-                        (workspace?['kind'] == 'personal') ==
-                            (p['code'] == 'individual')
-                    ? FilledButton.tonal(
-                        onPressed: saving
-                            ? null
-                            : () => request(p['code'] as String),
-                        child: const Text('Registrar interés (sin cobro)'),
-                      )
-                    : null,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            for (final p in model.data['plans'] as List? ?? []) ...[
+              AccentGlow(
+                color: theme.colorScheme.primary,
+                enabled: effective?['code'] == p['code'],
+                radius: 26,
+                emphasis: 0.5,
+                child: VetPlanCard(
+                  name: '${p['name']}',
+                  price: p['code'] == 'free'
+                      ? 'Gratis'
+                      : price(
+                          p[period == 'annual'
+                              ? 'annual_cents'
+                              : 'monthly_cents'],
+                        ),
+                  current: effective?['code'] == p['code'],
+                  rows: [
+                    VetDataRow(
+                      label: 'Pacientes',
+                      value: '${p['patient_limit']}',
+                      icon: VetIcons.paw,
+                    ),
+                    VetDataRow(
+                      label: 'Almacenamiento',
+                      value: storageSize(p['storage_bytes']),
+                      icon: VetIcons.folder,
+                    ),
+                    VetDataRow(
+                      label: 'Consultas con clave propia por día',
+                      value: '${p['ai_daily']}',
+                      icon: VetIcons.robot,
+                    ),
+                  ],
+                  note: p['team'] == true
+                      ? 'Todos los integrantes de la clínica; sin cobro por asiento.'
+                      : 'Inventario, ventas y corte manual propios; sin equipo compartido.',
+                  footer:
+                      p['code'] != 'free' &&
+                          canManageWorkspace &&
+                          (workspace?['kind'] == 'personal') ==
+                              (p['code'] == 'individual')
+                      ? FilledButton.tonal(
+                          onPressed: saving
+                              ? null
+                              : () => request(p['code'] as String),
+                          child: const Text('Registrar interés (sin cobro)'),
+                        )
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ] else ...[
+            const LaunchCatalogPanel(),
           ],
           if (model.data['reward_enabled'] == true && canManageWorkspace) ...[
             Padding(
@@ -386,10 +403,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     children: [
                       const Icon(VetIcons.gift, size: 20),
                       const SizedBox(width: 8),
-                      Text(
-                        'Beneficios y accesos de cortesía',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          'Beneficios y accesos de cortesía',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -405,7 +424,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        '${shortDate(g['starts_at'])} → ${shortDate(g['ends_at'])}',
+                        '${VetFormat.dateFromIso(g['starts_at'])} → ${VetFormat.dateFromIso(g['ends_at'])}',
                       ),
                       trailing: VetStatusBadge(
                         label: g['revoked'] == true ? 'Revocado' : 'Vigente',
@@ -419,9 +438,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ),
           ],
         ],
-      ),
-    );
-  }
+      );
+    },
+  );
 }
 
 class PaymentHistoryPanel extends StatefulWidget {
@@ -477,13 +496,16 @@ class _PaymentHistoryPanelState extends State<PaymentHistoryPanel> {
                   ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(VetIcons.checkCircle, color: VetColors.success),
+                    leading: const Icon(
+                      VetIcons.checkCircle,
+                      color: VetColors.success,
+                    ),
                     title: Text(
                       'Pago confirmado · \$${((p['amount_cents'] as num) / 100).toStringAsFixed(2)} ${p['currency']}',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      '${p['provider']} · ${shortDate(p['period_start'])} → ${shortDate(p['period_end'])}',
+                      '${p['provider']} · ${VetFormat.dateFromIso(p['period_start'])} → ${VetFormat.dateFromIso(p['period_end'])}',
                     ),
                   ),
               ],
@@ -508,37 +530,6 @@ class _PaymentHistoryPanelState extends State<PaymentHistoryPanel> {
 
 String storageSize(dynamic value) => VetFormat.size(value);
 
-const _spanishMonths = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
-];
-
-String shortDate(dynamic value) {
-  final parsed = DateTime.tryParse('$value');
-  if (parsed == null) return '$value';
-  final d = parsed.toLocal();
-  return '${d.day} ${_spanishMonths[d.month - 1]} ${d.year}';
-}
-
-String shortDateTime(dynamic value) {
-  final parsed = DateTime.tryParse('$value');
-  if (parsed == null) return '$value';
-  final d = parsed.toLocal();
-  final hh = d.hour.toString().padLeft(2, '0');
-  final mm = d.minute.toString().padLeft(2, '0');
-  return '${shortDate(value)}, $hh:$mm';
-}
-
 String storagePercent(dynamic used, dynamic limit) {
   final u = (num.tryParse('$used') ?? 0).toDouble();
   final l = (num.tryParse('$limit') ?? 0).toDouble();
@@ -550,8 +541,8 @@ String grantTitle(dynamic source, dynamic planCode) {
   final s = '$source'.toLowerCase() == 'beta' || '$source' == 'beta_grant'
       ? 'Acceso anticipado beta'
       : '$source' == 'founder_gift'
-          ? 'Cortesía de lanzamiento'
-          : '$source';
+      ? 'Cortesía de lanzamiento'
+      : '$source';
   final p = switch ('$planCode'.toLowerCase()) {
     'clinic' => 'Clínica',
     'individual' => 'Individual',

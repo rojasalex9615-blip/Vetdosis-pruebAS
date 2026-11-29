@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Componer el primer plano real sobre blanco antes de la máscara del sistema.
+     El arranque no reutiliza el icono adaptativo de fondo transparente. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/white" />
+    <item>
+        <bitmap android:gravity="center" android:src="@mipmap/vetdosis_launcher_foreground" />
+    </item>
+</layer-list>

@@ -1,3 +1,4 @@
+import '../../../vet_ui/vet_format.dart';
 import '../../../core/widgets/accent_glow.dart';
 import 'package:flutter/material.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -52,13 +53,15 @@ class AppointmentSummary extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Tu agenda', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
               Text(
-                '$todayCount citas para hoy · ${rows.length} citas cargadas',
+                '${VetFormat.plural(todayCount, 'cita', 'citas')} para hoy · ${VetFormat.plural(rows.length, 'cita cargada', 'citas cargadas')}',
               ),
-              const Text(
-                'Resumen de los registros disponibles. Horarios del dispositivo; desliza para ver todos los estados.',
+              const SizedBox(height: 6),
+              Text(
+                'Horarios del dispositivo · Desliza para ver todos los estados.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -68,21 +71,25 @@ class AppointmentSummary extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              glowChip(ChoiceChip(
-                label: Text('Todas (${rows.length})'),
-                selected: selectedState == null,
-                onSelected: (_) => onStateChanged(null),
-              )),
+              glowChip(
+                ChoiceChip(
+                  label: Text('Todas (${rows.length})'),
+                  selected: selectedState == null,
+                  onSelected: (_) => onStateChanged(null),
+                ),
+              ),
               for (final state in states.entries)
                 Padding(
                   padding: const EdgeInsets.only(left: 8),
-                  child: glowChip(ChoiceChip(
-                    label: Text(
-                      '${state.value} (${rows.where((a) => a['state'] == state.key).length})',
+                  child: glowChip(
+                    ChoiceChip(
+                      label: Text(
+                        '${state.value} (${rows.where((a) => a['state'] == state.key).length})',
+                      ),
+                      selected: selectedState == state.key,
+                      onSelected: (_) => onStateChanged(state.key),
                     ),
-                    selected: selectedState == state.key,
-                    onSelected: (_) => onStateChanged(state.key),
-                  )),
+                  ),
                 ),
             ],
           ),
@@ -104,7 +111,6 @@ class AppointmentDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = DateTime.parse(appointment['starts_at'] as String).toLocal();
-    final local = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
     // Algunos registros viejos traen la cadena «null» en notas. Se pintaba
     // como una linea suelta debajo del estado de la cita.
@@ -120,7 +126,10 @@ class AppointmentDetails extends StatelessWidget {
             runSpacing: 8,
             children: [
               Text(
-                '${local.formatShortDate(date)} · ${local.formatTimeOfDay(TimeOfDay.fromDateTime(date))}',
+                VetFormat.dateTimeFromIso(date.toIso8601String()),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -133,16 +142,15 @@ class AppointmentDetails extends StatelessWidget {
                 ),
                 child: Text(
                   stateLabel,
-                  style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
                 ),
               ),
             ],
           ),
           if (hasNotes)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(notes),
-            ),
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text(notes)),
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:vetdosis_pro/modules/operations/presentation/appointment_calendar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetdosis_pro/modules/auth/presentation/auth_view_model.dart';
 import 'support/fake_auth.dart';
@@ -55,7 +56,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Agenda y citas'), findsNWidgets(2));
-        expect(find.widgetWithText(ChoiceChip, 'Agenda y citas'), findsOneWidget);
+        expect(
+          find.widgetWithText(ChoiceChip, 'Agenda y citas'),
+          findsOneWidget,
+        );
         expect(find.text('No hay citas registradas.'), findsOneWidget);
         expect(find.byType(VetCard), findsWidgets);
         final button = tester.widget<FilledButton>(
@@ -117,7 +121,7 @@ void main() {
     await tester.tap(find.text('Calendario'));
     await tester.pumpAndSettle();
     tester
-        .widget<CalendarDatePicker>(find.byType(CalendarDatePicker))
+        .widget<AppointmentCalendar>(find.byType(AppointmentCalendar))
         .onDateChanged(today);
     await tester.pumpAndSettle();
     expect(find.textContaining('Mañana atención · Consulta'), findsNothing);
