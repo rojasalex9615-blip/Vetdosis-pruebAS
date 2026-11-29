@@ -235,8 +235,8 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
             const SizedBox(height: 6),
             Text(
               highlighted
-                  ? 'Fuente externa contrastada · pendiente de revisión MVZ'
-                  : 'Transcripción pendiente de revisión MVZ',
+                  ? 'No revisada · No validada · Fuente externa contrastada'
+                  : 'No revisada · No validada · Transcripción pendiente de revisión MVZ',
             ),
             const Text(
               'Consulta la fuente antes de decidir: esta ficha no calcula ni '
