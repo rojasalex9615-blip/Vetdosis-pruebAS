@@ -10,6 +10,10 @@ String staffLabel(
       .firstOrNull?['display_name'];
   if (name is String && name.trim().isNotEmpty) return name.trim();
   final code = userId.length > 8 ? userId.substring(0, 8) : userId;
-  final label = role == null ? 'Integrante' : ClinicRole.parse(role).label;
+  // Operations exposes the generic role 'member' to avoid disclosing roles.
+  // Labels are presentation only: do not parse them as authorization roles.
+  final label =
+      ClinicRole.values.where((value) => value.name == role).firstOrNull?.label ??
+      'Integrante';
   return '$label · $code';
 }
