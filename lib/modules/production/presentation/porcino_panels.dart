@@ -41,7 +41,7 @@ List<Widget> porcinoPanelsFor(
       const _Gap(),
       PorcinoFlowPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
-      const PorcinoSemenPanel(),
+      PorcinoSemenPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
       PorcinoInverseCapacityPanel(repository: repository, clinicId: clinicId, ),
       const _Gap(),
@@ -3845,7 +3845,7 @@ class _PorcinoBandPlanPanelState extends State<PorcinoBandPlanPanel> {
         children: [
           const _PanelHeader(
             icon: VetIcons.cloudUpload,
-            title: 'Planes guardados del flujo por bandas',
+            title: 'Historial de porcinos',
             subtitle:
                 'Guarda en la clínica los planes de flujo. Se guardan por el '
                 'RPC idempotente; la tabla solo permite leer.',
@@ -3902,7 +3902,7 @@ class _PorcinoBandPlanPanelState extends State<PorcinoBandPlanPanel> {
                 title: Text(plan.name),
                 subtitle: Text(
                   '${plan.species} · v${plan.version} · '
-                  '${plan.inputs['vientres'] ?? '—'} vientres',
+                  '${plan.inputs['herramienta'] ?? 'Flujo por bandas'}',
                   style: textTheme.bodySmall,
                 ),
                 onTap: () => showDialog<void>(
