@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../anesthesia/presentation/anesthesia_screen.dart';
 import '../../anesthesia/domain/anesthesia_record.dart';
 import '../../emergency/domain/emergency_case_context.dart';
+import '../../emergency/data/emergency_repository.dart';
 import '../../emergency/presentation/emergency_workspace.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../patients/presentation/patient_view_model.dart'
@@ -476,9 +477,57 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
       message('No se pudo verificar el acceso y contexto clínico de Urgencias.');
       return;
     }
-    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) =>
-      EmergencyWorkspace(patientName: current.patientName,
-        species: current.patientSpecies)));
+    final source = widget.repository;
+    if (source is! SupabaseClinicalRepository) {
+      message('Repositorio de Urgencias no disponible.');
+      return;
+    }
+    final repository = EmergencyRepository(source.client);
+    try {
+      final rows = <Map<String, dynamic>>[];
+      for (var offset = 0;; offset += 50) {
+        final page = await repository.events(original.caseId, offset: offset);
+        rows.addAll(page);
+        if (page.length < 50) break;
+      }
+      if (!mounted) return;
+      final episodes = rows.map((r) => r['episode_id'] as String).toSet().toList();
+      final choice = await showDialog<String>(context: context, builder: (context) =>
+        SimpleDialog(title: const Text('Episodios de urgencias'), children: [
+          SimpleDialogOption(onPressed: () => Navigator.pop(context, 'new'),
+            child: const Text('Nuevo episodio')),
+          for (final id in episodes)
+            SimpleDialogOption(onPressed: () => Navigator.pop(context, id),
+              child: Text('Episodio · ${rows.firstWhere((r) => r['episode_id'] == id)['observed_at']}')),
+        ]));
+      if (!mounted || choice == null) return;
+      final hex = newOperationId();
+      final episode = choice == 'new'
+          ? '${hex.substring(0,8)}-${hex.substring(8,12)}-4${hex.substring(13,16)}-8${hex.substring(17,20)}-${hex.substring(20,32)}'
+          : choice;
+      final operations = Map<Map<String, Object>, String>.identity();
+      final times = Map<Map<String, Object>, DateTime>.identity();
+      await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) =>
+        EmergencyWorkspace(patientName: current.patientName,
+          species: current.patientSpecies,
+          history: rows.where((r) => r['episode_id'] == episode).toList(),
+          saveEvent: (event) async {
+            if (!mounted || widget.member.clinicId != original.clinicId ||
+                widget.member.userId != original.userId ||
+                source.client.auth.currentUser?.id != original.userId) {
+              throw StateError('Contexto clínico cambiado');
+            }
+            final fields = Map<String, dynamic>.from(event['fields'] as Map);
+            final observed = times.putIfAbsent(event, () =>
+              DateTime.tryParse((event['observed_at'] ?? fields['observed_at'] ?? '').toString())
+                ?? DateTime.now());
+            await repository.append(caseId: original.caseId, episodeId: episode,
+              kind: event['kind'] as String, observedAt: observed,
+              payload: fields, operationId: operations.putIfAbsent(event, newOperationId));
+          })));
+    } catch (_) {
+      if (mounted) message('No se pudo consultar Urgencias.');
+    }
   }
 
   Future<void> openAnesthesia() async {
