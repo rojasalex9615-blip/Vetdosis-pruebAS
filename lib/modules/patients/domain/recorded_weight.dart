@@ -80,6 +80,7 @@ List<RecordedPatientWeight> recordedWeightsFromBundle(
   required String caseId,
   required DateTime now,
   DateTime? notBefore,
+  String? patientName,
 }) {
   final c = bundle.caseData;
   if (c.data['clinic_id'] != clinicId ||
@@ -108,7 +109,7 @@ List<RecordedPatientWeight> recordedWeightsFromBundle(
       id: row['id'] as String,
       clinicId: clinicId,
       patientId: patientId,
-      patientName: c.patientName,
+      patientName: patientName ?? c.patientName,
       caseId: caseId,
       kg: row['value'] as String,
       observedAt: at,
