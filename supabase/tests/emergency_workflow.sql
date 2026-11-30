@@ -65,6 +65,9 @@ do $$declare c uuid=current_setting('test.case')::uuid; e uuid=gen_random_uuid()
  a=public.emergency_event_append(c,e,'assessment',t,'{"notes":"initial"}',repeat('b',48));
  b=public.emergency_event_append(c,e,'assessment',t,'{"notes":"initial"}',repeat('b',48));
  perform pg_temp.assert_true(a=b,'retry identity');
+ perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L,%L,%L)',c,gen_random_uuid(),'assessment',t,'{}',repeat('1',48),a,'Cross episode'),'invalid_correction');
+ perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',c,e,'unknown',t,'{}',repeat('2',48)),'invalid_emergency_event');
+ perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',c,e,'assessment',t,'[]',repeat('3',48)),'invalid_emergency_event');
  perform public.emergency_event_append(c,e,'assessment',t,'{"notes":"corrected"}',repeat('c',48),a,'Synthetic correction');
  perform pg_temp.assert_true(jsonb_array_length(public.emergency_events_list(c))=2,'history preserved');
  perform pg_temp.assert_true((public.emergency_events_list(c)->0->>'recorded_by')=auth.uid()::text,'server actor');
