@@ -49,11 +49,14 @@ class VitalReferenceEntry {
     return VitalReferenceState.within;
   }
 
-  /// Banda para el indicador en vivo, sin exigir verificación.
+  /// Banda para el indicador en vivo; solo para referencias verificadas.
   ///
   /// «Alerta» es el 5 % del ancho del rango pegado a cada extremo. Se calcula
   /// con la fracción exacta, no con el texto mostrado.
   VitalBand band(Quantity value) {
+    if (!verified) {
+      throw const FormatException('Una referencia sin verificar no puede generar bandas.');
+    }
     if (value.compareTo(min) < 0) return VitalBand.low;
     if (value.compareTo(max) > 0) return VitalBand.high;
     final span = Quantity(max.n * min.d - min.n * max.d, max.d * min.d);
@@ -171,7 +174,7 @@ class VitalReferenceCatalog {
   /// del valor tecleado. Es lo que alimenta el indicador en vivo.
   ///
   /// A diferencia de [evaluate], NO exige verificación ni un único resultado:
-  /// enseña cada fuente con su cita y marca «sin verificar» las que aún no
+  /// enseña cada fuente con su cita, sin banda para las que aún no
   /// pasaron revisión MVZ, en vez de callarlas. Es la misma regla que sigue
   /// el laboratorio. No participa del guardado; [snapshotFor] sigue siendo el
   /// único que decide qué se anexa al expediente.
@@ -203,7 +206,7 @@ class VitalReferenceCatalog {
       for (final entry in matches)
         VitalReferenceReading(
           entry: entry,
-          band: value == null ? null : entry.band(value),
+          band: value == null || !entry.verified ? null : entry.band(value),
         ),
     ]);
   }
