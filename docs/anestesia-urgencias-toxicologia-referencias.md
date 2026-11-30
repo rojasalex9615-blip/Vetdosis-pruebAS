@@ -17,3 +17,10 @@ Los PDF no se incorporan al repositorio. Las referencias anteriores identifican 
 
 ## Persistencia pendiente
 Reutilizar identidad de paciente, permisos de clínica y auditoría. Diseñar registros de procedimiento, observaciones cronológicas e intervenciones vinculadas; verificar RLS y pruebas de aislamiento antes de habilitar escritura.
+
+## Selección bibliográfica adicional
+- Peña Betancourt SD, Posadas Manzano E. Manual clínico de toxicología veterinaria. UAM Xochimilco, primera edición 2021. ISBN 978-607-28-2260-3. Fuente prioritaria mexicana, dictaminada por pares. Capítulos 2–5: bovinos, mascotas, zootoxinas y plaguicidas. Cuadro 5, p. 82: familias de serpientes en México. Pendiente cotejo individual de datos.
+- Arraiza Donezar JM. Mordeduras serpientes. Servicio Navarro de Salud. Excluido de protocolos veterinarios: población humana y fauna europea. No importar dosis, criterios analíticos ni algoritmos.
+
+## Modelo conceptual de toxicología
+Separar agente, taxón afectado, vía y circunstancias de exposición, manifestaciones, diagnóstico diferencial, pruebas, tratamiento de soporte, antídoto y seguimiento. Distinguir exposición individual y colectiva. No convertir coincidencias de signos en diagnósticos ni extrapolar dosis entre especies. Registrar procedencia y contexto geográfico de cada referencia.
