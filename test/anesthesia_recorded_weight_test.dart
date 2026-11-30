@@ -11,7 +11,7 @@ void main() {
     'kind': 'weight', 'unit': unit, 'value': kg,
     'observed_at': observed, 'created_at': '2026-11-29T12:00:00Z',
     'performed_by': 'mvz', 'recorded_by': 'recorder',
-    if (replaces != null) 'replaces_id': replaces,
+    'replaces_id': ?replaces,
   };
   List<RecordedPatientWeight> extract(List<Map<String, dynamic>> rows, {
     String patient = 'patient', DateTime? notBefore,
