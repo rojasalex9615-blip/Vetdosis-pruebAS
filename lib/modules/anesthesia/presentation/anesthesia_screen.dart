@@ -20,10 +20,20 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
       'Procedimiento', 'Premedicación', 'Inducción', 'Mantenimiento',
       'Analgesia', 'Reversión y contingencias',
     ],
+    'Equipamiento y vía aérea': [
+      'Circuito anestésico', 'Comprobación de fugas', 'Fuente de oxígeno',
+      'Tubo endotraqueal / dispositivo', 'Modo ventilatorio',
+      'Volumen corriente (mL)', 'PEEP (cmH₂O)', 'Relación I:E',
+      'Presión inspiratoria (cmH₂O)', 'Observaciones de equipo',
+    ],
     'Monitorización': [
       'Frecuencia cardiaca', 'Frecuencia respiratoria', 'SpO₂ (%)',
       'EtCO₂ (mmHg)', 'Presión arterial (mmHg)', 'Temperatura (°C)',
       'Observaciones y hora de medición',
+    ],
+    'Complicaciones': [
+      'Incidencia y hora', 'Hallazgos clínicos', 'Intervenciones realizadas',
+      'Respuesta y reevaluación',
     ],
     'Recuperación': [
       'Hora de fin', 'Estado de consciencia', 'Ventilación y oxigenación',
@@ -32,6 +42,22 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
   };
   final controllers = <String, TextEditingController>{};
   int selected = 0;
+  final readings = <(DateTime, Map<String, String>)>[];
+
+  void recordReading() {
+    final values = <String, String>{
+      for (final field in sections['Monitorización']!)
+        if (controllers[field]!.text.trim().isNotEmpty)
+          field: controllers[field]!.text.trim(),
+    };
+    if (values.isEmpty) return;
+    setState(() {
+      readings.add((DateTime.now(), values));
+      for (final field in sections['Monitorización']!) {
+        controllers[field]!.clear();
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -107,6 +133,16 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
                 maxLines: 2,
               ),
             ),
+          if (title == 'Monitorización') ...[
+            const SizedBox(height: 12),
+            FilledButton(onPressed: recordReading,
+              child: const Text('Registrar medición')),
+            for (final (time, values) in readings.reversed)
+              Card(child: ListTile(
+                title: Text(time.toLocal().toString().split('.').first),
+                subtitle: Text(values.entries.map((e) => '${e.key}: ${e.value}').join('\n')),
+              )),
+          ],
         ],
       ),
     );
