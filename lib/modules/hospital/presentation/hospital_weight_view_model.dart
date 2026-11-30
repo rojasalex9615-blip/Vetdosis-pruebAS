@@ -165,6 +165,7 @@ class HospitalWeightViewModel extends ChangeNotifier {
           caseId: bundle.caseData.id,
           now: now(),
           notBefore: stay.admittedAt,
+          patientName: stay.patientName,
         ));
       }
       current.sort((a, b) {
