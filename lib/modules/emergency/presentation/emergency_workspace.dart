@@ -4,6 +4,8 @@ import 'emergency_assessment_screen.dart';
 import 'resuscitation_screen.dart';
 import 'transfusion_screen.dart';
 import 'toxicology_screen.dart';
+import '../data/toxicology_catalog_loader.dart';
+import '../domain/toxicology_catalog.dart';
 
 class EmergencyWorkspace extends StatefulWidget {
   const EmergencyWorkspace({
@@ -108,9 +110,21 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
     })));
   }
 
+  bool loadingToxicology = false;
+
   Future<void> toxicology() async {
+    if (loadingToxicology) return;
+    setState(() => loadingToxicology = true);
+    ToxicologyCatalog? catalog;
+    try {
+      catalog = await loadToxicologyCatalog();
+    } catch (_) {
+      // Clinical capture remains available if the reference asset fails.
+    }
+    if (!mounted) return;
+    setState(() => loadingToxicology = false);
     final result = await Navigator.of(context).push<Map<String, Object>>(
-      MaterialPageRoute(builder: (_) => ToxicologyScreen(species: widget.species)),
+      MaterialPageRoute(builder: (_) => ToxicologyScreen(species: widget.species, catalog: catalog)),
     );
     if (!mounted || result == null) return;
     setState(() => drafts.add(result));
@@ -154,7 +168,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
         FilledButton(onPressed: saving ? null : assessment, child: const Text('Evaluación e intervención')),
         FilledButton(onPressed: saving ? null : resuscitation, child: const Text('Registro de RCP')),
         FilledButton(onPressed: saving ? null : transfusion, child: const Text('Registro de transfusión')),
-        FilledButton(onPressed: saving ? null : toxicology, child: const Text('Toxicología e intoxicaciones')),
+        FilledButton(onPressed: saving || loadingToxicology ? null : toxicology, child: const Text('Toxicología e intoxicaciones')),
         const SizedBox(height: 16),
         const Text('Herramientas compartidas'),
         for (final tool in const {
