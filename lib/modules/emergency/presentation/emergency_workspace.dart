@@ -140,6 +140,8 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
             title: Text(switch (draft['kind']) {
               'intake' => 'Ingreso',
               'intervention' => 'Intervención',
+              'reassessment' => 'Reevaluación',
+              'disposition' => 'Disposición y seguimiento',
               'rcp' => 'RCP',
               'transfusion' => 'Transfusión',
               _ => 'Evaluación',
