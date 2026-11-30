@@ -11,10 +11,14 @@ class EmergencyWorkspace extends StatefulWidget {
     required this.species,
     this.reptile = false,
     this.openTool,
+    this.saveEvent,
+    this.history = const [],
   });
 
   final String patientName, species;
   final bool reptile;
+  final Future<void> Function(Map<String, Object> event)? saveEvent;
+  final List<Map<String, dynamic>> history;
   final void Function(BuildContext context, String tool)? openTool;
 
   @override
@@ -23,6 +27,31 @@ class EmergencyWorkspace extends StatefulWidget {
 
 class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
   final drafts = <Map<String, Object>>[];
+
+  bool saving = false;
+  final confirmed = <Map<String, Object>>[];
+
+  Future<void> save() async {
+    final callback = widget.saveEvent;
+    if (callback == null || saving) return;
+    setState(() => saving = true);
+    try {
+      while (drafts.isNotEmpty) {
+        final event = drafts.first;
+        await callback(event);
+        if (!mounted) return;
+        setState(() {
+          confirmed.add(event);
+          drafts.removeAt(0);
+        });
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Guardado incompleto. Conserva los pendientes y reintenta.')));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
 
   Future<void> intake() async {
     final result = await Navigator.of(context).push<Map<String, String>>(
@@ -70,18 +99,27 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PopScope(
+    canPop: drafts.isEmpty && !saving,
+    child: Scaffold(
     appBar: AppBar(title: const Text('Urgencias y cuidados críticos')),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Text(widget.patientName),
         Text(widget.species),
-        const Text('Borrador temporal: no guardado en expediente.'),
-        FilledButton(onPressed: intake, child: const Text('Ingreso y triaje')),
-        FilledButton(onPressed: assessment, child: const Text('Evaluación e intervención')),
-        FilledButton(onPressed: resuscitation, child: const Text('Registro de RCP')),
-        FilledButton(onPressed: transfusion, child: const Text('Registro de transfusión')),
+        Text('Pendientes: ${drafts.length} · Confirmados en esta sesión: ${confirmed.length}'),
+        if (widget.saveEvent != null)
+          FilledButton(onPressed: saving || drafts.isEmpty ? null : save,
+            child: Text(saving ? 'Guardando…' : 'Guardar pendientes')),
+        if (drafts.isNotEmpty) const Text('Guarda los pendientes antes de salir.'),
+        for (final row in widget.history)
+          ListTile(title: Text(row['kind'].toString()),
+            subtitle: Text('${row['observed_at']} · ${row['payload']}')),
+        FilledButton(onPressed: saving ? null : intake, child: const Text('Ingreso y triaje')),
+        FilledButton(onPressed: saving ? null : assessment, child: const Text('Evaluación e intervención')),
+        FilledButton(onPressed: saving ? null : resuscitation, child: const Text('Registro de RCP')),
+        FilledButton(onPressed: saving ? null : transfusion, child: const Text('Registro de transfusión')),
         const SizedBox(height: 16),
         const Text('Herramientas compartidas'),
         for (final tool in const {
@@ -95,7 +133,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
           ),
         const SizedBox(height: 16),
         const Text('Registros de esta sesión (orden de captura)'),
-        for (final draft in drafts)
+        for (final draft in [...confirmed, ...drafts])
           ListTile(
             title: Text(switch (draft['kind']) {
               'intake' => 'Ingreso',
@@ -109,6 +147,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
                 .map((e) => '${e.key}: ${e.value}').join('\n')),
           ),
       ],
+    ),
     ),
   );
 }
