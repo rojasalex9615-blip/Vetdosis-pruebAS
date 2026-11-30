@@ -36,6 +36,17 @@ String _normalize(String value) {
   return result;
 }
 
+String _speciesKey(String value) {
+  final normalized = _normalize(value);
+  const aliases = {
+    'perro': 'canino', 'perra': 'canino', 'canina': 'canino',
+    'gato': 'felino', 'gata': 'felino', 'felina': 'felino',
+    'vaca': 'bovino', 'toro': 'bovino', 'bovina': 'bovino',
+    'coneja': 'conejo',
+  };
+  return aliases[normalized] ?? normalized;
+}
+
 class ToxicologyCatalog {
   ToxicologyCatalog(Iterable<ToxicologyVariant> entries)
       : entries = List.unmodifiable(entries) {
@@ -50,11 +61,11 @@ class ToxicologyCatalog {
     required String species,
     String query = '',
   }) {
-    final target = _normalize(species);
+    final target = _speciesKey(species);
     if (target.isEmpty) return const [];
     final term = _normalize(query);
     return List.unmodifiable(entries.where((entry) =>
-      _normalize(entry.species) == target &&
+      _speciesKey(entry.species) == target &&
       [entry.agent, ...entry.aliases].any((name) =>
         _normalize(name).contains(term))));
   }
