@@ -2478,6 +2478,7 @@ class _PorcinoInvestmentPanelState extends State<PorcinoInvestmentPanel> {
   final quantity = TextEditingController(text: '1');
   final prices = TextEditingController();
   final items = <InvestmentItem>[];
+  final quotations = <List<int>>[];
   String? error;
 
   @override
@@ -2507,6 +2508,7 @@ class _PorcinoInvestmentPanelState extends State<PorcinoInvestmentPanel> {
                 : null,
           ),
         );
+        quotations.add(List<int>.of(quoted));
         concept.clear();
         prices.clear();
         quantity.text = '1';
@@ -2596,11 +2598,14 @@ class _PorcinoInvestmentPanelState extends State<PorcinoInvestmentPanel> {
               trailing: IconButton(
                 icon: const Icon(VetIcons.trash),
                 tooltip: 'Quitar concepto',
-                onPressed: () => setState(() => items.removeAt(i)),
+                onPressed: () => setState(() {
+                  items.removeAt(i);
+                  quotations.removeAt(i);
+                }),
               ),
             ),
           if (plan != null) ...[
-            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Inversión', inputs: {'items': [for (final item in items) {'concepto': item.concept, 'unidad': item.unit, 'cantidad': item.quantity, 'precio_unitario_centavos': item.unitMidCents, 'subtotal_centavos': item.midCents, 'manual': item.isManual}]}, rows: [
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Inversión', inputs: {'items': [for (final (i, item) in items.indexed) {'cotizaciones_centavos': quotations[i], 'concepto': item.concept, 'unidad': item.unit, 'cantidad': item.quantity, 'precio_unitario_centavos': item.unitMidCents, 'subtotal_centavos': item.midCents, 'manual': item.isManual}]}, rows: [
               ('Total estimado', _money(plan.midCents)),
               if (plan.lowCents != plan.highCents)
                 ('Rango', '${_money(plan.lowCents)} – ${_money(plan.highCents)}'),
@@ -3038,7 +3043,7 @@ class _PorcinoInventoryPanelState extends State<PorcinoInventoryPanel> {
                   ],
                 ),
               ),
-            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Inventario por etapa', inputs: {'weanedPerBand': weanedPerBand.text, 'bandInterval': bandInterval.text}, rows: [
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Inventario por etapa', inputs: {'weanedPerBand': weanedPerBand.text, 'bandInterval': bandInterval.text, 'supuestos_etapas': [for (final stage in r.stages) {'nombre': stage.name, 'semanas': stage.weeks, 'mortalidad_fraccion': stage.mortality}]}, rows: [
               ('Inventario total', _fmt(r.total, 2)),
               for (final stage in r.stages) (stage.name, '${stage.weeks} sem · inicial ${stage.initialPerWeek} · mortalidad ${stage.mortality} · final ${stage.finalPerWeek} · total ${stage.total}'),
             ]),
