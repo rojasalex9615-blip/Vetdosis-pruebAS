@@ -4,6 +4,7 @@ import '../../calculations/data/reference_library_repository.dart';
 import '../../calculations/presentation/calculation_screen.dart';
 import '../../calculations/presentation/reference_library_screen.dart';
 import '../../doses/presentation/dose_screen.dart';
+import '../../doses/data/personal_dose_repository.dart';
 import '../../patients/domain/recorded_weight.dart';
 import 'package:flutter/material.dart';
 import '../../anesthesia/presentation/anesthesia_screen.dart';
@@ -32,6 +33,7 @@ class ClinicalScreen extends StatefulWidget {
     this.patientId,
     this.prescribing,
     this.referenceLibrary,
+    this.personalDoses,
   });
   final ClinicalRepository repository;
   final FormRepository forms;
@@ -39,6 +41,7 @@ class ClinicalScreen extends StatefulWidget {
   final String? patientId;
   final PrescribingRepository? prescribing;
   final ReferenceLibraryRepository? referenceLibrary;
+  final PersonalDoseRepository? personalDoses;
   @override
   State<ClinicalScreen> createState() => _ClinicalScreenState();
 }
@@ -526,6 +529,8 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                     body: SingleChildScrollView(padding: const EdgeInsets.all(16),
                       child: DoseScreen(clinicId: widget.member.clinicId,
                         userId: widget.member.userId, recordedWeight: weight,
+                        personalRepository: widget.personalDoses,
+                        admin: widget.member.role == ClinicRole.admin,
                         validateRecordedWeight: (original) async {
                           if (!mounted || widget.member.clinicId != clinic ||
                               widget.member.userId != user) {
