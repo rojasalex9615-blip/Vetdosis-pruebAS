@@ -4,6 +4,7 @@ import '../../calculations/data/reference_library_repository.dart';
 import '../../calculations/presentation/calculation_screen.dart';
 import '../../calculations/presentation/reference_library_screen.dart';
 import '../../doses/presentation/dose_screen.dart';
+import '../../patients/domain/recorded_weight.dart';
 import 'package:flutter/material.dart';
 import '../../anesthesia/presentation/anesthesia_screen.dart';
 import '../../anesthesia/domain/anesthesia_record.dart';
@@ -411,6 +412,39 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
     return null;
   }
 
+  /// Re-read the explicit permission contract and exact case before using weight.
+  Future<RecordedPatientWeight?> anesthesiaWeight(ClinicalCase clinicalCase) async {
+    final clinic = widget.member.clinicId;
+    final user = widget.member.userId;
+    final gate = ClinicalViewModel(widget.repository, clinic, clinicalCase.patientId);
+    try {
+      await gate.load(caseId: clinicalCase.id);
+      final detail = gate.selected;
+      if (!mounted ||
+          widget.member.clinicId != clinic ||
+          widget.member.userId != user ||
+          !gate.permissionsKnown ||
+          gate.workspace?['can_read'] != true ||
+          gate.error != null ||
+          detail == null ||
+          !gate.cases.any((c) => c.id == clinicalCase.id &&
+              c.patientId == clinicalCase.patientId &&
+              c.data['clinic_id'] == clinic)) {
+        throw StateError('clinical_weight_access_denied');
+      }
+      final weights = recordedWeightsFromBundle(
+        detail,
+        clinicId: clinic,
+        patientId: clinicalCase.patientId,
+        caseId: clinicalCase.id,
+        now: DateTime.now(),
+      );
+      return weights.isEmpty ? null : weights.first;
+    } finally {
+      gate.dispose();
+    }
+  }
+
   Future<void> openAnesthesia() async {
     final bundle = model.selected;
     final source = widget.repository;
@@ -457,11 +491,10 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
         builder: (_) => AnesthesiaScreen(
           patientName: bundle.caseData.patientName,
           species: bundle.caseData.patientSpecies,
-          weight: latestWeight(bundle),
           initialRecord: row == null ? null : AnesthesiaRecord.fromJson(
             Map<String, dynamic>.from(row['payload'] as Map)),
           readOnly: historical,
-          openTool: (workspace, id, species) {
+          openTool: (workspace, id, species) async {
             if (id == 'fisiologia' || id == 'laboratorio') {
               final library = widget.referenceLibrary;
               if (library == null) {
@@ -474,13 +507,39 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                   initialSearch: species)));
               return;
             }
+            if (id == 'dose') {
+              if (historical) {
+                message('Abre un procedimiento editable para usar el peso clínico actual.');
+                return;
+              }
+              try {
+                final weight = await anesthesiaWeight(bundle.caseData);
+                if (!mounted || !workspace.mounted) return;
+                if (weight == null) {
+                  message('Registra primero un peso en las mediciones del caso.');
+                  return;
+                }
+                Navigator.of(workspace).push<void>(MaterialPageRoute(builder: (_) =>
+                  Scaffold(appBar: AppBar(title: const Text('Dosis y peso registrado')),
+                    body: SingleChildScrollView(padding: const EdgeInsets.all(16),
+                      child: DoseScreen(clinicId: widget.member.clinicId,
+                        userId: widget.member.userId, recordedWeight: weight,
+                        validateRecordedWeight: (original) async {
+                          final current = await anesthesiaWeight(bundle.caseData);
+                          return current?.sameMeasurement(original) == true;
+                        })))));
+              } catch (_) {
+                if (mounted) {
+                  message('No se pudo verificar el peso clínico. Revisa acceso y conexión.');
+                }
+              }
+              return;
+            }
             Navigator.of(workspace).push<void>(MaterialPageRoute(builder: (_) =>
               Scaffold(appBar: AppBar(title: const Text('Cálculo de apoyo anestésico')),
                 body: SingleChildScrollView(padding: const EdgeInsets.all(16),
-                  child: id == 'dose' ? DoseScreen(clinicId: widget.member.clinicId,
-                    userId: widget.member.userId) :
-                    CalculationScreen(initialTool: id, tools: [id], startWithMenu: false,
-                      referenceLibrary: widget.referenceLibrary, clinicId: widget.member.clinicId)))));
+                  child: CalculationScreen(initialTool: id, tools: [id], startWithMenu: false,
+                    referenceLibrary: widget.referenceLibrary, clinicId: widget.member.clinicId)))));
           },
           saveRecord: historical ? null : (record) async {
             final payload = record.toJson();
