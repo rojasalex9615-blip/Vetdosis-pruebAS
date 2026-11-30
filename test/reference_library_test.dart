@@ -11,6 +11,14 @@ class LibraryFixture implements ReferenceLibraryRepository {
   Future<ReferenceLibraryPage> list(String clinicId, String section, String search, int offset) async {
     sections.add(section);
     searches.add(search);
+    if (search == 'Tilapia') {
+      return ReferenceLibraryPage([
+        {
+          'id': 'oxygen', 'species': 'Tilapia', 'parameter': 'Oxígeno disuelto',
+          'transcripcion': '>4', 'unit': 'mg/L', 'review_state': 'pendiente',
+        },
+      ], 1);
+    }
     if (section == 'laboratorio') {
       return ReferenceLibraryPage([
         {
@@ -36,6 +44,20 @@ void main() {
     expect(referenceSpeciesKey('Canina'), referenceSpeciesKey('Perro'));
     expect(referenceSpeciesKey('Cerdo'), referenceSpeciesKey('Porcinos'));
     expect(referenceSpeciesKey('Hámster no especificado'), isNot(referenceSpeciesKey('Hámster sirio')));
+  });
+  testWidgets('Actualiza especie y conserva unidad de límite literal', (tester) async {
+    final fixture = LibraryFixture();
+    Widget screen(String search) => MaterialApp(home: ReferenceLibraryScreen(
+      repository: fixture, clinicId: 'synthetic-clinic', initialSearch: search,
+    ));
+    await tester.pumpWidget(screen('Canino'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(screen('Tilapia'));
+    await tester.pumpAndSettle();
+    expect(fixture.searches.last, 'Tilapia');
+    expect(find.text('>4 mg/L'), findsOneWidget);
+    expect(find.text('No revisado'), findsOneWidget);
+    expect(find.textContaining('Temperatura rectal'), findsNothing);
   });
   testWidgets('Abre con búsqueda contextual', (tester) async {
     final fixture = LibraryFixture();
