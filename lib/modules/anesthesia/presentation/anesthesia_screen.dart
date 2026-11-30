@@ -76,6 +76,24 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
   String chartField = 'Frecuencia cardiaca';
   final readings = <(DateTime, Map<String, String>)>[];
 
+  DateTime? measuredAt;
+
+  Future<void> chooseMeasurementTime() async {
+    final now = DateTime.now();
+    final day = await showDatePicker(context: context, initialDate: measuredAt ?? now,
+      firstDate: DateTime(2000), lastDate: now);
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(context: context,
+      initialTime: TimeOfDay.fromDateTime(measuredAt ?? now));
+    if (time == null || !mounted) return;
+    final instant = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    if (instant.isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La medición no puede estar en el futuro.')));
+      return;
+    }
+    setState(() => measuredAt = instant);
+  }
+
   void recordReading() {
     final values = <String, String>{
       for (final field in sections['Monitorización']!)
@@ -84,7 +102,11 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
     };
     if (values.isEmpty) return;
     setState(() {
-      readings.add((DateTime.now(), values));
+      final recordedAt = DateTime.now();
+      values['Hora de captura (UTC)'] = recordedAt.toUtc().toIso8601String();
+      readings.add((measuredAt ?? recordedAt, values));
+      readings.sort((a, b) => a.$1.compareTo(b.$1));
+      measuredAt = null;
       for (final field in sections['Monitorización']!) {
         controllers[field]!.clear();
       }
@@ -188,6 +210,8 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
               onChanged: (value) { if (value != null) setState(() => chartField = value); }),
             AnesthesiaTrend(field: chartField, readings: readings),
             const SizedBox(height: 12),
+            OutlinedButton(onPressed: widget.readOnly || saving ? null : chooseMeasurementTime,
+              child: Text(measuredAt == null ? 'Hora de medición: ahora (cambiar)' : 'Hora de medición: ${measuredAt!.toLocal().toString().split('.').first}')),
             FilledButton(onPressed: widget.readOnly || saving ? null : recordReading,
               child: const Text('Registrar medición')),
             for (final (time, values) in readings.reversed)
