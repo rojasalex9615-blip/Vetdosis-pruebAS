@@ -33,11 +33,16 @@ class ReferenceLibraryLabResolver implements LabReferenceResolver {
     required String unit,
   }) async {
     if (species.trim().isEmpty || analyte.trim().isEmpty) return const [];
-    final page = await repository.list(clinicId, 'laboratorio', analyte.trim(), 0);
+    final rows = <Map<String, dynamic>>[];
+    while (true) {
+      final page = await repository.list(clinicId, 'laboratorio', analyte.trim(), rows.length);
+      rows.addAll(page.items);
+      if (page.items.isEmpty || rows.length >= page.total) break;
+    }
     final out = <LabReferenceRange>[];
-    for (final row in page.items) {
+    for (final row in rows) {
       if (!_same('${row['parameter']}', analyte)) continue;
-      if (!_same('${row['species']}', species)) continue;
+      if (referenceSpeciesKey('${row['species']}') != referenceSpeciesKey(species)) continue;
       final low = double.tryParse('${row['min_value']}');
       final high = double.tryParse('${row['max_value']}');
       final rowUnit = '${row['unit']}'.trim();
