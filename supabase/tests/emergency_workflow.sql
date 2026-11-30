@@ -65,6 +65,9 @@ do $$declare c uuid=current_setting('test.case')::uuid; e uuid=gen_random_uuid()
  a=public.emergency_event_append(c,e,'assessment',t,'{"notes":"initial"}',repeat('b',48));
  b=public.emergency_event_append(c,e,'assessment',t,'{"notes":"initial"}',repeat('b',48));
  perform pg_temp.assert_true(a=b,'retry identity');
+ perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',c,e,'intake',t,'{}',repeat('4',48)),'invalid_emergency_payload');
+ perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',c,e,'transfusion',t,'{"product_id":"x","product_type":"x","administered_ml":"-1"}',repeat('5',48)),'invalid_emergency_payload');
+ perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',c,e,'rcp',t,'{"kind":"unknown"}',repeat('6',48)),'invalid_emergency_payload');
  perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L,%L,%L)',c,gen_random_uuid(),'assessment',t,'{}',repeat('1',48),a,'Cross episode'),'invalid_correction');
  perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',c,e,'unknown',t,'{}',repeat('2',48)),'invalid_emergency_event');
  perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',c,e,'assessment',t,'[]',repeat('3',48)),'invalid_emergency_event');
