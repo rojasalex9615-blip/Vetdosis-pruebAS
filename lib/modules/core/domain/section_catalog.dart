@@ -17,10 +17,12 @@ class SectionGroup {
 const sectionGroups = [
   SectionGroup('Atención y expedientes', [
     'Agenda',
-    'Pacientes',
-    'Hospitalización',
     'Receta',
     'Formatos',
+  ]),
+  SectionGroup('Medicina clínica', [
+    'Pacientes',
+    'Hospitalización',
     'Urgencias y cuidados críticos',
     'Anestesia y analgesia',
   ]),
