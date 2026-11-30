@@ -1,3 +1,5 @@
+import '../../doses/data/personal_dose_repository.dart';
+import '../../calculations/data/reference_library_repository.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/neu_header_card.dart';
 import '../../prescribing/domain/prescribing_repository.dart';
@@ -28,8 +30,12 @@ class FormsScreen extends StatefulWidget {
     this.clinical,
     this.prescribing,
     this.ai,
+    this.personalDoses,
+    this.referenceLibrary,
   });
   final FormRepository repository;
+  final PersonalDoseRepository? personalDoses;
+  final ReferenceLibraryRepository? referenceLibrary;
   final ClinicalRepository? clinical;
   final PrescribingRepository? prescribing;
   final AiRepository? ai;
@@ -308,6 +314,8 @@ class _FormsScreenState extends State<FormsScreen> {
                       MaterialPageRoute<void>(
                         builder: (_) => ClinicalScreen(
                           repository: widget.clinical!,
+                          personalDoses: widget.personalDoses,
+                          referenceLibrary: widget.referenceLibrary,
                           prescribing: widget.prescribing,
                           forms: widget.repository,
                           member: widget.member,
