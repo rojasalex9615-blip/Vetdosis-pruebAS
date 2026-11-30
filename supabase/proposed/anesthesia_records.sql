@@ -44,7 +44,7 @@ begin
  values(c.clinic_id,c.id,procedure_key,latest+1,p_payload,auth.uid()) returning id into saved_id;
  insert into private.vet_operation_receipts values(auth.uid(),c.clinic_id,p_operation,fingerprint,saved_id);
  insert into public.audit_log(clinic_id,actor_id,action,entity_id,details)
- values(c.clinic_id,auth.uid(),'anesthesia_record_saved',saved_id,jsonb_build_object('case_id',c.id,'procedure_id',procedure_key,'revision',latest+1));
+ values(c.clinic_id,auth.uid(),'anesthesia_record_saved',saved_id::text,jsonb_build_object('case_id',c.id,'procedure_id',procedure_key,'revision',latest+1));
  return saved_id;
 end $$;
 
