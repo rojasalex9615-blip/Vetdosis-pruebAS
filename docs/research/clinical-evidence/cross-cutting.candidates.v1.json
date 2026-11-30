@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "clinical_use": false,
+  "records": [
+    {
+      "id": "cross-asa",
+      "species_label": "Perro/gato",
+      "context": "ASA",
+      "observation": "Clasificación I–V y E",
+      "source": "Ateuves 72 p.25 tabla 2",
+      "note": "Definiciones no transcritas en v0.3; contrastar V antes de estructurar",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-analgesia-butorphanol-buprenorphine",
+      "species_label": "Reptiles",
+      "context": "Analgesia",
+      "observation": "Butorfanol/buprenorfina: ineficacia en especies estudiadas",
+      "source": "Solanes-Vilanova et al., p.105",
+      "note": "No extrapolar ni convertir en recomendación",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-analgesia-morphine-hydromorphone",
+      "species_label": "Reptiles",
+      "context": "Analgesia",
+      "observation": "Morfina/hidromorfona: eficacia descrita en pogonas y tortugas, no serpientes",
+      "source": "Solanes-Vilanova et al., p.105",
+      "note": "No extrapolar ni convertir en recomendación",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-analgesia-fentanyl",
+      "species_label": "Reptiles",
+      "context": "Analgesia",
+      "observation": "Fentanilo: eficacia no comprobada",
+      "source": "Solanes-Vilanova et al., p.105",
+      "note": "No extrapolar ni convertir en recomendación",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-analgesia-methadone",
+      "species_label": "Reptiles",
+      "context": "Analgesia",
+      "observation": "Metadona: evidencia preliminar limitada",
+      "source": "Solanes-Vilanova et al., p.105",
+      "note": "No extrapolar ni convertir en recomendación",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-analgesia-tramadol",
+      "species_label": "Reptiles",
+      "context": "Analgesia",
+      "observation": "Tramadol: eficacia descrita en tortugas",
+      "source": "Solanes-Vilanova et al., p.105",
+      "note": "No extrapolar ni convertir en recomendación",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-discrepancy-wuolah",
+      "species_label": "Conejo/hurón agrupados",
+      "context": "Discrepancia",
+      "observation": "FC 180–240 lpm; PAS 90–120 mmHg; T 37.7–38.8 °C",
+      "source": "Wuolah Tema 18 p.3",
+      "note": "No resolver por promedio; referencias cruzadas, no nuevos valores clínicos",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-discrepancy-chinchilla",
+      "species_label": "Chinchilla",
+      "context": "Discrepancia",
+      "observation": "FC 100–150 lpm; prioridad de contraste",
+      "source": "Clínica de Mascotas No Convencionales p.183 t.4.4",
+      "note": "No resolver por promedio; referencias cruzadas, no nuevos valores clínicos",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-discrepancy-ateuves-temp",
+      "species_label": "Perro/gato",
+      "context": "Discrepancia",
+      "observation": "p.27 normotermia 38.5–39.5 °C frente a tabla p.26",
+      "source": "Ateuves 72",
+      "note": "No resolver por promedio; referencias cruzadas, no nuevos valores clínicos",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-discrepancy-ateuves-pad",
+      "species_label": "Gato",
+      "context": "Discrepancia",
+      "observation": "p.28 PAD 90–100 frente a p.26 60–100 mmHg",
+      "source": "Ateuves 72",
+      "note": "No resolver por promedio; referencias cruzadas, no nuevos valores clínicos",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-discrepancy-avian-temp",
+      "species_label": "Psitácidas",
+      "context": "Discrepancia",
+      "observation": "Merck 39–41 °C frente a periquito/ninfa 41.8 y cacatúas 41.2",
+      "source": "Merck/LafeberVet",
+      "note": "No resolver por promedio; referencias cruzadas, no nuevos valores clínicos",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-discrepancy-avian-fr",
+      "species_label": "Periquito",
+      "context": "Discrepancia",
+      "observation": "FR 60–75 frente a Merck 30–60 para aves <300 g",
+      "source": "Merck/LafeberVet",
+      "note": "No resolver por promedio; referencias cruzadas, no nuevos valores clínicos",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    },
+    {
+      "id": "cross-discrepancy-cam-rhynchopsitta",
+      "species_label": "Rhynchopsitta pachyrhyncha",
+      "context": "Discrepancia",
+      "observation": "Revisión sevo 2.39–3.94%; Phair mecánico 2.35%, eléctrico 4.24%",
+      "source": "doi:10.1098/rstb.2023.0439; doi:10.2460/ajvr.73.9.1350",
+      "note": "No resolver por promedio; referencias cruzadas, no nuevos valores clínicos",
+      "provenance": "VetDosis_datos_pendientes_v03.docx, secciones 1, 5, 7–12",
+      "status": "candidate",
+      "source_recheck": "pending",
+      "enabled": false
+    }
+  ]
+}
