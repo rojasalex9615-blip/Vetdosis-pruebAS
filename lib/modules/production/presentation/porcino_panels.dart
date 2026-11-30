@@ -3602,6 +3602,11 @@ class _PorcinoBandPlanPanelState extends State<PorcinoBandPlanPanel> {
       setState(() => error = 'Ponle un nombre al plan.');
       return;
     }
+    final count = int.tryParse(sows.text.trim());
+    if (count == null || count <= 0) {
+      setState(() => error = 'Vientres: introduce un entero positivo.');
+      return;
+    }
     setState(() {
       busy = true;
       error = null;
@@ -3613,7 +3618,7 @@ class _PorcinoBandPlanPanelState extends State<PorcinoBandPlanPanel> {
         {
           'nombre': planName,
           'especie': 'cerdo',
-          'entradas': {'vientres': int.tryParse(sows.text.trim()) ?? 0},
+          'entradas': {'vientres': count},
           'resultados': <String, dynamic>{},
         },
         operation: newOperationId(),
@@ -3674,10 +3679,10 @@ class _PorcinoBandPlanPanelState extends State<PorcinoBandPlanPanel> {
             icon: VetIcons.shieldCheck,
           ),
           const SizedBox(height: 8),
-          _Field(
+          TextField(
             controller: name,
-            label: 'Nombre del plan',
-            onChanged: () => setState(() => status = null),
+            decoration: const InputDecoration(labelText: 'Nombre del plan'),
+            onChanged: (_) => setState(() => status = null),
           ),
           _Field(
             controller: sows,
