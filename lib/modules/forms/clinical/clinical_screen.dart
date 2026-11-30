@@ -511,6 +511,64 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
         EmergencyWorkspace(patientName: current.patientName,
           species: current.patientSpecies,
           history: rows.where((r) => r['episode_id'] == episode).toList(),
+          openTool: (workspace, id) async {
+            if (id == 'fisiologia' || id == 'laboratorio') {
+              final library = widget.referenceLibrary;
+              if (library == null) {
+                message('Biblioteca no disponible.');
+                return;
+              }
+              Navigator.of(workspace).push<void>(MaterialPageRoute(builder: (_) =>
+                ReferenceLibraryScreen(repository: library,
+                  clinicId: widget.member.clinicId, initialSection: id,
+                  initialSearch: original.species)));
+              return;
+            }
+            if (id == 'dose') {
+              if (!model.can('act')) {
+                message('Abre un procedimiento editable para usar el peso clínico actual.');
+                return;
+              }
+              try {
+                final clinic = widget.member.clinicId;
+                final user = widget.member.userId;
+                final weight = await anesthesiaWeight(current);
+                if (!mounted || !workspace.mounted) return;
+                if (weight == null) {
+                  message('Registra primero un peso en las mediciones del caso.');
+                  return;
+                }
+                Navigator.of(workspace).push<void>(MaterialPageRoute(builder: (_) =>
+                  Scaffold(appBar: AppBar(title: const Text('Dosis y peso registrado')),
+                    body: SingleChildScrollView(padding: const EdgeInsets.all(16),
+                      child: DoseScreen(clinicId: widget.member.clinicId,
+                        userId: widget.member.userId, recordedWeight: weight,
+                        personalRepository: widget.personalDoses,
+                        admin: widget.member.role == ClinicRole.admin,
+                        validateRecordedWeight: (original) async {
+                          if (!mounted || widget.member.clinicId != clinic ||
+                              widget.member.userId != user) {
+                            return false;
+                          }
+                          final current = await anesthesiaWeight(bundle.caseData);
+                          return mounted && widget.member.clinicId == clinic &&
+                              widget.member.userId == user &&
+                              current?.sameMeasurement(original) == true;
+                        })))));
+              } catch (_) {
+                if (mounted) {
+                  message('No se pudo verificar el peso clínico. Revisa acceso y conexión.');
+                }
+              }
+              return;
+            }
+            Navigator.of(workspace).push<void>(MaterialPageRoute(builder: (_) =>
+              Scaffold(appBar: AppBar(title: const Text('Cálculo de apoyo a urgencias')),
+                body: SingleChildScrollView(padding: const EdgeInsets.all(16),
+                  child: CalculationScreen(initialTool: id, tools: [id], startWithMenu: false,
+                    referenceLibrary: widget.referenceLibrary, clinicId: widget.member.clinicId)))));
+          },
+
           saveEvent: (event) async {
             if (!mounted || widget.member.clinicId != original.clinicId ||
                 widget.member.userId != original.userId ||
