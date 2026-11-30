@@ -158,35 +158,14 @@ class HospitalWeightViewModel extends ChangeNotifier {
       }
       final current = <RecordedPatientWeight>[];
       for (final bundle in bundles) {
-        final replaced = bundle.observations
-            .map((r) => r['replaces_id'])
-            .whereType<String>()
-            .toSet();
-        for (final row in bundle.observations.where(
-          (r) => r['kind'] == 'weight' && !replaced.contains(r['id']),
-        )) {
-          if (row['clinic_id'] != member.clinicId ||
-              row['case_id'] != bundle.caseData.id ||
-              row['unit'] != 'kg') {
-            throw StateError('matching_weight_required');
-          }
-          final at = recordedWeightInstant(row['observed_at'] as String);
-          if (at.isBefore(stay.admittedAt) || at.isAfter(now())) continue;
-          current.add(
-            RecordedPatientWeight(
-              id: row['id'] as String,
-              clinicId: member.clinicId,
-              patientId: stay.patientId,
-              patientName: stay.patientName,
-              caseId: bundle.caseData.id,
-              kg: clinicalNumber(row['value'] as String, 'weight'),
-              observedAt: at,
-              performedBy: row['performed_by'] as String,
-              recordedBy: row['recorded_by'] as String,
-              recordedAt: recordedWeightInstant(row['created_at'] as String),
-            ),
-          );
-        }
+        current.addAll(recordedWeightsFromBundle(
+          bundle,
+          clinicId: member.clinicId,
+          patientId: stay.patientId,
+          caseId: bundle.caseData.id,
+          now: now(),
+          notBefore: stay.admittedAt,
+        ));
       }
       current.sort((a, b) {
         final time = b.observedAt.compareTo(a.observedAt);
