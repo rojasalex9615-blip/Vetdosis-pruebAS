@@ -21,6 +21,8 @@ const sectionGroups = [
     'Hospitalización',
     'Receta',
     'Formatos',
+    'Urgencias y cuidados críticos',
+    'Anestesia y analgesia',
   ]),
   SectionGroup('Medicamentos y herramientas', [
     'Cálculo rápido',
