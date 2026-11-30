@@ -3,13 +3,17 @@ import 'package:flutter/material.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
 import '../domain/porcino_semen.dart';
+import '../domain/porcino_repository.dart';
+import '../../patients/presentation/patient_view_model.dart' show newOperationId;
 
 /// Dosis seminales porcinas: del eyaculado a las dosis de inseminación.
 ///
 /// Cálculo de sesión: no guarda registros de granja ni consulta Supabase.
 /// Réplica del prototipo de la hoja de clase, con sus referencias y avisos.
 class PorcinoSemenPanel extends StatefulWidget {
-  const PorcinoSemenPanel({super.key});
+  const PorcinoSemenPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoSemenPanel> createState() => _PorcinoSemenPanelState();
 }
@@ -43,6 +47,49 @@ class _PorcinoSemenPanelState extends State<PorcinoSemenPanel> {
   SemenDosePlan? result;
   SemenQualityAssessment? quality;
   double? usedConcentration;
+
+  bool saving = false;
+  Future<void> saveEvaluation() async {
+    final r = result;
+    if (r == null || widget.repository == null || widget.clinicId == null || saving) return;
+    setState(() => saving = true);
+    try {
+      await widget.repository!.saveBandPlan(widget.clinicId!, {
+        'nombre': 'Evaluación seminal ${_dateLabel(collectedOn)}',
+        'especie': 'cerdo',
+        'entradas': {'tipo': 'evaluacion_seminal', 'herramienta': 'Evaluación seminal',
+          'volume': volume.text,
+          'aspect': aspect.text,
+          'cells': cells.text,
+          'dilution': dilution.text,
+          'directConc': directConc.text,
+          'motility': motility.text,
+          'morphology': morphology.text,
+          'progressive': progressive.text,
+          'str': str.text,
+          'vsl': vsl.text,
+          'spermPerDose': spermPerDose.text,
+          'doseVolume': doseVolume.text,
+          'loss': loss.text,
+          'thresholdMotility': thresholdMotility.text,
+          'thresholdProgressive': thresholdProgressive.text,
+          'thresholdVsl': thresholdVsl.text,
+          'thresholdStr': thresholdStr.text,
+          'thresholdVolume': thresholdVolume.text,
+          'fromCount': fromCount, 'chamber': chamber.name, 'insemination': insemination?.name,
+          'diluent': diluent.name, 'collectedOn': collectedOn.toIso8601String()},
+        'resultados': {'doses': r.doses, 'usableSpermBillion': r.usableSpermBillion,
+          'finalVolumeMl': r.finalVolumeMl, 'diluentToAddMl': r.diluentToAddMl,
+          'useBefore': r.useBefore.toIso8601String(), 'leftoverSpermBillion': r.leftoverSpermBillion,
+          'concentration': usedConcentration, 'quality': quality?.verdict, 'alerts': r.alerts},
+      }, operation: newOperationId());
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Evaluación guardada')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar la evaluación')));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
 
   @override
   void initState() {
@@ -479,6 +526,8 @@ class _PorcinoSemenPanelState extends State<PorcinoSemenPanel> {
             ),
           ],
 
+          if (r != null && widget.repository != null && widget.clinicId != null)
+            OutlinedButton.icon(onPressed: saving ? null : saveEvaluation, icon: const Icon(Icons.save_outlined), label: const Text('Guardar evaluación seminal')),
           const SizedBox(height: 14),
           Text('Protocolo', style: textTheme.titleSmall),
           const SizedBox(height: 6),
