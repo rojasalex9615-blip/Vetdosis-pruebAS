@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'emergency_intake_screen.dart';
 import 'emergency_assessment_screen.dart';
+import 'resuscitation_screen.dart';
 
 class EmergencyWorkspace extends StatefulWidget {
   const EmergencyWorkspace({
@@ -44,6 +45,17 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
     setState(() => drafts.add(result));
   }
 
+  Future<void> resuscitation() async {
+    final result = await Navigator.of(context).push<List<Map<String, String>>>(
+      MaterialPageRoute(builder: (_) => const ResuscitationScreen()),
+    );
+    if (!mounted || result == null) return;
+    setState(() => drafts.addAll(result.map((event) => <String, Object>{
+      'kind': 'rcp',
+      'fields': event,
+    })));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Urgencias y cuidados críticos')),
@@ -55,6 +67,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
         const Text('Borrador temporal: no guardado en expediente.'),
         FilledButton(onPressed: intake, child: const Text('Ingreso y triaje')),
         FilledButton(onPressed: assessment, child: const Text('Evaluación e intervención')),
+        FilledButton(onPressed: resuscitation, child: const Text('Registro de RCP')),
         const SizedBox(height: 16),
         const Text('Herramientas compartidas'),
         for (final tool in const {
@@ -73,6 +86,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
             title: Text(switch (draft['kind']) {
               'intake' => 'Ingreso',
               'intervention' => 'Intervención',
+              'rcp' => 'RCP',
               _ => 'Evaluación',
             }),
             subtitle: Text((draft['fields'] as Map).entries
