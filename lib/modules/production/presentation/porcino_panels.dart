@@ -39,7 +39,7 @@ List<Widget> porcinoPanelsFor(
       notice,
       PorcinoBandFlowPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
-      const PorcinoFlowPanel(),
+      PorcinoFlowPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
       const PorcinoSemenPanel(),
       const _Gap(),
@@ -103,7 +103,7 @@ List<Widget> porcinoPanelsFor(
         icon: VetIcons.grid,
       ),
       const _Gap(),
-      const PorcinoAreaBalancePanel(),
+      PorcinoAreaBalancePanel(repository: repository, clinicId: clinicId),
       const _Gap(),
       const PorcinoStageCapacityPanel(),
       const _Gap(),
@@ -116,9 +116,9 @@ List<Widget> porcinoPanelsFor(
       const _Gap(),
       const PorcinoFeedingSystemsPanel(),
       const _Gap(),
-      const PorcinoStagePerformancePanel(),
+      PorcinoStagePerformancePanel(repository: repository, clinicId: clinicId),
       const _Gap(),
-      const PorcinoYieldPanel(),
+      PorcinoYieldPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
       const PorcinoReferenceCard(
         title: 'Referencias de crecimiento y engorda',
@@ -145,7 +145,7 @@ List<Widget> porcinoPanelsFor(
       const _Gap(),
       const PorcinoUppPanel(),
       const _Gap(),
-      const PorcinoNitrogenPanel(),
+      PorcinoNitrogenPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
       const PorcinoEnvironmentPanel(),
       if (repository != null) ...[
@@ -287,7 +287,9 @@ class _Results extends StatelessWidget {
 
 /// Vientres → partos por semana, lechones destetados y espacios por etapa.
 class PorcinoFlowPanel extends StatefulWidget {
-  const PorcinoFlowPanel({super.key});
+  const PorcinoFlowPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoFlowPanel> createState() => _PorcinoFlowPanelState();
 }
@@ -426,7 +428,12 @@ class _PorcinoFlowPanelState extends State<PorcinoFlowPanel> {
               kind: VetBadgeKind.danger,
             ),
           if (r != null) ...[
-            _Results([
+            _SavedPorcinoResults(
+              repository: widget.repository,
+              clinicId: widget.clinicId,
+              tool: 'Flujo semanal',
+              inputs: {'sows': sows.text, 'weaned': weaned.text, 'factor': factor.text, 'maternityWeeks': maternityWeeks.text, 'nurseryWeeks': nurseryWeeks.text, 'finishingWeeks': finishingWeeks.text},
+              rows: [
               ('Partos por semana', _fmt(r.farrowingsPerWeek)),
               ('Lechones destetados por semana', _fmt(r.pigletsPerWeek, 1)),
               ('Jaulas de maternidad', '${r.maternityCrates}'),
@@ -1547,7 +1554,9 @@ class _PorcinoUppPanelState extends State<PorcinoUppPanel> {
 /// Carga de nitrógeno, huella hídrica gris y nivel de contaminación del agua.
 /// Las constantes por defecto son las del Dictamen de Yucatán.
 class PorcinoNitrogenPanel extends StatefulWidget {
-  const PorcinoNitrogenPanel({super.key});
+  const PorcinoNitrogenPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoNitrogenPanel> createState() => _PorcinoNitrogenPanelState();
 }
@@ -1671,7 +1680,12 @@ class _PorcinoNitrogenPanelState extends State<PorcinoNitrogenPanel> {
               kind: VetBadgeKind.danger,
             ),
           if (r != null) ...[
-            _Results([
+            _SavedPorcinoResults(
+              repository: widget.repository,
+              clinicId: widget.clinicId,
+              tool: 'Huella de nitrógeno',
+              inputs: {'pigs': pigs.text, 'load': load.text, 'cNat': cNat.text, 'cMax': cMax.text, 'area': area.text, 'recharge': recharge.text},
+              rows: [
               ('Nitrógeno excretado (kg N/año)', _int(r.loadKgNYear)),
               ('Huella hídrica gris (m³/año)', _int(r.greyWaterM3Year)),
               if (r.nca != null) ('NCA', _fmt(r.nca!, 2)),
@@ -2023,7 +2037,9 @@ class _PorcinoFacilitySizingPanelState
 /// Distribución de UPP: compara lo que existe contra lo requerido y separa
 /// déficit de sobrante.
 class PorcinoAreaBalancePanel extends StatefulWidget {
-  const PorcinoAreaBalancePanel({super.key});
+  const PorcinoAreaBalancePanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoAreaBalancePanel> createState() =>
       _PorcinoAreaBalancePanelState();
@@ -2105,7 +2121,12 @@ class _PorcinoAreaBalancePanelState extends State<PorcinoAreaBalancePanel> {
               ),
             ),
           if (r != null)
-            _Results([
+            _SavedPorcinoResults(
+              repository: widget.repository,
+              clinicId: widget.clinicId,
+              tool: 'Balance de superficie',
+              inputs: {'existing': existing.text, 'required': required.text},
+              rows: [
               ('Diferencia', '${_signed(r.differenceM2, 2)} m²'),
               if (r.hasDeficit)
                 ('Déficit de infraestructura', '${_fmt(r.deficitM2, 2)} m²')
@@ -2996,7 +3017,9 @@ class _PorcinoInventoryPanelState extends State<PorcinoInventoryPanel> {
 
 /// Ganancia diaria de peso y conversión alimenticia de una etapa.
 class PorcinoStagePerformancePanel extends StatefulWidget {
-  const PorcinoStagePerformancePanel({super.key});
+  const PorcinoStagePerformancePanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoStagePerformancePanel> createState() =>
       _PorcinoStagePerformancePanelState();
@@ -3080,7 +3103,12 @@ class _PorcinoStagePerformancePanelState
               ),
             ),
           if (r != null)
-            _Results([
+            _SavedPorcinoResults(
+              repository: widget.repository,
+              clinicId: widget.clinicId,
+              tool: 'Rendimiento por etapa',
+              inputs: {'start': start.text, 'end': end.text, 'days': days.text, 'feed': feed.text},
+              rows: [
               ('Ganancia diaria de peso (GDP)', '${_fmt(r.dailyGain, 3)} kg/día'),
               ('Peso promedio de la etapa', '${_fmt(r.averageKg, 2)} kg'),
               ('Consumo total de la etapa', '${_fmt(r.totalFeed, 2)} kg/animal'),
@@ -3094,7 +3122,9 @@ class _PorcinoStagePerformancePanelState
 
 /// Rendimiento de transformación = producto final ÷ materia prima × 100.
 class PorcinoYieldPanel extends StatefulWidget {
-  const PorcinoYieldPanel({super.key});
+  const PorcinoYieldPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoYieldPanel> createState() => _PorcinoYieldPanelState();
 }
@@ -3174,7 +3204,12 @@ class _PorcinoYieldPanelState extends State<PorcinoYieldPanel> {
               ),
             ),
           if (r != null)
-            _Results([
+            _SavedPorcinoResults(
+              repository: widget.repository,
+              clinicId: widget.clinicId,
+              tool: 'Rendimiento de producto',
+              inputs: {'input': input.text, 'output': output.text},
+              rows: [
               ('Rendimiento', '${_fmt(r.percent, 2)} %'),
             ]),
         ],
@@ -3973,4 +4008,64 @@ class _PorcinoBiosecurityRefsPanelState
       ),
     );
   }
+}
+
+class _SavedPorcinoResults extends StatelessWidget {
+  const _SavedPorcinoResults({required this.repository, required this.clinicId,
+    required this.tool, required this.inputs, required this.rows});
+  final PorcinoRepository? repository;
+  final String? clinicId;
+  final String tool;
+  final Map<String, dynamic> inputs;
+  final List<(String, String)> rows;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _Results(rows),
+      if (repository != null && clinicId != null)
+        OutlinedButton.icon(
+          icon: const Icon(VetIcons.save),
+          label: const Text('Guardar escenario calculado'),
+          onPressed: () async {
+            final name = await showDialog<String>(context: context,
+              builder: (context) => _PorcinoScenarioName(tool: tool));
+            if (name == null || !context.mounted) return;
+            try {
+              await repository!.saveBandPlan(clinicId!, {
+                'nombre': name, 'especie': 'cerdo',
+                'entradas': {'tipo': 'escenario_calculado', 'herramienta': tool, ...inputs},
+                'resultados': {for (final (label, value) in rows) label: value},
+              }, operation: newOperationId());
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Escenario guardado')));
+            } catch (_) {
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('No se pudo guardar el escenario')));
+            }
+          },
+        ),
+    ],
+  );
+}
+
+class _PorcinoScenarioName extends StatefulWidget {
+  const _PorcinoScenarioName({required this.tool});
+  final String tool;
+  @override
+  State<_PorcinoScenarioName> createState() => _PorcinoScenarioNameState();
+}
+class _PorcinoScenarioNameState extends State<_PorcinoScenarioName> {
+  late final controller = TextEditingController(text: widget.tool);
+  @override
+  void dispose() { controller.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Guardar escenario de planificación'),
+    content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Nombre del escenario')),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+      TextButton(onPressed: () { if (controller.text.trim().isNotEmpty) Navigator.pop(context, controller.text.trim()); }, child: const Text('Guardar')),
+    ],
+  );
 }
