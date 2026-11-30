@@ -9,6 +9,8 @@ import '../../patients/domain/recorded_weight.dart';
 import 'package:flutter/material.dart';
 import '../../anesthesia/presentation/anesthesia_screen.dart';
 import '../../anesthesia/domain/anesthesia_record.dart';
+import '../../emergency/domain/emergency_case_context.dart';
+import '../../emergency/presentation/emergency_workspace.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../patients/presentation/patient_view_model.dart'
     show newOperationId;
@@ -448,6 +450,37 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
     }
   }
 
+  Future<void> openEmergency() async {
+    final selected = model.selected?.caseData;
+    if (selected == null || selected.patientSpecies.trim().isEmpty) {
+      message('Selecciona un expediente con especie registrada.');
+      return;
+    }
+    final original = EmergencyCaseContext(
+      clinicId: widget.member.clinicId, patientId: selected.patientId,
+      caseId: selected.id, userId: widget.member.userId,
+      species: selected.patientSpecies,
+    );
+    await model.load(caseId: original.caseId);
+    if (!mounted) return;
+    final current = model.selected?.caseData;
+    if (current == null || current.patientSpecies.trim().isEmpty ||
+        !model.permissionsKnown || model.workspace?['can_read'] != true ||
+        !model.can('act') || !model.actScopes.contains('evaluacion') ||
+        !model.actScopes.contains('cuidados') ||
+        !original.matches(EmergencyCaseContext(
+          clinicId: widget.member.clinicId, patientId: current.patientId,
+          caseId: current.id, userId: widget.member.userId,
+          species: current.patientSpecies,
+        ))) {
+      message('No se pudo verificar el acceso y contexto clínico de Urgencias.');
+      return;
+    }
+    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) =>
+      EmergencyWorkspace(patientName: current.patientName,
+        species: current.patientSpecies)));
+  }
+
   Future<void> openAnesthesia() async {
     final bundle = model.selected;
     final source = widget.repository;
@@ -722,6 +755,11 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                       onPressed: model.busy ? null : openAnesthesia,
                       child: const Text('Anestesia y analgesia'),
                     ),
+                    if (model.permissionsKnown && model.can('act') &&
+                        model.actScopes.contains('evaluacion') &&
+                        model.actScopes.contains('cuidados'))
+                      OutlinedButton(onPressed: model.busy ? null : openEmergency,
+                        child: const Text('Urgencias y cuidados críticos')),
                     if (!model.permissionsKnown || model.can('observe'))
                       OutlinedButton(
                         onPressed: model.busy
