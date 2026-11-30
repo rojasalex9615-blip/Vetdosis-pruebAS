@@ -432,6 +432,15 @@ class _PorcinoFlowPanelState extends State<PorcinoFlowPanel> {
               repository: widget.repository,
               clinicId: widget.clinicId,
               tool: 'Flujo semanal',
+              onRestore: (saved) {
+                sows.text = saved['sows']?.toString() ?? sows.text;
+                weaned.text = saved['weaned']?.toString() ?? weaned.text;
+                factor.text = saved['factor']?.toString() ?? factor.text;
+                maternityWeeks.text = saved['maternityWeeks']?.toString() ?? maternityWeeks.text;
+                nurseryWeeks.text = saved['nurseryWeeks']?.toString() ?? nurseryWeeks.text;
+                finishingWeeks.text = saved['finishingWeeks']?.toString() ?? finishingWeeks.text;
+                calculate();
+              },
               inputs: {'sows': sows.text, 'weaned': weaned.text, 'factor': factor.text, 'maternityWeeks': maternityWeeks.text, 'nurseryWeeks': nurseryWeeks.text, 'finishingWeeks': finishingWeeks.text},
               rows: [
               ('Partos por semana', _fmt(r.farrowingsPerWeek)),
@@ -1703,6 +1712,15 @@ class _PorcinoNitrogenPanelState extends State<PorcinoNitrogenPanel> {
               repository: widget.repository,
               clinicId: widget.clinicId,
               tool: 'Huella de nitrógeno',
+              onRestore: (saved) {
+                pigs.text = saved['pigs']?.toString() ?? pigs.text;
+                load.text = saved['load']?.toString() ?? load.text;
+                cNat.text = saved['cNat']?.toString() ?? cNat.text;
+                cMax.text = saved['cMax']?.toString() ?? cMax.text;
+                area.text = saved['area']?.toString() ?? area.text;
+                recharge.text = saved['recharge']?.toString() ?? recharge.text;
+                calculate();
+              },
               inputs: {'pigs': pigs.text, 'load': load.text, 'cNat': cNat.text, 'cMax': cMax.text, 'area': area.text, 'recharge': recharge.text},
               rows: [
               ('Nitrógeno excretado (kg N/año)', _int(r.loadKgNYear)),
@@ -2148,6 +2166,11 @@ class _PorcinoAreaBalancePanelState extends State<PorcinoAreaBalancePanel> {
               repository: widget.repository,
               clinicId: widget.clinicId,
               tool: 'Balance de superficie',
+              onRestore: (saved) {
+                existing.text = saved['existing']?.toString() ?? existing.text;
+                required.text = saved['required']?.toString() ?? required.text;
+                calculate();
+              },
               inputs: {'existing': existing.text, 'required': required.text},
               rows: [
               ('Diferencia', '${_signed(r.differenceM2, 2)} m²'),
@@ -3043,7 +3066,12 @@ class _PorcinoInventoryPanelState extends State<PorcinoInventoryPanel> {
                   ],
                 ),
               ),
-            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Inventario por etapa', inputs: {'weanedPerBand': weanedPerBand.text, 'bandInterval': bandInterval.text, 'supuestos_etapas': [for (final stage in r.stages) {'nombre': stage.name, 'semanas': stage.weeks, 'mortalidad_fraccion': stage.mortality}]}, rows: [
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Inventario por etapa',
+              onRestore: (saved) {
+                weanedPerBand.text = saved['weanedPerBand']?.toString() ?? weanedPerBand.text;
+                bandInterval.text = saved['bandInterval']?.toString() ?? bandInterval.text;
+                calculate();
+              }, inputs: {'weanedPerBand': weanedPerBand.text, 'bandInterval': bandInterval.text, 'supuestos_etapas': [for (final stage in r.stages) {'nombre': stage.name, 'semanas': stage.weeks, 'mortalidad_fraccion': stage.mortality}]}, rows: [
               ('Inventario total', _fmt(r.total, 2)),
               for (final stage in r.stages) (stage.name, '${stage.weeks} sem · inicial ${stage.initialPerWeek} · mortalidad ${stage.mortality} · final ${stage.finalPerWeek} · total ${stage.total}'),
             ]),
@@ -3146,6 +3174,13 @@ class _PorcinoStagePerformancePanelState
               repository: widget.repository,
               clinicId: widget.clinicId,
               tool: 'Rendimiento por etapa',
+              onRestore: (saved) {
+                start.text = saved['start']?.toString() ?? start.text;
+                end.text = saved['end']?.toString() ?? end.text;
+                days.text = saved['days']?.toString() ?? days.text;
+                feed.text = saved['feed']?.toString() ?? feed.text;
+                calculate();
+              },
               inputs: {'start': start.text, 'end': end.text, 'days': days.text, 'feed': feed.text},
               rows: [
               ('Ganancia diaria de peso (GDP)', '${_fmt(r.dailyGain, 3)} kg/día'),
@@ -3247,6 +3282,11 @@ class _PorcinoYieldPanelState extends State<PorcinoYieldPanel> {
               repository: widget.repository,
               clinicId: widget.clinicId,
               tool: 'Rendimiento de producto',
+              onRestore: (saved) {
+                input.text = saved['input']?.toString() ?? input.text;
+                output.text = saved['output']?.toString() ?? output.text;
+                calculate();
+              },
               inputs: {'input': input.text, 'output': output.text},
               rows: [
               ('Rendimiento', '${_fmt(r.percent, 2)} %'),
@@ -4054,12 +4094,13 @@ class _PorcinoBiosecurityRefsPanelState
 
 class _SavedPorcinoResults extends StatelessWidget {
   const _SavedPorcinoResults({required this.repository, required this.clinicId,
-    required this.tool, required this.inputs, required this.rows});
+    required this.tool, required this.inputs, required this.rows, this.onRestore});
   final PorcinoRepository? repository;
   final String? clinicId;
   final String tool;
   final Map<String, dynamic> inputs;
   final List<(String, String)> rows;
+  final ValueChanged<Map<String, dynamic>>? onRestore;
   Future<void> openHistory(BuildContext context) async {
     try {
       final plans = (await repository!.listBandPlans(clinicId!))
@@ -4103,6 +4144,9 @@ class _SavedPorcinoResults extends StatelessWidget {
           actions: [
             TextButton(onPressed: () => Navigator.pop(context),
               child: const Text('Cerrar')),
+            if (onRestore != null)
+              TextButton(onPressed: () => Navigator.pop(context, 'restore'),
+                child: const Text('Recuperar entradas')),
             TextButton(onPressed: () => Navigator.pop(context, 'copy'),
               child: const Text('Duplicar')),
             TextButton(onPressed: () => Navigator.pop(context, 'replace'),
@@ -4111,6 +4155,10 @@ class _SavedPorcinoResults extends StatelessWidget {
         ),
       );
       if (action == null || !context.mounted) return;
+      if (action == 'restore') {
+        onRestore?.call(selected.inputs);
+        return;
+      }
       final name = await showDialog<String>(
         context: context,
         builder: (context) => _PorcinoScenarioName(
