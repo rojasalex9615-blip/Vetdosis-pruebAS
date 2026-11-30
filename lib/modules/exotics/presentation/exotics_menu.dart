@@ -6,6 +6,8 @@ import '../../../vet_ui/vet_icons.dart';
 import '../../../vet_ui/vet_theme.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../calculations/presentation/calculation_screen.dart';
+import '../../calculations/presentation/reference_library_screen.dart';
+import '../../calculations/data/reference_library_repository.dart';
 import '../domain/exotic_dashboard.dart';
 import '../domain/exotic_write_repository.dart';
 import '../../reproduction/domain/gestation.dart';
@@ -32,6 +34,7 @@ class ExoticsMenu extends StatefulWidget {
     this.gestation,
     this.gestationWrite,
     this.member,
+    this.referenceLibrary,
     this.initialViewDashboard = false,
     this.onNavigate,
     this.tambienPecuario = false,
@@ -52,6 +55,7 @@ class ExoticsMenu extends StatefulWidget {
   final GestationWriteRepository? gestationWrite;
 
   final ClinicMembership? member;
+  final ReferenceLibraryRepository? referenceLibrary;
 
   /// Si abre directo en el Dashboard en vez de en el panel de consulta.
   final bool initialViewDashboard;
@@ -462,6 +466,15 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
           label: const Text('Volver a especies'),
         ),
       ),
+      if (widget.referenceLibrary != null && widget.member != null)
+        for (final section in ['fisiologia', 'laboratorio'])
+          OutlinedButton.icon(
+            icon: Icon(section == 'fisiologia' ? VetIcons.heartPulse : VetIcons.flask),
+            label: Text(section == 'fisiologia' ? 'Constantes y fisiología' : 'Referencias de laboratorio'),
+            onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
+              builder: (_) => ReferenceLibraryScreen(repository: widget.referenceLibrary!, clinicId: widget.member!.clinicId, initialSection: section, initialSearch: name),
+            )),
+          ),
       const SizedBox(height: 4),
       VetCard(
         child: Row(
