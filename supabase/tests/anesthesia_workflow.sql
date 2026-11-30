@@ -51,7 +51,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000111'
 set role authenticated;
 
 select public.clinical_scope_bind(current_setting('test.case')::uuid,'anestesia',current_setting('test.procedure')::uuid,true,'Synthetic anesthesia','Synthetic binding');
-select public.clinical_authorize(current_setting('test.case')::uuid,auth.uid(),'anestesia',to_char(clock_timestamp()+interval '1 day','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),repeat('j',48));
+select public.clinical_authorize(current_setting('test.case')::uuid,auth.uid(),'anestesia',to_char(clock_timestamp()+interval '1 day','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),repeat('a',48));
 reset role;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000110',true);
 set role authenticated;
@@ -60,14 +60,14 @@ reset role;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000111',true);
 set role authenticated;
 do $$declare c uuid=current_setting('test.case')::uuid; a uuid; b uuid; p uuid; data jsonb='{"schema_version":1,"fields":{"Peso (kg)":"4"},"readings":[]}'; rows jsonb; begin
- a=public.anesthesia_record_save(c,null,0,data,repeat('k',48));
- b=public.anesthesia_record_save(c,null,0,data,repeat('k',48));
+ a=public.anesthesia_record_save(c,null,0,data,repeat('b',48));
+ b=public.anesthesia_record_save(c,null,0,data,repeat('b',48));
  if a<>b then raise exception 'duplicate retry'; end if;
  rows=public.anesthesia_records_list(c);
  p=(rows->0->>'procedure_id')::uuid;
- perform public.anesthesia_record_save(c,p,1,jsonb_set(data,'{fields,Peso (kg)}','"5"'),repeat('l',48));
+ perform public.anesthesia_record_save(c,p,1,jsonb_set(data,'{fields,Peso (kg)}','"5"'),repeat('c',48));
  if jsonb_array_length(public.anesthesia_records_list(c))<>2 then raise exception 'revision missing';end if;
- begin perform public.anesthesia_record_save(c,p,1,data,repeat('m',48));raise exception 'stale accepted';exception when raise_exception then if sqlerrm<>'anesthesia_revision_conflict' then raise;end if;end;
+ begin perform public.anesthesia_record_save(c,p,1,data,repeat('d',48));raise exception 'stale accepted';exception when raise_exception then if sqlerrm<>'anesthesia_revision_conflict' then raise;end if;end;
 end$$;
 reset role;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000113',true);
