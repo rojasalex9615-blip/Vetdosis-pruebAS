@@ -69,6 +69,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
       if (mounted) setState(() => saving = false);
     }
   }
+  String chartField = 'Frecuencia cardiaca';
   final readings = <(DateTime, Map<String, String>)>[];
 
   void recordReading() {
@@ -177,6 +178,11 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
               ),
             ),
           if (title == 'Monitorización') ...[
+            DropdownButton<String>(value: chartField, isExpanded: true,
+              items: [for (final field in sections['Monitorización']!.take(6))
+                DropdownMenuItem(value: field, child: Text(field))],
+              onChanged: (value) { if (value != null) setState(() => chartField = value); }),
+            AnesthesiaTrend(field: chartField, readings: readings),
             const SizedBox(height: 12),
             FilledButton(onPressed: widget.readOnly || saving ? null : recordReading,
               child: const Text('Registrar medición')),
@@ -190,4 +196,55 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
       ),
     );
   }
+}
+
+class AnesthesiaTrend extends StatelessWidget {
+  const AnesthesiaTrend({super.key, required this.field, required this.readings});
+  final String field;
+  final List<(DateTime, Map<String, String>)> readings;
+  @override
+  Widget build(BuildContext context) {
+    final points = <(DateTime, double)>[];
+    for (final (time, values) in readings) {
+      final value = double.tryParse((values[field] ?? '').trim().replaceAll(',', '.'));
+      if (value != null && value.isFinite) points.add((time, value));
+    }
+    points.sort((a,b) => a.$1.compareTo(b.$1));
+    if (points.isEmpty) return const Text('Sin mediciones numéricas para esta variable.');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Última medición: ${points.last.$2}'),
+      const Text('Tendencia observada; sin clasificación clínica automática.'),
+      SizedBox(height: 180, width: double.infinity, child: CustomPaint(
+        painter: _TrendPainter(points, Theme.of(context).colorScheme.primary))),
+      Text('${points.first.$1.toLocal().toString().split('.').first} — ${points.last.$1.toLocal().toString().split('.').first}'),
+    ]);
+  }
+}
+class _TrendPainter extends CustomPainter {
+  _TrendPainter(this.points, this.color);
+  final List<(DateTime, double)> points;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 24 || size.height <= 24) return;
+    var low = points.first.$2;
+    var high = low;
+    for (final p in points) {
+      if (p.$2 < low) low = p.$2;
+      if (p.$2 > high) high = p.$2;
+    }
+    final duration = points.last.$1.difference(points.first.$1).inMilliseconds;
+    final paint = Paint()..color = color..strokeWidth = 2;
+    Offset? previous;
+    for (final p in points) {
+      final x = duration == 0 ? .5 : p.$1.difference(points.first.$1).inMilliseconds / duration;
+      final y = high == low ? .5 : (p.$2-low)/(high-low);
+      final point = Offset(12+x*(size.width-24), 12+(1-y)*(size.height-24));
+      if (previous != null) canvas.drawLine(previous, point, paint);
+      canvas.drawCircle(point, 3, paint);
+      previous = point;
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _TrendPainter oldDelegate) => true;
 }
