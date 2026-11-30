@@ -40,3 +40,18 @@ class SupabaseReferenceLibraryRepository implements ReferenceLibraryRepository {
     );
   }
 }
+
+/// Equivalencias domésticas inequívocas; no fusiona taxones exóticos.
+String referenceSpeciesKey(String value) {
+  final key = value.trim().toLowerCase();
+  return switch (key) {
+    'perro' || 'perros' || 'canino' || 'canina' || 'caninos' || 'caninas' => 'canino',
+    'gato' || 'gatos' || 'felino' || 'felina' || 'felinos' || 'felinas' => 'felino',
+    'cerdo' || 'cerdos' || 'porcino' || 'porcina' || 'porcinos' || 'porcinas' => 'porcino',
+    'bovino' || 'bovina' || 'bovinos' || 'bovinas' || 'vaca' || 'vacas' => 'bovino',
+    'equino' || 'equina' || 'equinos' || 'equinas' || 'caballo' || 'caballos' => 'equino',
+    'ovino' || 'ovina' || 'ovinos' || 'ovinas' || 'oveja' || 'ovejas' => 'ovino',
+    'caprino' || 'caprina' || 'caprinos' || 'caprinas' || 'cabra' || 'cabras' => 'caprino',
+    _ => key,
+  };
+}
