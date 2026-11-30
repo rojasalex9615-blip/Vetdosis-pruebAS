@@ -513,6 +513,8 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                 return;
               }
               try {
+                final clinic = widget.member.clinicId;
+                final user = widget.member.userId;
                 final weight = await anesthesiaWeight(bundle.caseData);
                 if (!mounted || !workspace.mounted) return;
                 if (weight == null) {
@@ -525,8 +527,14 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                       child: DoseScreen(clinicId: widget.member.clinicId,
                         userId: widget.member.userId, recordedWeight: weight,
                         validateRecordedWeight: (original) async {
+                          if (!mounted || widget.member.clinicId != clinic ||
+                              widget.member.userId != user) {
+                            return false;
+                          }
                           final current = await anesthesiaWeight(bundle.caseData);
-                          return current?.sameMeasurement(original) == true;
+                          return mounted && widget.member.clinicId == clinic &&
+                              widget.member.userId == user &&
+                              current?.sameMeasurement(original) == true;
                         })))));
               } catch (_) {
                 if (mounted) {
