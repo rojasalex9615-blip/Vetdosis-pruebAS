@@ -164,6 +164,64 @@
       "sourceContrast": "original_checked_for_extracted_fields",
       "clinicalReview": "pending",
       "automaticRecommendation": false
+    },
+    {
+      "agent": "Pteridium aquilinum",
+      "aliases": [
+        "Helecho macho",
+        "Helecho espada",
+        "Alambrillo"
+      ],
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false,
+      "id": "uam2021-pteridium-bovino",
+      "species": "bovino",
+      "pages": "45–48",
+      "exposure": "Ingestión de helechos en pastoreo; presencia descrita en Jalisco y otros estados.",
+      "mechanism": "Ptaquilósido: compuesto reactivo capaz de alquilar ADN; afectación medular.",
+      "signs": [
+        "Anorexia, fiebre y anemia en presentación aguda",
+        "Hematuria y polaquiuria en presentación crónica",
+        "Anemia, leucopenia y trombocitopenia"
+      ],
+      "diagnosis": "Historia de exposición, ecografía vesical, análisis de sangre y orina, histopatología y confirmación toxicológica.",
+      "treatmentSummary": "La fuente menciona transfusión como medida de soporte.",
+      "reviewNotes": "Otras intervenciones de p. 48 requieren contraste adicional; no se importan como protocolo."
+    },
+    {
+      "agent": "Pteridium aquilinum",
+      "aliases": [
+        "Helecho macho",
+        "Helecho espada",
+        "Alambrillo"
+      ],
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false,
+      "id": "uam2021-pteridium-ovino",
+      "species": "ovino",
+      "pages": "47",
+      "context": "Observación específica de especie; ficha parcial.",
+      "signs": [
+        "Degeneración retiniana descrita en ovinos."
+      ]
+    },
+    {
+      "agent": "Pteridium aquilinum",
+      "aliases": [
+        "Helecho macho",
+        "Helecho espada",
+        "Alambrillo"
+      ],
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false,
+      "id": "uam2021-ptaquilosido-rata",
+      "species": "rata",
+      "pages": "46",
+      "context": "Hallazgos experimentales; no constituyen indicación clínica.",
+      "mechanism": "La fuente describe tumores mamarios e intestinales tras exposición a ptaquilósido en ratas."
     }
   ]
 }
