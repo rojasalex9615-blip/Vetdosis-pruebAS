@@ -29,7 +29,7 @@ class SupabaseReferenceLibraryRepository implements ReferenceLibraryRepository {
     final raw = await client.rpc('reference_review_list', params: {
       'p_clinic': clinicId,
       'p_section': section,
-      'p_search': search,
+      'p_search': referenceSearchTerm(search),
       'p_offset': offset,
       'p_limit': 50,
     });
@@ -55,3 +55,15 @@ String referenceSpeciesKey(String value) {
     _ => key,
   };
 }
+
+// El RPC busca subcadenas: los radicales cubren género y plural.
+String referenceSearchTerm(String value) => switch (referenceSpeciesKey(value)) {
+  'canino' => 'canin',
+  'felino' => 'felin',
+  'porcino' => 'porcin',
+  'bovino' => 'bovin',
+  'equino' => 'equin',
+  'ovino' => 'ovin',
+  'caprino' => 'caprin',
+  _ => value,
+};
