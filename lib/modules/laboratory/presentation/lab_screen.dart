@@ -105,7 +105,7 @@ class _LabScreenState extends State<LabScreen> {
                 icon: const Icon(VetIcons.flask),
                 label: const Text('Consultar intervalos de laboratorio'),
                 onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
-                  builder: (_) => ReferenceLibraryScreen(repository: widget.referenceLibrary!, clinicId: widget.clinicId, initialSection: 'laboratorio', initialSearch: model.species ?? ''),
+                  builder: (_) => ReferenceLibraryScreen(repository: widget.referenceLibrary!, clinicId: widget.clinicId, initialSection: 'laboratorio', initialSearch: model.species),
                 )),
               ),
             if (model.busy) const LinearProgressIndicator(),
