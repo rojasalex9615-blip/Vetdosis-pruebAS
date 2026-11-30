@@ -762,7 +762,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
             icon: Icon(section == 'fisiologia' ? VetIcons.heartPulse : VetIcons.flask),
             label: Text(section == 'fisiologia' ? 'Constantes y fisiología' : 'Referencias de laboratorio'),
             onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
-              builder: (_) => ReferenceLibraryScreen(repository: widget.referenceLibrary!, clinicId: widget.member!.clinicId, initialSection: section, initialSearch: switch (chosen) { 'Porcinos' => 'cerd', 'Bovinos' => 'bovin', 'Equinos' => 'equin', 'Ovinos' => 'ovin', 'Caprinos' => 'caprin', 'Aves' => 'ave', _ => chosen }),
+              builder: (_) => ReferenceLibraryScreen(repository: widget.referenceLibrary!, clinicId: widget.member!.clinicId, initialSection: section, initialSearch: switch (chosen) { 'Porcinos' => 'porcin', 'Bovinos' => 'bovin', 'Equinos' => 'equin', 'Ovinos' => 'ovin', 'Caprinos' => 'caprin', 'Aves' => 'aves', 'Peces' => 'acuicultura', _ => chosen }),
             )),
           ),
 
