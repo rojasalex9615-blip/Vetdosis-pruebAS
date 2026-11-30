@@ -550,7 +550,7 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                               widget.member.userId != user) {
                             return false;
                           }
-                          final current = await anesthesiaWeight(bundle.caseData);
+                          final current = await anesthesiaWeight(current);
                           return mounted && widget.member.clinicId == clinic &&
                               widget.member.userId == user &&
                               current?.sameMeasurement(original) == true;
