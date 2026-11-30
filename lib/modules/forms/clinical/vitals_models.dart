@@ -93,15 +93,17 @@ Map<String, dynamic> validateVitalSet({
 
 String speciesLabel(String raw) {
   final s = raw.trim().toLowerCase();
-  if (s.contains('can')) return 'Canino';
-  if (s.contains('fel') || s.contains('gat')) return 'Felino';
-  if (s.contains('equin') || s.contains('caball')) return 'Equino';
-  if (s.contains('bovin') || s.contains('vaca')) return 'Bovino';
-  if (s.contains('porcin') || s.contains('cerd')) return 'Porcino';
-  if (s.contains('ovin')) return 'Ovino';
-  if (s.contains('caprin')) return 'Caprino';
-  if (s.contains('conej')) return 'Conejo';
-  if (s.contains('ave') || s.contains('avian')) return 'Aves';
-  if (s.contains('rept')) return 'Reptil';
-  return raw.trim().isEmpty ? 'Especie no registrada' : raw.trim();
+  return switch (s) {
+    'canino' || 'canina' || 'perro' || 'perra' => 'Canino',
+    'felino' || 'felina' || 'gato' || 'gata' => 'Felino',
+    'equino' || 'equina' || 'caballo' || 'yegua' => 'Equino',
+    'bovino' || 'bovina' || 'vaca' || 'toro' => 'Bovino',
+    'porcino' || 'porcina' || 'cerdo' || 'cerda' => 'Porcino',
+    'ovino' || 'ovina' || 'oveja' => 'Ovino',
+    'caprino' || 'caprina' || 'cabra' => 'Caprino',
+    'conejo' || 'coneja' => 'Conejo',
+    'ave' || 'aves' || 'avian' => 'Aves',
+    'reptil' || 'reptiles' => 'Reptil',
+    _ => s.isEmpty ? 'Especie no registrada' : raw.trim(),
+  };
 }
