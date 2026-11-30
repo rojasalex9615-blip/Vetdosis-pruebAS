@@ -1,9 +1,21 @@
 import 'dart:convert';
 import 'dart:io';
+import '../lib/modules/emergency/data/toxicology_catalog_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../lib/modules/emergency/domain/toxicology_catalog_import.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('bundled catalog matches documented source and loads offline', () async {
+    final documented = File('docs/toxicologia-fichas-uam2021.json').readAsStringSync();
+    final bundled = File('assets/clinical/toxicologia-uam2021.json').readAsStringSync();
+    expect(jsonDecode(bundled), jsonDecode(documented));
+    final catalog = await loadToxicologyCatalog();
+    expect(catalog.entries.map((e) => e.id),
+      importToxicologyCatalog([documented]).entries.map((e) => e.id));
+  });
+
   Map<String, dynamic> variant(String id, String species) => {
     'id': id, 'agent': 'Lantana', 'species': species, 'pages': '32',
     'aliases': ['Matizadilla'], 'signs': ['A', 'B'],
