@@ -1,6 +1,9 @@
 import '../../prescribing/domain/prescribing_repository.dart';
 import '../../prescribing/presentation/prescribing_screen.dart';
 import '../../calculations/data/reference_library_repository.dart';
+import '../../calculations/presentation/calculation_screen.dart';
+import '../../calculations/presentation/reference_library_screen.dart';
+import '../../doses/presentation/dose_screen.dart';
 import 'package:flutter/material.dart';
 import '../../anesthesia/presentation/anesthesia_screen.dart';
 import '../../anesthesia/domain/anesthesia_record.dart';
@@ -416,6 +419,10 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
       return;
     }
     final caseId = bundle.caseData.id;
+    await model.load(caseId: caseId);
+    if (!mounted) return;
+    final canWrite = model.permissionsKnown && model.can('act') &&
+        model.actScopes.contains('anestesia');
     try {
       final rows = <Map<String, dynamic>>[];
       for (var offset = 0;; offset += 20) {
@@ -432,7 +439,7 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
       }
       final choice = await showDialog<int>(context: context, builder: (context) =>
         SimpleDialog(title: const Text('Procedimientos anestésicos'), children: [
-          SimpleDialogOption(onPressed: () => Navigator.pop(context, -1),
+          if (canWrite) SimpleDialogOption(onPressed: () => Navigator.pop(context, -1),
             child: const Text('Nuevo procedimiento')),
           for (final (index, row) in rows.indexed)
             SimpleDialogOption(onPressed: () => Navigator.pop(context, index),
@@ -442,7 +449,7 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
       final row = choice == -1 ? null : rows[choice];
       final procedure = row?['procedure_id'] as String?;
       final revision = row?['revision'] as int? ?? 0;
-      final historical = procedure != null && latest[procedure] != revision;
+      final historical = !canWrite || (procedure != null && latest[procedure] != revision);
       var operation = newOperationId();
       Map<String, dynamic>? previous;
       final saved = await Navigator.push<bool>(context, MaterialPageRoute(
@@ -453,6 +460,27 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
           initialRecord: row == null ? null : AnesthesiaRecord.fromJson(
             Map<String, dynamic>.from(row['payload'] as Map)),
           readOnly: historical,
+          openTool: (workspace, id, species) {
+            if (id == 'fisiologia' || id == 'laboratorio') {
+              final library = widget.referenceLibrary;
+              if (library == null) {
+                message('Biblioteca no disponible.');
+                return;
+              }
+              Navigator.of(workspace).push<void>(MaterialPageRoute(builder: (_) =>
+                ReferenceLibraryScreen(repository: library,
+                  clinicId: widget.member.clinicId, initialSection: id,
+                  initialSearch: species)));
+              return;
+            }
+            Navigator.of(workspace).push<void>(MaterialPageRoute(builder: (_) =>
+              Scaffold(appBar: AppBar(title: const Text('Cálculo de apoyo anestésico')),
+                body: SingleChildScrollView(padding: const EdgeInsets.all(16),
+                  child: id == 'dose' ? DoseScreen(clinicId: widget.member.clinicId,
+                    userId: widget.member.userId) :
+                    CalculationScreen(initialTool: id, tools: [id], startWithMenu: false,
+                      referenceLibrary: widget.referenceLibrary, clinicId: widget.member.clinicId)))));
+          },
           saveRecord: historical ? null : (record) async {
             final payload = record.toJson();
             if (previous != null && previous.toString() != payload.toString()) {
