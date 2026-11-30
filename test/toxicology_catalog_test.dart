@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import '../lib/modules/emergency/data/toxicology_catalog_loader.dart';
+import 'package:vetdosis_pro/modules/emergency/data/toxicology_catalog_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/modules/emergency/domain/toxicology_catalog_import.dart';
+import 'package:vetdosis_pro/modules/emergency/domain/toxicology_catalog_import.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,6 +43,10 @@ void main() {
     expect(results.map((e) => e.id), ['a', 'c']);
     expect(results.map((e) => e.source), ['Source A', 'Source B']);
     expect(catalog.search(species: 'felino'), isEmpty);
+    expect(catalog.search(species: 'Vaca').map((e) => e.id), ['a', 'c']);
+    expect(catalog.search(species: 'Perro').map((e) => e.id), ['b']);
+    expect(catalog.search(species: 'rumiante'), isEmpty);
+    expect(catalog.search(species: 'ovino'), isEmpty);
     expect(catalog.search(species: ''), isEmpty);
   });
 
