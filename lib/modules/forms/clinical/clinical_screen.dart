@@ -2,6 +2,7 @@ import '../../prescribing/domain/prescribing_repository.dart';
 import '../../prescribing/presentation/prescribing_screen.dart';
 import '../../calculations/data/reference_library_repository.dart';
 import 'package:flutter/material.dart';
+import '../../anesthesia/presentation/anesthesia_screen.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../patients/presentation/patient_view_model.dart'
     show newOperationId;
@@ -406,6 +407,28 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
     return null;
   }
 
+  Future<void> openAnesthesia() async {
+    final bundle = model.selected;
+    if (bundle == null) return;
+    var operation = newOperationId();
+    String? previous;
+    final observed = DateTime.now().toUtc().toIso8601String();
+    final saved = await Navigator.push<bool>(context, MaterialPageRoute(
+      builder: (_) => AnesthesiaScreen(
+        patientName: bundle.caseData.patientName,
+        species: bundle.caseData.patientSpecies,
+        weight: latestWeight(bundle),
+        saveRecord: (notes) async {
+          if (previous != null && previous != notes) operation = newOperationId();
+          previous = notes;
+          await widget.repository.act(bundle.caseData.id, 'anestesia', notes,
+              widget.member.userId, observed, operation);
+        },
+      ),
+    ));
+    if (saved == true && mounted) await model.load(caseId: bundle.caseData.id);
+  }
+
   Future<void> openVitals() async {
     final selected = model.selected;
     if (selected == null) return;
@@ -554,6 +577,10 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                         icon: const Icon(VetIcons.heartPulse),
                         label: const Text('Registrar constantes'),
                       ),
+                    OutlinedButton(
+                      onPressed: model.busy ? null : openAnesthesia,
+                      child: const Text('Anestesia y analgesia'),
+                    ),
                     if (!model.permissionsKnown || model.can('observe'))
                       OutlinedButton(
                         onPressed: model.busy
