@@ -38,7 +38,7 @@ void main() {
           catalog: _syntheticCatalog(),
         ),
       ));
-      expect(find.text('Consultar referencias toxicologicas'), findsOneWidget);
+      expect(find.text('Consultar referencias toxicológicas'), findsOneWidget);
     });
 
     testWidgets('muestra aviso cuando no hay catalogo', (tester) async {
@@ -46,7 +46,7 @@ void main() {
         home: ToxicologyScreen(species: 'Canino'),
       ));
       expect(find.textContaining('no disponible'), findsOneWidget);
-      expect(find.text('Consultar referencias toxicologicas'), findsNothing);
+      expect(find.text('Consultar referencias toxicológicas'), findsNothing);
     });
 
     testWidgets('busca y muestra fuente en resultados', (tester) async {
@@ -56,7 +56,7 @@ void main() {
           catalog: _syntheticCatalog(),
         ),
       ));
-      await tester.tap(find.text('Consultar referencias toxicologicas'));
+      await tester.tap(find.text('Consultar referencias toxicológicas'));
       await tester.pumpAndSettle();
       expect(find.text('Allium cepa'), findsOneWidget);
       expect(find.text('Teobromina'), findsOneWidget);
@@ -72,7 +72,7 @@ void main() {
           catalog: _syntheticCatalog(),
         ),
       ));
-      await tester.tap(find.text('Consultar referencias toxicologicas'));
+      await tester.tap(find.text('Consultar referencias toxicológicas'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'teobr');
       await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -91,7 +91,7 @@ void main() {
       final firstField = find.byType(TextField).first;
       await tester.enterText(firstField, 'Chocolate para perros');
       await tester.pump();
-      await tester.tap(find.text('Consultar referencias toxicologicas'));
+      await tester.tap(find.text('Consultar referencias toxicológicas'));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
@@ -106,7 +106,7 @@ void main() {
           catalog: _syntheticCatalog(),
         ),
       ));
-      await tester.tap(find.text('Consultar referencias toxicologicas'));
+      await tester.tap(find.text('Consultar referencias toxicológicas'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Sin resultados'), findsOneWidget);
     });
