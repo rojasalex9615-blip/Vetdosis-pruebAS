@@ -16,6 +16,7 @@ class ReferenceLibraryScreen extends StatelessWidget {
     required this.repository,
     required this.clinicId,
     this.initialSection = 'fisiologia',
+    this.initialSearch = '',
     this.canCalculate = false,
     this.onOpenDrugCalculator,
     this.pautas,
@@ -24,6 +25,7 @@ class ReferenceLibraryScreen extends StatelessWidget {
   final ReferenceLibraryRepository repository;
   final String clinicId;
   final String initialSection;
+  final String initialSearch;
   final bool canCalculate;
   final VoidCallback? onOpenDrugCalculator;
   final ManufacturerPautaCatalog? pautas;
@@ -50,6 +52,7 @@ class ReferenceLibraryScreen extends StatelessWidget {
             repository: repository,
             clinicId: clinicId,
             initialSection: initialSection,
+            initialSearch: initialSearch,
             canCalculate: canCalculate,
             onOpenDrugCalculator: onOpenDrugCalculator,
             pautas: pautas,
@@ -72,6 +75,7 @@ class ReferenceLibraryPanel extends StatefulWidget {
     required this.repository,
     required this.clinicId,
     this.initialSection = 'fisiologia',
+    this.initialSearch = '',
     this.showSections = true,
     this.canCalculate = false,
     this.onOpenDrugCalculator,
@@ -81,6 +85,7 @@ class ReferenceLibraryPanel extends StatefulWidget {
   final ReferenceLibraryRepository repository;
   final String clinicId;
   final String initialSection;
+  final String initialSearch;
 
   /// Si se ofrecen las pestañas de seccion. Incrustado en una herramienta
   /// concreta (constantes) la seccion ya esta decidida y sobran.
@@ -101,7 +106,7 @@ class ReferenceLibraryPanel extends StatefulWidget {
 }
 
 class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
-  final searchController = TextEditingController();
+  late final searchController = TextEditingController(text: widget.initialSearch);
   late String section = widget.initialSection;
   List<Map<String, dynamic>> items = [];
   ManufacturerPautaCatalog? pautas;
@@ -234,7 +239,7 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
 
   Widget referenceCard(Map<String, dynamic> row) {
     final highlighted =
-        row['review_state'] == 'fuente_contrastada_pendiente_mvz';
+        row['review_state'] == 'fuente_contrastada_pendiente_mvz' || row['review_state'] == 'aprobada_mvz';
     final alternatives = row['alternatives'] as int? ?? 1;
     final distinctIntervals = row['distinct_intervals'] as int? ?? 1;
     String value(String key) => (row[key] ?? '').toString().trim();
