@@ -71,6 +71,47 @@
       "sourceContrast": "original_checked_for_extracted_fields",
       "clinicalReview": "pending",
       "automaticRecommendation": false
+    },
+    {
+      "id": "uam2021-bromethalin-canine",
+      "agent": "Brometalina",
+      "species": "canino",
+      "pages": "61–62",
+      "mechanism": "Desacoplamiento de fosforilación oxidativa y edema del sistema nervioso",
+      "diagnosis": "Historia de exposición y confirmación toxicológica",
+      "reviewNotes": "La fuente declara ausencia de antídoto pero menciona vitamina K1 en tratamiento; discrepancia pendiente de contraste. No importar pauta.",
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
+    },
+    {
+      "id": "uam2021-bromethalin-feline",
+      "agent": "Brometalina",
+      "species": "felino",
+      "pages": "61",
+      "reviewNotes": "Especie mencionada explícitamente; no extrapolar tratamiento canino.",
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
+    },
+    {
+      "id": "uam2021-anticoagulants-rabbit-experimental",
+      "agent": "Rodenticidas anticoagulantes",
+      "species": "conejo",
+      "pages": "64",
+      "context": "Modelo experimental Nueva Zelanda",
+      "mechanism": "Alteración del reciclaje de vitamina K",
+      "signs": [
+        "Hipotermia",
+        "Pérdida de peso",
+        "Hemorragias",
+        "Epistaxis",
+        "Hematuria"
+      ],
+      "reviewNotes": "Hallazgos experimentales, no protocolo clínico.",
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
     }
   ]
 }
