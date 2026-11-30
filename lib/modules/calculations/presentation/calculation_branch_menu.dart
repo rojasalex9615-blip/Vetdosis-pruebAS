@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../anesthesia/presentation/anesthesia_screen.dart';
 import '../../../core/widgets/calculator_surface.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../core/presentation/core_view_model.dart';
@@ -40,6 +41,14 @@ class CalculationBranchMenu extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       HomePracticeSelector(selected: branch, onChanged: onBranchChanged),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.monitor_heart_outlined),
+        label: const Text('Anestesia y analgesia'),
+        onPressed: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => const AnesthesiaScreen()),
+        ),
+      ),
       const SizedBox(height: 24),
       Text(
         'Calculadoras de ${calculationBranchLabel(branch).toLowerCase()}',
