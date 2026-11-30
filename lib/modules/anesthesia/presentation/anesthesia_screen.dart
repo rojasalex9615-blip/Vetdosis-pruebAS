@@ -36,7 +36,9 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
     ],
     'Monitorización': [
       'Frecuencia cardiaca', 'Frecuencia respiratoria', 'SpO₂ (%)',
-      'EtCO₂ (mmHg)', 'Presión arterial (mmHg)', 'Temperatura (°C)',
+      'EtCO₂ (mmHg)', 'Presión arterial (mmHg)',
+      'Presión sistólica (mmHg)', 'Presión diastólica (mmHg)',
+      'Presión media (mmHg)', 'Temperatura (°C)',
       'Observaciones y hora de medición',
     ],
     'Complicaciones': [
@@ -179,7 +181,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
             ),
           if (title == 'Monitorización') ...[
             DropdownButton<String>(value: chartField, isExpanded: true,
-              items: [for (final field in sections['Monitorización']!.take(6))
+              items: [for (final field in sections['Monitorización']!.where((field) => field != 'Observaciones y hora de medición'))
                 DropdownMenuItem(value: field, child: Text(field))],
               onChanged: (value) { if (value != null) setState(() => chartField = value); }),
             AnesthesiaTrend(field: chartField, readings: readings),
@@ -213,6 +215,7 @@ class AnesthesiaTrend extends StatelessWidget {
     if (points.isEmpty) return const Text('Sin mediciones numéricas para esta variable.');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Última medición: ${points.last.$2}'),
+      Text('Mínimo: ${points.map((p) => p.$2).reduce((a,b) => a < b ? a : b)} · Máximo: ${points.map((p) => p.$2).reduce((a,b) => a > b ? a : b)}'),
       const Text('Tendencia observada; sin clasificación clínica automática.'),
       SizedBox(height: 180, width: double.infinity, child: CustomPaint(
         painter: _TrendPainter(points, Theme.of(context).colorScheme.primary))),
@@ -235,6 +238,9 @@ class _TrendPainter extends CustomPainter {
     }
     final duration = points.last.$1.difference(points.first.$1).inMilliseconds;
     final paint = Paint()..color = color..strokeWidth = 2;
+    final axis = Paint()..color = color.withAlpha(90)..strokeWidth = 1;
+    canvas.drawLine(const Offset(12,12), Offset(12,size.height-12), axis);
+    canvas.drawLine(Offset(12,size.height-12), Offset(size.width-12,size.height-12), axis);
     Offset? previous;
     for (final p in points) {
       final x = duration == 0 ? .5 : p.$1.difference(points.first.$1).inMilliseconds / duration;
