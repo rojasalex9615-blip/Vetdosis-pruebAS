@@ -4,6 +4,8 @@ import 'package:vetdosis_pro/modules/emergency/presentation/transfusion_screen.d
 
 void main() {
   testWidgets('validates product and volume before locking identity', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MaterialApp(home: TransfusionScreen(
       patientName: 'Paciente de prueba', species: 'canine',
     )));
