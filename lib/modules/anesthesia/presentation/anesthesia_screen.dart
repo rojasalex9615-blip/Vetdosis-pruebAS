@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 /// Local working draft. No automatic drug recommendations or clinical targets.
 class AnesthesiaScreen extends StatefulWidget {
-  const AnesthesiaScreen({super.key});
+  const AnesthesiaScreen({super.key, this.openTool});
+
+  final void Function(BuildContext, String, String)? openTool;
 
   @override
   State<AnesthesiaScreen> createState() => _AnesthesiaScreenState();
@@ -74,6 +76,27 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
           ),
           const SizedBox(height: 16),
           Text(title, style: Theme.of(context).textTheme.titleLarge),
+          if (widget.openTool != null)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (id, label) in const [
+                  ('dose', 'Dosis y volumen'),
+                  ('cri', 'Infusión continua'),
+                  ('fluids', 'Fluidoterapia'),
+                  ('protocols', 'Protocolos'),
+                  ('metabolic', 'Peso metabólico'),
+                  ('withdrawals', 'Tiempos de retiro'),
+                  ('fisiologia', 'Referencias fisiológicas'),
+                  ('laboratorio', 'Referencias de laboratorio'),
+                ])
+                  OutlinedButton(
+                    onPressed: () => widget.openTool!(context, id,
+                        controllers['Especie']!.text.trim()),
+                    child: Text(label),
+                  ),
+              ],
+            ),
           for (final field in sections[title]!)
             Padding(
               padding: const EdgeInsets.only(top: 12),
