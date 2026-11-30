@@ -1,0 +1,19 @@
+name: Emergency checks
+on:
+  push:
+    branches: [feature/urgencias-cuidados-criticos]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze lib/modules/emergency test/emergency_event_test.dart test/emergency_episode_test.dart test/emergency_measurement_test.dart test/emergency_reassessment_test.dart
+      - run: flutter test test/emergency_event_test.dart test/emergency_episode_test.dart test/emergency_measurement_test.dart test/emergency_reassessment_test.dart
