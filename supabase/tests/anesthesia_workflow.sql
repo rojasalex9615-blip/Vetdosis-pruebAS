@@ -75,4 +75,15 @@ set role authenticated;
 select pg_temp.expect_error($q$select public.anesthesia_records_list(current_setting('test.case')::uuid)$q$,'clinical_access_denied');
 reset role;
 
+ 
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000112',true);
+set role authenticated;
+select pg_temp.assert_true(jsonb_array_length(public.anesthesia_records_list(current_setting('test.case')::uuid))=2,'reader denied');
+select pg_temp.expect_error($q$select public.anesthesia_record_save(current_setting('test.case')::uuid,null,0,'{"schema_version":1,"fields":{},"readings":[]}',repeat('e',48))$q$,'explicit_procedure_permission_required');
+reset role;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000111',true);
+set role authenticated;
+select public.clinical_authorization_revoke((select id from public.person_procedure_authorizations where case_id=current_setting('test.case')::uuid and scope='anestesia' and person_id=auth.uid()),'Synthetic revocation',repeat('f',48));
+select pg_temp.expect_error($q$select public.anesthesia_record_save(current_setting('test.case')::uuid,null,0,'{"schema_version":1,"fields":{},"readings":[]}',repeat('e',48))$q$,'case_authorization_required');
+reset role;
 rollback;
