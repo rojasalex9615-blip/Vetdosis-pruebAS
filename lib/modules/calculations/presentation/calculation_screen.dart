@@ -15,6 +15,7 @@ import '../data/calculation_repository.dart';
 import '../data/reference_library_repository.dart';
 import 'reference_library_screen.dart';
 import 'calculation_branch_menu.dart';
+import '../../anesthesia/presentation/anesthesia_screen.dart';
 import '../../doses/presentation/dose_screen.dart';
 import '../domain/calculation_branch.dart';
 import '../domain/calculation_catalog.dart';
@@ -296,6 +297,36 @@ class _CalculationScreenState extends State<CalculationScreen> {
               showAviculture: widget.showAviculture,
               onBranchChanged: (value) => setState(() => branch = value),
               onOpen: openEntry,
+              onOpenAnesthesia: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => AnesthesiaScreen(
+                  openTool: (workspace, id, species) {
+                    if (id == 'fisiologia' || id == 'laboratorio') {
+                      if (widget.referenceLibrary == null || widget.clinicId == null) {
+                        ScaffoldMessenger.of(workspace).showSnackBar(const SnackBar(
+                          content: Text('Catálogo no disponible en esta sesión')));
+                        return;
+                      }
+                      Navigator.of(workspace).push<void>(MaterialPageRoute(
+                        builder: (_) => ReferenceLibraryScreen(
+                          repository: widget.referenceLibrary!, clinicId: widget.clinicId!,
+                          initialSection: id, initialSearch: species),
+                      ));
+                      return;
+                    }
+                    Navigator.of(workspace).push<void>(MaterialPageRoute(
+                      builder: (_) => id == 'dose' ? _routeScreen('Calculo rapido') : Scaffold(
+                        appBar: AppBar(title: const Text('Cálculo de apoyo anestésico')),
+                        body: SingleChildScrollView(padding: const EdgeInsets.all(16),
+                          child: CalculationScreen(repository: widget.repository,
+                            doses: widget.doses, initialTool: id, tools: [id],
+                            startWithMenu: false, referenceLibrary: widget.referenceLibrary,
+                            clinicId: widget.clinicId, patients: widget.patients,
+                            onFluidReminder: widget.onFluidReminder)),
+                      ),
+                    ));
+                  },
+                )),
+              ),
             ),
           ],
         );
