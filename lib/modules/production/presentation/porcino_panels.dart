@@ -2749,10 +2749,12 @@ class _PorcinoBandFlowPanelState extends State<PorcinoBandFlowPanel> {
         },
       }, operation: newOperationId());
       final plans = await repository.listBandPlans(clinic);
-      if (mounted) setState(() {
-        editing = plans.where((plan) => plan.id == id).firstOrNull;
-        savedMessage = 'Plan y resultados guardados.';
-      });
+      if (mounted) {
+        setState(() {
+          editing = plans.where((plan) => plan.id == id).firstOrNull;
+          savedMessage = 'Plan y resultados guardados.';
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => savedMessage = 'No se pudo guardar el plan.');
     } finally {
@@ -4072,11 +4074,13 @@ class _SavedPorcinoResults extends StatelessWidget {
                 'entradas': {'tipo': 'escenario_calculado', 'herramienta': tool, ...inputs},
                 'resultados': {for (final (label, value) in rows) label: value},
               }, operation: newOperationId());
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Escenario guardado')));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Escenario guardado')));
+              }
             } catch (_) {
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('No se pudo guardar el escenario')));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar el escenario')));
+              }
             }
           },
         ),
