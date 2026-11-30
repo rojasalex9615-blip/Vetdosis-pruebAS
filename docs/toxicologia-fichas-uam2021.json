@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "source": "Peña Betancourt SD, Posadas Manzano E. Manual clínico de toxicología veterinaria. UAM Xochimilco, 2021. ISBN 978-607-28-2260-3",
+  "publicationStatus": "staging",
+  "variants": [
+    {
+      "id": "uam2021-allium-canine",
+      "agent": "Allium",
+      "species": "canino",
+      "pages": "57–59",
+      "exposure": "Ingestión de ajo o cebolla",
+      "mechanism": "Lesión oxidativa de eritrocitos",
+      "signs": [
+        "Vómito",
+        "Diarrea",
+        "Dolor abdominal",
+        "Palidez",
+        "Ictericia",
+        "Debilidad",
+        "Hemoglobinuria",
+        "Taquipnea"
+      ],
+      "onset": "1–4 días según el apartado 3.2.2",
+      "diagnosis": "Anemia, cuerpos de Heinz, hemoglobina y bilirrubina en orina; otras alteraciones descritas en 3.2.3",
+      "treatmentSummary": "El apartado 3.2.4 describe antioxidantes, oxigenoterapia y transfusión; no especifica antídoto",
+      "reviewNotes": "Contrastar pautas farmacológicas y terminología de hidroterapia antes de publicar.",
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
+    },
+    {
+      "id": "uam2021-allium-feline",
+      "agent": "Allium",
+      "species": "felino",
+      "pages": "57–58",
+      "mechanism": "Daño oxidativo eritrocitario y anemia hemolítica",
+      "exposure": "Ingestión de ajo o cebolla",
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
+    },
+    {
+      "id": "uam2021-allium-rabbit",
+      "agent": "Allium",
+      "species": "conejo",
+      "pages": "57–58",
+      "mechanism": "Anemia hemolítica por lesión oxidativa eritrocitaria",
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
+    },
+    {
+      "id": "uam2021-methylxanthines-canine",
+      "agent": "Metilxantinas",
+      "species": "canino",
+      "pages": "59–60",
+      "exposure": "Chocolate y derivados del cacao",
+      "mechanism": "Estimulación neurológica y cardiovascular",
+      "signs": [
+        "Inquietud",
+        "Ataxia",
+        "Polidipsia",
+        "Taquicardia",
+        "Arritmias",
+        "Convulsiones",
+        "Disnea"
+      ],
+      "diagnosis": "Identificación del producto y contenido de teobromina",
+      "treatmentSummary": "La fuente describe descontaminación y control de alteraciones neurológicas y cardiovasculares",
+      "reviewNotes": "Revisar contraindicaciones y pautas actuales; no habilitar cálculo.",
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
+    }
+  ]
+}
