@@ -1850,6 +1850,8 @@ class CoreShell extends StatelessWidget {
                               )
                             : FormsScreen(
                                 ai: ai,
+                                personalDoses: personalDoses,
+                                referenceLibrary: referenceLibrary,
                                 repository: forms!,
                                 clinical: clinical,
                                 prescribing: prescribing,
