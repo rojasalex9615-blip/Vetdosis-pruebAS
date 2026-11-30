@@ -41,6 +41,9 @@ def validate(index, documents):
             if kind == "range":
                 a,b = r.get("min"),r.get("max")
                 check(number(a) and number(b) and a <= b, str(key) + ": range")
+            elif kind == "reported_estimate_span":
+                a,b = r.get("min"),r.get("max")
+                check(number(a) and number(b) and a <= b, str(key) + ": estimate span")
             elif kind in ("mean_sd", "median_observed_range", "reported_range", "estimate", "point", "mean", "approximate", "threshold"):
                 if kind != "reported_range":
                     check(number(r.get("value")), str(key) + ": numeric value")
