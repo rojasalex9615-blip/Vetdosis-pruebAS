@@ -3,6 +3,7 @@ import 'emergency_intake_screen.dart';
 import 'emergency_assessment_screen.dart';
 import 'resuscitation_screen.dart';
 import 'transfusion_screen.dart';
+import 'toxicology_screen.dart';
 
 class EmergencyWorkspace extends StatefulWidget {
   const EmergencyWorkspace({
@@ -107,6 +108,14 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
     })));
   }
 
+  Future<void> toxicology() async {
+    final result = await Navigator.of(context).push<Map<String, Object>>(
+      MaterialPageRoute(builder: (_) => ToxicologyScreen(species: widget.species)),
+    );
+    if (!mounted || result == null) return;
+    setState(() => drafts.add(result));
+  }
+
   Future<void> transfusion() async {
     final result = await Navigator.of(context).push<List<Map<String, String>>>(
       MaterialPageRoute(builder: (_) => TransfusionScreen(
@@ -145,6 +154,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
         FilledButton(onPressed: saving ? null : assessment, child: const Text('Evaluación e intervención')),
         FilledButton(onPressed: saving ? null : resuscitation, child: const Text('Registro de RCP')),
         FilledButton(onPressed: saving ? null : transfusion, child: const Text('Registro de transfusión')),
+        FilledButton(onPressed: saving ? null : toxicology, child: const Text('Toxicología e intoxicaciones')),
         const SizedBox(height: 16),
         const Text('Herramientas compartidas'),
         for (final tool in const {
@@ -167,6 +177,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
               'disposition' => 'Disposición y seguimiento',
               'rcp' => 'RCP',
               'transfusion' => 'Transfusión',
+              'toxicology' => 'Toxicología',
               _ => 'Evaluación',
             }),
             subtitle: Text((draft['fields'] as Map).entries
