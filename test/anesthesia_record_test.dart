@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/modules/anesthesia/domain/anesthesia_record.dart';
+import 'package:vetdosis_pro/modules/anesthesia/domain/anesthesia_record.dart';
 
 void main() {
   test('roundtrip preserves fields and chronological observations', () {
