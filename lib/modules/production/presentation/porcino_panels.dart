@@ -37,7 +37,7 @@ List<Widget> porcinoPanelsFor(
   return switch (activity) {
     'Reproducción y gestación' => [
       notice,
-      const PorcinoBandFlowPanel(),
+      PorcinoBandFlowPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
       const PorcinoFlowPanel(),
       const _Gap(),
@@ -2594,7 +2594,9 @@ class _PorcinoInvestmentPanelState extends State<PorcinoInvestmentPanel> {
 /// Reproduce la hoja de clase «Flujo_produccion_bandas.xlsx» (550 vientres,
 /// banda de 14 días). Es una calculadora de sesión: no guarda registros.
 class PorcinoBandFlowPanel extends StatefulWidget {
-  const PorcinoBandFlowPanel({super.key});
+  const PorcinoBandFlowPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoBandFlowPanel> createState() => _PorcinoBandFlowPanelState();
 }
@@ -2613,9 +2615,60 @@ class _PorcinoBandFlowPanelState extends State<PorcinoBandFlowPanel> {
   final replacement = TextEditingController(text: '45');
   PorcinoBandFlow? result;
   String? error;
+  bool saving = false;
+  String? savedMessage;
+  final planName = TextEditingController();
+
+  Future<void> saveResult() async {
+    final r = result;
+    final repository = widget.repository;
+    final clinic = widget.clinicId;
+    if (r == null || repository == null || clinic == null || saving) return;
+    if (planName.text.trim().isEmpty) {
+      setState(() => savedMessage = 'Introduce un nombre para el plan.');
+      return;
+    }
+    setState(() { saving = true; savedMessage = null; });
+    try {
+      await repository.saveBandPlan(clinic, {
+        'nombre': planName.text.trim(),
+        'especie': 'cerdo',
+        'entradas': <String, dynamic>{
+          'vientres': num.parse(sows.text.trim().replaceAll(',', '.')),
+          'gestacion': num.parse(gestation.text.trim().replaceAll(',', '.')),
+          'lactancia': num.parse(lactation.text.trim().replaceAll(',', '.')),
+          'dias_abiertos': num.parse(open.text.trim().replaceAll(',', '.')),
+          'intervalo': num.parse(interval.text.trim().replaceAll(',', '.')),
+          'infertilidad_pct': num.parse(infertility.text.trim().replaceAll(',', '.')),
+          'nacidos_vivos': num.parse(bornAlive.text.trim().replaceAll(',', '.')),
+          'mortalidad_pct': num.parse(pigletMortality.text.trim().replaceAll(',', '.')),
+          'bandas_lactancia': num.parse(nursingBands.text.trim().replaceAll(',', '.')),
+          'bandas_lavado': num.parse(washBands.text.trim().replaceAll(',', '.')),
+          'reemplazo_pct': num.parse(replacement.text.trim().replaceAll(',', '.')),
+        },
+        'resultados': <String, dynamic>{
+          'cycleDays': r.cycleDays,
+          'cycleBands': r.cycleBands,
+          'servicesPerBand': r.servicesPerBand,
+          'farrowingsPerBand': r.farrowingsPerBand,
+          'bornAlivePerBand': r.bornAlivePerBand,
+          'weanedPerBand': r.weanedPerBand,
+          'nursingCrates': r.nursingCrates,
+          'annualReplacements': r.annualReplacements,
+          'replacementsPerMonth': r.replacementsPerMonth,
+        },
+      }, operation: newOperationId());
+      if (mounted) setState(() => savedMessage = 'Plan y resultados guardados.');
+    } catch (_) {
+      if (mounted) setState(() => savedMessage = 'No se pudo guardar el plan.');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
 
   @override
   void dispose() {
+    planName.dispose();
     for (final c in [
       sows,
       gestation,
@@ -2637,6 +2690,7 @@ class _PorcinoBandFlowPanelState extends State<PorcinoBandFlowPanel> {
   void reset() => setState(() {
     result = null;
     error = null;
+    savedMessage = null;
   });
 
   void calculate() {
@@ -2767,6 +2821,12 @@ class _PorcinoBandFlowPanelState extends State<PorcinoBandFlowPanel> {
               ('Reemplazos al año', _fmt(r.annualReplacements, 2)),
               ('Reemplazos por mes', _fmt(r.replacementsPerMonth, 2)),
             ]),
+          if (r != null && widget.repository != null && widget.clinicId != null) ...[
+            const SizedBox(height: 12),
+            TextField(controller: planName, decoration: const InputDecoration(labelText: 'Nombre del plan calculado')),
+            VetActionButton(icon: VetIcons.save, label: 'Guardar cálculo completo', onPressed: saving ? null : saveResult),
+            if (savedMessage != null) Text(savedMessage!),
+          ],
         ],
       ),
     );
