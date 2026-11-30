@@ -105,7 +105,7 @@ List<Widget> porcinoPanelsFor(
       const _Gap(),
       PorcinoAreaBalancePanel(repository: repository, clinicId: clinicId),
       const _Gap(),
-      const PorcinoStageCapacityPanel(),
+      PorcinoStageCapacityPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
       PorcinoGrowthProjectionPanel(repository: repository, clinicId: clinicId, ),
       const _Gap(),
@@ -114,7 +114,7 @@ List<Widget> porcinoPanelsFor(
         phases: porcinoGrowingFeed,
       ),
       const _Gap(),
-      const PorcinoFeedingSystemsPanel(),
+      PorcinoFeedingSystemsPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
       PorcinoStagePerformancePanel(repository: repository, clinicId: clinicId),
       const _Gap(),
@@ -139,11 +139,11 @@ List<Widget> porcinoPanelsFor(
     ],
     'Bioseguridad y ambiente' => [
       notice,
-      const PorcinoBiosecurityPanel(),
+      PorcinoBiosecurityPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
-      const PorcinoKpiImpactPanel(),
+      PorcinoKpiImpactPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
-      const PorcinoUppPanel(),
+      PorcinoUppPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
       PorcinoNitrogenPanel(repository: repository, clinicId: clinicId),
       const _Gap(),
@@ -1160,7 +1160,9 @@ const biosecuritySource =
 /// Lista de revisión de bioseguridad de una granja: el avance se guarda solo
 /// en pantalla; no es un registro ni una auditoría.
 class PorcinoBiosecurityPanel extends StatefulWidget {
-  const PorcinoBiosecurityPanel({super.key});
+  const PorcinoBiosecurityPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoBiosecurityPanel> createState() =>
       _PorcinoBiosecurityPanelState();
@@ -1310,6 +1312,7 @@ class _PorcinoBiosecurityPanelState extends State<PorcinoBiosecurityPanel> {
             ),
           const SizedBox(height: 10),
           Text(biosecuritySource, style: textTheme.bodySmall),
+          _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Revisión de bioseguridad', inputs: {'revisados': checked.toList(), 'distancia_km': distance.text}, rows: [('Elementos revisados', '${checked.length} de $total'), if (band != null) ('Distancia', _bandText(band!))]),
         ],
       ),
     );
@@ -1321,7 +1324,9 @@ class _PorcinoBiosecurityPanelState extends State<PorcinoBiosecurityPanel> {
 /// Los importes son de la diapositiva de clase: sirven para ordenar prioridades,
 /// no son cotizaciones ni un resultado contable.
 class PorcinoKpiImpactPanel extends StatefulWidget {
-  const PorcinoKpiImpactPanel({super.key});
+  const PorcinoKpiImpactPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoKpiImpactPanel> createState() => _PorcinoKpiImpactPanelState();
 }
@@ -1409,7 +1414,7 @@ class _PorcinoKpiImpactPanelState extends State<PorcinoKpiImpactPanel> {
               ),
             ),
           if (r != null)
-            _Results([
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Impacto de indicadores', inputs: {for (final e in _controllers.entries) e.key: e.value.text}, rows: [
               ('Impacto escenario bajo', '${_fmt(r.totalLowEur, 2)} €/cerdo'),
               ('Impacto escenario alto', '${_fmt(r.totalHighEur, 2)} €/cerdo'),
             ]),
@@ -1435,7 +1440,9 @@ class _PorcinoKpiImpactPanelState extends State<PorcinoKpiImpactPanel> {
 /// productor; proteína y fósforo de la dieta son referencias típicas. El
 /// resultado es un orden de magnitud, no una medición.
 class PorcinoUppPanel extends StatefulWidget {
-  const PorcinoUppPanel({super.key});
+  const PorcinoUppPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoUppPanel> createState() => _PorcinoUppPanelState();
 }
@@ -1532,7 +1539,7 @@ class _PorcinoUppPanelState extends State<PorcinoUppPanel> {
               ),
             ),
           if (r != null) ...[
-            _Results([
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Planificación UPP', inputs: {for (final e in _controllers.entries) e.key: e.value.text}, rows: [
               ('Animales', '${r.totalAnimals}'),
               ('Alimento', '${_fmt(r.totalFeedPerDayKg)} kg/día'),
               ('Alimento para completar fases', '${_int(r.totalFeedToCompletePhaseKg)} kg'),
@@ -2158,7 +2165,9 @@ class _PorcinoAreaBalancePanelState extends State<PorcinoAreaBalancePanel> {
 /// Capacidad productiva y balance entre etapas: cuántos animales aloja cada
 /// etapa y cuál limita al conjunto.
 class PorcinoStageCapacityPanel extends StatefulWidget {
-  const PorcinoStageCapacityPanel({super.key});
+  const PorcinoStageCapacityPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoStageCapacityPanel> createState() =>
       _PorcinoStageCapacityPanelState();
@@ -2269,7 +2278,7 @@ class _PorcinoStageCapacityPanelState
               ),
             ),
           if (plan != null) ...[
-            _Results([
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Capacidad por etapas', inputs: {'etapas': [for (final s in stages) {'etapa': s.stage, 'area_m2': s.areaM2, 'm2_animal': s.m2PerAnimal}]}, rows: [
               ('Capacidad total', '${_int(plan.totalCapacity.toDouble())} animales'),
               (
                 'Cuello de botella',
@@ -2456,7 +2465,9 @@ class _PorcinoGrowthProjectionPanelState
 /// mediana y el rango intercuartil, y con cuatro o más se descartan los
 /// valores muy alejados, que suelen ser otra unidad o un error de captura.
 class PorcinoInvestmentPanel extends StatefulWidget {
-  const PorcinoInvestmentPanel({super.key});
+  const PorcinoInvestmentPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
   @override
   State<PorcinoInvestmentPanel> createState() => _PorcinoInvestmentPanelState();
 }
@@ -2589,7 +2600,7 @@ class _PorcinoInvestmentPanelState extends State<PorcinoInvestmentPanel> {
               ),
             ),
           if (plan != null) ...[
-            _Results([
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Inversión', inputs: {'items': [for (final item in items) {'concepto': item.concept, 'unidad': item.unit, 'cantidad': item.quantity, 'precio_unitario_centavos': item.unitMidCents, 'subtotal_centavos': item.midCents, 'manual': item.isManual}]}, rows: [
               ('Total estimado', _money(plan.midCents)),
               if (plan.lowCents != plan.highCents)
                 ('Rango', '${_money(plan.lowCents)} – ${_money(plan.highCents)}'),
@@ -3561,7 +3572,9 @@ class _Model2400Table extends StatelessWidget {
 /// Solo lectura: los datos ya están fijados en el dominio. Incluye una
 /// calculadora de transporte (modelo de tubo) y de boca de salida del silo.
 class PorcinoFeedingSystemsPanel extends StatefulWidget {
-  const PorcinoFeedingSystemsPanel({super.key});
+  const PorcinoFeedingSystemsPanel({super.key, this.repository, this.clinicId});
+  final PorcinoRepository? repository;
+  final String? clinicId;
 
   @override
   State<PorcinoFeedingSystemsPanel> createState() =>
@@ -3639,10 +3652,11 @@ class _PorcinoFeedingSystemsPanelState
                 ),
             ],
           ),
-          _Results([
+          _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Sistemas de alimentación', inputs: {'modelo': t.model, 'lineas': systems.text}, rows: [
             ('Diámetro', '${_fmt(t.diameterInches, 1)}"'),
             ('Longitud máxima', '${_fmt(t.maxLengthM, 0)} m'),
             ('Capacidad máxima', '${t.capacity} ${t.unit}'),
+            if (outletError != null) ('Boca de salida', outletError!),
           ]),
           Padding(
             padding: const EdgeInsets.only(top: 14, bottom: 4),
