@@ -68,3 +68,58 @@ DateTime recordedWeightInstant(String text) {
   }
   return DateTime.parse(text).toUtc();
 }
+
+
+/// Reads unreplaced, case-scoped kg measurements, newest observed first.
+/// A malformed or cross-scope observation fails closed. [notBefore] is optional
+/// because an ambulatory case need not belong to a hospital admission.
+List<RecordedPatientWeight> recordedWeightsFromBundle(
+  ClinicalBundle bundle, {
+  required String clinicId,
+  required String patientId,
+  required String caseId,
+  required DateTime now,
+  DateTime? notBefore,
+}) {
+  final c = bundle.caseData;
+  if (c.data['clinic_id'] != clinicId ||
+      c.patientId != patientId ||
+      c.id != caseId) {
+    throw StateError('matching_clinic_patient_case_required');
+  }
+  final replaced = bundle.observations
+      .map((r) => r['replaces_id'])
+      .whereType<String>()
+      .toSet();
+  final weights = <RecordedPatientWeight>[];
+  for (final row in bundle.observations.where(
+    (r) => r['kind'] == 'weight' && !replaced.contains(r['id']),
+  )) {
+    if (row['clinic_id'] != clinicId ||
+        row['case_id'] != caseId ||
+        row['unit'] != 'kg') {
+      throw StateError('matching_weight_required');
+    }
+    final at = recordedWeightInstant(row['observed_at'] as String);
+    if (at.isAfter(now) || (notBefore != null && at.isBefore(notBefore))) {
+      continue;
+    }
+    weights.add(RecordedPatientWeight(
+      id: row['id'] as String,
+      clinicId: clinicId,
+      patientId: patientId,
+      patientName: c.patientName,
+      caseId: caseId,
+      kg: row['value'] as String,
+      observedAt: at,
+      performedBy: row['performed_by'] as String,
+      recordedBy: row['recorded_by'] as String,
+      recordedAt: recordedWeightInstant(row['created_at'] as String),
+    ));
+  }
+  weights.sort((a, b) {
+    final time = b.observedAt.compareTo(a.observedAt);
+    return time != 0 ? time : b.recordedAt.compareTo(a.recordedAt);
+  });
+  return List.unmodifiable(weights);
+}
