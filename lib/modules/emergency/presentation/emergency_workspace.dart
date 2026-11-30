@@ -29,6 +29,8 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
   final drafts = <Map<String, Object>>[];
 
   bool saving = false;
+  bool confirmingDiscard = false;
+  final attempted = Set<Map<String, Object>>.identity();
   final confirmed = <Map<String, Object>>[];
 
   Future<void> save() async {
@@ -38,9 +40,11 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
     try {
       while (drafts.isNotEmpty) {
         final event = drafts.first;
+        attempted.add(event);
         await callback(event);
         if (!mounted) return;
         setState(() {
+          attempted.remove(event);
           confirmed.add(event);
           drafts.removeAt(0);
         });
@@ -55,6 +59,21 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
     }
   }
 
+  Future<void> discardUnsent() async {
+    if (saving || confirmingDiscard || !drafts.any((event) => !attempted.contains(event))) return;
+    confirmingDiscard = true;
+    final accepted = await showDialog<bool>(context: context, builder: (context) =>
+      AlertDialog(title: const Text('Descartar borradores sin enviar'),
+        content: const Text('Se perderán los borradores que nunca se enviaron. Los registros con resultado de guardado incierto se conservarán para reintentar.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Descartar')),
+        ]));
+    confirmingDiscard = false;
+    if (!mounted || accepted != true) return;
+    setState(() => drafts.removeWhere((event) => !attempted.contains(event)));
+  }
+
   Future<void> intake() async {
     final result = await Navigator.of(context).push<Map<String, String>>(
       MaterialPageRoute(builder: (_) => EmergencyIntakeScreen(
@@ -64,7 +83,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
       )),
     );
     if (!mounted || result == null) return;
-    setState(() => drafts.add({'kind': 'intake', 'fields': result}));
+    setState(() => drafts.add({'kind': 'intake', 'observed_at': DateTime.now().toUtc().toIso8601String(), 'fields': result}));
   }
 
   Future<void> assessment() async {
@@ -115,6 +134,10 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
           FilledButton(onPressed: saving || drafts.isEmpty ? null : save,
             child: Text(saving ? 'Guardando…' : 'Guardar pendientes')),
         if (drafts.isNotEmpty) const Text('Guarda los pendientes antes de salir.'),
+        if (drafts.any((event) => !attempted.contains(event)))
+          OutlinedButton(onPressed: saving ? null : discardUnsent, child: const Text('Descartar borradores sin enviar')),
+        if (drafts.any(attempted.contains))
+          const Text('Hay registros enviados sin confirmación. Reintenta antes de salir.'),
         for (final row in widget.history)
           ListTile(title: Text(row['kind'].toString()),
             subtitle: Text('${row['observed_at']} · ${row['payload']}')),
