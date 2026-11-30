@@ -262,11 +262,42 @@ class _CalculationScreenState extends State<CalculationScreen> {
       }
       // El menu por rama es la entrada de «Calculos clinicos».
       if (menu && showsBranchMenu) {
-        return CalculationBranchMenu(
-          branch: branch,
-          showAviculture: widget.showAviculture,
-          onBranchChanged: (value) => setState(() => branch = value),
-          onOpen: openEntry,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.referenceLibrary != null && widget.clinicId != null)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final section in ['fisiologia', 'laboratorio'])
+                    OutlinedButton.icon(
+                      icon: Icon(section == 'fisiologia'
+                          ? VetIcons.heartPulse
+                          : VetIcons.flask),
+                      label: Text(section == 'fisiologia'
+                          ? 'Constantes y fisiología'
+                          : 'Referencias de laboratorio'),
+                      onPressed: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ReferenceLibraryScreen(
+                            repository: widget.referenceLibrary!,
+                            clinicId: widget.clinicId!,
+                            initialSection: section,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            CalculationBranchMenu(
+              branch: branch,
+              showAviculture: widget.showAviculture,
+              onBranchChanged: (value) => setState(() => branch = value),
+              onOpen: openEntry,
+            ),
+          ],
         );
       }
       final defs = catalog.calculations.where((d) => d.id == selected).toList();

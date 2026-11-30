@@ -5,10 +5,20 @@ import 'package:vetdosis_pro/modules/calculations/presentation/reference_library
 
 class LibraryFixture implements ReferenceLibraryRepository {
   final sections = <String>[];
+  final searches = <String>[];
 
   @override
   Future<ReferenceLibraryPage> list(String clinicId, String section, String search, int offset) async {
     sections.add(section);
+    searches.add(search);
+    if (search == 'Tilapia') {
+      return ReferenceLibraryPage([
+        {
+          'id': 'oxygen', 'species': 'Tilapia', 'parameter': 'Oxígeno disuelto',
+          'transcripcion': '>4', 'unit': 'mg/L', 'review_state': 'pendiente',
+        },
+      ], 1);
+    }
     if (section == 'laboratorio') {
       return ReferenceLibraryPage([
         {
@@ -30,6 +40,31 @@ class LibraryFixture implements ReferenceLibraryRepository {
 }
 
 void main() {
+  test('Equivalencias domésticas no fusionan taxones exóticos', () {
+    expect(referenceSpeciesKey('Canina'), referenceSpeciesKey('Perro'));
+    expect(referenceSpeciesKey('Cerdo'), referenceSpeciesKey('Porcinos'));
+    expect(referenceSpeciesKey('Hámster no especificado'), isNot(referenceSpeciesKey('Hámster sirio')));
+  });
+  testWidgets('Actualiza especie y conserva unidad de límite literal', (tester) async {
+    final fixture = LibraryFixture();
+    Widget screen(String search) => MaterialApp(home: ReferenceLibraryScreen(
+      repository: fixture, clinicId: 'synthetic-clinic', initialSearch: search,
+    ));
+    await tester.pumpWidget(screen('Canino'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(screen('Tilapia'));
+    await tester.pumpAndSettle();
+    expect(fixture.searches.last, 'Tilapia');
+    expect(find.text('>4 mg/L'), findsOneWidget);
+    expect(find.text('No revisado'), findsOneWidget);
+    expect(find.textContaining('Temperatura rectal'), findsNothing);
+  });
+  testWidgets('Abre con búsqueda contextual', (tester) async {
+    final fixture = LibraryFixture();
+    await tester.pumpWidget(MaterialApp(home: ReferenceLibraryScreen(repository: fixture, clinicId: 'synthetic-clinic', initialSearch: 'Canino')));
+    await tester.pumpAndSettle();
+    expect(fixture.searches.first, 'Canino');
+  });
   testWidgets('El panel incrustado muestra las constantes guardadas sin pestañas', (tester) async {
     final fixture = LibraryFixture();
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
@@ -52,12 +87,13 @@ void main() {
     )));
     await tester.pumpAndSettle();
     expect(find.textContaining('Merck Veterinary Manual'), findsOneWidget);
-    expect(find.textContaining('pendiente de revisión MVZ'), findsWidgets);
+    expect(find.text('No revisado'), findsNothing);
     expect(find.textContaining('2 intervalos distintos'), findsOneWidget);
     expect(find.textContaining('Dentro del rango'), findsNothing);
     await tester.tap(find.text('Laboratorio'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Albúmina'), findsOneWidget);
+    expect(find.text('No revisado'), findsOneWidget);
     expect(fixture.sections, ['fisiologia', 'laboratorio']);
   });
 }

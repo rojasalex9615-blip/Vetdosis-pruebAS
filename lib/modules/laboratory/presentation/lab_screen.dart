@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../calculations/data/reference_library_repository.dart';
+import '../../calculations/presentation/reference_library_screen.dart';
 import '../data/lab_report_reader.dart';
 import '../domain/lab_reference_resolver.dart';
 import '../domain/lab_report_ocr.dart';
@@ -99,6 +100,14 @@ class _LabScreenState extends State<LabScreen> {
                   'Resultados y sus referencias. Cuando las fuentes no '
                   'coinciden se muestran las dos: la lectura es tuya.',
             ),
+            if (widget.referenceLibrary != null)
+              OutlinedButton.icon(
+                icon: const Icon(VetIcons.flask),
+                label: const Text('Consultar intervalos de laboratorio'),
+                onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
+                  builder: (_) => ReferenceLibraryScreen(repository: widget.referenceLibrary!, clinicId: widget.clinicId, initialSection: 'laboratorio', initialSearch: model.species),
+                )),
+              ),
             if (model.busy) const LinearProgressIndicator(),
             if (model.error != null)
               VetNotice(

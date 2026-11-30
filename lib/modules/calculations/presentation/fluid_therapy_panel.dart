@@ -581,6 +581,7 @@ class _FluidTherapyPanelState extends State<FluidTherapyPanel> {
                         repository: widget.references!,
                         clinicId: widget.clinicId!,
                         initialSection: entry.key,
+                        initialSearch: patient?.species ?? '',
                       ),
                     ),
                   ),

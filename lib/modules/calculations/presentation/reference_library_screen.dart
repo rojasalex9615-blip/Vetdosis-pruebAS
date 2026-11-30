@@ -16,6 +16,7 @@ class ReferenceLibraryScreen extends StatelessWidget {
     required this.repository,
     required this.clinicId,
     this.initialSection = 'fisiologia',
+    this.initialSearch = '',
     this.canCalculate = false,
     this.onOpenDrugCalculator,
     this.pautas,
@@ -24,6 +25,7 @@ class ReferenceLibraryScreen extends StatelessWidget {
   final ReferenceLibraryRepository repository;
   final String clinicId;
   final String initialSection;
+  final String initialSearch;
   final bool canCalculate;
   final VoidCallback? onOpenDrugCalculator;
   final ManufacturerPautaCatalog? pautas;
@@ -50,6 +52,7 @@ class ReferenceLibraryScreen extends StatelessWidget {
             repository: repository,
             clinicId: clinicId,
             initialSection: initialSection,
+            initialSearch: initialSearch,
             canCalculate: canCalculate,
             onOpenDrugCalculator: onOpenDrugCalculator,
             pautas: pautas,
@@ -72,6 +75,7 @@ class ReferenceLibraryPanel extends StatefulWidget {
     required this.repository,
     required this.clinicId,
     this.initialSection = 'fisiologia',
+    this.initialSearch = '',
     this.showSections = true,
     this.canCalculate = false,
     this.onOpenDrugCalculator,
@@ -81,6 +85,7 @@ class ReferenceLibraryPanel extends StatefulWidget {
   final ReferenceLibraryRepository repository;
   final String clinicId;
   final String initialSection;
+  final String initialSearch;
 
   /// Si se ofrecen las pestañas de seccion. Incrustado en una herramienta
   /// concreta (constantes) la seccion ya esta decidida y sobran.
@@ -101,7 +106,7 @@ class ReferenceLibraryPanel extends StatefulWidget {
 }
 
 class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
-  final searchController = TextEditingController();
+  late final searchController = TextEditingController(text: widget.initialSearch);
   late String section = widget.initialSection;
   List<Map<String, dynamic>> items = [];
   ManufacturerPautaCatalog? pautas;
@@ -234,13 +239,16 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
 
   Widget referenceCard(Map<String, dynamic> row) {
     final highlighted =
-        row['review_state'] == 'fuente_contrastada_pendiente_mvz';
+        row['review_state'] == 'fuente_contrastada_pendiente_mvz' ||
+        row['review_state'] == 'aprobada_mvz';
     final alternatives = row['alternatives'] as int? ?? 1;
     final distinctIntervals = row['distinct_intervals'] as int? ?? 1;
     String value(String key) => (row[key] ?? '').toString().trim();
+    final literal = value('transcripcion');
+    final unit = value('unit');
     final range = value('min_value').isEmpty && value('max_value').isEmpty
-        ? (value('transcripcion').isEmpty ? 'Sin intervalo transcrito' : '')
-        : '${value('min_value')} – ${value('max_value')} ${value('unit')}';
+        ? (literal.isEmpty ? 'Sin intervalo transcrito' : '$literal $unit'.trim())
+        : '${value('min_value')} – ${value('max_value')} $unit';
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: VetCard(
@@ -254,37 +262,33 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
             const SizedBox(height: 6),
             if (range.isNotEmpty)
               Text(range, style: Theme.of(context).textTheme.titleLarge),
-            if (value('transcripcion').isNotEmpty)
+            if (literal.isNotEmpty && value('min_value').isNotEmpty)
               Text(
                 '«${value('transcripcion')}»',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             const SizedBox(height: 6),
-            Text(
-              highlighted
-                  ? 'Fuente externa contrastada · pendiente de revisión MVZ'
-                  : 'Transcripción pendiente de revisión MVZ',
-            ),
-            const Text(
-              'Consulta la fuente antes de decidir: esta ficha no calcula ni '
-              'prescribe.',
-            ),
+            if (!highlighted)
+              Text('No revisado', style: Theme.of(context).textTheme.bodySmall),
             if (distinctIntervals > 1)
               Text(
                 '$distinctIntervals intervalos distintos para esta especie, '
-                'parámetro y unidad. Revisa condiciones y fuentes.',
+                'parámetro y unidad.',
               ),
             if (distinctIntervals == 1 && alternatives > 1)
               Text('$alternatives fuentes registradas para este intervalo.'),
-            if (value('notes').isNotEmpty) Text(value('notes')),
+            if (value('notes').isNotEmpty)
+              Text(value('notes'), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 6),
             Text(
               'Fuente: ${value('source_title').isEmpty ? 'No identificada' : value('source_title')}',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
             if (value('source_row').isNotEmpty)
               Text(
                 'Origen: ${value('source_filename')} · '
                 '${value('source_sheet')} · fila ${value('source_row')}',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             if (value('source_url').isNotEmpty)
               TextButton.icon(
@@ -348,7 +352,15 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
     super.didUpdateWidget(old);
     // Otra clinica u otro repositorio: lo mostrado ya no corresponde.
     if (old.clinicId != widget.clinicId ||
-        old.repository != widget.repository) {
+        old.repository != widget.repository ||
+        old.initialSearch != widget.initialSearch ||
+        old.initialSection != widget.initialSection) {
+      if (old.initialSearch != widget.initialSearch) {
+        searchController.text = widget.initialSearch;
+      }
+      if (old.initialSection != widget.initialSection) {
+        section = widget.initialSection;
+      }
       load(reset: true);
     }
   }

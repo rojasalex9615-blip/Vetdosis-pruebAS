@@ -1607,6 +1607,7 @@ class CoreShell extends StatelessWidget {
                   )
                 else if (model.screen == 'Producción y grandes especies' || model.screen == 'Dashboard Pecuario' || model.screen == 'Producción pecuaria')
                   ProductionMenu(
+                    referenceLibrary: referenceLibrary,
                     member: auth?.active,
                     access: moduleAccess,
                     onNavigate: model.navigate,
@@ -1625,6 +1626,7 @@ class CoreShell extends StatelessWidget {
                 else if (model.screen == 'Exóticos' ||
                     model.screen == 'Dashboard Exóticos')
                   ExoticsMenu(
+                    referenceLibrary: referenceLibrary,
                     allowed: allowed('Exóticos'),
                     repository: exotics,
                     writeRepository: exoticsWrite,

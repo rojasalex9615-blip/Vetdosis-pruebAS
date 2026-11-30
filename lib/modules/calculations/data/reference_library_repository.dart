@@ -29,7 +29,7 @@ class SupabaseReferenceLibraryRepository implements ReferenceLibraryRepository {
     final raw = await client.rpc('reference_review_list', params: {
       'p_clinic': clinicId,
       'p_section': section,
-      'p_search': search,
+      'p_search': referenceSearchTerm(search),
       'p_offset': offset,
       'p_limit': 50,
     });
@@ -40,3 +40,30 @@ class SupabaseReferenceLibraryRepository implements ReferenceLibraryRepository {
     );
   }
 }
+
+/// Equivalencias domésticas inequívocas; no fusiona taxones exóticos.
+String referenceSpeciesKey(String value) {
+  final key = value.trim().toLowerCase();
+  return switch (key) {
+    'perro' || 'perros' || 'canino' || 'canina' || 'caninos' || 'caninas' => 'canino',
+    'gato' || 'gatos' || 'felino' || 'felina' || 'felinos' || 'felinas' => 'felino',
+    'cerdo' || 'cerdos' || 'porcino' || 'porcina' || 'porcinos' || 'porcinas' => 'porcino',
+    'bovino' || 'bovina' || 'bovinos' || 'bovinas' || 'vaca' || 'vacas' => 'bovino',
+    'equino' || 'equina' || 'equinos' || 'equinas' || 'caballo' || 'caballos' => 'equino',
+    'ovino' || 'ovina' || 'ovinos' || 'ovinas' || 'oveja' || 'ovejas' => 'ovino',
+    'caprino' || 'caprina' || 'caprinos' || 'caprinas' || 'cabra' || 'cabras' => 'caprino',
+    _ => key,
+  };
+}
+
+// El RPC busca subcadenas: los radicales cubren género y plural.
+String referenceSearchTerm(String value) => switch (referenceSpeciesKey(value)) {
+  'canino' => 'canin',
+  'felino' => 'felin',
+  'porcino' => 'porcin',
+  'bovino' => 'bovin',
+  'equino' => 'equin',
+  'ovino' => 'ovin',
+  'caprino' => 'caprin',
+  _ => value,
+};
