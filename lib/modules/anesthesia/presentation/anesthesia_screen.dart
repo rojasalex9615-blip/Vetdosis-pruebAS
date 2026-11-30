@@ -65,8 +65,10 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
       await widget.saveRecord!(snapshot());
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo guardar. Conserva el registro y reintenta.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo guardar. Conserva el registro y reintenta.')));
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
