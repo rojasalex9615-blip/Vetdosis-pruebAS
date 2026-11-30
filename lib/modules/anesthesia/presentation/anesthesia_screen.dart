@@ -4,11 +4,12 @@ import '../domain/anesthesia_record.dart';
 /// Local working draft. No automatic drug recommendations or clinical targets.
 class AnesthesiaScreen extends StatefulWidget {
   const AnesthesiaScreen({super.key, this.openTool, this.saveRecord,
-    this.patientName, this.species, this.weight, this.initialRecord});
+    this.patientName, this.species, this.weight, this.initialRecord, this.readOnly = false});
+  final bool readOnly;
 
   final AnesthesiaRecord? initialRecord;
 
-  final Future<void> Function(String notes)? saveRecord;
+  final Future<void> Function(AnesthesiaRecord record)? saveRecord;
   final String? patientName, species, weight;
 
   final void Function(BuildContext, String, String)? openTool;
@@ -58,21 +59,8 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
     if (saving || widget.saveRecord == null) return;
     setState(() => saving = true);
     try {
-      final notes = StringBuffer('Registro anestésico\n');
-      for (final section in sections.entries) {
-        notes.writeln(section.key);
-        for (final field in section.value) {
-          final value = controllers[field]!.text.trim();
-          if (value.isNotEmpty) notes.writeln('$field: $value');
-        }
-      }
-      for (final (time, values) in readings) {
-        notes.writeln(time.toUtc().toIso8601String());
-        for (final entry in values.entries) {
-          notes.writeln('${entry.key}: ${entry.value}');
-        }
-      }
-      await widget.saveRecord!(notes.toString());
+      recordReading();
+      await widget.saveRecord!(snapshot());
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -134,7 +122,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(widget.saveRecord == null
+          Text(widget.readOnly ? 'Consulta de registro histórico.' : widget.saveRecord == null
               ? 'Borrador local: los datos no se guardan al salir.'
               : 'Registro vinculado al expediente. Guarda antes de salir.'),
           if (widget.saveRecord != null)
@@ -181,7 +169,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
               padding: const EdgeInsets.only(top: 12),
               child: TextField(
                 controller: controllers[field],
-                readOnly: widget.patientName != null &&
+                readOnly: widget.readOnly || saving || widget.patientName != null &&
                     (field == 'Paciente / identificación' || field == 'Especie'),
                 decoration: InputDecoration(labelText: field,
                     border: const OutlineInputBorder()),
@@ -190,7 +178,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
             ),
           if (title == 'Monitorización') ...[
             const SizedBox(height: 12),
-            FilledButton(onPressed: recordReading,
+            FilledButton(onPressed: widget.readOnly || saving ? null : recordReading,
               child: const Text('Registrar medición')),
             for (final (time, values) in readings.reversed)
               Card(child: ListTile(
