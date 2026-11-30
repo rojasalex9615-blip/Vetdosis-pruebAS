@@ -46,8 +46,10 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
         });
       }
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Guardado incompleto. Conserva los pendientes y reintenta.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Guardado incompleto. Conserva los pendientes y reintenta.')));
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
