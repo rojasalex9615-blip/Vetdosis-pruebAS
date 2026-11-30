@@ -2,6 +2,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'clinical_models.dart';
 import 'rapid_tests/rapid_test_repository.dart';
 
+abstract interface class AnesthesiaRepository {
+  Future<List<Map<String, dynamic>>> anesthesiaRecords(String caseId, {int offset = 0});
+  Future<String> saveAnesthesia(String caseId, String? procedureId, int revision,
+      Map<String, dynamic> payload, String operationId);
+}
+
 abstract interface class ClinicalRepository {
   Future<List<ClinicalCase>> cases(String clinicId, String? patientId);
   Future<ClinicalBundle> bundle(String caseId);
@@ -69,6 +75,7 @@ abstract interface class DeathPermissionRepository {
 
 class SupabaseClinicalRepository
     implements
+        AnesthesiaRepository,
         RapidTestProvider,
         ClinicalRepository,
         ClinicalPermissionRepository,
@@ -76,6 +83,17 @@ class SupabaseClinicalRepository
         DeathPermissionRepository {
   SupabaseClinicalRepository(this.client);
   final SupabaseClient client;
+  @override
+  Future<List<Map<String, dynamic>>> anesthesiaRecords(String caseId, {int offset = 0}) async =>
+      (await rpc('anesthesia_records_list', {'p_case': caseId, 'p_offset': offset}) as List)
+          .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  @override
+  Future<String> saveAnesthesia(String caseId, String? procedureId, int revision,
+      Map<String, dynamic> payload, String operationId) async =>
+      await rpc('anesthesia_record_save', {
+        'p_case': caseId, 'p_procedure': procedureId, 'p_revision': revision,
+        'p_payload': payload, 'p_operation': operationId,
+      }) as String;
   @override
   RapidTestRepository get rapidTests => SupabaseRapidTestRepository(client);
   @override
