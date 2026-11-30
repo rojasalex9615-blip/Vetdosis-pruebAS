@@ -239,13 +239,16 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
 
   Widget referenceCard(Map<String, dynamic> row) {
     final highlighted =
-        row['review_state'] == 'fuente_contrastada_pendiente_mvz' || row['review_state'] == 'aprobada_mvz';
+        row['review_state'] == 'fuente_contrastada_pendiente_mvz' ||
+        row['review_state'] == 'aprobada_mvz';
     final alternatives = row['alternatives'] as int? ?? 1;
     final distinctIntervals = row['distinct_intervals'] as int? ?? 1;
     String value(String key) => (row[key] ?? '').toString().trim();
+    final literal = value('transcripcion');
+    final unit = value('unit');
     final range = value('min_value').isEmpty && value('max_value').isEmpty
-        ? (value('transcripcion').isEmpty ? 'Sin intervalo transcrito' : '')
-        : '${value('min_value')} – ${value('max_value')} ${value('unit')}';
+        ? (literal.isEmpty ? 'Sin intervalo transcrito' : '$literal $unit'.trim())
+        : '${value('min_value')} – ${value('max_value')} $unit';
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: VetCard(
@@ -259,7 +262,7 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
             const SizedBox(height: 6),
             if (range.isNotEmpty)
               Text(range, style: Theme.of(context).textTheme.titleLarge),
-            if (value('transcripcion').isNotEmpty)
+            if (literal.isNotEmpty && value('min_value').isNotEmpty)
               Text(
                 '«${value('transcripcion')}»',
                 style: Theme.of(context).textTheme.bodyMedium,
@@ -274,7 +277,8 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
               ),
             if (distinctIntervals == 1 && alternatives > 1)
               Text('$alternatives fuentes registradas para este intervalo.'),
-            if (value('notes').isNotEmpty) Text(value('notes')),
+            if (value('notes').isNotEmpty)
+              Text(value('notes'), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 6),
             Text(
               'Fuente: ${value('source_title').isEmpty ? 'No identificada' : value('source_title')}',
@@ -348,7 +352,15 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
     super.didUpdateWidget(old);
     // Otra clinica u otro repositorio: lo mostrado ya no corresponde.
     if (old.clinicId != widget.clinicId ||
-        old.repository != widget.repository) {
+        old.repository != widget.repository ||
+        old.initialSearch != widget.initialSearch ||
+        old.initialSection != widget.initialSection) {
+      if (old.initialSearch != widget.initialSearch) {
+        searchController.text = widget.initialSearch;
+      }
+      if (old.initialSection != widget.initialSection) {
+        section = widget.initialSection;
+      }
       load(reset: true);
     }
   }
