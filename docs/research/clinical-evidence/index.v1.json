@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "clinical_use": false,
+  "files": [
+    {
+      "path": "mammals.candidates.v1.json",
+      "count": 47
+    },
+    {
+      "path": "reptiles.candidates.v1.json",
+      "count": 58
+    },
+    {
+      "path": "ornamental-birds.candidates.v1.json",
+      "count": 73
+    },
+    {
+      "path": "production-birds.candidates.v1.json",
+      "count": 38
+    },
+    {
+      "path": "anesthesia-cam.candidates.v1.json",
+      "count": 58
+    },
+    {
+      "path": "emergency-observations.part1.candidates.v1.json",
+      "count": 43
+    },
+    {
+      "path": "emergency-observations.part2.candidates.v1.json",
+      "count": 29
+    },
+    {
+      "path": "cross-cutting.candidates.v1.json",
+      "count": 13
+    }
+  ],
+  "total_records": 359,
+  "notes": [
+    "Counts include cross-references and discrepancies, not unique clinical facts.",
+    "Original source verification and semantic deduplication pending.",
+    "No clinical activation."
+  ]
+}
