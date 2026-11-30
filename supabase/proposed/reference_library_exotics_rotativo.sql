@@ -14,7 +14,7 @@ begin
     or private.permission_effective(p_clinic,auth.uid(),'clinical.read') is null
   then raise exception 'reference_review_access_denied'; end if;
 
-  with raw_values as (
+  with raw_values(id,section,species,parameter,min_value,max_value,unit,source_title,source_url,notes,review_state,source_filename,source_sheet,source_row,rationale,transcripcion) as (
     select r.id::text, case when r.original_payload->>'Grupo' in ('Fisiología','Reproducción','Reproducción y manejo') then 'fisiologia' else 'laboratorio' end,
       r.original_payload->>'Especie', r.original_payload->>'Parámetro', r.original_payload->>'Mín.', r.original_payload->>'Máx.',
       r.original_payload->>'Unidad', r.original_payload->>'Obra', null::text,
