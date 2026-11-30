@@ -112,6 +112,58 @@
       "sourceContrast": "original_checked_for_extracted_fields",
       "clinicalReview": "pending",
       "automaticRecommendation": false
+    },
+    {
+      "id": "uam2021-lantana-bovine",
+      "agent": "Lantana camara",
+      "species": "bovino",
+      "pages": "32",
+      "mechanism": "Triterpenos lantadenos; lesión hepática, renal y neurológica descrita",
+      "aliases": [
+        "siete colores",
+        "matizadilla"
+      ],
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
+    },
+    {
+      "id": "uam2021-senecio-bovine",
+      "agent": "Senecio spp.",
+      "species": "bovino",
+      "pages": "37",
+      "exposure": "Heno contaminado",
+      "mechanism": "Alcaloides pirrolizidínicos; daño hepatocelular y megalocitosis",
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
+    },
+    {
+      "id": "uam2021-nitrate-bovine",
+      "agent": "Nitratos y nitritos",
+      "species": "bovino",
+      "pages": "42",
+      "mechanism": "Conversión ruminal a nitrito, metahemoglobinemia e hipoxia",
+      "signs": [
+        "Debilidad",
+        "Cianosis",
+        "Taquipnea",
+        "Sangre de color achocolatado"
+      ],
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
+    },
+    {
+      "id": "uam2021-npn-bovine",
+      "agent": "Nitrógeno no proteico",
+      "species": "bovino",
+      "pages": "50",
+      "exposure": "Urea o pollinaza en alimentación",
+      "mechanism": "Sobrecarga de amonio que supera capacidad hepática de síntesis de urea",
+      "sourceContrast": "original_checked_for_extracted_fields",
+      "clinicalReview": "pending",
+      "automaticRecommendation": false
     }
   ]
 }
