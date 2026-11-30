@@ -2616,6 +2616,44 @@ class _PorcinoBandFlowPanelState extends State<PorcinoBandFlowPanel> {
   PorcinoBandFlow? result;
   String? error;
   bool saving = false;
+  PorcinoBandPlan? editing;
+
+  Future<void> openSaved() async {
+    final repository = widget.repository;
+    final clinic = widget.clinicId;
+    if (repository == null || clinic == null) return;
+    try {
+      final plans = await repository.listBandPlans(clinic);
+      if (!mounted) return;
+      final plan = await showDialog<PorcinoBandPlan>(context: context, builder: (context) => SimpleDialog(
+        title: const Text('Abrir plan guardado'),
+        children: [
+          if (plans.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('No hay planes completos guardados.')),
+          for (final plan in plans)
+            if (plan.inputs.containsKey('vientres') && plan.inputs.containsKey('gestacion') && plan.inputs.containsKey('lactancia') && plan.inputs.containsKey('dias_abiertos') && plan.inputs.containsKey('intervalo') && plan.inputs.containsKey('infertilidad_pct') && plan.inputs.containsKey('nacidos_vivos') && plan.inputs.containsKey('mortalidad_pct') && plan.inputs.containsKey('bandas_lactancia') && plan.inputs.containsKey('bandas_lavado') && plan.inputs.containsKey('reemplazo_pct'))
+              SimpleDialogOption(onPressed: () => Navigator.pop(context, plan), child: Text(plan.name)),
+          SimpleDialogOption(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        ],
+      ));
+      if (!mounted || plan == null) return;
+      editing = plan;
+      planName.text = plan.name;
+      sows.text = plan.inputs['vientres'].toString();
+      gestation.text = plan.inputs['gestacion'].toString();
+      lactation.text = plan.inputs['lactancia'].toString();
+      open.text = plan.inputs['dias_abiertos'].toString();
+      interval.text = plan.inputs['intervalo'].toString();
+      infertility.text = plan.inputs['infertilidad_pct'].toString();
+      bornAlive.text = plan.inputs['nacidos_vivos'].toString();
+      pigletMortality.text = plan.inputs['mortalidad_pct'].toString();
+      nursingBands.text = plan.inputs['bandas_lactancia'].toString();
+      washBands.text = plan.inputs['bandas_lavado'].toString();
+      replacement.text = plan.inputs['reemplazo_pct'].toString();
+      calculate();
+    } catch (_) {
+      if (mounted) setState(() => savedMessage = 'No se pudieron recuperar los planes.');
+    }
+  }
   String? savedMessage;
   final planName = TextEditingController();
 
@@ -2630,7 +2668,9 @@ class _PorcinoBandFlowPanelState extends State<PorcinoBandFlowPanel> {
     }
     setState(() { saving = true; savedMessage = null; });
     try {
-      await repository.saveBandPlan(clinic, {
+      final id = await repository.saveBandPlan(clinic, {
+        if (editing != null) 'id': editing!.id,
+        if (editing != null) 'version': editing!.version,
         'nombre': planName.text.trim(),
         'especie': 'cerdo',
         'entradas': <String, dynamic>{
@@ -2658,7 +2698,11 @@ class _PorcinoBandFlowPanelState extends State<PorcinoBandFlowPanel> {
           'replacementsPerMonth': r.replacementsPerMonth,
         },
       }, operation: newOperationId());
-      if (mounted) setState(() => savedMessage = 'Plan y resultados guardados.');
+      final plans = await repository.listBandPlans(clinic);
+      if (mounted) setState(() {
+        editing = plans.where((plan) => plan.id == id).firstOrNull;
+        savedMessage = 'Plan y resultados guardados.';
+      });
     } catch (_) {
       if (mounted) setState(() => savedMessage = 'No se pudo guardar el plan.');
     } finally {
@@ -2736,6 +2780,10 @@ class _PorcinoBandFlowPanelState extends State<PorcinoBandFlowPanel> {
                 'Ciclo, servicios, partos, lechones, jaulas y reemplazos. '
                 'Ejemplo de clase: 550 vientres, banda de 14 días.',
           ),
+          if (widget.repository != null && widget.clinicId != null) ...[
+            OutlinedButton(onPressed: saving ? null : openSaved, child: const Text('Abrir plan guardado')),
+            if (editing != null) OutlinedButton(onPressed: saving ? null : () => setState(() { editing = null; planName.clear(); savedMessage = null; }), child: const Text('Guardar como plan nuevo')),
+          ],
           _Field(controller: sows, label: 'Vientres', onChanged: reset),
           _Field(
             controller: gestation,
@@ -2825,8 +2873,8 @@ class _PorcinoBandFlowPanelState extends State<PorcinoBandFlowPanel> {
             const SizedBox(height: 12),
             TextField(controller: planName, decoration: const InputDecoration(labelText: 'Nombre del plan calculado')),
             VetActionButton(icon: VetIcons.save, label: 'Guardar cálculo completo', onPressed: saving ? null : saveResult),
-            if (savedMessage != null) Text(savedMessage!),
           ],
+          if (savedMessage != null) Text(savedMessage!),
         ],
       ),
     );
