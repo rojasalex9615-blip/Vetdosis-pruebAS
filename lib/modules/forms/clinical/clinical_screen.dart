@@ -413,11 +413,12 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
 
   Future<void> openAnesthesia() async {
     final bundle = model.selected;
-    final repository = widget.repository;
-    if (bundle == null || repository is! AnesthesiaRepository) {
+    final source = widget.repository;
+    if (bundle == null || source is! AnesthesiaRepository) {
       message('Repositorio de anestesia no disponible.');
       return;
     }
+    final repository = source as AnesthesiaRepository;
     final caseId = bundle.caseData.id;
     await model.load(caseId: caseId);
     if (!mounted) return;
