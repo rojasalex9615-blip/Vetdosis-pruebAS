@@ -13,7 +13,7 @@ class _EmergencyAssessmentScreenState extends State<EmergencyAssessmentScreen> {
   final fields = <String, TextEditingController>{
     for (final key in ['Vía aérea', 'Respiración', 'Circulación',
       'Estado neurológico', 'Exposición y ambiente', 'Intervención',
-      'Respuesta clínica'])
+      'Respuesta clínica', 'Destino del paciente', 'Plan de seguimiento'])
       key: TextEditingController(),
   };
 
@@ -49,6 +49,10 @@ class _EmergencyAssessmentScreenState extends State<EmergencyAssessmentScreen> {
   }
 
   void finish(String kind, Iterable<String> keys) {
+    if (!keys.any((key) => fields[key]!.text.trim().isNotEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Registra al menos un hallazgo o actuación.')));
+      return;
+    }
     final capturedAt = DateTime.now();
     Navigator.of(context).pop(<String, Object>{
       'kind': kind,
@@ -83,12 +87,20 @@ class _EmergencyAssessmentScreenState extends State<EmergencyAssessmentScreen> {
           ),
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: () => finish('assessment', fields.keys),
+          onPressed: () => finish('assessment', fields.keys.where((key) => key != 'Destino del paciente' && key != 'Plan de seguimiento')),
           child: const Text('Continuar con evaluación'),
         ),
         OutlinedButton(
           onPressed: () => finish('intervention', ['Intervención', 'Respuesta clínica']),
           child: const Text('Continuar solo con intervención'),
+        ),
+        OutlinedButton(
+          onPressed: () => finish('reassessment', ['Vía aérea', 'Respiración', 'Circulación', 'Estado neurológico', 'Exposición y ambiente', 'Respuesta clínica']),
+          child: const Text('Registrar reevaluación'),
+        ),
+        OutlinedButton(
+          onPressed: () => finish('disposition', ['Destino del paciente', 'Plan de seguimiento']),
+          child: const Text('Registrar disposición y seguimiento'),
         ),
       ],
     ),
