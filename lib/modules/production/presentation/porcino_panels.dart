@@ -3787,6 +3787,27 @@ class _PorcinoBandPlanPanelState extends State<PorcinoBandPlanPanel> {
                   '${plan.inputs['vientres'] ?? '—'} vientres',
                   style: textTheme.bodySmall,
                 ),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(plan.name),
+                    content: SingleChildScrollView(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Entradas'),
+                        for (final entry in plan.inputs.entries)
+                          Text('${entry.key}: ${entry.value}'),
+                        const SizedBox(height: 12),
+                        const Text('Resultados'),
+                        if (plan.results.isEmpty) const Text('Sin resultados guardados'),
+                        for (final entry in plan.results.entries)
+                          Text('${entry.key}: ${entry.value}'),
+                      ],
+                    )),
+                    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar'))],
+                  ),
+                ),
                 trailing: IconButton(
                   icon: const Icon(VetIcons.trash),
                   tooltip: 'Eliminar plan',
