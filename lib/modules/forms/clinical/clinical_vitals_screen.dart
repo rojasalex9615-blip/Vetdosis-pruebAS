@@ -623,6 +623,7 @@ class _ClinicalVitalsScreenState extends State<ClinicalVitalsScreen> {
                           onPressed: () => Navigator.push<void>(context, MaterialPageRoute(builder: (_) => ReferenceLibraryScreen(
                             repository: widget.referenceLibrary!,
                             clinicId: widget.member.clinicId,
+                            initialSearch: species,
                           ))),
                           icon: const Icon(VetIcons.book),
                           label: const Text('Consultar referencias fisiológicas'),
