@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../domain/anesthesia_record.dart';
 
 /// Local working draft. No automatic drug recommendations or clinical targets.
 class AnesthesiaScreen extends StatefulWidget {
   const AnesthesiaScreen({super.key, this.openTool, this.saveRecord,
-    this.patientName, this.species, this.weight});
+    this.patientName, this.species, this.weight, this.initialRecord});
+
+  final AnesthesiaRecord? initialRecord;
 
   final Future<void> Function(String notes)? saveRecord;
   final String? patientName, species, weight;
@@ -47,6 +50,10 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
   final controllers = <String, TextEditingController>{};
   int selected = 0;
   bool saving = false;
+  AnesthesiaRecord snapshot() => AnesthesiaRecord(
+    fields: {for (final entry in controllers.entries) entry.key: entry.value.text},
+    readings: readings,
+  );
   Future<void> save() async {
     if (saving || widget.saveRecord == null) return;
     setState(() => saving = true);
@@ -102,6 +109,13 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
     controllers['Paciente / identificación']!.text = widget.patientName ?? '';
     controllers['Especie']!.text = widget.species ?? '';
     controllers['Peso (kg)']!.text = widget.weight ?? '';
+    final initial = widget.initialRecord;
+    if (initial != null) {
+      for (final entry in initial.fields.entries) {
+        controllers[entry.key]?.text = entry.value;
+      }
+      readings.addAll(initial.readings);
+    }
   }
 
   @override
