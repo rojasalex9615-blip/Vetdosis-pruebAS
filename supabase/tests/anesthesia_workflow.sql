@@ -35,7 +35,7 @@ select public.permission_grant(current_setting('test.clinic')::uuid,'00000000-00
 reset role;
 with inserted as (insert into public.professional_profiles(clinic_id,user_id) values(current_setting('test.clinic')::uuid,'00000000-0000-0000-0000-000000000111') returning id) select set_config('test.profile',id::text,true) from inserted;
 with inserted as (insert into private.professional_profile_versions(profile_id,version,name,license,created_by) values(current_setting('test.profile')::uuid,1,'Synthetic professional','SYNTHETIC-ONLY','00000000-0000-0000-0000-000000000111') returning id) select set_config('test.profile_version',id::text,true) from inserted;
-select set_config('test.verification',(private.professional_record_external(current_setting('test.profile_version')::uuid,'00000000-0000-0000-0000-000000000114',clock_timestamp(),repeat('a',64),'Synthetic evidence only',clock_timestamp()+interval '1 day'))::text,true);
+select set_config('test.verification',(private.professional_record_external(current_setting('test.profile_version')::uuid,'00000000-0000-0000-0000-000000000114',statement_timestamp(),repeat('a',64),'Synthetic evidence only',clock_timestamp()+interval '1 day'))::text,true);
 select set_config('test.verification',current_setting('test.verification'),true);
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000111',false);
 set role authenticated;
