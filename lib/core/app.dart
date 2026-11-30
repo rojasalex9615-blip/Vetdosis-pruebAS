@@ -1822,6 +1822,7 @@ class CoreShell extends StatelessWidget {
                                           MaterialPageRoute<void>(
                                             builder: (_) => ClinicalScreen(
                                               repository: clinical!,
+                                              personalDoses: personalDoses,
                                               prescribing: prescribing,
                                               referenceLibrary:
                                                   referenceLibrary,
