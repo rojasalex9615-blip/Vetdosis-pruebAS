@@ -4055,11 +4055,95 @@ class _SavedPorcinoResults extends StatelessWidget {
   final String tool;
   final Map<String, dynamic> inputs;
   final List<(String, String)> rows;
+  Future<void> openHistory(BuildContext context) async {
+    try {
+      final plans = (await repository!.listBandPlans(clinicId!))
+          .where((plan) => plan.inputs['herramienta'] == tool).toList();
+      if (!context.mounted) return;
+      final selected = await showDialog<PorcinoBandPlan>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text('Historial: $tool'),
+          children: [
+            if (plans.isEmpty)
+              const Padding(padding: EdgeInsets.all(16),
+                child: Text('No hay escenarios guardados.')),
+            for (final plan in plans)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, plan),
+                child: Text(plan.name),
+              ),
+          ],
+        ),
+      );
+      if (selected == null || !context.mounted) return;
+      final action = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(selected.name),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Entradas'),
+                for (final entry in selected.inputs.entries)
+                  Text('${entry.key}: ${entry.value}'),
+                const SizedBox(height: 12),
+                const Text('Resultados guardados'),
+                for (final entry in selected.results.entries)
+                  Text('${entry.key}: ${entry.value}'),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context),
+              child: const Text('Cerrar')),
+            TextButton(onPressed: () => Navigator.pop(context, 'copy'),
+              child: const Text('Duplicar')),
+            TextButton(onPressed: () => Navigator.pop(context, 'replace'),
+              child: const Text('Actualizar con cálculo actual')),
+          ],
+        ),
+      );
+      if (action == null || !context.mounted) return;
+      final name = await showDialog<String>(
+        context: context,
+        builder: (context) => _PorcinoScenarioName(
+          tool: action == 'copy' ? '${selected.name} (copia)' : selected.name),
+      );
+      if (name == null || !context.mounted) return;
+      await repository!.saveBandPlan(clinicId!, {
+        if (action == 'replace') 'id': selected.id,
+        if (action == 'replace') 'version': selected.version,
+        'nombre': name,
+        'especie': selected.species,
+        'entradas': action == 'copy' ? selected.inputs :
+          {'tipo': 'escenario_calculado', 'herramienta': tool, ...inputs},
+        'resultados': action == 'copy' ? selected.results :
+          {for (final (label, value) in rows) label: value},
+      }, operation: newOperationId());
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Escenario guardado')));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo consultar o actualizar el escenario')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _Results(rows),
+      if (repository != null && clinicId != null)
+        OutlinedButton(
+          onPressed: () => openHistory(context),
+          child: const Text('Historial de escenarios'),
+        ),
       if (repository != null && clinicId != null)
         OutlinedButton.icon(
           icon: const Icon(VetIcons.save),
