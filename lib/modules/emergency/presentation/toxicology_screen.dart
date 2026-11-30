@@ -4,7 +4,7 @@ import '../domain/toxicology_catalog.dart';
 /// Pantalla de registro toxicologico descriptivo.
 ///
 /// Conserva el formulario y contrato de retorno originales (kind, observed_at,
-/// fields). Anade consulta opcional de referencias bibliograficas desde un
+/// fields). Anade consulta opcional de referencias bibliográficas desde un
 /// [ToxicologyCatalog] inyectado; la consulta no modifica el formulario ni
 /// crea evento. No calcula antidotos ni prescribe tratamiento.
 class ToxicologyScreen extends StatefulWidget {
@@ -15,7 +15,7 @@ class ToxicologyScreen extends StatefulWidget {
   });
   final String species;
 
-  /// Catalogo opcional de variantes toxicologicas para consulta bibliografica.
+  /// Catalogo opcional de variantes toxicologicas para consulta bibliográfica.
   final ToxicologyCatalog? catalog;
   @override
   State<ToxicologyScreen> createState() => _ToxicologyScreenState();
@@ -25,12 +25,12 @@ class _ToxicologyScreenState extends State<ToxicologyScreen> {
   final fields = {
     for (final label in [
       'Agente sospechoso o confirmado',
-      'Producto y concentracion',
-      'Via de exposicion',
+      'Producto y concentración',
+      'Vía de exposición',
       'Cantidad estimada y unidad',
-      'Fecha y hora de exposicion',
-      'Manifestaciones clinicas',
-      'Pruebas diagnosticas',
+      'Fecha y hora de exposición',
+      'Manifestaciones clínicas',
+      'Pruebas diagnósticas',
       'Actuaciones realizadas',
       'Respuesta y seguimiento'
     ])
@@ -53,7 +53,7 @@ class _ToxicologyScreenState extends State<ToxicologyScreen> {
     if (values.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text(
-              'Registra al menos un dato de exposicion o hallazgo.')));
+              'Registra al menos un dato de exposición o hallazgo.')));
       return;
     }
     Navigator.pop(context, <String, Object>{
@@ -75,27 +75,27 @@ class _ToxicologyScreenState extends State<ToxicologyScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Toxicologia e intoxicaciones')),
+        appBar: AppBar(title: const Text('Toxicología e intoxicaciones')),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text(widget.species),
             const Text(
-                'Registro descriptivo. No identifica automaticamente el toxico ni prescribe tratamiento.'),
+                'Registro descriptivo. No identifica automáticamente el tóxico ni prescribe tratamiento.'),
             if (widget.catalog != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: OutlinedButton.icon(
                   onPressed: _consultReferences,
                   icon: const Icon(Icons.menu_book),
-                  label: const Text('Consultar referencias toxicologicas'),
+                  label: const Text('Consultar referencias toxicológicas'),
                 ),
               ),
             if (widget.catalog == null)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
-                  'Consulta bibliografica no disponible en esta sesion.',
+                  'Consulta bibliográfica no disponible en esta sesión.',
                   style: TextStyle(fontStyle: FontStyle.italic),
                 ),
               ),
@@ -113,7 +113,7 @@ class _ToxicologyScreenState extends State<ToxicologyScreen> {
       );
 }
 
-/// Dialogo de consulta bibliografica de toxicologia.
+/// Dialogo de consulta bibliográfica de toxicologia.
 ///
 /// Busca variantes por agente o alias dentro de la especie del paciente.
 /// No modifica el registro ni crea evento.
@@ -178,7 +178,7 @@ class _ToxicologyReferenceDialogState
               children: [
                 const Expanded(
                   child: Text(
-                    'Referencias toxicologicas',
+                    'Referencias toxicológicas',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -194,7 +194,7 @@ class _ToxicologyReferenceDialogState
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Text(
-                  'Sin catalogo bibliografico disponible.\nNo se muestran datos no verificados.',
+                  'Sin catálogo bibliografico disponible.\nNo se muestran datos no verificados.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontStyle: FontStyle.italic),
                 ),
@@ -210,7 +210,7 @@ class _ToxicologyReferenceDialogState
               ),
               const SizedBox(height: 8),
               SizedBox(
-                height: 320,
+                height: (MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom - 260).clamp(80.0, 320.0).toDouble(),
                 child: _results.isEmpty
                     ? Center(
                         child: Text(_searched
@@ -231,8 +231,8 @@ class _ToxicologyReferenceDialogState
                                 _DetailRow('Localizador', v.locator),
                                 if (v.context != null)
                                   _DetailRow('Contexto', v.context!),
-                                _DetailRow('Contraste de fuente', v.sourceContrast),
-                                _DetailRow('Revision clinica', v.clinicalReview),
+                                _DetailRow('Contraste de fuente', v.sourceContrast == 'original_checked_for_extracted_fields' ? 'Fuente original contrastada' : v.sourceContrast),
+                                _DetailRow('Revisión clínica', v.clinicalReview == 'pending' ? 'Pendiente de revisión MVZ' : v.clinicalReview),
                                 if (v.details.isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
@@ -250,7 +250,7 @@ class _ToxicologyReferenceDialogState
                                             padding: const EdgeInsets.only(
                                                 top: 2),
                                             child: Text(
-                                                '${entry.key}: ${entry.value}'),
+                                                '${_detailLabels[entry.key] ?? entry.key}: ${entry.value}'),
                                           ),
                                       ],
                                     ),
@@ -268,7 +268,7 @@ class _ToxicologyReferenceDialogState
                                   padding: EdgeInsets.symmetric(
                                       horizontal: 16, vertical: 4),
                                   child: Text(
-                                    'Consulta bibliografica. No sustituye valoracion clinica ni prescribe tratamiento.',
+                                    'Consulta bibliográfica. No sustituye valoración clínica ni prescribe tratamiento.',
                                     style: TextStyle(
                                         fontSize: 12,
                                         fontStyle: FontStyle.italic),
@@ -287,6 +287,13 @@ class _ToxicologyReferenceDialogState
     );
   }
 }
+
+const _detailLabels = {
+  'exposure': 'Exposición', 'mechanism': 'Mecanismo',
+  'signs': 'Signos clínicos', 'onset': 'Inicio',
+  'diagnosis': 'Diagnóstico', 'treatmentSummary': 'Tratamiento descrito por la fuente',
+  'reviewNotes': 'Notas de revisión',
+};
 
 class _DetailRow extends StatelessWidget {
   const _DetailRow(this.label, this.value);
