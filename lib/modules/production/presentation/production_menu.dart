@@ -22,6 +22,8 @@ import '../../aviculture/presentation/poultry_index_screen.dart';
 import '../../incubation/presentation/incubation_screen.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../calculations/presentation/calculation_screen.dart';
+import '../../calculations/presentation/reference_library_screen.dart';
+import '../../calculations/data/reference_library_repository.dart';
 import '../../core/domain/module_access.dart';
 import '../../core/domain/navigation_access.dart';
 import '../../../vet_ui/vet_icons.dart';
@@ -50,6 +52,7 @@ class ProductionMenu extends StatefulWidget {
     super.key,
     required this.onNavigate,
     this.member,
+    this.referenceLibrary,
     this.access,
     this.porcino,
     this.farm,
@@ -66,6 +69,7 @@ class ProductionMenu extends StatefulWidget {
   });
   final ValueChanged<String> onNavigate;
   final ClinicMembership? member;
+  final ReferenceLibraryRepository? referenceLibrary;
   final ModuleAccess? access;
   final PorcinoRepository? porcino;
 
@@ -752,6 +756,16 @@ class _ProductionMenuState extends State<ProductionMenu> {
         ],
       ),
       Text(chosen, style: Theme.of(context).textTheme.titleLarge),
+      if (widget.referenceLibrary != null && widget.member != null)
+        for (final section in ['fisiologia', 'laboratorio'])
+          OutlinedButton.icon(
+            icon: Icon(section == 'fisiologia' ? VetIcons.heartPulse : VetIcons.flask),
+            label: Text(section == 'fisiologia' ? 'Constantes y fisiología' : 'Referencias de laboratorio'),
+            onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
+              builder: (_) => ReferenceLibraryScreen(repository: widget.referenceLibrary!, clinicId: widget.member!.clinicId, initialSection: section, initialSearch: switch (chosen) { 'Porcinos' => 'cerd', 'Bovinos' => 'bovin', 'Equinos' => 'equin', 'Ovinos' => 'ovin', 'Caprinos' => 'caprin', 'Aves' => 'ave', _ => chosen }),
+            )),
+          ),
+
       const SizedBox(height: 12),
       Text('Actividad', style: Theme.of(context).textTheme.titleMedium),
       HorizontalChoiceStrip(
