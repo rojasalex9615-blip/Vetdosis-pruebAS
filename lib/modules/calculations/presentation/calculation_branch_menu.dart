@@ -20,6 +20,7 @@ class CalculationBranchMenu extends StatelessWidget {
     required this.onBranchChanged,
     required this.onOpen,
     this.showAviculture = false,
+    this.onOpenAnesthesia,
   });
   final ClinicalBranch branch;
   final ValueChanged<ClinicalBranch> onBranchChanged;
@@ -27,6 +28,7 @@ class CalculationBranchMenu extends StatelessWidget {
 
   /// Las de aves solo se ofrecen con acceso a produccion.
   final bool showAviculture;
+  final VoidCallback? onOpenAnesthesia;
 
   List<CalculationEntry> get entries => [
     for (final entry in calculationBranches[branch] ?? const <CalculationEntry>[])
@@ -45,7 +47,7 @@ class CalculationBranchMenu extends StatelessWidget {
       OutlinedButton.icon(
         icon: const Icon(Icons.monitor_heart_outlined),
         label: const Text('Anestesia y analgesia'),
-        onPressed: () => Navigator.of(context).push<void>(
+        onPressed: onOpenAnesthesia ?? () => Navigator.of(context).push<void>(
           MaterialPageRoute(builder: (_) => const AnesthesiaScreen()),
         ),
       ),
