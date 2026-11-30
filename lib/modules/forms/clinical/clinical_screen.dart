@@ -3,6 +3,7 @@ import '../../prescribing/presentation/prescribing_screen.dart';
 import '../../calculations/data/reference_library_repository.dart';
 import 'package:flutter/material.dart';
 import '../../anesthesia/presentation/anesthesia_screen.dart';
+import '../../anesthesia/domain/anesthesia_record.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../patients/presentation/patient_view_model.dart'
     show newOperationId;
@@ -409,24 +410,63 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
 
   Future<void> openAnesthesia() async {
     final bundle = model.selected;
-    if (bundle == null) return;
-    var operation = newOperationId();
-    String? previous;
-    final observed = DateTime.now().toUtc().toIso8601String();
-    final saved = await Navigator.push<bool>(context, MaterialPageRoute(
-      builder: (_) => AnesthesiaScreen(
-        patientName: bundle.caseData.patientName,
-        species: bundle.caseData.patientSpecies,
-        weight: latestWeight(bundle),
-        saveRecord: (notes) async {
-          if (previous != null && previous != notes) operation = newOperationId();
-          previous = notes;
-          await widget.repository.act(bundle.caseData.id, 'anestesia', notes,
-              widget.member.userId, observed, operation);
-        },
-      ),
-    ));
-    if (saved == true && mounted) await model.load(caseId: bundle.caseData.id);
+    final repository = widget.repository;
+    if (bundle == null || repository is! AnesthesiaRepository) {
+      message('Repositorio de anestesia no disponible.');
+      return;
+    }
+    final caseId = bundle.caseData.id;
+    try {
+      final rows = <Map<String, dynamic>>[];
+      for (var offset = 0;; offset += 20) {
+        final page = await repository.anesthesiaRecords(caseId, offset: offset);
+        rows.addAll(page);
+        if (page.length < 20) break;
+      }
+      if (!mounted) return;
+      final latest = <String, int>{};
+      for (final row in rows) {
+        final id = row['procedure_id'] as String;
+        final revision = row['revision'] as int;
+        if (revision > (latest[id] ?? 0)) latest[id] = revision;
+      }
+      final choice = await showDialog<int>(context: context, builder: (context) =>
+        SimpleDialog(title: const Text('Procedimientos anestésicos'), children: [
+          SimpleDialogOption(onPressed: () => Navigator.pop(context, -1),
+            child: const Text('Nuevo procedimiento')),
+          for (final (index, row) in rows.indexed)
+            SimpleDialogOption(onPressed: () => Navigator.pop(context, index),
+              child: Text('${row['recorded_at']} · revisión ${row['revision']}')),
+        ]));
+      if (!mounted || choice == null) return;
+      final row = choice == -1 ? null : rows[choice];
+      final procedure = row?['procedure_id'] as String?;
+      final revision = row?['revision'] as int? ?? 0;
+      final historical = procedure != null && latest[procedure] != revision;
+      var operation = newOperationId();
+      Map<String, dynamic>? previous;
+      final saved = await Navigator.push<bool>(context, MaterialPageRoute(
+        builder: (_) => AnesthesiaScreen(
+          patientName: bundle.caseData.patientName,
+          species: bundle.caseData.patientSpecies,
+          weight: latestWeight(bundle),
+          initialRecord: row == null ? null : AnesthesiaRecord.fromJson(
+            Map<String, dynamic>.from(row['payload'] as Map)),
+          readOnly: historical,
+          saveRecord: historical ? null : (record) async {
+            final payload = record.toJson();
+            if (previous != null && previous.toString() != payload.toString()) {
+              operation = newOperationId();
+            }
+            previous = payload;
+            await repository.saveAnesthesia(caseId, procedure, revision, payload, operation);
+          },
+        ),
+      ));
+      if (saved == true && mounted) await model.load(caseId: caseId);
+    } catch (_) {
+      if (mounted) message('No se pudo consultar el historial anestésico.');
+    }
   }
 
   Future<void> openVitals() async {
