@@ -61,10 +61,18 @@ select public.permission_grant(current_setting('test.clinic')::uuid,'00000000-00
 reset role;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000111',true);
 set role authenticated;
+reset role;
+with inserted as (insert into public.clinical_cases(clinic_id,patient_id,responsible_id,kind,title,reason,clinical_date) values(current_setting('test.clinic')::uuid,current_setting('test.patient')::uuid,'00000000-0000-0000-0000-000000000111','clinical_history','Second synthetic case','Synthetic reason',current_date) returning id) select set_config('test.second_case',id::text,true) from inserted;
+set role authenticated;
+select public.clinical_scope_bind(current_setting('test.second_case')::uuid,'evaluacion',current_setting('test.procedure')::uuid,true,'Synthetic','Synthetic');
+select public.clinical_scope_bind(current_setting('test.second_case')::uuid,'cuidados',current_setting('test.procedure')::uuid,true,'Synthetic','Synthetic');
+select public.clinical_authorize(current_setting('test.second_case')::uuid,auth.uid(),'evaluacion',to_char(clock_timestamp()+interval '1 day','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),repeat('7',48));
+select public.clinical_authorize(current_setting('test.second_case')::uuid,auth.uid(),'cuidados',to_char(clock_timestamp()+interval '1 day','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),repeat('8',48));
 do $$declare c uuid=current_setting('test.case')::uuid; e uuid=gen_random_uuid(); a uuid; b uuid; t timestamptz=clock_timestamp(); begin
  a=public.emergency_event_append(c,e,'assessment',t,'{"notes":"initial"}',repeat('b',48));
  b=public.emergency_event_append(c,e,'assessment',t,'{"notes":"initial"}',repeat('b',48));
  perform pg_temp.assert_true(a=b,'retry identity');
+ perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',current_setting('test.second_case'),e,'assessment',t,'{}',repeat('0',48)),'invalid_episode');
  perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',c,e,'intake',t,'{}',repeat('4',48)),'invalid_emergency_payload');
  perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',c,e,'transfusion',t,'{"product_id":"x","product_type":"x","administered_ml":"-1"}',repeat('5',48)),'invalid_emergency_payload');
  perform pg_temp.expect_error(format('select public.emergency_event_append(%L,%L,%L,%L,%L,%L)',c,e,'rcp',t,'{"kind":"unknown"}',repeat('6',48)),'invalid_emergency_payload');
