@@ -271,10 +271,12 @@ class _Results extends StatelessWidget {
                 children: [
                   Expanded(child: Text(label, style: textTheme.bodyMedium)),
                   const SizedBox(width: 12),
-                  Text(
-                    value,
-                    textAlign: TextAlign.right,
-                    style: textTheme.titleSmall,
+                  Flexible(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.right,
+                      style: textTheme.titleSmall,
+                    ),
                   ),
                 ],
               ),
@@ -3067,6 +3069,7 @@ class _PorcinoInventoryPanelState extends State<PorcinoInventoryPanel> {
                 ),
               ),
             _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Inventario por etapa',
+              displayRows: [('Inventario total', _fmt(r.total, 2))],
               onRestore: (saved) {
                 weanedPerBand.text = saved['weanedPerBand']?.toString() ?? weanedPerBand.text;
                 bandInterval.text = saved['bandInterval']?.toString() ?? bandInterval.text;
@@ -3699,7 +3702,12 @@ class _PorcinoFeedingSystemsPanelState
                 ),
             ],
           ),
-          _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Sistemas de alimentación', inputs: {'modelo': t.model, 'lineas': systems.text}, rows: [
+          _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Sistemas de alimentación', inputs: {'modelo': t.model, 'lineas': systems.text},
+            displayRows: [
+              ('Diámetro', '${_fmt(t.diameterInches, 1)}"'),
+              ('Longitud máxima', '${_fmt(t.maxLengthM, 0)} m'),
+              ('Capacidad máxima', '${t.capacity} ${t.unit}'),
+            ], rows: [
             ('Diámetro', '${_fmt(t.diameterInches, 1)}"'),
             ('Longitud máxima', '${_fmt(t.maxLengthM, 0)} m'),
             ('Capacidad máxima', '${t.capacity} ${t.unit}'),
@@ -4094,13 +4102,15 @@ class _PorcinoBiosecurityRefsPanelState
 
 class _SavedPorcinoResults extends StatelessWidget {
   const _SavedPorcinoResults({required this.repository, required this.clinicId,
-    required this.tool, required this.inputs, required this.rows, this.onRestore});
+    required this.tool, required this.inputs, required this.rows, this.onRestore,
+    this.displayRows});
   final PorcinoRepository? repository;
   final String? clinicId;
   final String tool;
   final Map<String, dynamic> inputs;
   final List<(String, String)> rows;
   final ValueChanged<Map<String, dynamic>>? onRestore;
+  final List<(String, String)>? displayRows;
   Future<void> openHistory(BuildContext context) async {
     try {
       final plans = (await repository!.listBandPlans(clinicId!))
@@ -4191,7 +4201,7 @@ class _SavedPorcinoResults extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _Results(rows),
+      _Results(displayRows ?? rows),
       if (repository != null && clinicId != null)
         OutlinedButton(
           onPressed: () => openHistory(context),
