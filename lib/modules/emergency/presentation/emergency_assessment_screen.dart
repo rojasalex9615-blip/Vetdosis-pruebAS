@@ -17,6 +17,29 @@ class _EmergencyAssessmentScreenState extends State<EmergencyAssessmentScreen> {
       key: TextEditingController(),
   };
 
+  DateTime? observedAt;
+
+  Future<void> chooseTime() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context, initialDate: observedAt ?? now,
+      firstDate: DateTime(2000), lastDate: now,
+    );
+    if (!mounted || date == null) return;
+    final time = await showTimePicker(
+      context: context, initialTime: TimeOfDay.fromDateTime(observedAt ?? now),
+    );
+    if (!mounted || time == null) return;
+    final selected = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (selected.isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('La actuación no puede estar en el futuro')),
+      );
+      return;
+    }
+    setState(() => observedAt = selected);
+  }
+
   @override
   void dispose() {
     for (final controller in fields.values) {
@@ -26,9 +49,11 @@ class _EmergencyAssessmentScreenState extends State<EmergencyAssessmentScreen> {
   }
 
   void finish(String kind, Iterable<String> keys) {
+    final capturedAt = DateTime.now();
     Navigator.of(context).pop(<String, Object>{
       'kind': kind,
-      'observed_at': DateTime.now().toUtc().toIso8601String(),
+      'observed_at': (observedAt ?? capturedAt).toUtc().toIso8601String(),
+      'recorded_at': capturedAt.toUtc().toIso8601String(),
       'fields': <String, String>{
         for (final key in keys)
           if (fields[key]!.text.trim().isNotEmpty)
@@ -46,6 +71,10 @@ class _EmergencyAssessmentScreenState extends State<EmergencyAssessmentScreen> {
         Text(widget.species),
         const Text('Borrador local. Campos vacíos: no registrados.'),
         const Text('Registro descriptivo; no determina tratamiento ni prioridad.'),
+        TextButton(
+          onPressed: chooseTime,
+          child: Text(observedAt == null ? 'Elegir hora de actuación' : observedAt!.toLocal().toString()),
+        ),
         for (final entry in fields.entries)
           TextField(
             controller: entry.value,
