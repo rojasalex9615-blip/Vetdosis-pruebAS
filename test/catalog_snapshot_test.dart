@@ -83,4 +83,39 @@ void main() {
     expect(copy.pautasJson, original.pautasJson);
     expect(copy.pautas, original.pautas);
   });
+
+  test('hash canónico compartido con PostgreSQL', () {
+    const canonical = '[{"a": {"a": 1, "b": 2}, "z": 1}]';
+    const expected =
+        'cb415421a71695058be190465753d29e3f889409609e0c228bc9d2e7e254a831';
+
+    expect(CatalogSnapshot.sha256Hex(canonical), expected);
+    final snapshot = CatalogSnapshot.fromJson({
+      'schema_version': CatalogSnapshot.schema,
+      'catalog_version': 'v1',
+      'sha256': expected,
+      'pautas_json': canonical,
+    });
+    expect(snapshot.sha256, expected);
+    expect(snapshot.pautasJson, canonical);
+  });
+
+  test('hashea el texto recibido, no una recodificación', () {
+    const canonical = '[{"a": 1, "b": 2}]';
+    final reencoded = jsonEncode(jsonDecode(canonical));
+
+    expect(
+      CatalogSnapshot.sha256Hex(canonical),
+      isNot(CatalogSnapshot.sha256Hex(reencoded)),
+    );
+    expect(
+      () => CatalogSnapshot.fromJson({
+        'schema_version': CatalogSnapshot.schema,
+        'catalog_version': 'v1',
+        'sha256': CatalogSnapshot.sha256Hex(reencoded),
+        'pautas_json': canonical,
+      }),
+      throwsFormatException,
+    );
+  });
 }

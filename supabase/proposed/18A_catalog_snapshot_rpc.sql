@@ -35,16 +35,53 @@ begin
   where gs.source_catalog = 'grok_pautas'
     and gs.status = 'validado';
 
+  -- Mismo esquema que assets/clinical/manufacturer_pautas.v1.json para que
+  -- ManufacturerPauta.read lo consuma sin un mapeo distinto en el cliente.
+  -- El estado se fija en 'validado': la consulta solo selecciona esa fila.
   select coalesce(
     jsonb_agg(
       jsonb_build_object(
-        'id', 'grok_pautas:' || r.row_key,
-        'source', 'Pautas_VetDosis_MAESTRO.csv',
-        'source_row', r.source_row,
-        'row_sha256', r.row_sha256,
-        'catalog_version', gs.catalog_version,
-        'review_status', gs.status,
-        'payload', r.original_payload
+        'id', coalesce(
+          nullif(btrim(r.original_payload->>'id_pauta'), ''),
+          'grok_pautas:' || r.row_key
+        ),
+        'product_name', r.original_payload->>'nombre_comercial',
+        'manufacturer', r.original_payload->>'fabricante',
+        'product_url', r.original_payload->>'url_plm',
+        'presentation', r.original_payload->>'presentacion_exacta',
+        'registro', r.original_payload->>'registro_sanitario',
+        'ingredients', r.original_payload->>'principio_activo',
+        'ingredient_amount', r.original_payload->>'cantidad_pa',
+        'ingredient_unit', r.original_payload->>'unidad_pa',
+        'ingredient_base', r.original_payload->>'base_pa',
+        'species', r.original_payload->>'especie',
+        'stage', r.original_payload->>'categoria_etapa',
+        'indication', r.original_payload->>'indicacion',
+        'age_weight_limits', r.original_payload->>'restricciones_edad_peso',
+        'literal', r.original_payload->>'posologia_literal',
+        'route', r.original_payload->>'via',
+        'dose_amount', r.original_payload->>'cantidad_admin',
+        'dose_unit', r.original_payload->>'unidad_admin',
+        'dose_reference', r.original_payload->>'referencia',
+        'rule', r.original_payload->>'tipo_regla',
+        'interval', r.original_payload->>'intervalo',
+        'duration', r.original_payload->>'duracion',
+        'applications', r.original_payload->>'num_aplicaciones',
+        'repeat_conditions', r.original_payload->>'condiciones_repetir',
+        'site_max', r.original_payload->>'maximo_dosis_sitio',
+        'weight_bands', r.original_payload->>'bandas_peso',
+        'tablet_split', r.original_payload->>'fraccionar_tabletas',
+        'contraindications', r.original_payload->>'contraindicaciones',
+        'withdrawal', r.original_payload->>'tiempo_retiro',
+        'evidence_url', r.original_payload->>'url_evidencia',
+        'evidence_section', r.original_payload->>'seccion_pdf',
+        'consulted_at', r.original_payload->>'fecha_consulta',
+        'discrepancies', r.original_payload->>'discrepancias',
+        'state', r.original_payload->>'estado_pauta',
+        'notes', r.original_payload->>'notas',
+        'review_status', 'validado',
+        'source', 'remote',
+        'warnings', '[]'::jsonb
       )
       order by r.row_key
     ),

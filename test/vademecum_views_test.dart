@@ -7,6 +7,7 @@ import 'package:vetdosis_pro/modules/doses/domain/catalog.dart';
 import 'package:vetdosis_pro/modules/doses/domain/manufacturer_pauta.dart';
 import 'package:vetdosis_pro/modules/doses/domain/pauta_farmacologica.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/farmacologico_views.dart';
+import 'package:vetdosis_pro/modules/doses/presentation/manufacturer_pauta_section.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/vademecum_screen.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/vademecum_views.dart';
 
@@ -89,6 +90,23 @@ class _LibraryFixture implements ReferenceLibraryRepository {
     return const ReferenceLibraryPage([], 0);
   }
 }
+
+ManufacturerPauta _pautaEstado(String id, {required bool validated}) =>
+    ManufacturerPauta.read({
+      'id': id,
+      'product_name': 'PRODUCTO $id',
+      'manufacturer': 'LAB',
+      'product_url': 'https://example.test/$id',
+      'species': 'Caninos',
+      'literal': '1 mL por 10 kg',
+      'dose_amount': '1',
+      'dose_unit': 'mL',
+      'dose_reference': 'por 10 kg de peso',
+      'rule': 'proporcional al peso',
+      'state': 'Pauta documentada',
+      'review_status': validated ? 'validado' : 'pendiente',
+      'source': validated ? 'remote' : 'local',
+    });
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -393,5 +411,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Oxitetraciclina'), findsOneWidget);
     expect(find.text('Fenbendazol'), findsNothing);
+  });
+
+  testWidgets('La ficha distingue validada de referencia pendiente', (
+    tester,
+  ) async {
+    final validated = _pautaEstado('v', validated: true);
+    final pending = _pautaEstado('p', validated: false);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ManufacturerPautaSection(pautas: [validated, pending]),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('1 validada(s) · 1 referencia(s) pendiente(s)'),
+      findsOneWidget,
+    );
+    expect(find.text('Validada'), findsOneWidget);
+    expect(find.text('Referencia pendiente'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

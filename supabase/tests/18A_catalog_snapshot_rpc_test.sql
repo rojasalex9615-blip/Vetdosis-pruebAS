@@ -85,8 +85,41 @@ values
     1,
     'sha-ok',
     jsonb_build_object(
+      'id_pauta', 'OK-1',
       'nombre_comercial', 'Producto OK',
-      'posologia_literal', '1 mL por kg de peso vivo'
+      'fabricante', 'Laboratorio OK',
+      'url_plm', 'https://www.diccionarioveterinarioplm.com/ok',
+      'presentacion_exacta', 'Frasco 10 mL',
+      'registro_sanitario', 'Q-0000-000',
+      'principio_activo', 'Principio',
+      'cantidad_pa', '10',
+      'unidad_pa', 'mg',
+      'base_pa', 'por mL',
+      'especie', 'Bovinos',
+      'categoria_etapa', 'no especificado',
+      'indicacion', 'Indicación',
+      'restricciones_edad_peso', 'no especificado',
+      'posologia_literal', '1 mL por kg de peso vivo',
+      'via', 'Intramuscular',
+      'cantidad_admin', '1',
+      'unidad_admin', 'mL',
+      'referencia', 'por kg de peso vivo',
+      'tipo_regla', 'proporcional al peso',
+      'intervalo', 'cada 24 h',
+      'duracion', '3 días',
+      'num_aplicaciones', '3',
+      'condiciones_repetir', 'no especificado',
+      'maximo_dosis_sitio', 'no especificado',
+      'bandas_peso', 'no aplica',
+      'fraccionar_tabletas', 'no aplica',
+      'contraindicaciones', 'ninguna',
+      'tiempo_retiro', 'no aplica',
+      'url_evidencia', 'https://www.diccionarioveterinarioplm.com/ok',
+      'seccion_pdf', 'DOSIS',
+      'fecha_consulta', '2026-11-01',
+      'discrepancias', 'ninguna',
+      'estado_pauta', 'Pauta documentada',
+      'notas', 'Nota'
     )
   ),
   (
@@ -129,11 +162,37 @@ begin
     raise exception 'se esperaba 1 pauta validada, llegaron %',
       jsonb_array_length(v_items);
   end if;
-  if v_items->0->>'id' <> 'grok_pautas:ok-1' then
+  if v_items->0->>'id' <> 'OK-1' then
     raise exception 'id inesperado: %', v_items->0->>'id';
   end if;
   if v_items->0->>'review_status' <> 'validado' then
     raise exception 'estado inesperado: %', v_items->0->>'review_status';
+  end if;
+  if v_items->0->>'source' <> 'remote' then
+    raise exception 'source inesperado: %', v_items->0->>'source';
+  end if;
+  if v_items->0->>'product_name' <> 'Producto OK' then
+    raise exception 'product_name inesperado: %', v_items->0->>'product_name';
+  end if;
+  if v_items->0->>'dose_amount' <> '1'
+     or v_items->0->>'dose_unit' <> 'mL'
+     or v_items->0->>'dose_reference' <> 'por kg de peso vivo' then
+    raise exception 'dosis mal mapeada: %', v_items->0;
+  end if;
+  if v_items->0->>'rule' <> 'proporcional al peso' then
+    raise exception 'regla inesperada: %', v_items->0->>'rule';
+  end if;
+  if v_items->0->>'literal' <> '1 mL por kg de peso vivo' then
+    raise exception 'literal inesperado: %', v_items->0->>'literal';
+  end if;
+  if v_items->0->>'species' <> 'Bovinos'
+     or v_items->0->>'state' <> 'Pauta documentada' then
+    raise exception 'especie/estado mal mapeados: %', v_items->0;
+  end if;
+  if not jsonb_exists(v_items->0, 'product_url')
+     or not jsonb_exists(v_items->0, 'evidence_url')
+     or not jsonb_exists(v_items->0, 'contraindications') then
+    raise exception 'faltan campos del esquema del activo: %', v_items->0;
   end if;
 
   v_hash := encode(sha256(convert_to(v_snapshot->>'pautas_json', 'UTF8')), 'hex');
@@ -148,6 +207,52 @@ begin
   if coalesce((v_snapshot->>'unchanged')::boolean, false) is not true then
     raise exception 'se esperaba unchanged=true';
   end if;
+end $$;
+
+-- La representación canónica de jsonb::text es la misma que el cliente Dart
+-- hashea. El test de Dart usa esta cadena y este hash.
+do $$
+declare
+  v_json text;
+  v_hash text;
+begin
+  v_json := jsonb_build_array(
+    jsonb_build_object('z', 1, 'a', jsonb_build_object('b', 2, 'a', 1))
+  )::text;
+  if v_json <> '[{"a": {"a": 1, "b": 2}, "z": 1}]' then
+    raise exception 'json canónico inesperado: %', v_json;
+  end if;
+  v_hash := encode(sha256(convert_to(v_json, 'UTF8')), 'hex');
+  if v_hash <> 'cb415421a71695058be190465753d29e3f889409609e0c228bc9d2e7e254a831' then
+    raise exception 'sha256 canónico inesperado: %', v_hash;
+  end if;
+end $$;
+
+-- Un vacío autorizado no es un error: la instantánea debe poder vaciarse.
+do $$
+declare
+  v_snapshot jsonb;
+  v_hash text;
+begin
+  update private.catalog_review_global_status
+     set status = 'pendiente'
+   where source_key = 'grok_pautas:ok-1';
+
+  v_snapshot := public.catalog_snapshot(
+    '22222222-2222-2222-2222-222222222222',
+    null
+  );
+  if v_snapshot->>'pautas_json' <> '[]' then
+    raise exception 'se esperaba pautas_json vacío: %', v_snapshot->>'pautas_json';
+  end if;
+  v_hash := encode(sha256(convert_to(v_snapshot->>'pautas_json', 'UTF8')), 'hex');
+  if v_hash <> '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945' then
+    raise exception 'sha256 vacío inesperado: %', v_hash;
+  end if;
+
+  update private.catalog_review_global_status
+     set status = 'validado'
+   where source_key = 'grok_pautas:ok-1';
 end $$;
 
 do $$

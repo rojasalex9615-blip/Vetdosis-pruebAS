@@ -1700,6 +1700,7 @@ class CoreShell extends StatelessWidget {
                           ClinicRole.revisor,
                         ].contains(auth?.active?.role),
                     offline: auth?.offline ?? false,
+                    enableCatalogSync: true,
                   )
                 else if (model.screen == 'Operaciones de dosis')
                   auth == null ||
