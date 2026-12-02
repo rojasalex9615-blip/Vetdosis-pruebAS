@@ -301,7 +301,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('No se pudo cargar el vademécum'), findsNothing);
+      expect(
+        find.textContaining('No se pudo cargar el vademécum'),
+        findsNothing,
+      );
       expect(find.text('Por principio activo'), findsOneWidget);
       await tester.tap(find.text('Por nombre comercial'));
       await tester.pumpAndSettle();
@@ -525,18 +528,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Esta pauta no es proporcional al peso'),
-      findsOneWidget,
-    );
-    final open = find.text(
-      'Abrir calculadora de empaque y transcribir la pauta',
-    );
+    expect(find.text('Otros esquemas del fabricante'), findsOneWidget);
+    final open = find.textContaining('Calcular Caninos');
     expect(open, findsOneWidget);
+    await tester.ensureVisible(open);
     await tester.tap(open);
     await tester.pumpAndSettle();
-    expect(find.text('Dosificar según el empaque'), findsOneWidget);
-    expect(find.text('Caninos'), findsOneWidget);
+    expect(
+      find.text('Esquema detectado: dosis fija por individuo'),
+      findsOneWidget,
+    );
+    expect(find.text('Calcular esta pauta'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

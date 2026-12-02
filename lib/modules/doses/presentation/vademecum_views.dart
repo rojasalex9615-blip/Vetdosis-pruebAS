@@ -428,11 +428,22 @@ class PautaListScreen extends StatelessWidget {
         _openPackage(context, pauta);
         return;
       }
-      if (pauta.calculator == PautaCalculator.agent &&
-          canCalculateAgent &&
-          plan.ratio?.unit.toLowerCase() == 'mg') {
-        _openAgentDose(context, pauta);
-        return;
+      if (pauta.calculator == PautaCalculator.agent) {
+        if (!canCalculateAgent) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Tu rol comprueba el empaque; la dosis por agente la calcula '
+                'el MVZ o la administración.',
+              ),
+            ),
+          );
+          return;
+        }
+        if (plan.ratio?.unit.toLowerCase() == 'mg') {
+          _openAgentDose(context, pauta);
+          return;
+        }
       }
     }
     Navigator.push<void>(
@@ -629,25 +640,6 @@ class PautaListScreen extends StatelessWidget {
             ),
             for (final pauta in otherPautas) _otherPautaButton(context, pauta),
           ],
-          if (packagePautas.isEmpty && agentPautas.isEmpty && canCalculate) ...[
-            const VetNotice(
-              text:
-                  'Esta pauta no es proporcional al peso. Se conserva el texto '
-                  'literal; no se convierte a una dosis por kg.',
-              icon: VetIcons.alertOctagon,
-              kind: VetBadgeKind.danger,
-            ),
-            if (pautas.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: () => _openPackage(context, pautas.first),
-                icon: const Icon(VetIcons.calculator),
-                label: const Text(
-                  'Abrir calculadora de empaque y transcribir la pauta',
-                ),
-              ),
-            ],
-          ],
           if (onOpenDrugCalculator != null) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -662,6 +654,14 @@ class PautaListScreen extends StatelessWidget {
             onCalculate: canCalculate || canCalculateAgent
                 ? (pauta) => _openPauta(context, pauta)
                 : null,
+            canOpenPauta: (pauta) {
+              final plan = PautaDosePlan.from(pauta);
+              if (plan.kind == PautaDoseKind.proportional &&
+                  pauta.calculator == PautaCalculator.agent) {
+                return canCalculateAgent;
+              }
+              return canCalculate || canCalculateAgent;
+            },
           ),
         ],
       ),

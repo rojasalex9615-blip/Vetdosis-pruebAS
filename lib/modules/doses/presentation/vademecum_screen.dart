@@ -118,9 +118,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
   }
 
   Future<void> _loadPersonal() async {
-    if (widget.personal == null ||
-        widget.clinicId == null ||
-        widget.offline) {
+    if (widget.personal == null || widget.clinicId == null || widget.offline) {
       return;
     }
     try {
@@ -291,6 +289,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
                 builder: (_) => ManufacturerCatalogScreen(
                   canCalculate:
                       widget.canCalculateManufacturer || widget.canCalculate,
+                  canCalculateAgent: widget.canCalculate,
                 ),
               ),
             ),

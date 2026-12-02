@@ -1,5 +1,6 @@
 import 'commercial_package_dose.dart';
 import 'manufacturer_pauta.dart';
+import 'pauta_review_gate.dart';
 import 'quantity.dart';
 
 /// Esquema de dosificación que la ficha del fabricante permite calcular.
@@ -257,8 +258,45 @@ class PautaDosePlan {
     }
   }
 
-  static PautaDosePlan from(ManufacturerPauta pauta) {
-    final ratio = _ratioFor(pauta);
+  static PautaDosePlan from(ManufacturerPauta pauta, {String? canal}) {
+    final visible = canal == null
+        ? mostrarPautasSinRevisar()
+        : mostrarPautasSinRevisar(canal);
+    if (!visible) {
+      return PautaDosePlan(
+        pauta: pauta,
+        kind: PautaDoseKind.manual,
+        note:
+            'Este canal no muestra pautas sin revisión clínica. Conserva el '
+            'texto literal y no calcules una dosis automática.',
+      );
+    }
+    if (!pauta.trustworthy) {
+      return PautaDosePlan(
+        pauta: pauta,
+        kind: PautaDoseKind.manual,
+        note:
+            'La ficha tiene avisos de integridad. No se calcula hasta revisar '
+            'esos avisos; conserva el texto literal y la bibliografía.',
+      );
+    }
+    if (pauta.hasAlternativeDoseBases) {
+      return PautaDosePlan(
+        pauta: pauta,
+        kind: PautaDoseKind.manual,
+        note:
+            'La ficha declara más de una modalidad de dosificación. No se elige '
+            'una automáticamente; revisa la modalidad y transcribe su cantidad.',
+      );
+    }
+    final ratio =
+        pauta.rule == PautaRule.weightBands &&
+            RegExp(
+              r'banda|según peso|tabla',
+              caseSensitive: false,
+            ).hasMatch(pauta.doseReference)
+        ? null
+        : _ratioFor(pauta);
     if (ratio != null) {
       return PautaDosePlan(
         pauta: pauta,
@@ -270,7 +308,38 @@ class PautaDosePlan {
       );
     }
 
-    final bands = _bandsFor(pauta);
+    final fixed = _fixedFor(pauta);
+    final bands = switch (pauta.rule) {
+      PautaRule.weightBands ||
+      PautaRule.other ||
+      PautaRule.unspecified => _bandsFor(pauta),
+      _ => const <PautaDoseBand>[],
+    };
+    if (pauta.rule == PautaRule.weightBands && bands.isNotEmpty) {
+      return PautaDosePlan(
+        pauta: pauta,
+        kind: PautaDoseKind.bands,
+        bands: bands,
+        note:
+            'La ficha trae una tabla por bandas. Elige el peso y la calculadora '
+            'selecciona la banda documentada; no interpola ni redondea.',
+      );
+    }
+    if (fixed.isNotEmpty &&
+        (_referencePerAnimal(pauta) ||
+            pauta.rule == PautaRule.fixedPerAnimal ||
+            pauta.rule == PautaRule.vaccination)) {
+      return PautaDosePlan(
+        pauta: pauta,
+        kind: pauta.rule == PautaRule.vaccination
+            ? PautaDoseKind.vaccination
+            : PautaDoseKind.fixed,
+        fixedOptions: fixed,
+        note:
+            'La ficha declara una cantidad fija por individuo. El peso no '
+            'interviene; el número de individuos solo multiplica la cantidad.',
+      );
+    }
     if (bands.isNotEmpty) {
       return PautaDosePlan(
         pauta: pauta,
@@ -298,20 +367,6 @@ class PautaDosePlan {
       }
     }
 
-    final fixed = _fixedFor(pauta);
-    if (fixed.isNotEmpty) {
-      return PautaDosePlan(
-        pauta: pauta,
-        kind: pauta.rule == PautaRule.vaccination
-            ? PautaDoseKind.vaccination
-            : PautaDoseKind.fixed,
-        fixedOptions: fixed,
-        note:
-            'La ficha declara una cantidad fija por individuo. El peso no '
-            'interviene; el número de individuos solo multiplica la cantidad.',
-      );
-    }
-
     return PautaDosePlan(
       pauta: pauta,
       kind: PautaDoseKind.manual,
@@ -322,8 +377,11 @@ class PautaDosePlan {
   }
 
   static PautaDoseRatio? _ratioFor(ManufacturerPauta pauta) {
+    if (pauta.calculator == null) return null;
     final reference = pauta.doseReference.toLowerCase();
-    if (reference.contains('litro') || reference.contains('alimento')) {
+    if (reference.contains('litro') ||
+        reference.contains('alimento') ||
+        RegExp(r'\bagua\b').hasMatch(reference)) {
       return null;
     }
     final amount = _amount(pauta.doseAmount, pauta.doseUnit);
@@ -338,9 +396,11 @@ class PautaDosePlan {
         text: exact.text,
       );
     }
-    final perKg = RegExp(
-      r'(?:por|cada|/)\s*(?:(\d+(?:[.,]\d+)?)\s*)?kg\b',
-    ).firstMatch(reference);
+    final perKg =
+        RegExp(
+          r'(?:por|cada)\s*(?:(\d+(?:[.,]\d+)?)\s*)?kg\b',
+        ).firstMatch(reference) ??
+        RegExp(r'/\s*(\d+(?:[.,]\d+)?)\s*kg\b').firstMatch(reference);
     if (perKg == null) return null;
     final kg = perKg.group(1);
     return PautaDoseRatio(
@@ -370,8 +430,7 @@ class PautaDosePlan {
       for (final segment in segments) {
         final range = _weightRange(segment);
         if (range == null) continue;
-        final parsed =
-            _amountIn(segment) ?? _amount(pauta.doseAmount, pauta.doseUnit);
+        final parsed = _amountIn(segment);
         if (parsed == null) continue;
         final band = PautaDoseBand(
           label: segment,
@@ -444,6 +503,17 @@ class PautaDosePlan {
     return text;
   }
 
+  static bool _referencePerAnimal(ManufacturerPauta pauta) {
+    final ref = pauta.doseReference.toLowerCase();
+    if (RegExp(r'\b(?:litros?|agua|alimento|toneladas?)\b').hasMatch(ref)) {
+      return false;
+    }
+    return RegExp(
+      r'\b(?:por|x)\s+(?:cada\s+)?(?:animal(?:es)?|individuos?|cabeza)\b',
+      caseSensitive: false,
+    ).hasMatch(ref);
+  }
+
   static List<PautaDoseAmount> _fixedFor(ManufacturerPauta pauta) {
     final raw = pauta.doseAmount.trim();
     if (raw.isEmpty) return const [];
@@ -465,7 +535,8 @@ class PautaDosePlan {
     final tail = colon >= 0 ? text.substring(colon + 1).trim() : text;
     final unit = RegExp(
       r'(mg|kg|ml|mililitros?|cc|g|tabletas?|tabs?|comprimidos?|'
-      r'c[aá]psulas?|sobres?|gotas?|pipetas?|aplicadores?|unidades?|ui)\b',
+      r'c[aá]psulas?|sobres?|gotas?|pipetas?|aplicadores?|'
+      r'aplicaci[oó]n(?:es)?|unidades?|ui|l|litros?)\b',
       caseSensitive: false,
     ).firstMatch(tail);
     if (unit == null) return null;
@@ -480,7 +551,8 @@ class PautaDosePlan {
     if (text.isEmpty) return null;
     final unit = RegExp(
       r'(mg|kg|ml|mililitros?|cc|g|tabletas?|tabs?|comprimidos?|'
-      r'c[aá]psulas?|sobres?|gotas?|pipetas?|aplicadores?|unidades?|ui)\b',
+      r'c[aá]psulas?|sobres?|gotas?|pipetas?|aplicadores?|'
+      r'aplicaci[oó]n(?:es)?|unidades?|ui|l|litros?)\b',
       caseSensitive: false,
     ).firstMatch(text)?.group(1);
     final unitText = _unit(unit ?? fallbackUnit);
@@ -543,6 +615,7 @@ class PautaDosePlan {
     final value = raw.trim().toLowerCase();
     return switch (value) {
       'ml' || 'mililitro' || 'mililitros' || 'cc' || 'ml/kg' => 'mL',
+      'l' || 'litro' || 'litros' => 'L',
       'mg/kg' => 'mg',
       'g/kg' => 'g',
       'mcg/kg' || 'µg/kg' => 'µg',
@@ -586,7 +659,7 @@ class PautaDosePlan {
       );
     }
     final more = RegExp(
-      r'(?:más de|mayor(?:es)? a|>)\s*(\d+(?:[.,]\d+)?)\s*kg\b',
+      r'(?:más de|mayor(?:es)? a|>|\+)\s*(\d+(?:[.,]\d+)?)\s*kg\b',
       caseSensitive: false,
     ).firstMatch(text);
     if (more != null) {
@@ -594,6 +667,30 @@ class PautaDosePlan {
         min: _quantity(more.group(1)!),
         max: null,
         minExclusive: true,
+        maxExclusive: false,
+      );
+    }
+    final lessTail = RegExp(
+      r'(\d+(?:[.,]\d+)?)\s*kg\s*(?:o|y)\s*menos\b',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (lessTail != null) {
+      return (
+        min: null,
+        max: _quantity(lessTail.group(1)!),
+        minExclusive: false,
+        maxExclusive: false,
+      );
+    }
+    final moreTail = RegExp(
+      r'(\d+(?:[.,]\d+)?)\s*kg\s*(?:o|y)\s*más\b',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (moreTail != null) {
+      return (
+        min: _quantity(moreTail.group(1)!),
+        max: null,
+        minExclusive: false,
         maxExclusive: false,
       );
     }

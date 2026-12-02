@@ -109,6 +109,16 @@ class ManufacturerPautaCard extends StatelessWidget {
             ],
             if (pauta.interval.isNotEmpty) Text('Intervalo: ${pauta.interval}'),
             if (pauta.duration.isNotEmpty) Text('Duración: ${pauta.duration}'),
+            if (pauta.applications.isNotEmpty)
+              Text('Aplicaciones: ${pauta.applications}'),
+            if (pauta.repeatConditions.isNotEmpty)
+              Text('Repetición: ${pauta.repeatConditions}'),
+            if (pauta.ageWeightLimits.isNotEmpty)
+              Text('Límites de edad/peso: ${pauta.ageWeightLimits}'),
+            if (pauta.tabletSplit.isNotEmpty)
+              Text('Fracción de tableta: ${pauta.tabletSplit}'),
+            if (pauta.siteMax.isNotEmpty)
+              Text('Máximo por sitio: ${pauta.siteMax}'),
             if (pauta.withdrawal.isNotEmpty)
               Text('Retiro: ${pauta.withdrawal}'),
             if (pauta.contraindications.isNotEmpty)
@@ -149,9 +159,11 @@ class ManufacturerPautaSection extends StatelessWidget {
     super.key,
     required this.pautas,
     this.onCalculate,
+    this.canOpenPauta,
   });
   final List<ManufacturerPauta> pautas;
   final void Function(ManufacturerPauta pauta)? onCalculate;
+  final bool Function(ManufacturerPauta pauta)? canOpenPauta;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +187,10 @@ class ManufacturerPautaSection extends StatelessWidget {
         for (final pauta in pautas)
           ManufacturerPautaCard(
             pauta: pauta,
-            onCalculate: onCalculate == null ? null : () => onCalculate!(pauta),
+            onCalculate:
+                onCalculate == null || !(canOpenPauta?.call(pauta) ?? true)
+                ? null
+                : () => onCalculate!(pauta),
           ),
       ],
     );

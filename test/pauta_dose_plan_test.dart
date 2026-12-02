@@ -153,6 +153,65 @@ void main() {
     expect(result.detail, contains('1 mL'));
   });
 
+  test('una unidad sin calculadora proporcional no se fuerza a calcular', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'kg',
+        doseReference: 'por 10 kg de peso',
+      ),
+    );
+    expect(plan.canCalculate, isFalse);
+    expect(plan.kind, PautaDoseKind.manual);
+  });
+
+  test('una ficha con avisos de integridad no se calcula', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'mL',
+        doseReference: 'por animal',
+        rule: 'fija por animal',
+        warnings: ['Dosis discrepante entre prospecto y etiqueta'],
+      ),
+    );
+    expect(plan.kind, PautaDoseKind.manual);
+    expect(plan.canCalculate, isFalse);
+    expect(plan.note, contains('avisos de integridad'));
+    expect(
+      () => plan.calculate(animals: Quantity.parse('1')),
+      throwsFormatException,
+    );
+  });
+
+  test('el canal de integración no calcula pautas sin revisión clínica', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'mL',
+        doseReference: 'por 10 kg de peso',
+      ),
+      canal: 'integracion',
+    );
+    expect(plan.kind, PautaDoseKind.manual);
+    expect(plan.canCalculate, isFalse);
+    expect(plan.note, contains('no muestra pautas sin revisión'));
+  });
+
+  test('una ficha con varias modalidades no elige una automáticamente', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '10',
+        doseUnit: 'mg',
+        doseReference: '10 mg/kg de peso vivo o 1 mL por animal',
+        rule: 'proporcional al peso',
+      ),
+    );
+    expect(plan.kind, PautaDoseKind.manual);
+    expect(plan.canCalculate, isFalse);
+    expect(plan.note, contains('más de una modalidad'));
+  });
+
   test('una ficha sin cantidad numérica no inventa cálculo', () {
     final plan = PautaDosePlan.from(
       _pauta(
@@ -165,5 +224,95 @@ void main() {
     expect(plan.kind, PautaDoseKind.manual);
     expect(plan.canCalculate, isFalse);
     expect(() => plan.calculate(), throwsFormatException);
+  });
+  test('agua respeta el denominador de mil litros y los decimales', () {
+    final thousands = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'g',
+        doseReference: 'por 1,000 L de agua',
+        rule: 'agua/alimento',
+      ),
+    );
+    expect(thousands.calculate(volume: Quantity.parse('2000')).value, '2 g');
+
+    final decimal = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'mL',
+        doseReference: 'por 1.5 L de agua',
+        rule: 'agua/alimento',
+      ),
+    );
+    expect(decimal.calculate(volume: Quantity.parse('3')).value, '2 mL');
+  });
+
+  test('alimento respeta toneladas y kilos de alimento', () {
+    final tons = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'kg',
+        doseReference: 'por 2 toneladas de alimento',
+        rule: 'agua/alimento',
+      ),
+    );
+    expect(tons.calculate(volume: Quantity.parse('6')).value, '3 kg');
+
+    final kilos = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'g',
+        doseReference: 'por 1,000 kg de alimento',
+        rule: 'agua/alimento',
+      ),
+    );
+    expect(kilos.calculate(volume: Quantity.parse('500')).value, '0,5 g');
+  });
+
+  test(
+    'las bandas incluyen los límites cuando la ficha dice o más/o menos',
+    () {
+      final plan = PautaDosePlan.from(
+        _pauta(
+          doseAmount: '5 / 10 / 15',
+          doseUnit: 'g',
+          rule: 'bandas de peso',
+          weightBands:
+              '10 kg o menos: 5 g; 10 a 20 kg: 10 g; 20 kg o más: 15 g',
+        ),
+      );
+      expect(plan.calculate(weightKg: Quantity.parse('10')).value, '5 g');
+      expect(plan.calculate(weightKg: Quantity.parse('20')).value, '10 g');
+      expect(plan.calculate(weightKg: Quantity.parse('21')).value, '15 g');
+    },
+  );
+
+  test('la concentración en gramos se convierte a mL con mg/mL', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'g',
+        doseReference: 'por 10 kg de peso',
+        literal: '1 g por 10 kg',
+      ),
+    );
+    final result = plan.calculate(
+      weightKg: Quantity.parse('20'),
+      concentration: Quantity.parse('500'),
+    );
+    expect(result.value, '2 g');
+    expect(result.detail, contains('4 mL'));
+  });
+
+  test('una dosis fija en litros conserva la unidad', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'L',
+        doseReference: 'por animal',
+        rule: 'fija por animal',
+      ),
+    );
+    expect(plan.calculate(animals: Quantity.parse('2')).value, '2 L');
   });
 }

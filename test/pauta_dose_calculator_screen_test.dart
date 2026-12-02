@@ -135,4 +135,70 @@ void main() {
     );
     expect(find.text('Calcular esta pauta'), findsOneWidget);
   });
+  testWidgets('el perfil de profesores calcula el empaque pero no el agente', (
+    tester,
+  ) async {
+    final agente = _pauta({
+      'id': 'agente',
+      'dose_amount': '5',
+      'dose_unit': 'mg',
+      'dose_reference': 'por kg de peso',
+      'rule': 'proporcional al peso',
+      'calculator': 'agent',
+      'literal': '5 mg por kg de peso',
+    });
+    final fija = _pauta({
+      'id': 'fija',
+      'dose_amount': '1',
+      'dose_unit': 'mL',
+      'dose_reference': 'por animal',
+      'rule': 'fija por animal',
+      'literal': '1 mL por animal',
+    });
+    await _pump(
+      tester,
+      PautaListScreen(
+        title: 'PERMISOS',
+        pautas: [agente, fija],
+        canCalculate: true,
+        canCalculateAgent: false,
+      ),
+    );
+
+    expect(
+      find.text('Calcular Caninos · dosis fija por individuo'),
+      findsOneWidget,
+    );
+    expect(find.text('Calcular esta pauta'), findsNothing);
+    expect(find.text('Calcular dosis del fabricante'), findsNothing);
+  });
+
+  testWidgets('el esquema vacunal conserva aplicaciones e intervalo', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      PautaDoseCalculatorScreen(
+        pauta: _pauta({
+          'dose_amount': '1',
+          'dose_unit': 'mL',
+          'dose_reference': 'por animal',
+          'rule': 'esquema vacunal',
+          'literal': '1 mL por animal; repetir a los 21 días.',
+          'applications': '2 dosis',
+          'interval': 'cada 21 días',
+          'repeat_conditions': 'refuerzo anual',
+        }),
+      ),
+    );
+
+    expect(find.text('Esquema detectado: esquema vacunal'), findsOneWidget);
+    expect(find.text('Aplicaciones: 2 dosis'), findsOneWidget);
+    expect(find.text('Intervalo: cada 21 días'), findsOneWidget);
+    expect(find.text('Repetición: refuerzo anual'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '2');
+    await tester.tap(find.text('Calcular esta pauta'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 mL'), findsOneWidget);
+  });
 }
