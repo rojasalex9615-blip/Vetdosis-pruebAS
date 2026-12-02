@@ -57,6 +57,7 @@ import '../modules/dashboard/presentation/alert_preferences_panel.dart';
 import 'widgets/workspace_panel.dart';
 import '../modules/dashboard/presentation/dashboard_screen.dart';
 import '../modules/dashboard/presentation/dashboard_view_model.dart';
+import '../modules/core/domain/calculation_capabilities.dart';
 import '../modules/core/domain/navigation_access.dart';
 import '../modules/core/domain/module_access.dart';
 import '../modules/core/presentation/module_access_boundary.dart';
@@ -1003,13 +1004,14 @@ class CoreShell extends StatelessWidget {
   Future<void> openCalculationActions(BuildContext context) async {
     final member = auth?.active;
     if (member == null) return;
-    final clinician = [ClinicRole.admin, ClinicRole.mvz].contains(member.role);
+    final caps = CalculationCapabilities.forMember(member);
     final actions = <CalculationQuickAction>{
-      if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.scanner,
+      if (allowed('Cálculo rápido') && caps.agent)
+        CalculationQuickAction.scanner,
       if (inventory != null && auth?.offline == false && allowed('Escanear producto')) CalculationQuickAction.priceScanner,
-      if (allowed('Operaciones de dosis')) CalculationQuickAction.arithmetic,
-      if (allowed('Cálculo rápido')) CalculationQuickAction.commercial,
-      if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.activeIngredient,
+      if (allowed('Operaciones de dosis') && caps.arithmetic) CalculationQuickAction.arithmetic,
+      if (allowed('Cálculo rápido') && caps.package) CalculationQuickAction.commercial,
+      if (allowed('Cálculo rápido') && caps.agent) CalculationQuickAction.activeIngredient,
       if (canChooseDosePatient) CalculationQuickAction.patientWeight,
     };
     if (actions.isEmpty) return;
@@ -1647,6 +1649,7 @@ class CoreShell extends StatelessWidget {
                           [
                             ClinicRole.admin,
                             ClinicRole.mvz,
+                            ClinicRole.revisor,
                           ].contains(auth!.active?.role)
                       ? DoseScreen(
                           key: ValueKey(
@@ -1657,6 +1660,8 @@ class CoreShell extends StatelessWidget {
                           userId: auth?.active?.userId,
                           admin: auth?.active?.role == ClinicRole.admin,
                           offline: auth?.offline ?? false,
+                          packageOnly:
+                              auth?.active?.role == ClinicRole.revisor,
                           onChoosePatient: canChooseDosePatient
                               ? () => chooseDosePatient(context)
                               : null,

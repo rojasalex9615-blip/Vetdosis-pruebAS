@@ -146,6 +146,15 @@ class ClinicExperience {
     // simulador de planeación financiera y la productividad del equipo sirven
     // igual a una clínica de pequeñas especies. La clínica puede ocultar
     // cualquiera de las dos desde sus ajustes.
+    // El perfil y las líneas de trabajo tienen que contar la misma historia:
+    // elegir «Producción animal» con la línea de producción apagada dejaba el
+    // apartado invisible aunque el perfil lo incluyera.
+    final areas = switch (preset) {
+      ClinicPreset.general => defaultWorkAreas,
+      ClinicPreset.production => const {'production'},
+      ClinicPreset.smallAnimals || ClinicPreset.hospital => const {'small'},
+      ClinicPreset.custom => previous?.workAreas ?? defaultWorkAreas,
+    };
     return ClinicExperience(
       preset: preset,
       hiddenPages: hide,
@@ -154,7 +163,7 @@ class ClinicExperience {
       hospitalNoticeDelivery:
           previous?.hospitalNoticeDelivery ?? HospitalNoticeDelivery.phone,
       revision: previous?.revision ?? 0,
-      workAreas: previous?.workAreas ?? defaultWorkAreas,
+      workAreas: areas,
       includeAdmin: previous?.includeAdmin ?? true,
     );
   }

@@ -31,7 +31,9 @@ begin
      'settings', jsonb_build_object(
        'schema_version',1,'preset','general','hidden_pages','[]'::jsonb,
        'workflow_modes','{}'::jsonb,'default_ai_provider',null,
-       'hospital_notice_delivery','phone'));
+       'hospital_notice_delivery','phone',
+       'work_areas', jsonb_build_array('small','production','exotic'),
+       'include_admin', true));
  end if;
  return jsonb_build_object(
    'schema_version',1,'revision',row_data.revision,'settings',row_data.settings);
@@ -49,8 +51,16 @@ begin
  then raise exception 'clinic_experience_admin_required'; end if;
  if p_expected_revision is null or p_expected_revision < 0 or p_settings is null or
     jsonb_typeof(p_settings) <> 'object' or
-    (select count(*) from jsonb_object_keys(p_settings)) <> 6 or
     not (p_settings ?& array['schema_version','preset','hidden_pages','workflow_modes','default_ai_provider','hospital_notice_delivery']) or
+    exists (
+      select 1 from jsonb_object_keys(p_settings) key
+      where key not in (
+        'schema_version','preset','hidden_pages','workflow_modes',
+        'default_ai_provider','hospital_notice_delivery',
+        'work_areas','include_admin'
+      )
+    ) or
+    (p_settings ? 'work_areas') <> (p_settings ? 'include_admin') or
     p_settings->'schema_version' <> '1'::jsonb or
     jsonb_typeof(p_settings->'preset') <> 'string' or
     p_settings->>'preset' not in ('general','smallAnimals','hospital','production','custom') or
@@ -61,19 +71,37 @@ begin
     (jsonb_typeof(p_settings->'default_ai_provider') <> 'null' and
        p_settings->>'default_ai_provider' not in ('google','openai','anthropic','zai')) or
     jsonb_typeof(p_settings->'hospital_notice_delivery') <> 'string' or
-    p_settings->>'hospital_notice_delivery' not in ('phone','whatsapp','both')
+    p_settings->>'hospital_notice_delivery' not in ('phone','whatsapp','both') or
+    (p_settings ? 'work_areas' and jsonb_typeof(p_settings->'work_areas') <> 'array') or
+    (p_settings ? 'work_areas' and jsonb_array_length(p_settings->'work_areas') > 3) or
+    (p_settings ? 'include_admin' and jsonb_typeof(p_settings->'include_admin') <> 'boolean')
  then raise exception 'clinic_experience_invalid_settings'; end if;
+
+ if p_settings ? 'work_areas' then
+   if (select count(*) from jsonb_array_elements_text(p_settings->'work_areas'))
+        <> (select count(distinct value) from jsonb_array_elements_text(p_settings->'work_areas') as value)
+   then raise exception 'clinic_experience_duplicate_area'; end if;
+   for page in select jsonb_array_elements_text(p_settings->'work_areas') loop
+     if page not in ('small','production','exotic') then
+       raise exception 'clinic_experience_unknown_area';
+     end if;
+   end loop;
+ end if;
 
  for page in select jsonb_array_elements_text(p_settings->'hidden_pages') loop
    if page not in (
     'Agenda','Pacientes','Hospitalización','Receta','Formatos',
     'Cálculo rápido','Vademécum','Operaciones de dosis','Cálculos clínicos',
-    'Inventario','Escanear producto','Producción y grandes especies',
+    'Inventario','Escanear producto',
+    'Producción y grandes especies','Dashboard Pecuario','Producción pecuaria',
+    'Exóticos','Dashboard Exóticos',
     'Caja','Planeación financiera','Servicios','Proveedores',
     'Promociones','Productividad y semana','Agenda telefónica',
     'Equipo y avisos','Anuncios y avisos','Pendientes del equipo',
-    'Checado','Estadísticas','Asistente IA','Respaldo','Producto y costos',
-    'Inicio guiado'
+    'Control de asistencia','Checado','Estadísticas','Asistente IA',
+    'Respaldo','Producto y costos','Inicio guiado','Mi cuenta y clínicas',
+    'Ajustes','Planes','Ayuda y soporte','Información de la app',
+    'Modo revisión','Más','Cálculos','Inicio'
    ) then raise exception 'clinic_experience_unknown_page'; end if;
  end loop;
  if (select count(*) from jsonb_array_elements_text(p_settings->'hidden_pages'))

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../domain/manufacturer_catalog.dart';
 import '../domain/manufacturer_pauta.dart';
+import '../domain/manufacturer_selection.dart';
 import '../domain/pauta_review_gate.dart';
 import 'commercial_package_dose_screen.dart';
 import 'manufacturer_pauta_section.dart';
@@ -79,6 +80,47 @@ class _ManufacturerCatalogScreenState extends State<ManufacturerCatalogScreen> {
       : Future.value(widget.pautas!);
   String query = '';
   int limit = 20;
+
+  /// Elige la pauta exacta que acompañará al producto.
+  ///
+  /// Con una sola pauta de empaque no hay nada que preguntar. Con varias se
+  /// abre la ficha para que el MVZ elija especie e indicación; nunca se toma la
+  /// primera, porque FLUNIVET, por ejemplo, duplica la dosis en porcino.
+  Future<ManufacturerProductSelection?> _selectionFor(
+    BuildContext context,
+    ManufacturerProduct product,
+  ) async {
+    ManufacturerPautaCatalog? catalog;
+    try {
+      catalog = await pautaLoading;
+    } catch (_) {
+      catalog = null;
+    }
+    if (!context.mounted) return null;
+    final options = catalog == null
+        ? const <ManufacturerPauta>[]
+        : distinctPackagePautas(
+            pautasVisibles(catalog.forProduct(product.sourceUrl)),
+          );
+    if (options.length <= 1) {
+      return ManufacturerProductSelection(
+        product,
+        pauta: options.isEmpty ? null : options.single,
+      );
+    }
+    return Navigator.push<ManufacturerProductSelection>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _ManufacturerProductDetail(
+          product: product,
+          canCalculate: true,
+          pautas: Future.value(catalog),
+          selectOnly: true,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Catálogo de fabricantes')),
@@ -117,9 +159,12 @@ class _ManufacturerCatalogScreenState extends State<ManufacturerCatalogScreen> {
                 child: ListTile(
                   title: Text(product.name),
                   subtitle: Text('${product.manufacturer}\n${product.form}'),
-                  onTap: () {
+                  onTap: () async {
                     if (widget.selectOnly) {
-                      Navigator.pop(context, product);
+                      final selection = await _selectionFor(context, product);
+                      if (selection != null && context.mounted) {
+                        Navigator.pop(context, selection);
+                      }
                       return;
                     }
                     Navigator.push<void>(
@@ -163,12 +208,25 @@ class _ManufacturerProductDetail extends StatelessWidget {
     required this.product,
     required this.canCalculate,
     required this.pautas,
+    this.selectOnly = false,
   });
   final ManufacturerProduct product;
   final bool canCalculate;
   final Future<ManufacturerPautaCatalog> pautas;
 
-  void _calcular(BuildContext context, ManufacturerPauta pauta) {
+  /// Cuando la ficha se abrió desde la calculadora, elegir una pauta devuelve
+  /// la selección a quien espera; no abre otra pantalla encima.
+  final bool selectOnly;
+
+  void _choose(BuildContext context, ManufacturerPauta? pauta) {
+    if (selectOnly) {
+      Navigator.pop(
+        context,
+        ManufacturerProductSelection(product, pauta: pauta),
+      );
+      return;
+    }
+    if (pauta == null) return;
     Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -190,27 +248,7 @@ class _ManufacturerProductDetail extends StatelessWidget {
         final delProducto = pautasVisibles(
           catalog?.forProduct(product.sourceUrl) ?? const [],
         );
-        final deEmpaque = delProducto
-            .where(
-              (p) => p.canCalculate && p.calculator == PautaCalculator.package,
-            )
-            .toList();
-        // Duplicados exactos (misma especie y misma pauta) no son una eleccion.
-        final distintas = <ManufacturerPauta>[];
-        for (final p in deEmpaque) {
-          final key =
-              '${p.species}|${p.doseAmount}|${p.doseUnit}|'
-              '${p.doseReference}';
-          if (distintas.any(
-            (q) =>
-                '${q.species}|${q.doseAmount}|'
-                    '${q.doseUnit}|${q.doseReference}' ==
-                key,
-          )) {
-            continue;
-          }
-          distintas.add(p);
-        }
+        final distintas = distinctPackagePautas(delProducto);
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -229,7 +267,7 @@ class _ManufacturerProductDetail extends StatelessWidget {
               )
             else
               ManufacturerPautaSection(pautas: delProducto),
-            if (canCalculate && deEmpaque.isNotEmpty) ...[
+            if (canCalculate && distintas.isNotEmpty) ...[
               const SizedBox(height: 8),
               // Con una sola pauta no hay nada que elegir. Con varias se pide
               // la especie: elegir la primera precargaba la dosis de otra
@@ -238,8 +276,12 @@ class _ManufacturerProductDetail extends StatelessWidget {
               if (distintas.length == 1)
                 FilledButton.icon(
                   icon: const Icon(VetIcons.calculator),
-                  label: const Text('Calcular según el empaque'),
-                  onPressed: () => _calcular(context, distintas.single),
+                  label: Text(
+                    selectOnly
+                        ? 'Usar esta pauta en la calculadora'
+                        : 'Calcular según el empaque',
+                  ),
+                  onPressed: () => _choose(context, distintas.single),
                 )
               else ...[
                 const VetNotice(
@@ -256,9 +298,16 @@ class _ManufacturerProductDetail extends StatelessWidget {
                       '${pauta.species.isEmpty ? 'Especie sin indicar' : pauta.species}'
                       ' · ${pauta.doseAmount} ${pauta.doseUnit} ${pauta.doseReference}',
                     ),
-                    onPressed: () => _calcular(context, pauta),
+                    onPressed: () => _choose(context, pauta),
                   ),
               ],
+            ] else if (selectOnly) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(VetIcons.medicineBottle),
+                label: const Text('Usar solo la ficha del producto'),
+                onPressed: () => _choose(context, null),
+              ),
             ],
           ],
         );

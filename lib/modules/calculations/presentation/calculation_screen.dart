@@ -220,7 +220,7 @@ class _CalculationScreenState extends State<CalculationScreen> {
   }
 
   Widget _routeScreen(String route) => switch (route) {
-    'Calculo rapido' => DoseScreen(repository: widget.doses),
+    'Calculo rapido' => const DoseScreen(),
     'Aves · Capacidad e instalaciones' => const AvicultureScreen(),
     'Aves · Incubacion' => const IncubationScreen(),
     'Aves · Engorda' => const BroilerScreen(),
@@ -238,7 +238,7 @@ class _CalculationScreenState extends State<CalculationScreen> {
           appBar: AppBar(title: const Text('Dosis por agente farmacéutico')),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: DoseScreen(repository: widget.doses),
+            child: const DoseScreen(),
           ),
         ),
       ),

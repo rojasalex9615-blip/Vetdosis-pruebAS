@@ -26,11 +26,16 @@ class DoseScreen extends StatefulWidget {
     this.initialDrug,
     this.onChoosePatient,
     this.onReviewPatientInstructions,
+    this.packageOnly = false,
   });
   final CatalogRepository? repository;
   final PersonalDoseRepository? personalRepository;
   final String? clinicId, userId;
   final bool admin, offline;
+
+  /// El revisor de catálogos comprueba la dosis del empaque, no la dosis
+  /// clínica por paciente.
+  final bool packageOnly;
   final RecordedPatientWeight? recordedWeight;
   final Future<bool> Function(RecordedPatientWeight)? validateRecordedWeight;
   final DrugDose? initialDrug;
@@ -239,12 +244,15 @@ class _DoseScreenState extends State<DoseScreen> {
   @override
   void initState() {
     super.initState();
-    model = DoseViewModel(widget.repository ?? AssetCatalogRepository());
-    model.load().then((_) {
-      if (mounted && widget.initialDrug != null) {
-        model.select(widget.initialDrug!);
-      }
-    });
+    final repository = widget.repository;
+    model = DoseViewModel(repository ?? AssetCatalogRepository());
+    if (repository != null) {
+      model.load().then((_) {
+        if (mounted && widget.initialDrug != null) {
+          model.select(widget.initialDrug!);
+        }
+      });
+    }
     refreshPersonal();
   }
 
@@ -291,10 +299,99 @@ class _DoseScreenState extends State<DoseScreen> {
       onChanged: (_) => model.invalidate(),
     ),
   );
+  Widget _commercialSection(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 20),
+      const Divider(),
+      Text(
+        'Dosis por marca comercial',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      const Text(
+        'La pauta pertenece a la formulación y presentación del laboratorio. '
+        'Se abre la calculadora de empaque con la ficha o la pauta elegida.',
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CommercialPackageDoseScreen(
+              recordedWeight: widget.recordedWeight,
+              validateRecordedWeight: widget.validateRecordedWeight,
+            ),
+          ),
+        ),
+        icon: const Icon(VetIcons.medicineBottle),
+        label: const Text('Abrir calculadora de dosis de empaque'),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: model,
     builder: (context, _) {
+      if (widget.packageOnly) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 16),
+            Text(
+              'Dosis de empaque',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const Text(
+              'El revisor de catálogos comprueba la pauta del fabricante; '
+              'no calcula la dosis clínica por paciente.',
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => CommercialPackageDoseScreen(
+                    recordedWeight: widget.recordedWeight,
+                    validateRecordedWeight: widget.validateRecordedWeight,
+                  ),
+                ),
+              ),
+              icon: const Icon(VetIcons.medicineBottle),
+              label: const Text('Abrir calculadora de dosis de empaque'),
+            ),
+          ],
+        );
+      }
+      // En la app manda el vademécum farmacológico por agente. El catálogo
+      // antiguo solo se usa cuando una prueba inyecta un repositorio explícito.
+      if (widget.repository == null) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.recordedWeight == null &&
+                widget.onChoosePatient != null) ...[
+              const Text(
+                'Sin peso registrado, la dosis se calcula con un peso escrito '
+                'a mano y el cálculo no queda ligado a ningún paciente.',
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: widget.onChoosePatient,
+                icon: const Icon(VetIcons.userSearch),
+                label: const Text('Elegir paciente y peso registrado'),
+              ),
+              const SizedBox(height: 12),
+            ],
+            FarmacologicoDoseLoader(
+              embedded: true,
+              recordedWeight: widget.recordedWeight,
+              validateRecordedWeight: widget.validateRecordedWeight,
+              actorId: widget.userId,
+            ),
+            _commercialSection(context),
+          ],
+        );
+      }
       if (model.loading) {
         return const Center(child: CircularProgressIndicator());
       }
@@ -357,18 +454,6 @@ class _DoseScreenState extends State<DoseScreen> {
                 ),
               ),
             ),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => CommercialPackageDoseScreen(
-                  recordedWeight: widget.recordedWeight,
-                  validateRecordedWeight: widget.validateRecordedWeight,
-                ),
-              ),
-            ),
-            icon: const Icon(VetIcons.medicineBottle),
-            label: const Text('Vademécum comercial · dosis del empaque'),
-          ),
           const SizedBox(height: 12),
           const Text(
             'Vademécum farmacológico: dosis por principio activo, '
@@ -551,6 +636,7 @@ class _DoseScreenState extends State<DoseScreen> {
               ),
             ],
           ],
+          _commercialSection(context),
           if (model.error != null)
             Padding(
               padding: const EdgeInsets.all(12),

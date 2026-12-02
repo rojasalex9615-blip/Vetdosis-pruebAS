@@ -125,7 +125,10 @@ void main() {
     ));
     expect(find.text('Vademécum comercial'), findsOneWidget);
     expect(find.text('Dosificar según el empaque'), findsOneWidget);
-    expect(find.textContaining('no se precargan automáticamente'), findsOneWidget);
+    expect(
+      find.textContaining('La dosis se precarga solo cuando eliges'),
+      findsOneWidget,
+    );
     // Sin pauta precargada no hay aviso de dato en revisión.
     expect(find.text(unvalidatedPautaNotice), findsNothing);
     expect(tester.takeException(), isNull);

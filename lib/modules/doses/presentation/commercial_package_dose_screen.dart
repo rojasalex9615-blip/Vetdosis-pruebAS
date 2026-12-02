@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/commercial_package_dose.dart';
 import '../domain/manufacturer_pauta.dart';
+import '../domain/manufacturer_selection.dart';
 import '../domain/pauta_review_gate.dart';
 import '../domain/quantity.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -55,27 +56,18 @@ class _CommercialPackageDoseScreenState
   final perKg = TextEditingController();
 
   ManufacturerProduct? selectedProduct;
+
+  /// Pauta completa elegida, aunque el canal no permita precargar la dosis.
+  /// Se conserva para mostrar especie, vía, intervalo, unidad, fuente y estado.
+  ManufacturerPauta? pautaContext;
   ManufacturerPauta? preloadedPauta;
   @override
   void initState() {
     super.initState();
-    if (widget.initialProduct != null) selectProduct(widget.initialProduct);
-    final pauta = widget.initialPauta;
-    if (pauta != null && pauta.canCalculate && mostrarPautasSinRevisar()) {
-      final ref = pauta.weightReference!;
-      preloadedPauta = pauta;
-      labelWording.text = pauta.literal;
-      presentation.text = pauta.presentation;
-      species.text = pauta.species;
-      route.text = pauta.route;
-      frequency.text = pauta.interval;
-      perKg.text = ref.kg;
-      labelAmount.text = ref.amount;
-      proportionalConfirmed = false;
-    }
+    selectProduct(widget.initialProduct, pauta: widget.initialPauta);
   }
 
-  void selectProduct(ManufacturerProduct? value) {
+  void selectProduct(ManufacturerProduct? value, {ManufacturerPauta? pauta}) {
     generation++;
     checkingWeight = false;
     weightApplied = false;
@@ -93,25 +85,66 @@ class _CommercialPackageDoseScreenState
     ]) {
       c.clear();
     }
-    product.text = value?.name ?? '';
+    product.text = value?.name ?? pauta?.productName ?? '';
     proportionalConfirmed = false;
+    pautaContext = pauta;
     preloadedPauta = null;
     tabletSplitAllowedByLabel = false;
     tabletParts = 2;
     unit = CommercialPackageUnit.ml;
     result = null;
     error = null;
+
+    if (pauta == null) return;
+    // Los datos descriptivos se conservan siempre. La dosis numérica se
+    // precarga cuando el MVZ elige una pauta proporcional al peso; el aviso de
+    // dato sin revisar y la confirmación explícita siguen siendo obligatorios.
+    presentation.text = pauta.presentation;
+    species.text = pauta.species;
+    route.text = pauta.route;
+    frequency.text = pauta.interval;
+    labelWording.text = pauta.literal;
+    if (!pauta.canCalculate) return;
+    final ref = pauta.weightReference!;
+    preloadedPauta = pauta;
+    perKg.text = ref.kg;
+    labelAmount.text = ref.amount;
+    unit = _unitForPauta(pauta) ?? CommercialPackageUnit.ml;
+  }
+
+  CommercialPackageUnit? _unitForPauta(ManufacturerPauta pauta) {
+    final value = pauta.doseUnit.trim().toLowerCase();
+    if (const {'ml', 'mililitros', 'cc'}.contains(value)) {
+      return CommercialPackageUnit.ml;
+    }
+    if (const {
+      'tableta',
+      'comprimido',
+      'comprimido(s) o fracción',
+    }.contains(value)) {
+      return CommercialPackageUnit.tablet;
+    }
+    if (const {'cápsula', 'cápsula(s)'}.contains(value)) {
+      return CommercialPackageUnit.capsule;
+    }
+    if (const {'sobre', 'sobres', 'g (sobre)'}.contains(value)) {
+      return CommercialPackageUnit.sachet;
+    }
+    if (value == 'g') return CommercialPackageUnit.gram;
+    if (value == 'mg') return CommercialPackageUnit.milligram;
+    if (value == 'ui') return CommercialPackageUnit.internationalUnits;
+    return null;
   }
 
   Future<void> chooseProduct() async {
-    final next = await Navigator.push<ManufacturerProduct>(
+    final next = await Navigator.push<ManufacturerProductSelection>(
       context,
       MaterialPageRoute(
         builder: (_) => const ManufacturerCatalogScreen(selectOnly: true),
       ),
     );
     if (!mounted || next == null) return;
-    setState(() => selectProduct(next));
+    setState(() => selectProduct(next.product, pauta: next.pauta));
   }
 
   CommercialPackageUnit unit = CommercialPackageUnit.ml;
@@ -324,8 +357,8 @@ class _CommercialPackageDoseScreenState
               const Text(
                 'La pauta pertenece a la formulación y presentación específica '
                 'del laboratorio. No se sustituye por la dosis general del '
-                'principio activo. Hasta cotejar cada ficha, los datos se '
-                'transcriben del empaque y no se precargan automáticamente.',
+                'principio activo. La dosis se precarga solo cuando eliges una '
+                'pauta proporcional y siempre requiere tu confirmación.',
               ),
               const SizedBox(height: 16),
               CalculatorSelectorCard(
@@ -339,33 +372,16 @@ class _CommercialPackageDoseScreenState
                   ),
                 ),
               ),
-              if (selectedProduct != null) ...[
+              if (selectedProduct != null)
                 ManufacturerEvidence(product: selectedProduct!),
-                if (preloadedPauta case final pauta?) ...[
-                  const SizedBox(height: 8),
-                  Card(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            'Pauta precargada (${pauta.id})',
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          SelectableText(pauta.literal),
-                          const Text(
-                            'Sin verificar en la clínica. Confirma la '
-                            'presentación, la especie y el peso antes de calcular.',
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+              if (pautaContext case final pauta?) ...[
+                const SizedBox(height: 8),
+                _PreservedPautaCard(
+                  pauta: pauta,
+                  preloaded: preloadedPauta != null,
+                ),
+              ],
+              if (selectedProduct != null || pautaContext != null) ...[
                 const Text(
                   'Transcribe y confirma la pauta específica del fabricante. '
                   'La forma farmacéutica del índice no indica por sí sola la concentración ni la presentación.',
@@ -557,6 +573,75 @@ class _CommercialPackageDoseScreenState
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Conserva la pauta completa aunque el canal no permita precargar la dosis.
+/// El texto literal y la fuente son la referencia; la calculadora no los
+/// reescribe ni los promedia con otra pauta.
+class _PreservedPautaCard extends StatelessWidget {
+  const _PreservedPautaCard({required this.pauta, required this.preloaded});
+
+  final ManufacturerPauta pauta;
+  final bool preloaded;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final source = [
+      if (pauta.evidenceUrl.isNotEmpty) pauta.evidenceUrl,
+      if (pauta.evidenceSection.isNotEmpty) pauta.evidenceSection,
+      if (pauta.consultedAt.isNotEmpty) 'consultado ${pauta.consultedAt}',
+    ].join(' · ');
+    return Card(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Pauta conservada (${pauta.id})',
+              style: theme.textTheme.titleSmall,
+            ),
+            Text('${pauta.productName} · ${pauta.manufacturer}'),
+            Text('Presentación: ${pauta.presentation}'),
+            Text('Especie: ${pauta.species}'),
+            if (pauta.route.isNotEmpty) Text('Vía: ${pauta.route}'),
+            if (pauta.interval.isNotEmpty) Text('Intervalo: ${pauta.interval}'),
+            if (pauta.doseAmount.isNotEmpty)
+              Text(
+                'Dosis publicada: ${pauta.doseAmount} ${pauta.doseUnit} '
+                '${pauta.doseReference}',
+              ),
+            if (source.isNotEmpty)
+              Text('Fuente: $source', style: theme.textTheme.bodySmall),
+            if (pauta.state.isNotEmpty)
+              Text(
+                'Estado: ${pauta.state} · sin verificar en la clínica',
+                style: theme.textTheme.bodySmall,
+              ),
+            if (pauta.warnings.isNotEmpty)
+              Text(
+                'Revisar integridad: ${pauta.warnings.join(' · ')}',
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            const SizedBox(height: 6),
+            SelectableText(pauta.literal),
+            if (!preloaded) ...[
+              const SizedBox(height: 8),
+              const VetNotice(
+                text:
+                    'La pauta se conserva para consulta, pero no se precarga: '
+                    'revisa el texto y transcribe la dosis si el empaque la indica.',
+                icon: VetIcons.alertOctagon,
+                kind: VetBadgeKind.danger,
+              ),
+            ],
+          ],
         ),
       ),
     );

@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/calculations/data/reference_library_repository.dart';
 import 'package:vetdosis_pro/modules/calculations/presentation/reference_library_screen.dart';
 import 'package:vetdosis_pro/modules/doses/data/catalog_repository.dart';
+import 'package:vetdosis_pro/modules/doses/data/personal_dose_repository.dart';
 import 'package:vetdosis_pro/modules/doses/domain/catalog.dart';
 import 'package:vetdosis_pro/modules/doses/domain/manufacturer_pauta.dart';
 import 'package:vetdosis_pro/modules/doses/domain/pauta_farmacologica.dart';
+import 'package:vetdosis_pro/modules/doses/presentation/commercial_package_dose_screen.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/farmacologico_views.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/vademecum_screen.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/vademecum_views.dart';
@@ -30,12 +32,27 @@ String _pautasGrandes(int cuantas) {
     for (var i = 0; i < cuantas; i++)
       '{"id":"p$i","product_name":"PRODUCTO $i","manufacturer":"LAB $i",'
           '"product_url":"https://example.test/p$i","ingredients":"Agente $i",'
-          '"dose_amount":"1","dose_unit":"mL","dose_reference":"por 10 kg",'
+          '"dose_amount":"1","dose_unit":"mL","dose_reference":"por 10 kg de peso",'
           '"rule":"proporcional al peso","species":"Caninos",'
           '"literal":"1 mL por 10 kg"}',
   ];
   return '{"schema_version":1,"note":"","pautas":[${items.join(',')}]}';
 }
+
+const _pautasPorEspecieJson = '''
+{"schema_version":1,"note":"","pautas":[
+  {"id":"c1","product_name":"FLUNIVET","manufacturer":"LAB C",
+   "product_url":"https://example.test/flunivet",
+   "ingredients":"Flunixin meglumine","dose_amount":"1","dose_unit":"mL",
+   "dose_reference":"por 10 kg de peso","rule":"proporcional al peso",
+   "species":"Caninos","literal":"1 mL por 10 kg"},
+  {"id":"c2","product_name":"FLUNIVET","manufacturer":"LAB C",
+   "product_url":"https://example.test/flunivet",
+   "ingredients":"Flunixin meglumine","dose_amount":"2","dose_unit":"mL",
+   "dose_reference":"por 10 kg de peso","rule":"proporcional al peso",
+   "species":"Bovinos","literal":"2 mL por 10 kg"}
+]}
+''';
 
 const _farmacologicoJson = '''
 {"schema_version":1,"version":"prueba","farmacos":[
@@ -65,6 +82,23 @@ String _farmacologicoGrande(int cuantos) {
   ];
   return '{"schema_version":1,"version":"prueba","farmacos":'
       '[${farmacos.join(',')}],"dosis":[${dosis.join(',')}]}';
+}
+
+class _FailingPersonal implements PersonalDoseRepository {
+  @override
+  Future<List<PersonalDoseEntry>> list(String clinicId) async =>
+      throw StateError('sin conexion');
+
+  @override
+  Future<void> create(
+    String clinicId,
+    Map<String, dynamic> payload, {
+    required bool share,
+  }) async => throw StateError('sin conexion');
+
+  @override
+  Future<void> review(String id, {required bool approve}) async =>
+      throw StateError('sin conexion');
 }
 
 class _EmptyCatalog implements CatalogRepository {
@@ -247,6 +281,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'los catálogos incluidos se leen aunque falle la nube de fichas',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: VademecumScreen(
+                catalog: _EmptyCatalog(),
+                personal: _FailingPersonal(),
+                clinicId: 'synthetic-clinic',
+                userId: 'user-a',
+                pautas: catalog,
+                farmacologico: farmacologico,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No se pudo cargar el vademécum'), findsNothing);
+      expect(find.text('Por principio activo'), findsOneWidget);
+      await tester.tap(find.text('Por nombre comercial'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('productos comerciales'), findsOneWidget);
+      expect(find.text('PRODUCTO A'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('El vademécum cabe en un teléfono estrecho', (tester) async {
     tester.view.physicalSize = const Size(320 * 3, 640 * 3);
     tester.view.devicePixelRatio = 3;
@@ -393,5 +457,125 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Oxitetraciclina'), findsOneWidget);
     expect(find.text('Fenbendazol'), findsNothing);
+  });
+
+  testWidgets('La pauta comercial elegida llega precargada al cálculo', (
+    tester,
+  ) async {
+    final catalogo = ManufacturerPautaCatalog.parse(_pautasPorEspecieJson);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PautaListScreen(
+          title: 'FLUNIVET',
+          pautas: catalogo.pautas,
+          canCalculate: true,
+        ),
+      ),
+    );
+    expect(find.textContaining('Calcular Caninos'), findsOneWidget);
+    expect(find.textContaining('Calcular Bovinos'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Calcular Bovinos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dosificar según el empaque'), findsOneWidget);
+    expect(find.text(unvalidatedPautaNotice), findsOneWidget);
+    expect(find.text('Bovinos'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('un rol sin cálculo entiende por qué no hay botones', (
+    tester,
+  ) async {
+    final catalogo = ManufacturerPautaCatalog.parse(_pautasPorEspecieJson);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PautaListScreen(
+          title: 'FLUNIVET',
+          pautas: catalogo.pautas,
+          canCalculateAgent: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no calcular dosis'), findsOneWidget);
+    expect(find.textContaining('Calcular '), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('una pauta fija ofrece la calculadora para transcribirla', (
+    tester,
+  ) async {
+    final catalogo = ManufacturerPautaCatalog.parse('''
+{"schema_version":1,"note":"","pautas":[
+  {"id":"f1","product_name":"PRODUCTO FIJO","manufacturer":"LAB F",
+   "product_url":"https://example.test/f1","ingredients":"Agente",
+   "presentation":"Frasco 10 mL","dose_amount":"1","dose_unit":"mL",
+   "dose_reference":"por individuo","rule":"fija por animal",
+   "species":"Caninos","literal":"1 mL por individuo"}
+]}
+''');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PautaListScreen(
+          title: 'PRODUCTO FIJO',
+          pautas: catalogo.pautas,
+          canCalculate: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Esta pauta no es proporcional al peso'),
+      findsOneWidget,
+    );
+    final open = find.text(
+      'Abrir calculadora de empaque y transcribir la pauta',
+    );
+    expect(open, findsOneWidget);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.text('Dosificar según el empaque'), findsOneWidget);
+    expect(find.text('Caninos'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('una pauta en mg/kg lleva su dosis al cálculo de volumen', (
+    tester,
+  ) async {
+    final catalogo = ManufacturerPautaCatalog.parse('''
+{"schema_version":1,"note":"","pautas":[
+  {"id":"m1","product_name":"PRODUCTO MG","manufacturer":"LAB M",
+   "product_url":"https://example.test/m1","ingredients":"Agente",
+   "presentation":"Frasco 10 mL","dose_amount":"5","dose_unit":"mg",
+   "dose_reference":"por 1 kg de peso","rule":"proporcional al peso",
+   "species":"Caninos","literal":"5 mg por 1 kg de peso"}
+]}
+''');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PautaListScreen(
+          title: 'PRODUCTO MG',
+          pautas: catalogo.pautas,
+          canCalculate: true,
+          canCalculateAgent: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final calculate = find.textContaining(
+      'Calcular con la dosis del fabricante',
+    );
+    expect(calculate, findsOneWidget);
+    await tester.tap(calculate);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pauta de referencia:'), findsOneWidget);
+    final dose = find.byWidgetPredicate(
+      (w) =>
+          w is TextField &&
+          w.decoration?.labelText == 'Dosis indicada por el MVZ (mg/kg)',
+    );
+    expect(tester.widget<TextField>(dose).controller!.text, '5');
+    expect(tester.takeException(), isNull);
   });
 }

@@ -25,6 +25,7 @@ class DoseMathTools extends StatefulWidget {
     this.onChoosePatient,
     this.visualReference = false,
     this.initialInputs,
+    this.initialMode,
     this.validateInputs,
     this.showHeading = true,
     this.patientChooserLabel = 'Elegir paciente, peso y fármaco',
@@ -34,6 +35,9 @@ class DoseMathTools extends StatefulWidget {
   final bool visualReference, showHeading;
   final String patientChooserLabel;
   final DoseMathSeed? initialInputs;
+
+  /// Abre directamente el cálculo que corresponde a la pauta elegida.
+  final DoseMathMode? initialMode;
   final Future<bool> Function()? validateInputs;
   final Future<void> Function()? onChoosePatient;
 
@@ -62,6 +66,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialMode case final initial?) mode = initial;
     final inputs = widget.initialInputs;
     if (inputs != null) {
       _controllers['weight']!.text = inputs.weight;
@@ -423,6 +428,11 @@ class _DoseMathToolsState extends State<DoseMathTools> {
               ? 'Peso registrado revisado; se comprueba su vigencia antes de calcular.'
               : 'Datos revisados desde la etiqueta. Puedes corregirlos antes de calcular.',
         ),
+        if (inputs.sourceText.isNotEmpty)
+          Text(
+            'Pauta de referencia: ${inputs.sourceText}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
       ],
       const SizedBox(height: 8),
       const Text(

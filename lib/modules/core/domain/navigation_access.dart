@@ -1,4 +1,5 @@
 import '../../auth/domain/clinic_membership.dart';
+import 'calculation_capabilities.dart';
 import 'module_access.dart';
 
 /// Presentation filter only. Clinical and data authorization stays on the server.
@@ -21,15 +22,18 @@ bool navigationAllowed(
     // servidor; este filtro solo abre la navegación.
     // La planeación financiera sigue siendo de la administración.
     if (page == 'Planeación financiera') return false;
+    // El filtro abre la sección; la herramienta concreta vuelve a comprobar
+    // CalculationCapabilities y la autorización del servidor.
     return true;
   }
+  final caps = CalculationCapabilities.forMember(member);
   return switch (page) {
     'Modo revisión' => role == ClinicRole.admin,
     'Planeación financiera' => role == ClinicRole.admin,
-    'Cálculos' ||
-    'Cálculo rápido' ||
-    'Operaciones de dosis' ||
-    'Cálculos clínicos' => [ClinicRole.admin, ClinicRole.mvz].contains(role),
+    'Cálculos' => caps.any,
+    'Cálculo rápido' => caps.package,
+    'Operaciones de dosis' => caps.arithmetic,
+    'Cálculos clínicos' => caps.clinical,
     'Hospitalización' || 'Receta' when access == null => [
       ClinicRole.admin,
       ClinicRole.mvz,
