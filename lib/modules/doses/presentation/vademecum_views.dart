@@ -7,10 +7,12 @@ import '../domain/dose_math_seed.dart';
 import '../domain/dose_species.dart';
 import '../domain/manufacturer_pauta.dart';
 import '../domain/manufacturer_selection.dart';
+import '../domain/pauta_dose_plan.dart';
 import 'commercial_package_dose_screen.dart';
 import 'dose_math_tools.dart';
 import 'farmacologico_dose_screen.dart';
 import 'manufacturer_pauta_section.dart';
+import 'pauta_dose_calculator_screen.dart';
 
 /// Vademécum por principio activo: índice de agentes de las pautas.
 ///
@@ -404,8 +406,42 @@ class PautaListScreen extends StatelessWidget {
             .toList(growable: false)
       : const <ManufacturerPauta>[];
 
+  /// Pautas que no son proporcionales al peso pero tienen su propio esquema
+  /// (fija, bandas, agua/alimento o vacuna) o que solo se pueden transcribir.
+  List<ManufacturerPauta> get _otherPautas {
+    final proportional = <ManufacturerPauta>{
+      ..._packagePautas,
+      ..._agentPautas,
+    };
+    return distinctPautas(
+      pautas.where((pauta) => !proportional.contains(pauta)),
+    );
+  }
+
   String _speciesLabel(ManufacturerPauta pauta) =>
       pauta.species.isEmpty ? 'Especie sin indicar' : pauta.species;
+
+  void _openPauta(BuildContext context, ManufacturerPauta pauta) {
+    final plan = PautaDosePlan.from(pauta);
+    if (plan.kind == PautaDoseKind.proportional) {
+      if (pauta.calculator == PautaCalculator.package && pauta.canCalculate) {
+        _openPackage(context, pauta);
+        return;
+      }
+      if (pauta.calculator == PautaCalculator.agent &&
+          canCalculateAgent &&
+          plan.ratio?.unit.toLowerCase() == 'mg') {
+        _openAgentDose(context, pauta);
+        return;
+      }
+    }
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PautaDoseCalculatorScreen(pauta: pauta),
+      ),
+    );
+  }
 
   void _openPackage(BuildContext context, ManufacturerPauta pauta) {
     Navigator.push<void>(
@@ -440,8 +476,12 @@ class PautaListScreen extends StatelessWidget {
   /// pauta Ramsey; aquí calcula con la dosis exacta del fabricante que acaba
   /// de consultar, y debe confirmar peso y concentración.
   void _openAgentDose(BuildContext context, ManufacturerPauta pauta) {
-    final ref = pauta.weightReference;
-    if (ref == null || ref.unit.toLowerCase() != 'mg') return;
+    final plan = PautaDosePlan.from(pauta);
+    final ratio = plan.ratio;
+    if (ratio == null || ratio.unit.toLowerCase() != 'mg') {
+      _openPauta(context, pauta);
+      return;
+    }
     Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -452,13 +492,29 @@ class PautaListScreen extends StatelessWidget {
             child: DoseMathTools(
               initialMode: DoseMathMode.concentration,
               initialInputs: DoseMathSeed(
-                dose: ref.amount,
+                dose: ratio.low.display(places: 9),
                 sourceText:
                     '${pauta.productName} · ${pauta.presentation} · '
                     '${pauta.literal} (pauta sin verificar en la clínica)',
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _otherPautaButton(BuildContext context, ManufacturerPauta pauta) {
+    final plan = PautaDosePlan.from(pauta);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: FilledButton.icon(
+        onPressed: () => _openPauta(context, pauta),
+        icon: const Icon(VetIcons.calculator),
+        label: Text(
+          plan.canCalculate
+              ? 'Calcular ${_speciesLabel(pauta)} · ${plan.kind.label}'
+              : 'Ver ${_speciesLabel(pauta)} · ${plan.kind.label}',
         ),
       ),
     );
@@ -471,6 +527,9 @@ class PautaListScreen extends StatelessWidget {
         : const <ManufacturerPauta>[];
     final agentPautas = canCalculateAgent
         ? _agentPautas
+        : const <ManufacturerPauta>[];
+    final otherPautas = canCalculate || canCalculateAgent
+        ? _otherPautas
         : const <ManufacturerPauta>[];
     return Scaffold(
       appBar: AppBar(title: Text(title)),
@@ -557,6 +616,19 @@ class PautaListScreen extends StatelessWidget {
                 kind: VetBadgeKind.danger,
               ),
           ],
+          if (otherPautas.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Otros esquemas del fabricante',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const Text(
+              'Cada ficha se calcula con la regla que declara: dosis fija, '
+              'bandas de peso, agua/alimento o esquema vacunal. No se '
+              'convierte a una dosis por kg.',
+            ),
+            for (final pauta in otherPautas) _otherPautaButton(context, pauta),
+          ],
           if (packagePautas.isEmpty && agentPautas.isEmpty && canCalculate) ...[
             const VetNotice(
               text:
@@ -588,15 +660,7 @@ class PautaListScreen extends StatelessWidget {
           ManufacturerPautaSection(
             pautas: pautas,
             onCalculate: canCalculate || canCalculateAgent
-                ? (pauta) {
-                    if (pauta.calculator == PautaCalculator.package &&
-                        canCalculate) {
-                      _openPackage(context, pauta);
-                    } else if (pauta.calculator == PautaCalculator.agent &&
-                        canCalculateAgent) {
-                      _openAgent(context, pauta);
-                    }
-                  }
+                ? (pauta) => _openPauta(context, pauta)
                 : null,
           ),
         ],

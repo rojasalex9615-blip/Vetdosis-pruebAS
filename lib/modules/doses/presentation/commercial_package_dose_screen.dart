@@ -9,10 +9,11 @@ import 'package:flutter/material.dart';
 import '../domain/commercial_package_dose.dart';
 import '../domain/manufacturer_pauta.dart';
 import '../domain/manufacturer_selection.dart';
-import '../domain/pauta_review_gate.dart';
+import '../domain/pauta_dose_plan.dart';
 import '../domain/quantity.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
+import 'pauta_dose_calculator_screen.dart';
 
 /// Aviso fijo mientras la pauta del fabricante no tenga validación clínica del
 /// MVZ. El build de profesores puede calcular con ella, pero el resultado nunca
@@ -144,7 +145,21 @@ class _CommercialPackageDoseScreenState
       ),
     );
     if (!mounted || next == null) return;
-    setState(() => selectProduct(next.product, pauta: next.pauta));
+    final pauta = next.pauta;
+    if (pauta != null) {
+      final plan = PautaDosePlan.from(pauta);
+      if (plan.kind != PautaDoseKind.proportional ||
+          pauta.calculator != PautaCalculator.package) {
+        Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PautaDoseCalculatorScreen(pauta: pauta),
+          ),
+        );
+        return;
+      }
+    }
+    setState(() => selectProduct(next.product, pauta: pauta));
   }
 
   CommercialPackageUnit unit = CommercialPackageUnit.ml;

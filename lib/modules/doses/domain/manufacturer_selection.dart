@@ -1,5 +1,6 @@
 import 'manufacturer_catalog.dart';
 import 'manufacturer_pauta.dart';
+import 'pauta_dose_plan.dart';
 
 /// Producto elegido en el catálogo comercial, con la pauta exacta que se usará
 /// en la calculadora. La pauta viaja completa para no perder especie, vía,
@@ -39,3 +40,30 @@ List<ManufacturerPauta> distinctPackagePautas(
   }
   return List.unmodifiable(result);
 }
+
+/// Pautas sin duplicados exactos, incluidas las que no son proporcionales.
+///
+/// La calculadora de cada esquema decide después si puede operar; esta lista
+/// solo evita mostrar dos veces la misma fila del fabricante.
+List<ManufacturerPauta> distinctPautas(Iterable<ManufacturerPauta> pautas) {
+  final result = <ManufacturerPauta>[];
+  for (final pauta in pautas) {
+    final key =
+        '${pauta.species}|${pauta.doseAmount}|${pauta.doseUnit}|'
+        '${pauta.doseReference}|${pauta.ruleText}';
+    if (result.any(
+      (other) =>
+          '${other.species}|${other.doseAmount}|${other.doseUnit}|'
+              '${other.doseReference}|${other.ruleText}' ==
+          key,
+    )) {
+      continue;
+    }
+    result.add(pauta);
+  }
+  return List.unmodifiable(result);
+}
+
+/// Indica si la pauta tiene un esquema que la calculadora puede aplicar.
+bool pautaCanBeCalculated(ManufacturerPauta pauta) =>
+    PautaDosePlan.from(pauta).canCalculate;

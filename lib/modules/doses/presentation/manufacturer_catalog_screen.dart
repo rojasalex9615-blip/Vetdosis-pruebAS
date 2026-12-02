@@ -5,8 +5,9 @@ import '../domain/manufacturer_catalog.dart';
 import '../domain/manufacturer_pauta.dart';
 import '../domain/manufacturer_selection.dart';
 import '../domain/pauta_review_gate.dart';
-import 'commercial_package_dose_screen.dart';
 import 'manufacturer_pauta_section.dart';
+import 'commercial_package_dose_screen.dart';
+import 'pauta_dose_calculator_screen.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
 
@@ -230,10 +231,13 @@ class _ManufacturerProductDetail extends StatelessWidget {
     Navigator.push<void>(
       context,
       MaterialPageRoute(
-        builder: (_) => CommercialPackageDoseScreen(
-          initialProduct: product,
-          initialPauta: pauta,
-        ),
+        builder: (_) =>
+            pauta.calculator == PautaCalculator.package && pauta.canCalculate
+            ? CommercialPackageDoseScreen(
+                initialProduct: product,
+                initialPauta: pauta,
+              )
+            : PautaDoseCalculatorScreen(pauta: pauta),
       ),
     );
   }
@@ -248,7 +252,7 @@ class _ManufacturerProductDetail extends StatelessWidget {
         final delProducto = pautasVisibles(
           catalog?.forProduct(product.sourceUrl) ?? const [],
         );
-        final distintas = distinctPackagePautas(delProducto);
+        final distintas = distinctPautas(delProducto);
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -266,7 +270,12 @@ class _ManufacturerProductDetail extends StatelessWidget {
                 'clínica: esta versión no las muestra.',
               )
             else
-              ManufacturerPautaSection(pautas: delProducto),
+              ManufacturerPautaSection(
+                pautas: delProducto,
+                onCalculate: canCalculate
+                    ? (pauta) => _choose(context, pauta)
+                    : null,
+              ),
             if (canCalculate && distintas.isNotEmpty) ...[
               const SizedBox(height: 8),
               // Con una sola pauta no hay nada que elegir. Con varias se pide
@@ -279,7 +288,9 @@ class _ManufacturerProductDetail extends StatelessWidget {
                   label: Text(
                     selectOnly
                         ? 'Usar esta pauta en la calculadora'
-                        : 'Calcular según el empaque',
+                        : pautaCanBeCalculated(distintas.single)
+                        ? 'Calcular según el empaque'
+                        : 'Ver pauta del fabricante',
                   ),
                   onPressed: () => _choose(context, distintas.single),
                 )
@@ -296,7 +307,8 @@ class _ManufacturerProductDetail extends StatelessWidget {
                     icon: SpeciesIcons(species: [pauta.species]),
                     label: Text(
                       '${pauta.species.isEmpty ? 'Especie sin indicar' : pauta.species}'
-                      ' · ${pauta.doseAmount} ${pauta.doseUnit} ${pauta.doseReference}',
+                      ' · ${pauta.doseAmount} ${pauta.doseUnit} ${pauta.doseReference}'
+                      '${pautaCanBeCalculated(pauta) ? '' : ' · ver pauta'}',
                     ),
                     onPressed: () => _choose(context, pauta),
                   ),
