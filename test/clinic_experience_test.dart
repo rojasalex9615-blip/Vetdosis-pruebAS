@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/vet_ui/vet_components.dart';
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
 import 'package:vetdosis_pro/modules/clinic_experience/domain/clinic_experience.dart';
+import 'package:vetdosis_pro/modules/core/data/settings_repository.dart';
 import 'package:vetdosis_pro/modules/core/domain/section_catalog.dart';
 import 'package:vetdosis_pro/modules/clinic_experience/domain/clinic_experience_repository.dart';
 import 'package:vetdosis_pro/modules/clinic_experience/presentation/clinic_experience_screen.dart';
@@ -114,6 +115,13 @@ void main() {
       expect(production.defaultAiProvider, 'openai');
       expect(production.hospitalNoticeDelivery, HospitalNoticeDelivery.both);
       expect(hospital.hospitalNoticeDelivery, HospitalNoticeDelivery.both);
+      // El perfil de producción debe encender su propia línea de trabajo.
+      expect(production.workAreas, {'production'});
+      expect(hospital.workAreas, {'small'});
+      expect(
+        ClinicExperience.forPreset(ClinicPreset.general).workAreas,
+        defaultWorkAreas,
+      );
     },
   );
 
@@ -204,6 +212,22 @@ void main() {
       expect(b.revision, 8);
     },
   );
+
+  test('work areas and admin flag travel with the clinic settings', () {
+    final config = ClinicExperience.defaults()
+        .copy(workAreas: {'small', 'production'}, includeAdmin: false);
+    final wire = config.toJson();
+    expect(wire['work_areas'], ['production', 'small']);
+    expect(wire['include_admin'], false);
+
+    final restored = ClinicExperience.fromServer({
+      'schema_version': 1,
+      'revision': 3,
+      'settings': wire,
+    });
+    expect(restored.workAreas, {'small', 'production'});
+    expect(restored.includeAdmin, isFalse);
+  });
 
   test(
     'default channel stays on device and old saved profile loads safely',

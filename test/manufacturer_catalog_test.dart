@@ -141,10 +141,7 @@ void main() {
       // Ningun boton unico: elegir la primera pauta daria el doble de dosis
       // al equino (1 mL/45 kg) si se precarga la de bovino (2 mL/45 kg).
       expect(find.text('Calcular según el empaque'), findsNothing);
-      expect(
-        find.textContaining('pauta distinta por especie'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('pauta distinta por especie'), findsOneWidget);
       for (final pauta in suyas) {
         expect(find.textContaining(pauta.species), findsWidgets);
       }
@@ -152,35 +149,37 @@ void main() {
     },
   );
 
-  testWidgets(
-    'a non-proportional pauta is shown but never offered for calculation',
-    (tester) async {
-      tester.view.physicalSize = const Size(800, 2400);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      final product = source.search('AMOXI-30-PLUS').single;
-      final suyas = pautas.forProduct(product.sourceUrl);
-      expect(suyas, isNotEmpty);
-      expect(suyas.every((p) => !p.canCalculate), true);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ManufacturerCatalogScreen(
-            catalog: source,
-            pautas: pautas,
-            canCalculate: true,
-          ),
+  testWidgets('a non-proportional pauta opens its own water/feed calculator', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final product = source.search('AMOXI-30-PLUS').single;
+    final suyas = pautas.forProduct(product.sourceUrl);
+    expect(suyas, isNotEmpty);
+    expect(suyas.every((p) => !p.canCalculate), true);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ManufacturerCatalogScreen(
+          catalog: source,
+          pautas: pautas,
+          canCalculate: true,
         ),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'AMOXI-30-PLUS');
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'AMOXI-30-PLUS'));
-      await tester.pumpAndSettle();
-      expect(find.text('Posología literal'), findsOneWidget);
-      expect(find.text('Calcular según el empaque'), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'AMOXI-30-PLUS');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'AMOXI-30-PLUS'));
+    await tester.pumpAndSettle();
+    expect(find.text('Posología literal'), findsOneWidget);
+    expect(find.text('Calcular según el empaque'), findsOneWidget);
+    await tester.tap(find.text('Calcular según el empaque'));
+    await tester.pumpAndSettle();
+    expect(find.text('Esquema detectado: agua o alimento'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'product selection identifies manufacturer but never invents a numeric dose',

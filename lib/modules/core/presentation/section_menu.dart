@@ -5,6 +5,7 @@ import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../data/settings_repository.dart';
+import '../domain/calculation_capabilities.dart';
 import '../domain/module_access.dart';
 import '../../clinic_experience/domain/clinic_experience.dart';
 import '../domain/navigation_access.dart';
@@ -213,13 +214,19 @@ class CalculationMenu extends StatelessWidget {
   final ClinicExperience? experience;
   @override
   Widget build(BuildContext context) {
+    final caps = CalculationCapabilities.forMember(member);
     final canDose =
+        caps.package &&
         navigationAllowed('Cálculo rápido', member, access) &&
         (experience?.visible('Cálculo rápido') ?? true);
     final canAgentDose =
-        canDose &&
-        (member == null ||
-            [ClinicRole.admin, ClinicRole.mvz].contains(member!.role));
+        caps.agent &&
+        navigationAllowed('Cálculo rápido', member, access) &&
+        (experience?.visible('Cálculo rápido') ?? true);
+    final canArithmetic =
+        caps.arithmetic &&
+        navigationAllowed('Operaciones de dosis', member, access) &&
+        (experience?.visible('Operaciones de dosis') ?? true);
     final canClinical =
         navigationAllowed('Cálculos clínicos', member, access) &&
         (experience?.visible('Cálculos clínicos') ?? true);
@@ -263,8 +270,7 @@ class CalculationMenu extends StatelessWidget {
               ),
             ),
           ),
-        if (navigationAllowed('Operaciones de dosis', member, access) &&
-            (experience?.visible('Operaciones de dosis') ?? true))
+        if (canArithmetic)
           _CalculationChoice(
             icon: VetIcons.syringe,
             title: 'Otras operaciones de dosis',

@@ -296,4 +296,19 @@ void main() {
     expect(find.textContaining('Volumen calculado: 1 mL'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Sin catálogo inyectado manda el vademécum por agente', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: SingleChildScrollView(child: DoseScreen())),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Cargando el vademécum de dosis…'), findsOneWidget);
+    expect(find.textContaining('Dosis por marca comercial'), findsOneWidget);
+    expect(find.text('Catálogo no disponible.'), findsNothing);
+  });
 }

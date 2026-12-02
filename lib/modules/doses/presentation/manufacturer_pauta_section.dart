@@ -2,29 +2,37 @@ import '../../../core/widgets/species_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../domain/manufacturer_pauta.dart';
+import '../domain/pauta_dose_plan.dart';
 
 /// Ficha de una pauta documentada por el fabricante.
 ///
 /// El texto literal manda. La regla estructurada solo se usa para decidir si la
 /// calculadora proporcional puede precargarse; nunca para reescribir la dosis.
 class ManufacturerPautaCard extends StatelessWidget {
-  const ManufacturerPautaCard({super.key, required this.pauta});
+  const ManufacturerPautaCard({
+    super.key,
+    required this.pauta,
+    this.onCalculate,
+  });
   final ManufacturerPauta pauta;
+  final VoidCallback? onCalculate;
 
   String get _ruleNote {
     if (pauta.hasAlternativeDoseBases) {
       return 'Dos modalidades distintas: por kg de peso corporal (PC) o por individuo, independiente del peso.';
     }
     return switch (pauta.rule) {
+      PautaRule.proportionalToWeight when pauta.weightReference == null =>
+        'Proporcional, pero la referencia no declara un peso en kg inequívoco; no se precarga.',
       PautaRule.proportionalToWeight => 'Proporcional al peso',
       PautaRule.fixedPerAnimal =>
-        'Dosis fija por individuo, independiente del peso. En Cálculo rápido elige Dosis fija por individuo.',
+        'Dosis fija por individuo, independiente del peso. La calculadora multiplica por el número de individuos.',
       PautaRule.weightBands =>
-        'Bandas de peso: requiere su propia tabla, no es proporcional.',
+        'Bandas de peso: la calculadora elige la banda que contiene el peso.',
       PautaRule.waterFeed =>
-        'Va en agua o alimento: requiere la regla de consumo.',
+        'Va en agua o alimento: la calculadora multiplica por los litros o kilos preparados.',
       PautaRule.vaccination =>
-        'Esquema vacunal: no es una dosis proporcional simple.',
+        'Esquema vacunal: cantidad fija por individuo; revisa las dosis de refuerzo.',
       PautaRule.other => 'Regla especial: revisa el texto literal.',
       PautaRule.unspecified => 'La fuente no clasifica la regla.',
     };
@@ -35,19 +43,13 @@ class ManufacturerPautaCard extends StatelessWidget {
   /// por kg (mg/kg) va a la calculadora por agente farmacéutico.
   String get _calculatorNote {
     if (pauta.hasAlternativeDoseBases) {
-      return 'Revisa la cantidad correspondiente a cada modalidad. Para la dosis por individuo usa Dosis fija por individuo; no se precargan juntas las cantidades ni sus rangos.';
+      return 'Revisa la cantidad correspondiente a cada modalidad. La calculadora conserva la modalidad elegida y no mezcla cantidades.';
     }
-    if (pauta.rule != PautaRule.proportionalToWeight) {
-      return 'Calculadora: no aplica (la regla no es proporcional al peso).';
+    final plan = PautaDosePlan.from(pauta);
+    if (!plan.canCalculate) {
+      return 'Calculadora: no hay una regla aritmética verificable; usa el texto literal.';
     }
-    return switch (pauta.calculator) {
-      PautaCalculator.package =>
-        'Calculadora: dosis de empaque (volumen, tableta o sobre por kg).',
-      PautaCalculator.agent =>
-        'Calculadora: agente farmacéutico (dosis en mg/kg).',
-      null =>
-        'Calculadora: la unidad no permite una regla proporcional fiable.',
-    };
+    return 'Calculadora: ${plan.kind.label}.';
   }
 
   @override
@@ -87,8 +89,36 @@ class ManufacturerPautaCard extends StatelessWidget {
               Text('Referencia: ${pauta.doseReference}'),
             Text(_ruleNote, style: theme.textTheme.bodySmall),
             Text(_calculatorNote, style: theme.textTheme.bodySmall),
+            if (onCalculate != null) ...[
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: onCalculate,
+                icon: const Icon(Icons.calculate_outlined),
+                label: Text(switch (PautaDosePlan.from(pauta).kind) {
+                  PautaDoseKind.fixed => 'Calcular dosis fija',
+                  PautaDoseKind.bands => 'Calcular por banda de peso',
+                  PautaDoseKind.waterFeed => 'Calcular en agua/alimento',
+                  PautaDoseKind.vaccination => 'Calcular esquema vacunal',
+                  PautaDoseKind.proportional =>
+                    pauta.calculator == PautaCalculator.agent
+                        ? 'Calcular dosis del fabricante'
+                        : 'Calcular esta pauta',
+                  PautaDoseKind.manual => 'Ver pauta sin cálculo automático',
+                }),
+              ),
+            ],
             if (pauta.interval.isNotEmpty) Text('Intervalo: ${pauta.interval}'),
             if (pauta.duration.isNotEmpty) Text('Duración: ${pauta.duration}'),
+            if (pauta.applications.isNotEmpty)
+              Text('Aplicaciones: ${pauta.applications}'),
+            if (pauta.repeatConditions.isNotEmpty)
+              Text('Repetición: ${pauta.repeatConditions}'),
+            if (pauta.ageWeightLimits.isNotEmpty)
+              Text('Límites de edad/peso: ${pauta.ageWeightLimits}'),
+            if (pauta.tabletSplit.isNotEmpty)
+              Text('Fracción de tableta: ${pauta.tabletSplit}'),
+            if (pauta.siteMax.isNotEmpty)
+              Text('Máximo por sitio: ${pauta.siteMax}'),
             if (pauta.withdrawal.isNotEmpty)
               Text('Retiro: ${pauta.withdrawal}'),
             if (pauta.contraindications.isNotEmpty)
@@ -125,8 +155,15 @@ class ManufacturerPautaCard extends StatelessWidget {
 
 /// Lista de pautas del producto. Si no hay ninguna, avisa sin inventar nada.
 class ManufacturerPautaSection extends StatelessWidget {
-  const ManufacturerPautaSection({super.key, required this.pautas});
+  const ManufacturerPautaSection({
+    super.key,
+    required this.pautas,
+    this.onCalculate,
+    this.canOpenPauta,
+  });
   final List<ManufacturerPauta> pautas;
+  final void Function(ManufacturerPauta pauta)? onCalculate;
+  final bool Function(ManufacturerPauta pauta)? canOpenPauta;
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +184,14 @@ class ManufacturerPautaSection extends StatelessWidget {
           'El texto literal es la fuente; la calculadora solo precarga reglas proporcionales al peso.',
         ),
         const SizedBox(height: 8),
-        for (final pauta in pautas) ManufacturerPautaCard(pauta: pauta),
+        for (final pauta in pautas)
+          ManufacturerPautaCard(
+            pauta: pauta,
+            onCalculate:
+                onCalculate == null || !(canOpenPauta?.call(pauta) ?? true)
+                ? null
+                : () => onCalculate!(pauta),
+          ),
       ],
     );
   }

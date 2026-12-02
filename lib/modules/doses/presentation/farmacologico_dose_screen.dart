@@ -29,12 +29,26 @@ class FarmacologicoDoseLoader extends StatefulWidget {
     this.pesoDelExpediente,
     this.onChoosePatient,
     this.validateRecordedWeight,
+    this.records,
+    this.actorId,
+    this.patient,
+    this.patientSpecies,
+    this.initialQuery = '',
+    this.initialEspecie,
   });
 
   final bool embedded;
   final RecordedPatientWeight? recordedWeight;
   final PesoDelExpediente? pesoDelExpediente;
   final Future<void> Function()? onChoosePatient;
+  final DoseRecordStore? records;
+  final String? actorId, patientSpecies;
+  final ({String clinicId, String patientId, String patientName})? patient;
+
+  /// Búsqueda y especie con las que abre la calculadora cuando se llega desde
+  /// una pauta del vademécum. No seleccionan una pauta Ramsey por su cuenta.
+  final String initialQuery;
+  final String? initialEspecie;
 
   /// Revalida que el peso medido siga vigente antes de calcular con él.
   final Future<bool> Function(RecordedPatientWeight)? validateRecordedWeight;
@@ -75,6 +89,12 @@ class _FarmacologicoDoseLoaderState extends State<FarmacologicoDoseLoader> {
         pesoDelExpediente: widget.pesoDelExpediente,
         onChoosePatient: widget.onChoosePatient,
         validateRecordedWeight: widget.validateRecordedWeight,
+        records: widget.records,
+        actorId: widget.actorId,
+        patient: widget.patient,
+        patientSpecies: widget.patientSpecies,
+        initialQuery: widget.initialQuery,
+        initialEspecie: widget.initialEspecie,
       );
     },
   );
@@ -99,10 +119,17 @@ class FarmacologicoDoseScreen extends StatefulWidget {
     this.actorId,
     this.patient,
     this.patientSpecies,
+    this.initialQuery = '',
+    this.initialEspecie,
   });
 
   final FarmacologicoCatalog catalog;
   final bool embedded;
+
+  /// Llegan desde el vademécum para abrir la calculadora en la especie y el
+  /// principio consultados. La pauta Ramsey sigue eligiéndola el MVZ.
+  final String initialQuery;
+  final String? initialEspecie;
 
   /// Pautas comerciales: solo para ofrecer la concentración del empaque cuando
   /// el dato es inequívoco. No aportan dosis.
@@ -134,6 +161,7 @@ class FarmacologicoDoseScreen extends StatefulWidget {
 class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
   final _peso = TextEditingController();
   final _concentracion = TextEditingController();
+  final _buscar = TextEditingController();
   String? _especie;
   String _query = '';
   PrincipioActivo? _principio;
@@ -153,6 +181,12 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
     final expediente = widget.pesoDelExpediente;
     if (peso == null && expediente != null) _peso.text = expediente.kg;
     _abrirAlmacen();
+    final especie = widget.initialEspecie;
+    if (especie != null && widget.catalog.especies.contains(especie)) {
+      _especie = especie;
+    }
+    _buscar.text = widget.initialQuery;
+    _query = widget.initialQuery;
     final revisar = widget.validateRecordedWeight;
     if (peso != null && revisar != null) _revisarPeso(peso, revisar);
   }
@@ -181,6 +215,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
   void dispose() {
     _peso.dispose();
     _concentracion.dispose();
+    _buscar.dispose();
     super.dispose();
   }
 
@@ -459,6 +494,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
             )
           else ...[
             TextField(
+              controller: _buscar,
               decoration: const InputDecoration(
                 labelText: 'Buscar principio activo',
                 prefixIcon: Icon(VetIcons.search),

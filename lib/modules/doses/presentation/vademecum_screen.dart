@@ -8,6 +8,7 @@ import '../data/catalog_repository.dart';
 import '../data/personal_dose_repository.dart';
 import '../domain/catalog.dart';
 import '../domain/manufacturer_pauta.dart';
+import '../domain/pauta_review_gate.dart';
 import '../domain/pauta_farmacologica.dart';
 import 'dose_screen.dart';
 import 'farmacologico_dose_screen.dart';
@@ -72,10 +73,6 @@ class _VademecumScreenState extends State<VademecumScreen> {
     });
     try {
       final general = await widget.catalog.load();
-      final entries =
-          widget.personal == null || widget.clinicId == null || widget.offline
-          ? <PersonalDoseEntry>[]
-          : await widget.personal!.list(widget.clinicId!);
       // Las pautas integradas del fabricante no deben tumbar el vademecum si
       // el activo falta o viene corrupto: se muestran como sección aparte.
       ManufacturerPautaCatalog? pautaCatalog = widget.pautas;
@@ -100,7 +97,6 @@ class _VademecumScreenState extends State<VademecumScreen> {
       if (mounted) {
         setState(() {
           catalog = general;
-          personal = entries;
           pautas = pautaCatalog;
           farmacologico = farmacoCatalog;
         });
@@ -115,6 +111,22 @@ class _VademecumScreenState extends State<VademecumScreen> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+    // Las fichas personales viven en la nube y no son requisito para leer los
+    // catálogos incluidos. Se piden después para que el vademécum quede
+    // disponible sin conexión aunque esa consulta falle o tarde.
+    await _loadPersonal();
+  }
+
+  Future<void> _loadPersonal() async {
+    if (widget.personal == null || widget.clinicId == null || widget.offline) {
+      return;
+    }
+    try {
+      final entries = await widget.personal!.list(widget.clinicId!);
+      if (mounted) setState(() => personal = entries);
+    } catch (_) {
+      if (mounted) setState(() => personal = []);
+    }
   }
 
   void openDoseCalculator(BuildContext context) {
@@ -127,7 +139,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
           appBar: AppBar(title: const Text('Dosis por principio activo')),
           body: FarmacologicoDoseScreen(
             catalog: dosis,
-            marcas: pautas?.pautas ?? const [],
+            marcas: pautasVisibles(pautas?.pautas ?? const []),
           ),
         ),
       ),
@@ -152,7 +164,9 @@ class _VademecumScreenState extends State<VademecumScreen> {
         )
         .toList();
     final canCalculateDrug = widget.canCalculate;
-    final pautaList = pautas?.pautas ?? const <ManufacturerPauta>[];
+    final pautaList = pautasVisibles(
+      pautas?.pautas ?? const <ManufacturerPauta>[],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -275,6 +289,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
                 builder: (_) => ManufacturerCatalogScreen(
                   canCalculate:
                       widget.canCalculateManufacturer || widget.canCalculate,
+                  canCalculateAgent: widget.canCalculate,
                 ),
               ),
             ),
@@ -287,6 +302,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
               pautas: pautaList,
               canCalculate:
                   widget.canCalculateManufacturer || widget.canCalculate,
+              canCalculateAgent: widget.canCalculate,
             ),
         ],
       ],
