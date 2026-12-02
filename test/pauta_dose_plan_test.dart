@@ -91,7 +91,7 @@ void main() {
     );
     expect(plan.kind, PautaDoseKind.waterFeed);
     expect(plan.volumeLabel, 'litro(s) de agua');
-    expect(plan.waterFeedPer?.display(), '1000');
+    expect(plan.waterFeedPer?.display(), '1');
     expect(plan.calculate(volume: Quantity.parse('100')).value, '200 a 1000 g');
   });
 

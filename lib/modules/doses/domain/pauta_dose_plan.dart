@@ -408,18 +408,40 @@ class PautaDosePlan {
   }
 
   static Quantity _waterFeedPer(String reference, String label) {
-    if (label.contains('tonelada')) {
-      final match = RegExp(
-        r'(\d+(?:[.,]\d+)?)\s*toneladas?',
-      ).firstMatch(reference);
-      return _quantity(match?.group(1) ?? '1') ?? Quantity.parse('1');
-    }
-    final match = label.contains('litro')
-        ? RegExp(r'(\d[\d.,]*)\s*(?:l|litros?)\b').firstMatch(reference)
-        : RegExp(r'(\d[\d.,]*)\s*(?:kg|kilos?)\b').firstMatch(reference);
+    final unit = label.contains('tonelada')
+        ? 'toneladas?'
+        : label.contains('litro')
+        ? '(?:l|litros?)\\b'
+        : '(?:kg|kilos?)\\b';
+    final match = RegExp(
+      '(\\d[\\d.,]*(?:\\s\\d{3})*)\\s*$unit',
+    ).firstMatch(reference);
     if (match == null) return Quantity.parse('1');
-    final raw = match.group(1)!.replaceAll('.', '').replaceAll(',', '.');
-    return _quantity(raw) ?? Quantity.parse('1');
+    return _quantity(_normalizeDenominator(match.group(1)!)) ??
+        Quantity.parse('1');
+  }
+
+  /// Acepta "1,000", "1 000" y "1.000" como mil; "1,5" y "1.5" como decimal.
+  static String _normalizeDenominator(String raw) {
+    var text = raw.replaceAll(RegExp(r'\s+'), '');
+    final lastDot = text.lastIndexOf('.');
+    final lastComma = text.lastIndexOf(',');
+    if (lastDot >= 0 && lastComma >= 0) {
+      text = lastComma > lastDot
+          ? text.replaceAll('.', '').replaceAll(',', '.')
+          : text.replaceAll(',', '');
+    } else if (lastComma >= 0) {
+      final parts = text.split(',');
+      text = parts.length == 2 && parts.last.length == 3
+          ? parts.join()
+          : text.replaceAll(',', '.');
+    } else if (lastDot >= 0) {
+      final parts = text.split('.');
+      if (parts.length == 2 && parts.last.length == 3) {
+        text = parts.join();
+      }
+    }
+    return text;
   }
 
   static List<PautaDoseAmount> _fixedFor(ManufacturerPauta pauta) {
