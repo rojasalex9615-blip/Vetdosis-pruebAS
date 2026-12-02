@@ -12,6 +12,8 @@ import '../domain/pauta_farmacologica.dart';
 import 'dose_screen.dart';
 import 'farmacologico_dose_screen.dart';
 import 'farmacologico_views.dart';
+import 'tabla_dosis_screen.dart';
+import '../domain/tabla_dosis.dart';
 import 'personal_dose_screen.dart';
 import 'vademecum_views.dart';
 import '../../../vet_ui/vet_icons.dart';
@@ -55,6 +57,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
   DoseCatalog? catalog;
   ManufacturerPautaCatalog? pautas;
   FarmacologicoCatalog? farmacologico;
+  TablaDosis? tabla;
   List<PersonalDoseEntry> personal = [];
   String query = '', scope = 'todos', mode = 'farmaco';
   bool busy = false;
@@ -103,6 +106,12 @@ class _VademecumScreenState extends State<VademecumScreen> {
           personal = entries;
           pautas = pautaCatalog;
           farmacologico = farmacoCatalog;
+          tabla = farmacoCatalog == null
+              ? null
+              : TablaDosis.desde(
+                  principios: farmacoCatalog,
+                  marcas: pautaCatalog?.pautas ?? const <ManufacturerPauta>[],
+                );
         });
       }
     } catch (_) {
@@ -175,6 +184,11 @@ class _VademecumScreenState extends State<VademecumScreen> {
               label: Text('Por nombre comercial'),
               icon: Icon(VetIcons.medicineBottle),
             ),
+            ButtonSegment(
+              value: 'tabla',
+              label: Text('Tabla acumulativa'),
+              icon: Icon(VetIcons.table),
+            ),
           ],
           selected: {mode},
           onSelectionChanged: (value) => setState(() => mode = value.first),
@@ -186,7 +200,18 @@ class _VademecumScreenState extends State<VademecumScreen> {
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         const SizedBox(height: 12),
-        if (mode == 'farmaco') ...[
+        if (mode == 'tabla') ...[
+          if (tabla == null)
+            const Text(
+              'No se pudo armar la tabla. Revisa que los dos vademécums estén '
+              'en la app.',
+            )
+          else
+            SizedBox(
+              height: MediaQuery.sizeOf(context).height - 260,
+              child: TablaDosisScreen(tabla: tabla!),
+            ),
+        ] else if (mode == 'farmaco') ...[
           if (widget.personal != null &&
               widget.clinicId != null &&
               !widget.offline)
