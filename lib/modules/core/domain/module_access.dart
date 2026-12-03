@@ -105,6 +105,8 @@ bool moduleNavigationAllowed(
   if (member == null || access == null) return true;
   return switch (page) {
     'Pacientes' => access.module('patients'),
+    'Urgencias y cuidados críticos' || 'Anestesia y analgesia' =>
+      access.module('patients') && access.module('clinical'),
     'Servicios' ||
     'Proveedores' ||
     'Agenda telefónica' ||
