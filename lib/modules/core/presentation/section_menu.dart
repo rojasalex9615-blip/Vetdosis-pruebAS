@@ -15,6 +15,7 @@ import '../../../vet_ui/vet_icons.dart';
 /// de las secciones hijas.
 IconData sectionGroupIcon(String groupTitle) => switch (groupTitle) {
   'Atención y expedientes' => VetIcons.crossPaw,
+  'Medicina clínica' => VetIcons.clinic,
   'Medicamentos y herramientas' => VetIcons.firstAidKit,
   'Producción animal' => VetIcons.cow,
   'Exóticos y silvestres' => VetIcons.turtle,
