@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vetdosis/modules/hospital/domain/hospital_monitoring_ledger.dart';
+import 'package:vetdosis_pro/modules/hospital/domain/hospital_monitoring_ledger.dart';
 
 void main() {
   final observed = DateTime.utc(2026, 12, 3, 10);
