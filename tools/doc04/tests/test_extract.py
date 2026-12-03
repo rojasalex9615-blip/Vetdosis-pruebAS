@@ -39,6 +39,17 @@ class ExtractTests(unittest.TestCase):
                 self.assertEqual(len(list(csv.DictReader(f))), len(rows))
             with self.assertRaises(ValueError):
                 run(pdf, out, 2, 2, use_tables=False)
+            prior_json = root / 'prior.json'
+            prior_csv = root / 'prior.csv'
+            prior_json.write_text(json.dumps({'sha256': source_sha(pdf), 'next_pdf': 2}))
+            prior_csv.write_text('id,pdf\nold-1,1\n')
+            accepted = run(pdf, root / 'continued', 2, 2, use_tables=False,
+                           prior_json=prior_json, prior_csv=prior_csv)
+            self.assertTrue(accepted)
+            prior_json.write_text(json.dumps({'sha256': 'other', 'next_pdf': 2}))
+            with self.assertRaises(ValueError):
+                run(pdf, root / 'rejected', 2, 2, use_tables=False,
+                    prior_json=prior_json, prior_csv=prior_csv)
 
 
 if __name__ == '__main__':
