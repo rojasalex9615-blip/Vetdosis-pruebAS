@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 import fitz
-from extract import run, source_sha
+from tools.doc04.extract import run, source_sha
 
 
 class ExtractTests(unittest.TestCase):
