@@ -19,7 +19,7 @@ KINDS = ('table', 'figure', 'formula', 'pharmacology')
 FIELDS = ('id', 'source_sha256', 'kind', 'physical_page', 'printed_page',
           'locator', 'text', 'context', 'values', 'units', 'flags', 'review_status')
 DOSE = re.compile(r'(?i)\b(?:dosis|dose|mg|µg|mcg|UI|U\.I\.)\b')
-VALUE_UNIT = re.compile(r'(?i)(?<!\w)(\d+(?:[.,]\d+)?(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?)\s*(mg|µg|mcg|g|kg|mL|L|UI|U\.I\.|mg/kg|µg/kg|mcg/kg|mL/kg|mg/kg/h|mg/kg/día)?\b')
+VALUE_UNIT = re.compile(r'(?i)(?<!\w)(\d{1,3}(?:[ \u00a0]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*(mg/kg/día|mg/kg/h|µg/kg|mcg/kg|mL/kg|mg/kg|U\.I\.|UI|µg|mcg|mg|kg|mL|g|L)?(?!\w)')
 FORMULA = re.compile(r'(?i)(?:\b[A-Za-z][\w ]{0,25}\s*=\s*[^\n]{3,}|\b\w+\s*[×÷]\s*\w+\s*=\s*[^\n]+)')
 PAGE_NUMBER = re.compile(r'^\s*(?:p[aá]g(?:ina)?\.?\s*)?(\d{1,4})\s*$' , re.I)
 
@@ -62,9 +62,11 @@ def record(sha, kind, page_no, printed, locator, text, context, flags=()):
     values = [m.group(1) for m in matches]
     units = [m.group(2) or '' for m in matches]
     found = set(flags)
-    if DOSE.search(text) and (not matches or any(not u for u in units)):
+    if DOSE.search(text) and not any(units):
         found.add('incomplete_dose')
-    if any(not u for u in units) or re.search(r'(?i)\b(?:U|IU|mcg|cc)\b', text):
+    if DOSE.search(text) and matches and not any(units):
+        found.add('ambiguous_unit')
+    if re.search(r'(?i)(?<!\w)(?:U|IU|cc)(?![\w.])', text):
         found.add('ambiguous_unit')
     key = f'{sha}:{page_no}:{kind}:{locator}:{text}'
     return {'id': hashlib.sha256(key.encode()).hexdigest()[:20],
@@ -83,15 +85,19 @@ def extract_page(page, sha, page_no, use_tables=True):
     rows = []
     for i, block in blocks:
         raw = block[4].strip()
-        lines = [x.strip() for x in raw.splitlines() if x.strip()]
-        for j, line in enumerate(lines):
-            context = ' '.join(lines[max(0, j-1):min(len(lines), j+2)])
-            if FORMULA.search(line):
-                rows.append(record(sha, 'formula', page_no, printed,
-                                   f'block:{i}:line:{j}', line, context))
-            if DOSE.search(line) or re.search(r'(?i)\b(?:antibi[oó]tico|farmacocin[eé]tica|penicilina|metabolismo|semivida)\b', line):
-                rows.append(record(sha, 'pharmacology', page_no, printed,
-                                   f'block:{i}:line:{j}', line, context))
+        if len(raw) < 12:
+            continue
+        if FORMULA.search(raw):
+            rows.append(record(sha, 'formula', page_no, printed,
+                               f'block:{i}', raw, raw))
+        # Keep the complete source block: PDF line wraps can separate a dose
+        # number from its unit. Atomic clinical claims require human review.
+        if DOSE.search(raw) or re.search(
+            r'(?i)\b(?:antibi[oó]tico|farmacocin[eé]tica|penicilina|metabolismo|semivida|resistencia)\b', raw
+        ):
+            rows.append(record(sha, 'pharmacology', page_no, printed,
+                               f'block:{i}', raw, raw,
+                               ('atomic_review_required',)))
     for image_index, image in enumerate(page.get_images(full=True)):
         rects = page.get_image_rects(image[0])
         for rect_index, rect in enumerate(rects):
@@ -129,9 +135,22 @@ def mark_duplicates(pages):
                 seen[key] = row['id']
 
 
-def run(pdf_path, output, start_page, end_page=None, use_tables=True):
+def run(pdf_path, output, start_page, end_page=None, use_tables=True,
+        prior_json=None, prior_csv=None):
     output.mkdir(parents=True, exist_ok=True)
     sha = source_sha(pdf_path)
+    if prior_json is not None:
+        prior = json.loads(Path(prior_json).read_text(encoding='utf-8'))
+        if prior.get('sha256') != sha or prior.get('next_pdf') != start_page:
+            raise ValueError('Continuidad previa no coincide con fuente o página inicial')
+    if prior_csv is not None:
+        with Path(prior_csv).open(newline='', encoding='utf-8-sig') as f:
+            previous = list(csv.DictReader(f))
+        if not previous or any(not row.get('id') or not row.get('pdf')
+                               or int(row['pdf']) >= start_page for row in previous):
+            raise ValueError('CSV previo vacío, incompleto o solapado')
+        if len({row['id'] for row in previous}) != len(previous):
+            raise ValueError('CSV previo contiene IDs duplicados')
     doc = fitz.open(pdf_path)
     if not 1 <= start_page <= len(doc):
         raise ValueError('start-page fuera del PDF')
@@ -190,8 +209,11 @@ def main():
     p.add_argument('--start-page', type=int, default=90)
     p.add_argument('--end-page', type=int)
     p.add_argument('--no-tables', action='store_true')
+    p.add_argument('--prior-json', type=Path)
+    p.add_argument('--prior-csv', type=Path)
     args = p.parse_args()
-    rows = run(args.pdf, args.output, args.start_page, args.end_page, not args.no_tables)
+    rows = run(args.pdf, args.output, args.start_page, args.end_page,
+               not args.no_tables, args.prior_json, args.prior_csv)
     print(f'{len(rows)} candidatos; continuidad: {args.output / "checkpoint.json"}')
 
 
