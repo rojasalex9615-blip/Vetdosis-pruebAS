@@ -27,6 +27,8 @@ import 'rapid_tests/rapid_test_repository.dart';
 import 'rapid_tests/rapid_test_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
 
+enum ClinicalEntryTarget { cases, emergency, anesthesia }
+
 class ClinicalScreen extends StatefulWidget {
   const ClinicalScreen({
     super.key,
@@ -37,11 +39,13 @@ class ClinicalScreen extends StatefulWidget {
     this.prescribing,
     this.referenceLibrary,
     this.personalDoses,
+    this.initialTarget = ClinicalEntryTarget.cases,
   });
   final ClinicalRepository repository;
   final FormRepository forms;
   final ClinicMembership member;
   final String? patientId;
+  final ClinicalEntryTarget initialTarget;
   final PrescribingRepository? prescribing;
   final ReferenceLibraryRepository? referenceLibrary;
   final PersonalDoseRepository? personalDoses;
@@ -599,7 +603,15 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
     final caseId = bundle.caseData.id;
     await model.load(caseId: caseId);
     if (!mounted) return;
-    final canWrite = model.permissionsKnown && model.can('act') &&
+    final current = model.selected?.caseData;
+    if (!model.permissionsKnown || model.workspace?['can_read'] != true ||
+        current == null || current.id != caseId ||
+        current.patientId != bundle.caseData.patientId ||
+        current.data['clinic_id'] != widget.member.clinicId) {
+      message('No se pudo verificar el acceso y contexto clínico de Anestesia.');
+      return;
+    }
+    final canWrite = model.can('act') &&
         model.actScopes.contains('anestesia');
     try {
       final rows = <Map<String, dynamic>>[];
@@ -772,7 +784,11 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Casos clínicos y actuaciones')),
+    appBar: AppBar(title: Text(switch (widget.initialTarget) {
+      ClinicalEntryTarget.cases => 'Casos clínicos y actuaciones',
+      ClinicalEntryTarget.emergency => 'Urgencias y cuidados críticos',
+      ClinicalEntryTarget.anesthesia => 'Anestesia y analgesia',
+    })),
     body: ListenableBuilder(
       listenable: model,
       builder: (context, _) {
@@ -780,9 +796,14 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Los documentos firmados conservan su versión original y aparecen aquí como evidencia del expediente. Mediciones y actuaciones se registran por separado y se anexan al caso. ASA y EKG son capturas profesionales, sin interpretación automática.',
-            ),
+            if (widget.initialTarget != ClinicalEntryTarget.cases)
+              Text(widget.initialTarget == ClinicalEntryTarget.emergency
+                  ? 'Selecciona el caso del paciente para abrir o continuar un episodio de urgencias.'
+                  : 'Selecciona el caso del paciente para abrir o continuar un procedimiento anestésico.')
+            else
+              const Text(
+                'Los documentos firmados conservan su versión original y aparecen aquí como evidencia del expediente. Mediciones y actuaciones se registran por separado y se anexan al caso. ASA y EKG son capturas profesionales, sin interpretación automática.',
+              ),
             OutlinedButton.icon(
               onPressed: model.busy
                   ? null
@@ -811,7 +832,18 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                   '${c.data['clinical_date']} · ${c.data['reason']}',
                 ),
                 selected: b?.caseData.id == c.id,
-                onTap: model.busy ? null : () => model.load(caseId: c.id),
+                onTap: model.busy ? null : () async {
+                  await model.load(caseId: c.id);
+                  if (!mounted || model.selected?.caseData.id != c.id) return;
+                  switch (widget.initialTarget) {
+                    case ClinicalEntryTarget.cases:
+                      break;
+                    case ClinicalEntryTarget.emergency:
+                      await openEmergency();
+                    case ClinicalEntryTarget.anesthesia:
+                      await openAnesthesia();
+                  }
+                },
               ),
             if (b != null) ...[
               const Divider(),

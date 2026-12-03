@@ -12,6 +12,10 @@ bool navigationAllowed(
     return false;
   }
   final role = member.role;
+  if (page == 'Urgencias y cuidados críticos' ||
+      page == 'Anestesia y analgesia') {
+    return [ClinicRole.admin, ClinicRole.mvz, ClinicRole.auxiliar].contains(role);
+  }
   if (role == ClinicRole.revisor) {
     // Decisión 2026-11-19: el revisor ve todo y usa las
     // herramientas — Vademécum y cálculo de dosis del empaque para comprobar

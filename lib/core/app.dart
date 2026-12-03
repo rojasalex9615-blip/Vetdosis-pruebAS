@@ -1840,6 +1840,10 @@ class CoreShell extends StatelessWidget {
                         )
                 else if (model.screen == 'Hospitalización')
                   _hospitalSection(context)
+                else if (model.screen == 'Urgencias y cuidados críticos')
+                  _clinicalEntrySection(context, ClinicalEntryTarget.emergency)
+                else if (model.screen == 'Anestesia y analgesia')
+                  _clinicalEntrySection(context, ClinicalEntryTarget.anesthesia)
                 else if (model.screen == 'Receta')
                   _prescriptionSection()
                 else if (model.screen == 'Formatos')
@@ -2229,6 +2233,45 @@ class CoreShell extends StatelessWidget {
       ),
     ],
   ];
+
+  Widget _clinicalEntrySection(BuildContext context, ClinicalEntryTarget target) {
+    if (clinical == null || forms == null || auth?.active == null ||
+        !serverAllowed('Pacientes')) {
+      return const Text('Conecta tu cuenta y clínica para abrir el expediente clínico.');
+    }
+    if (auth!.offline) {
+      return const Text('Reconecta para consultar o registrar procedimientos clínicos.');
+    }
+    if (![ClinicRole.admin, ClinicRole.mvz, ClinicRole.auxiliar]
+        .contains(auth!.active!.role)) {
+      return const Text('Este módulo requiere acceso clínico.');
+    }
+    final emergency = target == ClinicalEntryTarget.emergency;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(emergency
+            ? 'Selecciona el caso del paciente para abrir o continuar un episodio de urgencias.'
+            : 'Selecciona el caso del paciente para abrir o continuar un procedimiento anestésico.'),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
+            builder: (_) => ClinicalScreen(
+              repository: clinical!,
+              forms: forms!,
+              member: auth!.active!,
+              patientId: model.activityPatientId,
+              personalDoses: personalDoses,
+              prescribing: prescribing,
+              referenceLibrary: referenceLibrary,
+              initialTarget: target,
+            ),
+          )),
+          child: Text(emergency ? 'Seleccionar caso de urgencias' : 'Seleccionar caso anestésico'),
+        ),
+      ],
+    );
+  }
 
   /// Hospitalización con sus guardas (repositorios, rol, conexión), usada
   /// tanto por la ruta del armazón como por el atajo de Ajustes: así el

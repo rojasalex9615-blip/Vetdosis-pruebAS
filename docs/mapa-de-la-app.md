@@ -39,7 +39,8 @@ una página, no aparece.
 
 | Grupo | Apartados |
 |---|---|
-| Atención y expedientes | Agenda · Pacientes · Hospitalización · Receta · Formatos |
+| Atención y expedientes | Agenda · Receta · Formatos |
+| Medicina clínica | Pacientes · Hospitalización · Urgencias y cuidados críticos · Anestesia y analgesia |
 | Medicamentos y herramientas | Cálculo rápido · Vademécum · Operaciones de dosis · Cálculos clínicos · Inventario · Escanear producto |
 | Producción animal | Producción y grandes especies (bovinos, porcinos, aves…) |
 | Exóticos y silvestres | Exóticos |
@@ -70,7 +71,9 @@ navegación; "sale hacia" es lo que ofrece dentro.
 | Operaciones de dosis | `DoseMathTools` | Cálculos / Inicio | Regla de tres y herramientas de dosis. |
 | Cálculos clínicos | `CalculationScreen` (rama clínica) | Cálculos / Inicio | Calculadoras clínicas (fluidoterapia, CRI, ajuste de dosis, protocolos, constantes y retiros). |
 | Pacientes | `PatientsScreen` | Barra (Registros) / Atención | Expedientes. Sale a receta, formatos, hospitalización. |
-| Hospitalización | `HospitalScreen` | Grupo Atención | Cuidados diarios, peso, altas, envíos. |
+| Hospitalización | `HospitalScreen` | Grupo Medicina clínica | Cuidados diarios, peso, altas, envíos. |
+| Urgencias y cuidados críticos | `ClinicalScreen` y `EmergencyWorkspace` | Grupo Medicina clínica / paciente | Selecciona un caso del paciente y abre su registro de urgencias. |
+| Anestesia y analgesia | `ClinicalScreen` y `AnesthesiaScreen` | Grupo Medicina clínica / paciente | Selecciona un caso del paciente y abre su registro de anestesia. |
 | Receta | `PrescribingScreen` | Grupo Atención / Paciente | Emisión de recetas; usa firma y plantillas. |
 | Formatos | `FormsScreen` | Grupo Atención | Consentimientos y formatos; abre el editor de documentos. |
 | Escanear producto | `QuickScanScreen` | Grupo Medicamentos | Alta rápida de inventario por código. |

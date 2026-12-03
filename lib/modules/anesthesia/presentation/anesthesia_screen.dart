@@ -58,7 +58,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
     readings: readings,
   );
   Future<void> save() async {
-    if (saving || widget.saveRecord == null) return;
+    if (widget.readOnly || saving || widget.saveRecord == null) return;
     setState(() => saving = true);
     try {
       recordReading();
@@ -152,7 +152,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
           Text(widget.readOnly ? 'Consulta de registro histórico.' : widget.saveRecord == null
               ? 'Borrador local: los datos no se guardan al salir.'
               : 'Registro vinculado al expediente. Guarda antes de salir.'),
-          if (widget.saveRecord != null)
+          if (!widget.readOnly && widget.saveRecord != null)
             FilledButton(onPressed: saving ? null : save,
               child: const Text('Guardar en expediente')),
           const SizedBox(height: 16),
