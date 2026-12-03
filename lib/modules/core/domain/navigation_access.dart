@@ -30,6 +30,11 @@ bool navigationAllowed(
     'Cálculo rápido' ||
     'Operaciones de dosis' ||
     'Cálculos clínicos' => [ClinicRole.admin, ClinicRole.mvz].contains(role),
+    'Urgencias y cuidados críticos' || 'Anestesia y analgesia' => [
+      ClinicRole.admin,
+      ClinicRole.mvz,
+      ClinicRole.auxiliar,
+    ].contains(role),
     'Hospitalización' || 'Receta' when access == null => [
       ClinicRole.admin,
       ClinicRole.mvz,
