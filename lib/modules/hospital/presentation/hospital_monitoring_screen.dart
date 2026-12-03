@@ -24,6 +24,7 @@ class HospitalMonitoringScreen extends StatefulWidget {
     required this.loadRows,
     required this.append,
     required this.contextIsCurrent,
+    this.canWrite = false,
   });
 
   final HospitalStay stay;
@@ -31,12 +32,27 @@ class HospitalMonitoringScreen extends StatefulWidget {
   final MonitoringRows loadRows;
   final MonitoringWrite append;
   final bool Function() contextIsCurrent;
+  final bool canWrite;
 
   @override
   State<HospitalMonitoringScreen> createState() => _HospitalMonitoringScreenState();
 }
 
 enum _EntryKind { observation, fluid, device }
+
+String fluidLabel(FluidCategory category) => switch (category) {
+  FluidCategory.infusion => 'Infusión',
+  FluidCategory.medication => 'Medicamento',
+  FluidCategory.flush => 'Lavado',
+  FluidCategory.enteral => 'Alimentación enteral',
+  FluidCategory.oral => 'Ingreso oral',
+  FluidCategory.urine => 'Orina',
+  FluidCategory.vomit => 'Vómito',
+  FluidCategory.diarrhea => 'Diarrea',
+  FluidCategory.drainage => 'Drenaje',
+  FluidCategory.gastricResidual => 'Residual gástrico (observación)',
+  FluidCategory.other => 'Otro (observación)',
+};
 
 class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
   final value = TextEditingController();
@@ -60,6 +76,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
   String? pendingOperation;
   List<Map<String, dynamic>> rows = const [];
   bool busy = false;
+  bool uncertain = false;
   String? error;
 
   bool get current => widget.contextIsCurrent() &&
@@ -82,6 +99,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
   }
 
   void changed() {
+    if (uncertain) return;
     pendingPayload = null;
     pendingSignature = null;
     pendingOperation = null;
@@ -217,23 +235,28 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
   }
 
   Future<void> save() async {
-    if (busy || !current) return;
+    if (busy || !current || !widget.canWrite) return;
+    var sent = false;
     try {
-      final time = attemptAt ?? observedAt ?? DateTime.now().toUtc();
-      final payload = draft(time);
-      final signature = jsonEncode(payload);
-      if (signature != pendingSignature) {
-        pendingPayload = payload;
-        pendingSignature = signature;
-        pendingOperation = newOperationId();
-        attemptAt = time;
+      if (!uncertain) {
+        final time = attemptAt ?? observedAt ?? DateTime.now().toUtc();
+        final payload = draft(time);
+        final signature = jsonEncode(payload);
+        if (signature != pendingSignature) {
+          pendingPayload = payload;
+          pendingSignature = signature;
+          pendingOperation = newOperationId();
+          attemptAt = time;
+        }
       }
       setState(() {
         busy = true;
         error = null;
       });
+      sent = true;
       await widget.append(pendingPayload!, pendingOperation!);
       if (!mounted || !current) return;
+      uncertain = false;
       changed();
       observedAt = null;
       for (final controller in [
@@ -245,8 +268,12 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
     } on FormatException catch (e) {
       if (mounted) setState(() => error = e.message);
     } catch (_) {
-      if (mounted) setState(() => error =
-          'No se confirmó el guardado. Conserva los datos y reintenta.');
+      if (mounted) setState(() {
+        uncertain = sent;
+        error = sent
+            ? 'Guardado incierto. Reintenta el mismo registro; la edición está bloqueada.'
+            : 'No se pudo preparar el registro. Revisa los datos.';
+      });
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -260,7 +287,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
     padding: const EdgeInsets.only(top: 12),
     child: TextField(
       controller: controller,
-      enabled: enabled && !busy,
+      enabled: enabled && widget.canWrite && current && !busy && !uncertain,
       onChanged: (_) => changed(),
       decoration: InputDecoration(
         labelText: label,
@@ -294,7 +321,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
               ButtonSegment(value: _EntryKind.device, label: Text('Dispositivo')),
             ],
             selected: {kind},
-            onSelectionChanged: busy ? null : (selection) => setState(() {
+            onSelectionChanged: busy || uncertain || !widget.canWrite || !current ? null : (selection) => setState(() {
               kind = selection.first;
               changed();
             }),
@@ -308,7 +335,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
                 for (final ref in parameters)
                   DropdownMenuItem(value: ref.id, child: Text(ref.label)),
               ],
-              onChanged: busy ? null : (selected) => setState(() {
+              onChanged: busy || uncertain || !widget.canWrite || !current ? null : (selected) => setState(() {
                 parameterId = selected ?? parameterId;
                 changed();
               }),
@@ -320,9 +347,9 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
               decoration: const InputDecoration(labelText: 'Movimiento de líquido'),
               items: [
                 for (final item in FluidCategory.values)
-                  DropdownMenuItem(value: item, child: Text(item.name)),
+                  DropdownMenuItem(value: item, child: Text(fluidLabel(item))),
               ],
-              onChanged: busy ? null : (selected) => setState(() {
+              onChanged: busy || uncertain || !widget.canWrite || !current ? null : (selected) => setState(() {
                 category = selected ?? category;
                 changed();
               }),
@@ -337,7 +364,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
                 DropdownMenuItem(value: HospitalDatumStatus.estimated, child: Text('Estimado')),
                 DropdownMenuItem(value: HospitalDatumStatus.absent, child: Text('Dato ausente')),
               ],
-              onChanged: busy ? null : (selected) => setState(() {
+              onChanged: busy || uncertain || !widget.canWrite || !current ? null : (selected) => setState(() {
                 status = selected ?? status;
                 changed();
               }),
@@ -356,7 +383,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
                 for (final ref in methods)
                   DropdownMenuItem<String?>(value: ref.id, child: Text(ref.label)),
               ],
-              onChanged: busy ? null : (selected) => setState(() {
+              onChanged: busy || uncertain || !widget.canWrite || !current ? null : (selected) => setState(() {
                 methodId = selected;
                 changed();
               }),
@@ -371,7 +398,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
           ],
           field(notes, 'Observaciones (opcional)'),
           TextButton.icon(
-            onPressed: busy ? null : chooseTime,
+            onPressed: busy || uncertain || !widget.canWrite || !current ? null : chooseTime,
             icon: const Icon(Icons.schedule),
             label: Text(observedAt == null
                 ? 'Hora observada: ahora (cambiar)'
@@ -385,8 +412,9 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
             color: Theme.of(context).colorScheme.error,
           )),
           FilledButton(
-            onPressed: busy || !current ? null : save,
-            child: Text(busy ? 'Guardando…' : 'Guardar registro'),
+            onPressed: busy || !current || !widget.canWrite ? null : save,
+            child: Text(busy ? 'Guardando…' : uncertain
+                ? 'Reintentar mismo registro' : 'Guardar registro'),
           ),
           const Divider(height: 32),
           Row(children: [
