@@ -8,11 +8,13 @@ Desde la raíz del repositorio, con Python 3.10+ y `PyMuPDF` instalado; `pdfplum
 
 ```bash
 python -m pip install PyMuPDF pdfplumber
-python tools/doc04/extract.py /ruta/privada/Fuentes2020_original.pdf /ruta/privada/doc04-salida --start-page 90 --end-page 99
+python tools/doc04/extract.py /ruta/privada/Fuentes2020_original.pdf /ruta/privada/doc04-salida --start-page 90 --end-page 99 \
+  --prior-json /ruta/privada/VD-DOC-04_continuidad_v06.json \
+  --prior-csv /ruta/privada/VD-DOC-04_registros_v06.csv
 python -m unittest discover -s tools/doc04/tests -v
 ```
 
-Los números de página de las opciones son **físicos y comienzan en 1**. Si se omite `--end-page`, procesa hasta el final del PDF. El valor predeterminado de inicio es 90, según continuidad v06 reportada en #31. Para una primera extracción distinta, indique `--start-page`. No coloque el PDF ni la salida en Git.
+Los números de página de las opciones son **físicos y comienzan en 1**. Si se omite `--end-page`, procesa hasta el final del PDF. El valor predeterminado de inicio es 90, según continuidad v06 verificada. `--prior-json` comprueba SHA256 y `next_pdf`; `--prior-csv` comprueba IDs y que ninguna fila alcance la página inicial. Para una primera extracción distinta, indique `--start-page`. No coloque el PDF ni la salida en Git.
 
 ## Salida y continuidad
 
@@ -24,4 +26,4 @@ La detección de tablas y figuras es candidata y exige cotejo visual. La página
 
 ## Estado de referencia
 
-El tablón #31 reporta v06 hasta PDF 89 (impresa 84), siguiente PDF 90. Se solicitaron a Dot el PDF y las entregas v01–v06 para cotejar formato, cobertura y resultados. Hasta ese cotejo, las pruebas solo comprueban integridad técnica con un PDF sintético.
+El tablón #31 reporta v06 hasta PDF 89 (impresa 84), siguiente PDF 90. El PDF original, el CSV v06 y el JSON de continuidad se abrieron desde la carpeta documental privada de Drive. El SHA256 del PDF coincide con v06 (`159c0a425c44ff39ea58e8e1066cfff6032de11e349834a75faf9b3bf1c29f73`); v06 contiene 39 filas y `next_pdf: 90`. La ejecución real en PDF 90–91 produjo 8 bloques candidatos, impresa 85–86, y dejó `next_page: 92`. Se comprobó que `100 000 U.I.` permanece junto en el bloque de PDF 91. Falta cotejo visual y clasificación atómica de esos bloques; ninguna fila es dato clínico validado.
