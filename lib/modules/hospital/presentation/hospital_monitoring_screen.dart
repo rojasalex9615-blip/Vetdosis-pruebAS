@@ -54,6 +54,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
   String parameterId = 'T19-01';
   String? methodId;
   DateTime? observedAt;
+  DateTime? attemptAt;
   Map<String, dynamic>? pendingPayload;
   String? pendingSignature;
   String? pendingOperation;
@@ -84,7 +85,33 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
     pendingPayload = null;
     pendingSignature = null;
     pendingOperation = null;
-    observedAt = null;
+    attemptAt = null;
+  }
+
+  Future<void> chooseTime() async {
+    final now = DateTime.now();
+    final local = observedAt?.toLocal() ?? now;
+    final day = await showDatePicker(
+      context: context,
+      initialDate: local,
+      firstDate: DateTime(2000),
+      lastDate: now,
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(local),
+    );
+    if (time == null || !mounted) return;
+    final selected = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    if (selected.isAfter(DateTime.now())) {
+      setState(() => error = 'La hora observada no puede estar en el futuro.');
+      return;
+    }
+    setState(() {
+      changed();
+      observedAt = selected.toUtc();
+    });
   }
 
   Future<void> refresh() async {
@@ -192,14 +219,14 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
   Future<void> save() async {
     if (busy || !current) return;
     try {
-      final time = observedAt ?? DateTime.now().toUtc();
+      final time = attemptAt ?? observedAt ?? DateTime.now().toUtc();
       final payload = draft(time);
       final signature = jsonEncode(payload);
       if (signature != pendingSignature) {
         pendingPayload = payload;
         pendingSignature = signature;
         pendingOperation = newOperationId();
-        observedAt = time;
+        attemptAt = time;
       }
       setState(() {
         busy = true;
@@ -208,6 +235,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
       await widget.append(pendingPayload!, pendingOperation!);
       if (!mounted || !current) return;
       changed();
+      observedAt = null;
       for (final controller in [
         value, unit, volume, device, tvi, vtbi, methodDescription, notes,
       ]) {
@@ -273,6 +301,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
           ),
           if (kind == _EntryKind.observation)
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: parameterId,
               decoration: const InputDecoration(labelText: 'Parámetro T19'),
               items: [
@@ -286,6 +315,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
             ),
           if (kind == _EntryKind.fluid)
             DropdownButtonFormField<FluidCategory>(
+              isExpanded: true,
               initialValue: category,
               decoration: const InputDecoration(labelText: 'Movimiento de líquido'),
               items: [
@@ -299,6 +329,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
             ),
           if (kind != _EntryKind.device) ...[
             DropdownButtonFormField<HospitalDatumStatus>(
+              isExpanded: true,
               initialValue: status,
               decoration: const InputDecoration(labelText: 'Estado del dato'),
               items: const [
@@ -317,6 +348,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
             ] else
               field(volume, 'Volumen (mL)', enabled: !absent),
             DropdownButtonFormField<String?>(
+              isExpanded: true,
               initialValue: methodId,
               decoration: const InputDecoration(labelText: 'Método T20 (opcional)'),
               items: [
@@ -338,6 +370,13 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
             field(vtbi, 'VTBI (mL)', hint: 'Volumen por infundir'),
           ],
           field(notes, 'Observaciones (opcional)'),
+          TextButton.icon(
+            onPressed: busy ? null : chooseTime,
+            icon: const Icon(Icons.schedule),
+            label: Text(observedAt == null
+                ? 'Hora observada: ahora (cambiar)'
+                : 'Hora observada: ${observedAt!.toLocal()}'),
+          ),
           const SizedBox(height: 12),
           if (kind == _EntryKind.fluid && category == FluidCategory.gastricResidual)
             const Text('El residual gástrico se registra como observación; '
