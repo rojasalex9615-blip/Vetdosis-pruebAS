@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vetdosis/modules/anesthesia/domain/anesthesia_record.dart';
-import 'package:vetdosis/modules/anesthesia/presentation/anesthesia_screen.dart';
+import 'package:vetdosis_pro/modules/anesthesia/domain/anesthesia_record.dart';
+import 'package:vetdosis_pro/modules/anesthesia/presentation/anesthesia_screen.dart';
 
 void main() {
   testWidgets('El registro anestésico histórico no ofrece guardado ni edición', (tester) async {
