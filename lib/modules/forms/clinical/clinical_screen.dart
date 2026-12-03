@@ -603,7 +603,15 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
     final caseId = bundle.caseData.id;
     await model.load(caseId: caseId);
     if (!mounted) return;
-    final canWrite = model.permissionsKnown && model.can('act') &&
+    final current = model.selected?.caseData;
+    if (!model.permissionsKnown || model.workspace?['can_read'] != true ||
+        current == null || current.id != caseId ||
+        current.patientId != bundle.caseData.patientId ||
+        current.data['clinic_id'] != widget.member.clinicId) {
+      message('No se pudo verificar el acceso y contexto clínico de Anestesia.');
+      return;
+    }
+    final canWrite = model.can('act') &&
         model.actScopes.contains('anestesia');
     try {
       final rows = <Map<String, dynamic>>[];
