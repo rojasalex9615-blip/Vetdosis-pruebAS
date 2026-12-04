@@ -2314,6 +2314,10 @@ class CoreShell extends StatelessWidget {
       ),
       initialPatientId: model.activityPatientId,
       initialInstructions: model.activityInstructions,
+      monitoringEnabled: const bool.fromEnvironment(
+        'HOSPITAL_MONITORING_ENABLED',
+        defaultValue: false,
+      ),
       repository: hospital!,
       patients: patients!,
       member: auth!.active!,

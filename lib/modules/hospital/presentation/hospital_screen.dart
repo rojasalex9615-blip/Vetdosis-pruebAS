@@ -21,8 +21,11 @@ import 'hospital_isolation_actions.dart';
 import 'hospital_weight_screen.dart';
 import '../../forms/clinical/clinical_repository.dart';
 import '../domain/hospital_repository.dart';
+import '../data/supabase_hospital_repository.dart';
+import '../data/supabase_hospital_monitoring_repository.dart';
 import 'hospital_view_model.dart';
 import 'hospital_forms.dart';
+import 'hospital_monitoring_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
 
 class HospitalScreen extends StatefulWidget {
@@ -40,9 +43,12 @@ class HospitalScreen extends StatefulWidget {
     this.sessionChanges,
     this.initialPatientId,
     this.initialInstructions,
+    this.monitoringEnabled = false,
   });
   final String? initialPatientId;
   final String? initialInstructions;
+  /// Enable only after the proposed monitoring RPC has been installed.
+  final bool monitoringEnabled;
   final HospitalRepository repository;
   final PatientRepository patients;
   final ClinicMembership member;
@@ -70,6 +76,32 @@ class _HospitalScreenState extends State<HospitalScreen> {
         widget.initialPatientId == null ||
         s.patientId == widget.initialPatientId,
   );
+
+  Future<void> openMonitoring(HospitalStay stay) async {
+    final hospital = widget.repository;
+    if (hospital is! SupabaseHospitalRepository ||
+        model.snapshot.permissions?['hospital.read'] != true ||
+        !(widget.contextIsCurrent?.call(widget.member) ?? true)) {
+      return;
+    }
+    final monitoring = SupabaseHospitalMonitoringRepository(hospital.client);
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => HospitalMonitoringScreen(
+          stay: stay,
+          member: widget.member,
+          loadRows: () => monitoring.rows(widget.member, stay),
+          append: (payload, operationId) => monitoring.append(
+            widget.member, stay, payload, operationId,
+          ),
+          contextIsCurrent: () => mounted &&
+              (widget.contextIsCurrent?.call(widget.member) ?? true),
+          canWrite: model.snapshot.permissions?['hospital.report'] == true,
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -1072,6 +1104,14 @@ class _HospitalScreenState extends State<HospitalScreen> {
                                     ),
                                   ),
                                 ),
+                        ),
+                      if (widget.monitoringEnabled &&
+                          widget.repository is SupabaseHospitalRepository &&
+                          model.snapshot.permissions?['hospital.read'] == true)
+                        TextButton.icon(
+                          icon: const Icon(VetIcons.heartPulse),
+                          label: const Text('Monitorización y balance'),
+                          onPressed: model.busy ? null : () => openMonitoring(stay),
                         ),
                       if (model.snapshot.automationEnabled &&
                           widget.repository is HospitalAutomationRepository)
