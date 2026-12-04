@@ -41,18 +41,17 @@ void configureSentryPrivacy(SentryFlutterOptions options, String dsn) {
     ..enableScopeSync = false
     ..attachStacktrace = false
     ..tracesSampleRate = 0
-    ..profilesSampleRate = 0
     ..maxCacheItems = 0
-    ..beforeBreadcrumb = (breadcrumb, hint) => null
-    ..beforeSend = (event, hint) {
-      hint
-        ..attachments.clear()
-        ..screenshot = null
-        ..viewHierarchy = null
-        ..response = null
-        ..clear();
-      return sanitizeSentryEvent(event);
-    };
+    ..beforeBreadcrumb = (breadcrumb, hint) => null;
+  options.beforeSend = (event, hint) {
+    hint
+      ..attachments.clear()
+      ..screenshot = null
+      ..viewHierarchy = null
+      ..response = null
+      ..clear();
+    return sanitizeSentryEvent(event);
+  };
   options.replay
     ..sessionSampleRate = 0
     ..onErrorSampleRate = 0;

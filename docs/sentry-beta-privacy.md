@@ -23,7 +23,8 @@ en el repositorio. No configurar DSN de producción ni habilitar el servicio de
 pago para probar esta integración.
 
 La integración aplica una lista permitida al evento enviado: conserva solo el
-identificador de evento, fecha, plataforma, nivel y texto genérico de error.
+identificador de evento, fecha, plataforma, nivel, entorno beta, huella fija y
+texto genérico de error.
 Descarta excepciones/mensajes originales, stack traces, usuario, contextos,
 solicitudes y cuerpos HTTP, breadcrumbs, adjuntos, capturas, jerarquía, etiquetas,
 datos adicionales, transacciones, módulos, hilos y campos desconocidos. También

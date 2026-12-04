@@ -94,7 +94,7 @@ void main() {
     expect(sanitized, isNot(contains('/patients/')));
   });
 
-  test('configures privacy-sensitive SDK features off', () {
+  test('configures privacy-sensitive SDK features off', () async {
     final options = SentryFlutterOptions();
 
     configureSentryPrivacy(
@@ -116,7 +116,6 @@ void main() {
     expect(options.sendClientReports, isFalse);
     expect(options.enableScopeSync, isFalse);
     expect(options.tracesSampleRate, 0);
-    expect(options.profilesSampleRate, 0);
     expect(options.replay.sessionSampleRate, 0);
     expect(options.replay.onErrorSampleRate, 0);
     expect(
@@ -132,14 +131,16 @@ void main() {
       'view-hierarchy.json',
     );
     hint.addAll(const {'patient_id': 'PATIENT-123'});
-    final sanitized = options.beforeSend!(SentryEvent(), hint)!;
+    final sanitized = await options.beforeSend!(SentryEvent(), hint);
 
     expect(hint.attachments, isEmpty);
     expect(hint.screenshot, isNull);
     expect(hint.viewHierarchy, isNull);
     expect(hint.get('patient_id'), isNull);
-    expect(sanitized.user, isNull);
-    expect(sanitized.request, isNull);
-    expect(sanitized.breadcrumbs, isEmpty);
+    expect(sanitized, isNotNull);
+    final filtered = sanitized!;
+    expect(filtered.user, isNull);
+    expect(filtered.request, isNull);
+    expect(filtered.breadcrumbs, isEmpty);
   });
 }
