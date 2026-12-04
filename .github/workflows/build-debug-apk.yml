@@ -25,7 +25,7 @@ jobs:
           cache: true
       - name: Preparar configuración del proyecto de pruebas
         env:
-          SUPABASE_TEST_PUBLISHABLE_KEY: ${{ inputs.publishable_key }}
+          SUPABASE_TEST_PUBLISHABLE_KEY: ${{ inputs.publishable_key == 'repo-variable' && (vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY) || inputs.publishable_key }}
         run: |
           python3 - <<'PY'
           import json, os, urllib.error, urllib.request
@@ -55,10 +55,31 @@ jobs:
       - run: flutter analyze
       - run: flutter test --timeout 5m
       - name: Generar APK instalable de depuración
-        run: flutter build apk --debug --flavor beta --target-platform android-arm64 --dart-define=APP_CHANNEL=beta --dart-define-from-file=supabase/config.test.local.json
+        run: flutter build apk --debug --flavor beta --target-platform android-arm64 --dart-define=APP_CHANNEL=beta --dart-define=HOSPITAL_MONITORING_ENABLED=false --dart-define-from-file=supabase/config.test.local.json
+      - name: Identificar el APK sin publicar una versión beta
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          output = Path('build/app/outputs/flutter-apk')
+          (output / 'BUILD-INFO.json').write_text(json.dumps({
+              'source_commit': os.environ['GITHUB_SHA'],
+              'workflow_run': os.environ['GITHUB_RUN_ID'],
+              'backend': 'Supabase Pruebas',
+              'data_policy': 'solo datos ficticios',
+              'hospital_monitoring_enabled': False,
+              'publication': 'artifact only; beta build not registered',
+          }, indent=2) + '\n')
+          PY
+          cd build/app/outputs/flutter-apk
+          sha256sum app-beta-debug.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: vetdosis-pruebas-debug-arm64
-          path: build/app/outputs/flutter-apk/app-beta-debug.apk
+          path: |
+            build/app/outputs/flutter-apk/app-beta-debug.apk
+            build/app/outputs/flutter-apk/BUILD-INFO.json
+            build/app/outputs/flutter-apk/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
