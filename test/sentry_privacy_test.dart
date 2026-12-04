@@ -65,6 +65,7 @@ void main() {
 
   test('sanitizes the complete event to an allowlist', () {
     final event = SentryEvent.fromJson({
+      'event_id': '0123456789abcdef0123456789abcdef',
       'message': {'formatted': 'patient=PATIENT-123 owner=OWNER-456'},
       'exception': {
         'values': [
