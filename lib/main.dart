@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
+import 'core/sentry_privacy.dart';
 import 'modules/beta/domain/beta_repository.dart';
 import 'modules/beta/data/supabase_beta_repository.dart';
 import 'modules/identity/domain/identity_repository.dart';
@@ -59,12 +61,42 @@ import 'modules/offline/application/membership_sync_authority.dart';
 import 'modules/offline/domain/offline_models.dart';
 
 Future<void> main() async {
+  const channel = String.fromEnvironment('APP_CHANNEL');
+  const sentryEnabled = bool.fromEnvironment(
+    'SENTRY_ENABLED',
+    defaultValue: false,
+  );
+  const sentryDsn = String.fromEnvironment('SENTRY_DSN');
+  if (shouldInitializeSentry(
+    channel: channel,
+    enabled: sentryEnabled,
+    dsn: sentryDsn,
+  )) {
+    var appRunnerStarted = false;
+    Future<void> startApp() async {
+      appRunnerStarted = true;
+      await _runApp();
+    }
+    try {
+      await SentryFlutter.init(
+        (options) => configureSentryPrivacy(options, sentryDsn.trim()),
+        appRunner: startApp,
+      );
+      return;
+    } catch (_) {
+      if (appRunnerStarted) rethrow;
+    }
+  }
+  await _runApp();
+}
+
+Future<void> _runApp() async {
   WidgetsFlutterBinding.ensureInitialized();
+  const channel = String.fromEnvironment('APP_CHANNEL');
   final repository = SettingsRepository();
   final settings = await repository.load();
   const url = String.fromEnvironment('SUPABASE_URL');
   const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
-  const channel = String.fromEnvironment('APP_CHANNEL');
   validateBuildBackend(channel, url);
   const existingSchema = bool.fromEnvironment(
     'SUPABASE_EXISTING_SCHEMA',
