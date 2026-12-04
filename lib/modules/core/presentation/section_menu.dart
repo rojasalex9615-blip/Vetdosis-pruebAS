@@ -127,8 +127,9 @@ class _SectionMenuState extends State<SectionMenu> {
             child: VetCard(
               padding: EdgeInsets.zero,
               child: Theme(
-                data: Theme.of(context)
-                    .copyWith(dividerColor: Colors.transparent),
+                data: Theme.of(
+                  context,
+                ).copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   key: ValueKey((group.title, query, widget.initialGroup)),
                   leading: VetIconBox(
@@ -236,26 +237,52 @@ class CalculationMenu extends StatelessWidget {
             ),
           ),
         ),
+        Text(
+          'Consulta de medicamentos',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
         if (experience?.visible('Vademécum') ?? true)
           _CalculationChoice(
             icon: VetIcons.medicineBottle,
             title: 'Vademécum',
-            description: 'Consulta fichas de la app, compartidas con la clínica y personales.',
+            description:
+                'Consulta fichas de la app, compartidas con la clínica y personales.',
             onTap: () => onNavigate('Vademécum'),
-          ),
-        if (canAgentDose)
-          _CalculationChoice(
-            icon: VetIcons.calculator,
-            title: 'Cálculo rápido',
-            description: 'Especie, principio activo, indicación y peso: dosis documentada y advertencias disponibles.',
-            onTap: () => onNavigate('Consulta rápida de dosis'),
           ),
         if (canAgentDose)
           _CalculationChoice(
             icon: VetIcons.pills,
             title: 'Dosis por principio activo',
-            description: 'Usa un catálogo con fuente y concentración por presentación; requiere revisión y confirmación.',
+            description:
+                'Usa un catálogo con fuente y concentración por presentación; requiere revisión y confirmación.',
             onTap: () => onNavigate('Dosis por principio activo'),
+          ),
+        if (canDose)
+          _CalculationChoice(
+            icon: VetIcons.medicineBottle,
+            title: 'Dosis por marca comercial',
+            description:
+                'Pauta del fabricante o parámetros del empaque, con revisión y confirmación.',
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => const CommercialPackageDoseScreen(),
+              ),
+            ),
+          ),
+        const SizedBox(height: 12),
+        Text(
+          'Dosificación y paciente',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        if (canAgentDose)
+          _CalculationChoice(
+            icon: VetIcons.calculator,
+            title: 'Cálculo rápido',
+            description:
+                'Especie, principio activo, indicación y peso: dosis documentada y advertencias disponibles.',
+            onTap: () => onNavigate('Consulta rápida de dosis'),
           ),
         if (canAgentDose)
           _CalculationChoice(
@@ -265,32 +292,30 @@ class CalculationMenu extends StatelessWidget {
                 'Peso registrado, dosis personal y revisión del paciente.',
             onTap: () => onNavigate('Cálculo rápido'),
           ),
-        if (canDose)
-          _CalculationChoice(
-            icon: VetIcons.medicineBottle,
-            title: 'Dosis por marca comercial',
-            description: 'Pauta del fabricante o parámetros del empaque, con revisión y confirmación.',
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => const CommercialPackageDoseScreen(),
-              ),
-            ),
-          ),
         if (navigationAllowed('Operaciones de dosis', member, access) &&
             (experience?.visible('Operaciones de dosis') ?? true))
           _CalculationChoice(
             icon: VetIcons.syringe,
             title: 'Operaciones de dosis',
-            description: 'Regla de tres, concentración tras reconstitución, UI y conversión métrica con parámetros explícitos.',
+            description:
+                'Regla de tres, concentración tras reconstitución, UI y conversión métrica con parámetros explícitos.',
             onTap: () => onNavigate('Operaciones de dosis'),
           ),
-        if (canClinical)
+        if (canClinical) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Planes y monitoreo',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
           _CalculationChoice(
             icon: VetIcons.flask,
             title: 'Cálculos clínicos',
-            description: 'Fluidos, constantes, protocolos, peso metabólico, retiros y otras herramientas disponibles.',
+            description:
+                'Fluidos, CRI, protocolos y constantes por tipo de cálculo.',
             onTap: () => onNavigate('Cálculos clínicos'),
           ),
+        ],
       ],
     );
   }

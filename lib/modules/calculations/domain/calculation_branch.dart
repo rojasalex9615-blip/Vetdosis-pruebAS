@@ -46,20 +46,15 @@ const calculationBranches = <ClinicalBranch, List<CalculationEntry>>{
     CalculationEntry(
       id: 'protocols',
       title: 'Protocolos por etapas',
-      subtitle: 'Premedicacion, induccion, analgesia y recuperacion',
+      subtitle: 'Consulta por etapas; requiere referencias verificadas',
       tool: 'protocols',
     ),
     CalculationEntry(
       id: 'vitals',
       title: 'Constantes fisiologicas',
-      subtitle: 'Comparar un valor medido con su rango',
+      subtitle:
+          'Consulta rangos guardados por la clínica cuando estén disponibles',
       tool: 'vitals',
-    ),
-    CalculationEntry(
-      id: 'withdrawals',
-      title: 'Tiempos de retiro',
-      subtitle: 'Producto, via y destino en Mexico',
-      tool: 'withdrawals',
     ),
   ],
   ClinicalBranch.exotic: [

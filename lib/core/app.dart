@@ -1741,6 +1741,7 @@ class CoreShell extends StatelessWidget {
                             ClinicRole.mvz,
                           ].contains(auth!.active?.role)
                       ? CalculationScreen(
+                          onOpenPatientDose: () => model.navigate('Cálculo rápido'),
                           patients:
                               auth?.offline == false && allowed('Pacientes')
                               ? patients

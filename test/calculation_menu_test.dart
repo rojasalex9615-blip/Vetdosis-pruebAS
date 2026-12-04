@@ -43,6 +43,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Operaciones de dosis'), findsOneWidget);
     expect(find.text('Cálculos clínicos'), findsOneWidget);
+    await tester.ensureVisible(find.text('Operaciones de dosis'));
     await tester.tap(find.text('Operaciones de dosis'));
     await tester.pumpAndSettle();
     expect(find.text('Operaciones de dosis'), findsOneWidget);
