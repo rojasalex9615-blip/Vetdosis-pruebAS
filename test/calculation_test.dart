@@ -418,8 +418,30 @@ void menuTests() {
     await open(tester);
     expect(find.text('Fluidoterapia'), findsOneWidget);
     expect(find.text('Protocolos por etapas'), findsOneWidget);
+    expect(find.text('Fluidos e infusiones'), findsOneWidget);
+    expect(find.text('Dosificación por paciente'), findsNothing);
+    expect(find.text('Protocolos y referencias'), findsOneWidget);
+    expect(find.text('Tiempos de retiro'), findsNothing);
     expect(find.text('Aves · Engorda'), findsNothing);
     expect(find.text('Agua de bebida'), findsNothing);
+  });
+
+  testWidgets('cada calculadora clínica abre su propia pantalla', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.text('Infusion continua (CRI)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBar), findsOneWidget);
+    final screen = tester.widget<CalculationScreen>(
+      find.byType(CalculationScreen).last,
+    );
+    expect(screen.initialTool, 'cri');
+    expect(screen.startWithMenu, isFalse);
+    expect(screen.tools, ['cri']);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Fluidos e infusiones'), findsOneWidget);
   });
 
   testWidgets('produccion ofrece las de aves y las de agua y alimento', (
@@ -440,7 +462,7 @@ void menuTests() {
     await tester.tap(find.text('Infusion continua (CRI)'));
     await tester.pumpAndSettle();
     expect(find.text('Datos del cálculo'), findsOneWidget);
-    await tester.tap(find.byTooltip('Volver a las calculadoras'));
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Fluidoterapia'), findsOneWidget);
   });

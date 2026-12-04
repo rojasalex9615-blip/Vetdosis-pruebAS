@@ -28,12 +28,43 @@ class CalculationBranchMenu extends StatelessWidget {
   final bool showAviculture;
 
   List<CalculationEntry> get entries => [
-    for (final entry in calculationBranches[branch] ?? const <CalculationEntry>[])
+    for (final entry
+        in calculationBranches[branch] ?? const <CalculationEntry>[])
       if (showAviculture || !_needsAviculture(entry.id)) entry,
   ];
 
-  static bool _needsAviculture(String id) =>
-      const {'aviculture', 'incubation', 'broiler', 'poultryIndex'}.contains(id);
+  static bool _needsAviculture(String id) => const {
+    'aviculture',
+    'incubation',
+    'broiler',
+    'poultryIndex',
+  }.contains(id);
+
+  static const smallGroups = <(String, List<String>)>[
+    ('Fluidos e infusiones', ['fluids', 'cri']),
+    ('Protocolos y referencias', ['protocols', 'vitals']),
+  ];
+
+  Widget cards(BuildContext context, List<CalculationEntry> rows) =>
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth < 560 ? 1 : 2;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final entry in rows)
+                SizedBox(
+                  width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
+                  child: _CalculationCard(
+                    entry: entry,
+                    onTap: () => onOpen(entry),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
 
   @override
   Widget build(BuildContext context) => Column(
@@ -51,25 +82,18 @@ class CalculationBranchMenu extends StatelessWidget {
         style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 16),
-      LayoutBuilder(
-        builder: (context, constraints) {
-          final columns = constraints.maxWidth < 560 ? 1 : 2;
-          return Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final entry in entries)
-                SizedBox(
-                  width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
-                  child: _CalculationCard(
-                    entry: entry,
-                    onTap: () => onOpen(entry),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
+      if (branch == ClinicalBranch.small)
+        for (final (title, ids) in smallGroups) ...[
+          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          cards(
+            context,
+            entries.where((entry) => ids.contains(entry.id)).toList(),
+          ),
+          const SizedBox(height: 20),
+        ]
+      else
+        cards(context, entries),
     ],
   );
 }
@@ -108,11 +132,7 @@ class _CalculationCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
-                VetIcons.chevronRight,
-                color: identity.color,
-                size: 20,
-              ),
+              Icon(VetIcons.chevronRight, color: identity.color, size: 20),
             ],
           ),
         ),

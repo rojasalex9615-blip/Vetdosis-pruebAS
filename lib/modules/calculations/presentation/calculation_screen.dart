@@ -210,7 +210,44 @@ class _CalculationScreenState extends State<CalculationScreen> {
     if (route != null) {
       Navigator.push(
         context,
-        MaterialPageRoute<void>(builder: (_) => _routeScreen(route)),
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(entry.title)),
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: _routeScreen(route),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    if (showsBranchMenu) {
+      final tool = entry.tool;
+      if (tool == null) return;
+      Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(entry.title)),
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: CalculationScreen(
+                repository: widget.repository,
+                doses: widget.doses,
+                initialTool: tool,
+                tools: [tool],
+                title: entry.title,
+                branch: branch,
+                startWithMenu: false,
+                referenceLibrary: widget.referenceLibrary,
+                clinicId: widget.clinicId,
+                patients: widget.patients,
+                onFluidReminder: widget.onFluidReminder,
+              ),
+            ),
+          ),
+        ),
       );
       return;
     }
