@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../offline/data/clinical_draft_store.dart';
+import '../../patients/presentation/patient_view_model.dart' show newOperationId;
 import 'emergency_intake_screen.dart';
 import 'emergency_assessment_screen.dart';
 import 'resuscitation_screen.dart';
@@ -14,9 +17,15 @@ class EmergencyWorkspace extends StatefulWidget {
     this.openTool,
     this.saveEvent,
     this.history = const [],
+    this.draftStore,
+    this.draftScope,
+    this.episodeId,
   });
 
   final String patientName, species;
+  final ClinicalDraftStore? draftStore;
+  final List<String>? draftScope;
+  final String? episodeId;
   final bool reptile;
   final Future<void> Function(Map<String, Object> event)? saveEvent;
   final List<Map<String, dynamic>> history;
@@ -29,6 +38,67 @@ class EmergencyWorkspace extends StatefulWidget {
 class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
   final drafts = <Map<String, Object>>[];
 
+  Future<void> persistence = Future.value();
+  bool recovering = true;
+  bool localReady = false;
+  String localStatus = '';
+
+  @override
+  void initState() {
+    super.initState();
+    restore();
+  }
+
+  Future<void> restore() async {
+    try {
+      final store = widget.draftStore;
+      final scope = widget.draftScope;
+      if (store != null && scope != null) {
+        final snapshot = await store.load(scope);
+        if (!mounted) return;
+        if (snapshot != null && snapshot['episode_id'] == widget.episodeId) {
+          for (final row in snapshot['events'] as List) {
+            final event = Map<String, Object>.from(row as Map);
+            drafts.add(event);
+            if (event['attempted'] == true) attempted.add(event);
+          }
+        }
+        localReady = true;
+        localStatus = 'Borrador cifrado recuperado';
+      }
+    } catch (_) {
+      localStatus = 'No se pudo recuperar el borrador cifrado';
+    }
+    if (mounted) setState(() => recovering = false);
+  }
+
+  void persist() {
+    final store = widget.draftStore;
+    final scope = widget.draftScope;
+    if (store == null || scope == null || !localReady) return;
+    final snapshot = <String, Object?>{
+      'episode_id': widget.episodeId,
+      'events': drafts.where((event) => event['kind'] == 'rcp').map((event) => <String, Object>{
+        ...event,
+        'fields': Map<String, Object?>.from(event['fields'] as Map),
+      }).toList(),
+    };
+    localStatus = 'Guardado local pendiente';
+    persistence = persistence.then((_) async {
+      try {
+        await store.save(scope, snapshot);
+        if (mounted) {
+          setState(() => localStatus = 'Borrador cifrado guardado');
+        }
+      } catch (_) {
+        if (mounted) {
+          setState(() => localStatus =
+            'Error de guardado local. Conserva esta pantalla y reintenta.');
+        }
+      }
+    });
+  }
+
   bool saving = false;
   bool confirmingDiscard = false;
   final attempted = Set<Map<String, Object>>.identity();
@@ -36,18 +106,22 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
 
   Future<void> save() async {
     final callback = widget.saveEvent;
-    if (callback == null || saving) return;
+    if (callback == null || saving || recovering) return;
     setState(() => saving = true);
     try {
       while (drafts.isNotEmpty) {
         final event = drafts.first;
         attempted.add(event);
+        event['attempted'] = true;
+        persist();
+        await persistence;
         await callback(event);
         if (!mounted) return;
         setState(() {
           attempted.remove(event);
           confirmed.add(event);
           drafts.removeAt(0);
+          persist();
         });
       }
     } catch (_) {
@@ -73,6 +147,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
     confirmingDiscard = false;
     if (!mounted || accepted != true) return;
     setState(() => drafts.removeWhere((event) => !attempted.contains(event)));
+    persist();
   }
 
   Future<void> intake() async {
@@ -98,14 +173,24 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
   }
 
   Future<void> resuscitation() async {
-    final result = await Navigator.of(context).push<List<Map<String, String>>>(
-      MaterialPageRoute(builder: (_) => const ResuscitationScreen()),
+    await Navigator.of(context).push<List<Map<String, String>>>(
+      MaterialPageRoute(builder: (_) => ResuscitationScreen(
+        onCapture: (event) {
+          if (!mounted) return;
+          setState(() => drafts.add(<String, Object>{
+            'kind': 'rcp',
+            'operation_id': newOperationId(),
+            'fields': <String, String>{
+              ...event,
+              'id': newOperationId(),
+              if (widget.draftScope != null) 'author_id': widget.draftScope!.first,
+              if (widget.episodeId != null) 'episode_id': widget.episodeId!,
+            },
+          }));
+          persist();
+        },
+      )),
     );
-    if (!mounted || result == null) return;
-    setState(() => drafts.addAll(result.map((event) => <String, Object>{
-      'kind': 'rcp',
-      'fields': event,
-    })));
   }
 
   Future<void> toxicology() async {
@@ -130,12 +215,16 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: drafts.isEmpty && !saving,
+    canPop: drafts.isEmpty && !saving && !recovering,
     child: Scaffold(
     appBar: AppBar(title: const Text('Urgencias y cuidados críticos')),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (recovering) const LinearProgressIndicator(),
+        if (localStatus.isNotEmpty) Text(localStatus),
+        if (localStatus.startsWith('Error'))
+          TextButton(onPressed: persist, child: const Text('Reintentar guardado local')),
         Text(widget.patientName),
         Text(widget.species),
         Text('Pendientes: ${drafts.length} · Confirmados en esta sesión: ${confirmed.length}'),
@@ -152,7 +241,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
             subtitle: Text('${row['observed_at']} · ${row['payload']}')),
         FilledButton(onPressed: saving ? null : intake, child: const Text('Ingreso y triaje')),
         FilledButton(onPressed: saving ? null : assessment, child: const Text('Evaluación e intervención')),
-        FilledButton(onPressed: saving ? null : resuscitation, child: const Text('Registro de RCP')),
+        FilledButton(onPressed: saving || recovering ? null : resuscitation, child: const Text('Registro de RCP')),
         FilledButton(onPressed: saving ? null : transfusion, child: const Text('Registro de transfusión')),
         FilledButton(onPressed: saving ? null : toxicology, child: const Text('Toxicología e intoxicaciones')),
         const SizedBox(height: 16),
