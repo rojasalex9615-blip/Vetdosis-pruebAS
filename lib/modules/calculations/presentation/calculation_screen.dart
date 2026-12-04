@@ -314,10 +314,15 @@ class _CalculationScreenState extends State<CalculationScreen> {
                       return;
                     }
                     Navigator.of(workspace).push<void>(MaterialPageRoute(
-                      builder: (_) => id == 'dose' ? _routeScreen('Calculo rapido') : Scaffold(
-                        appBar: AppBar(title: const Text('Cálculo de apoyo anestésico')),
+                      builder: (_) => Scaffold(
+                        appBar: AppBar(title: Text(switch (id) {
+                          'dose' => 'Dosis y volumen',
+                          'cri' => 'Infusión continua (CRI)',
+                          'fluids' => 'Fluidoterapia',
+                          _ => 'Herramienta clínica',
+                        })),
                         body: SingleChildScrollView(padding: const EdgeInsets.all(16),
-                          child: CalculationScreen(repository: widget.repository,
+                          child: id == 'dose' ? _routeScreen('Calculo rapido') : CalculationScreen(repository: widget.repository,
                             doses: widget.doses, initialTool: id, tools: [id],
                             startWithMenu: false, referenceLibrary: widget.referenceLibrary,
                             clinicId: widget.clinicId, patients: widget.patients,
