@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../domain/resuscitation_record.dart';
 
 class ResuscitationScreen extends StatefulWidget {
-  const ResuscitationScreen({super.key});
+  const ResuscitationScreen({super.key, this.onCapture});
+
+  final void Function(Map<String, String> event)? onCapture;
 
   @override
   State<ResuscitationScreen> createState() => _ResuscitationScreenState();
@@ -48,13 +50,15 @@ class _ResuscitationScreenState extends State<ResuscitationScreen> {
   void capture(ResuscitationEventKind kind) {
     final now = DateTime.now().toUtc().toIso8601String();
     setState(() {
-      events.add({
+      final event = <String, String>{
         'kind': kind.name,
         'label': labels[kind]!,
         'observed_at': now,
         'recorded_at': now,
         'notes': notes.text.trim(),
-      });
+      };
+      events.add(event);
+      widget.onCapture?.call(Map<String, String>.of(event));
       notes.clear();
     });
   }
