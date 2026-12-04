@@ -19,12 +19,14 @@ class _RapidDocumentedDoseLoaderState extends State<RapidDocumentedDoseLoader> {
   Widget build(BuildContext context) => FutureBuilder<FarmacologicoCatalog>(
     future: future,
     builder: (context, snapshot) {
-      if (snapshot.hasError)
+      if (snapshot.hasError) {
         return const Center(
           child: Text('No se pudo cargar el catálogo de dosis.'),
         );
-      if (!snapshot.hasData)
+      }
+      if (!snapshot.hasData) {
         return const Center(child: CircularProgressIndicator());
+      }
       return RapidDocumentedDoseScreen(catalog: snapshot.data!);
     },
   );
@@ -123,18 +125,28 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
             'Indicación documentada',
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          for (final option in options)
-            RadioListTile<String>(
-              title: Text(
-                option.indicacion.isEmpty
-                    ? 'Sin indicación publicada'
-                    : option.indicacion,
-              ),
-              subtitle: Text('${option.dosisTexto} · ${option.cita}'),
-              value: option.id,
-              groupValue: pauta?.id,
-              onChanged: (_) => setState(() => pauta = option),
+          RadioGroup<String>(
+            groupValue: pauta?.id,
+            onChanged: (id) => setState(() {
+              for (final option in options) {
+                if (option.id == id) pauta = option;
+              }
+            }),
+            child: Column(
+              children: [
+                for (final option in options)
+                  RadioListTile<String>(
+                    title: Text(
+                      option.indicacion.isEmpty
+                          ? 'Sin indicación publicada'
+                          : option.indicacion,
+                    ),
+                    subtitle: Text('${option.dosisTexto} · ${option.cita}'),
+                    value: option.id,
+                  ),
+              ],
             ),
+          ),
         ],
         if (pauta != null) ...[
           const SizedBox(height: 12),
