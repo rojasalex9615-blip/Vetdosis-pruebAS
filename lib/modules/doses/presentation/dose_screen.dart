@@ -1,11 +1,17 @@
 import 'farmacologico_dose_screen.dart';
 import '../../../core/widgets/calculator_surface.dart';
+
 import 'dart:convert';
+
 import '../../patients/domain/recorded_weight.dart';
+
 import 'package:file_picker/file_picker.dart';
+
 import '../data/personal_dose_repository.dart';
 import 'personal_dose_screen.dart';
+
 import 'package:flutter/material.dart';
+
 import '../data/catalog_repository.dart';
 import '../domain/catalog.dart';
 import 'dose_view_model.dart';
@@ -83,8 +89,7 @@ class _DoseScreenState extends State<DoseScreen> {
         weightApplied = false;
         weight.clear();
         model.invalidate();
-        weightError =
-            'La medición ya no se pudo comprobar. Revisa acceso, estancia y correcciones antes de continuar.';
+        weightError = 'La medición ya no se pudo comprobar. Revisa acceso, estancia y correcciones antes de continuar.';
       }
     });
     return valid;
@@ -166,8 +171,7 @@ class _DoseScreenState extends State<DoseScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => model.error =
-              'Las dosis personales aún no están disponibles. Revisa la conexión y su configuración.',
+          () => model.error = 'Las dosis personales aún no están disponibles. Revisa la conexión y su configuración.',
         );
       }
     }
@@ -413,11 +417,22 @@ class _DoseScreenState extends State<DoseScreen> {
           if (catalog == null)
             Text(model.error ?? 'Catálogo no disponible.')
           else if (catalog.drugs.isEmpty)
-            FarmacologicoDoseLoader(
-              embedded: true,
-              recordedWeight: widget.recordedWeight,
-              validateRecordedWeight: widget.validateRecordedWeight,
-              onChoosePatient: widget.onChoosePatient,
+            OutlinedButton.icon(
+              icon: const Icon(VetIcons.book),
+              label: const Text('Consultar dosis por principio activo'),
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Principio activo')),
+                    body: FarmacologicoDoseLoader(
+                      recordedWeight: widget.recordedWeight,
+                      validateRecordedWeight: widget.validateRecordedWeight,
+                      onChoosePatient: widget.onChoosePatient,
+                    ),
+                  ),
+                ),
+              ),
             )
           else ...[
             OutlinedButton.icon(

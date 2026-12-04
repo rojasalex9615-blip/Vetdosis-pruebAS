@@ -1,5 +1,6 @@
 import '../vet_ui/vet_format.dart';
 import '../modules/doses/presentation/farmacologico_dose_screen.dart';
+import '../modules/doses/presentation/rapid_documented_dose_screen.dart';
 import '../modules/doses/presentation/calculation_quick_actions.dart';
 import '../modules/doses/presentation/commercial_package_dose_screen.dart';
 import '../modules/doses/presentation/dose_input_review_screen.dart';
@@ -112,6 +113,7 @@ import '../modules/doses/presentation/dose_label_scanner_screen.dart';
 import '../modules/doses/presentation/vademecum_screen.dart';
 import '../modules/doses/data/catalog_repository.dart';
 import '../modules/doses/presentation/dose_math_tools.dart';
+import '../modules/doses/presentation/dose_math_menu.dart';
 import '../modules/doses/data/personal_dose_repository.dart';
 import '../modules/auth/domain/clinic_membership.dart';
 
@@ -1008,9 +1010,10 @@ class CoreShell extends StatelessWidget {
       if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.scanner,
       if (inventory != null && auth?.offline == false && allowed('Escanear producto')) CalculationQuickAction.priceScanner,
       if (allowed('Operaciones de dosis')) CalculationQuickAction.arithmetic,
+      if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.rapidDose,
       if (allowed('Cálculo rápido')) CalculationQuickAction.commercial,
       if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.activeIngredient,
-      if (canChooseDosePatient) CalculationQuickAction.patientWeight,
+      if (allowed('Cálculos clínicos') && clinician) CalculationQuickAction.clinicalTools,
     };
     if (actions.isEmpty) return;
     final choice = await showCalculationQuickActions(context, actions: actions);
@@ -1029,11 +1032,7 @@ class CoreShell extends StatelessWidget {
         return;
       }
     }
-    if (choice == CalculationQuickAction.patientWeight) {
-      if (canChooseDosePatient) await chooseDosePatient(context, quickArithmetic: true);
-      return;
-    }
-    final page = choice == CalculationQuickAction.priceScanner ? 'Escanear producto' : choice == CalculationQuickAction.arithmetic ? 'Operaciones de dosis' : 'Cálculo rápido';
+    final page = choice == CalculationQuickAction.priceScanner ? 'Escanear producto' : choice == CalculationQuickAction.arithmetic ? 'Operaciones de dosis' : choice == CalculationQuickAction.clinicalTools ? 'Cálculos clínicos' : 'Cálculo rápido';
     if (!navigationAllowed(page, auth?.active, refreshedAccess) || !allowed(page)) return;
     Widget content;
     String title;
@@ -1047,16 +1046,19 @@ class CoreShell extends StatelessWidget {
         content = SingleChildScrollView(padding: const EdgeInsets.all(20),
           child: DoseLabelScannerScreen(member: member, personalRepository: personalDoses, offline: auth!.offline));
       case CalculationQuickAction.arithmetic:
-        title = 'Cálculo rápido';
-        content = SingleChildScrollView(padding: const EdgeInsets.all(20), child: DoseMathTools(visualReference: _neu(context), showHeading: false, patientChooserLabel: 'Elegir paciente y peso registrado',
-          onChoosePatient: canChooseDosePatient ? () => chooseDosePatient(context, quickArithmetic: true) : null));
+        title = 'Operaciones de dosis';
+        content = DoseMathMenu(visualReference: _neu(context));
       case CalculationQuickAction.commercial:
         await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const CommercialPackageDoseScreen()));
         return;
       case CalculationQuickAction.activeIngredient:
         title = 'Dosis por principio activo';
         content = const FarmacologicoDoseLoader();
-      case CalculationQuickAction.patientWeight:
+      case CalculationQuickAction.rapidDose:
+        title = 'Cálculo rápido';
+        content = const RapidDocumentedDoseLoader();
+      case CalculationQuickAction.clinicalTools:
+        model.navigate('Cálculos clínicos');
         return;
     }
     if (!context.mounted) return;
@@ -1129,6 +1131,8 @@ class CoreShell extends StatelessWidget {
     ];
     final page = switch (model.screen) {
       'Cálculo rápido' ||
+      'Consulta rápida de dosis' ||
+      'Dosis por principio activo' ||
       'Vademécum' ||
       'Operaciones de dosis' ||
       'Cálculos clínicos' => 'Cálculos',
@@ -1664,6 +1668,14 @@ class CoreShell extends StatelessWidget {
                       : const Text(
                           'El cálculo clínico requiere acceso de MVZ o administrador.',
                         )
+                else if (model.screen == 'Consulta rápida de dosis')
+                  auth == null || [ClinicRole.admin, ClinicRole.mvz].contains(auth!.active?.role)
+                      ? const RapidDocumentedDoseLoader()
+                      : const Text('El cálculo clínico requiere acceso de MVZ o administrador.')
+                else if (model.screen == 'Dosis por principio activo')
+                  auth == null || [ClinicRole.admin, ClinicRole.mvz].contains(auth!.active?.role)
+                      ? const FarmacologicoDoseLoader()
+                      : const Text('El cálculo clínico requiere acceso de MVZ o administrador.')
                 else if (model.screen == 'Escanear etiqueta para dosis')
                   auth?.active != null && allowed('Cálculo rápido')
                       ? DoseLabelScannerScreen(
@@ -1707,12 +1719,8 @@ class CoreShell extends StatelessWidget {
                             ClinicRole.admin,
                             ClinicRole.mvz,
                           ].contains(auth!.active?.role)
-                      ? DoseMathTools(
-                            visualReference:
-                                model.settings.visualStyle == 'neu',
-                          onChoosePatient: canChooseDosePatient
-                              ? () => chooseDosePatient(context)
-                              : null,
+                      ? DoseMathMenu(
+                          visualReference: model.settings.visualStyle == 'neu',
                         )
                       : const Text(
                           'El cálculo clínico requiere acceso de MVZ o administrador.',
@@ -2965,6 +2973,8 @@ class _ModuleSearchState extends State<_ModuleSearch> {
     'Receta',
     'Formatos',
     'Cálculo rápido',
+    'Consulta rápida de dosis',
+    'Dosis por principio activo',
     'Vademécum',
     'Operaciones de dosis',
     'Cálculos clínicos',
