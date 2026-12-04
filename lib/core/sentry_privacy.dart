@@ -24,6 +24,9 @@ void configureSentryPrivacy(SentryFlutterOptions options, String dsn) {
     ..reportPackages = false
     ..enableAutoSessionTracking = false
     ..enableNativeCrashHandling = false
+    ..anrEnabled = false
+    ..enableTombstone = false
+    ..enableWatchdogTerminationTracking = false
     ..enableAutoNativeBreadcrumbs = false
     ..enablePrintBreadcrumbs = false
     ..enableUserInteractionBreadcrumbs = false

@@ -30,7 +30,9 @@ solicitudes y cuerpos HTTP, breadcrumbs, adjuntos, capturas, jerarquía, etiquet
 datos adicionales, transacciones, módulos, hilos y campos desconocidos. También
 desactiva PII predeterminada, capturas, jerarquía de vistas, replay, breadcrumbs,
 sesiones, trazas, perfiles, fallos HTTP y captura nativa de crashes. No adjuntar
-archivos ni registrar datos clínicos o de propietarios en Sentry.
+archivos ni registrar datos clínicos o de propietarios en Sentry. En Android se
+desactiva también el auto-init y el handler NDK nativo en el manifest; el SDK
+solo puede iniciarse por la puerta opt-in beta.
 
 La prueba `test/sentry_privacy_test.dart` usa únicamente identificadores y
 contenidos sintéticos; no inicia un cliente de red ni transmite eventos.

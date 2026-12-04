@@ -1,8 +1,29 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:vetdosis_pro/core/sentry_privacy.dart';
 
 void main() {
+  test('Android native SDK auto-init and NDK capture are disabled', () {
+    final manifest = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+
+    expect(
+      manifest,
+      contains(
+        'android:name="io.sentry.auto-init" android:value="false"',
+      ),
+    );
+    expect(
+      manifest,
+      contains(
+        'android:name="io.sentry.ndk.enable" android:value="false"',
+      ),
+    );
+  });
+
   group('Sentry initialization gate', () {
     const dsn = 'https://public-key@sentry.example/123';
 
@@ -106,6 +127,9 @@ void main() {
     expect(options.attachScreenshot, isFalse);
     expect(options.attachViewHierarchy, isFalse);
     expect(options.enableNativeCrashHandling, isFalse);
+    expect(options.anrEnabled, isFalse);
+    expect(options.enableTombstone, isFalse);
+    expect(options.enableWatchdogTerminationTracking, isFalse);
     expect(options.enableAutoSessionTracking, isFalse);
     expect(options.enableUserInteractionBreadcrumbs, isFalse);
     expect(options.enableUserInteractionTracing, isFalse);
