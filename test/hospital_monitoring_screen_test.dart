@@ -45,7 +45,9 @@ void main() {
               },
             ];
           },
-          append: (_, __) async => writes++,
+          append: (payload, operationId) async {
+            writes++;
+          },
           contextIsCurrent: () => true,
         ),
       ),

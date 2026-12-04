@@ -1,8 +1,8 @@
-/// Descriptive hospital observations and fluid movements for a selected stay.
-///
-/// The AAHA 2024 tables below are documentary candidates, not validated
-/// clinical rules. They supply labels only: no units, frequency, thresholds,
-/// diagnosis, or treatment recommendation is inferred from them.
+// Descriptive hospital observations and fluid movements for a selected stay.
+//
+// The AAHA 2024 tables below are documentary candidates, not validated
+// clinical rules. They supply labels only: no units, frequency, thresholds,
+// diagnosis, or treatment recommendation is inferred from them.
 
 enum HospitalDatumStatus { measured, estimated, absent }
 
@@ -21,35 +21,151 @@ class MonitoringReference {
 /// Documentary status: visual comparison; technical review pending;
 /// clinical validation pending. Intended source scope: dogs and cats.
 const hospitalMonitoringReferences = <MonitoringReference>[
-  MonitoringReference('T19-01', 'Frecuencia y calidad del pulso', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-02', 'Tiempo de llenado capilar', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-03', 'Color de mucosas', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-04', 'Frecuencia y esfuerzo respiratorio', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-05', 'Sonidos pulmonares', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-06', 'Turgencia cutánea', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-07', 'Peso corporal', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-08', 'Producción urinaria', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-09', 'Estado mental', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-10', 'Temperatura de extremidades', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-11', 'Hematocrito/sólidos totales', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-12', 'Proteína total', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-13', 'Lactato sérico', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-14', 'Densidad urinaria', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-15', 'Nitrógeno ureico sanguíneo', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-16', 'Creatinina', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-17', 'Electrolitos', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-18', 'Presión arterial', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-19', 'Gases sanguíneos venosos o arteriales', MonitoringReferenceType.parameter),
-  MonitoringReference('T19-20', 'Saturación de oxígeno', MonitoringReferenceType.parameter),
-  MonitoringReference('T20-01', 'Orina: catéter urinario con sistema cerrado', MonitoringReferenceType.collectionMethod),
-  MonitoringReference('T20-02', 'Orina: empapadores absorbentes', MonitoringReferenceType.collectionMethod),
-  MonitoringReference('T20-03', 'Orina: arena no absorbente', MonitoringReferenceType.collectionMethod),
-  MonitoringReference('T20-04', 'Orina: recogida espontánea durante paseos', MonitoringReferenceType.collectionMethod),
-  MonitoringReference('T20-05', 'Estimación de volumen de vómito y diarrea', MonitoringReferenceType.collectionMethod),
-  MonitoringReference('T20-06', 'Sonda de alimentación: cantidad administrada', MonitoringReferenceType.collectionMethod),
-  MonitoringReference('T20-07', 'Sonda de alimentación: cantidad residual gástrica', MonitoringReferenceType.collectionMethod),
-  MonitoringReference('T20-08', 'Peso corporal', MonitoringReferenceType.collectionMethod),
-  MonitoringReference('T20-09', 'Volumen de drenajes', MonitoringReferenceType.collectionMethod),
+  MonitoringReference(
+    'T19-01',
+    'Frecuencia y calidad del pulso',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-02',
+    'Tiempo de llenado capilar',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-03',
+    'Color de mucosas',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-04',
+    'Frecuencia y esfuerzo respiratorio',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-05',
+    'Sonidos pulmonares',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-06',
+    'Turgencia cutánea',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-07',
+    'Peso corporal',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-08',
+    'Producción urinaria',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-09',
+    'Estado mental',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-10',
+    'Temperatura de extremidades',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-11',
+    'Hematocrito/sólidos totales',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-12',
+    'Proteína total',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-13',
+    'Lactato sérico',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-14',
+    'Densidad urinaria',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-15',
+    'Nitrógeno ureico sanguíneo',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-16',
+    'Creatinina',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-17',
+    'Electrolitos',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-18',
+    'Presión arterial',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-19',
+    'Gases sanguíneos venosos o arteriales',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T19-20',
+    'Saturación de oxígeno',
+    MonitoringReferenceType.parameter,
+  ),
+  MonitoringReference(
+    'T20-01',
+    'Orina: catéter urinario con sistema cerrado',
+    MonitoringReferenceType.collectionMethod,
+  ),
+  MonitoringReference(
+    'T20-02',
+    'Orina: empapadores absorbentes',
+    MonitoringReferenceType.collectionMethod,
+  ),
+  MonitoringReference(
+    'T20-03',
+    'Orina: arena no absorbente',
+    MonitoringReferenceType.collectionMethod,
+  ),
+  MonitoringReference(
+    'T20-04',
+    'Orina: recogida espontánea durante paseos',
+    MonitoringReferenceType.collectionMethod,
+  ),
+  MonitoringReference(
+    'T20-05',
+    'Estimación de volumen de vómito y diarrea',
+    MonitoringReferenceType.collectionMethod,
+  ),
+  MonitoringReference(
+    'T20-06',
+    'Sonda de alimentación: cantidad administrada',
+    MonitoringReferenceType.collectionMethod,
+  ),
+  MonitoringReference(
+    'T20-07',
+    'Sonda de alimentación: cantidad residual gástrica',
+    MonitoringReferenceType.collectionMethod,
+  ),
+  MonitoringReference(
+    'T20-08',
+    'Peso corporal',
+    MonitoringReferenceType.collectionMethod,
+  ),
+  MonitoringReference(
+    'T20-09',
+    'Volumen de drenajes',
+    MonitoringReferenceType.collectionMethod,
+  ),
 ];
 
 MonitoringReference? monitoringReference(String id) {
@@ -60,7 +176,8 @@ MonitoringReference? monitoringReference(String id) {
 }
 
 void _requireIdentity(String clinicId, String stayId, String patientId) {
-  if (clinicId.trim().isEmpty || stayId.trim().isEmpty ||
+  if (clinicId.trim().isEmpty ||
+      stayId.trim().isEmpty ||
       patientId.trim().isEmpty) {
     throw const FormatException('Clínica, estancia y paciente requeridos.');
   }
@@ -210,7 +327,9 @@ class HospitalDeviceVolumes {
     _requireIdentity(clinicId, stayId, patientId);
     _requireTime(observedAt);
     if (deviceId.trim().isEmpty || (tviMl == null && vtbiMl == null)) {
-      throw const FormatException('Dispositivo y lectura TVI o VTBI requeridos.');
+      throw const FormatException(
+        'Dispositivo y lectura TVI o VTBI requeridos.',
+      );
     }
     for (final value in [tviMl, vtbiMl]) {
       if (value != null && (!value.isFinite || value < 0)) {
@@ -228,7 +347,9 @@ class HospitalDeviceVolumes {
 /// observations do not become losses. Incomplete data never yields a net.
 class HospitalFluidSummary {
   HospitalFluidSummary._(
-    this.knownIntakeMl, this.knownOutputMl, this.unknownCount,
+    this.knownIntakeMl,
+    this.knownOutputMl,
+    this.unknownCount,
   );
 
   factory HospitalFluidSummary.fromMovements(
@@ -242,7 +363,8 @@ class HospitalFluidSummary {
     var output = 0.0;
     var unknown = 0;
     for (final movement in movements) {
-      if (movement.clinicId != clinicId || movement.stayId != stayId ||
+      if (movement.clinicId != clinicId ||
+          movement.stayId != stayId ||
           movement.patientId != patientId) {
         throw const FormatException('Movimiento de otra estancia o paciente.');
       }

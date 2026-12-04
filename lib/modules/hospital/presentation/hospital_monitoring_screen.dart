@@ -3,15 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../auth/domain/clinic_membership.dart';
-import '../../patients/presentation/patient_view_model.dart' show newOperationId;
+import '../../patients/presentation/patient_view_model.dart'
+    show newOperationId;
 import '../domain/hospital_models.dart';
 import '../domain/hospital_monitoring_ledger.dart';
 
 typedef MonitoringRows = Future<List<Map<String, dynamic>>> Function();
-typedef MonitoringWrite = Future<void> Function(
-  Map<String, dynamic> payload,
-  String operationId,
-);
+typedef MonitoringWrite =
+    Future<void> Function(Map<String, dynamic> payload, String operationId);
 
 /// Patient and stay scoped descriptive capture. The supplied callbacks must
 /// recheck authorization on every read and write; this screen never queues
@@ -35,7 +34,8 @@ class HospitalMonitoringScreen extends StatefulWidget {
   final bool canWrite;
 
   @override
-  State<HospitalMonitoringScreen> createState() => _HospitalMonitoringScreenState();
+  State<HospitalMonitoringScreen> createState() =>
+      _HospitalMonitoringScreenState();
 }
 
 enum _EntryKind { observation, fluid, device }
@@ -79,7 +79,8 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
   bool uncertain = false;
   String? error;
 
-  bool get current => widget.contextIsCurrent() &&
+  bool get current =>
+      widget.contextIsCurrent() &&
       widget.stay.clinicId == widget.member.clinicId;
 
   @override
@@ -91,7 +92,14 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
   @override
   void dispose() {
     for (final controller in [
-      value, unit, volume, device, tvi, vtbi, methodDescription, notes,
+      value,
+      unit,
+      volume,
+      device,
+      tvi,
+      vtbi,
+      methodDescription,
+      notes,
     ]) {
       controller.dispose();
     }
@@ -121,7 +129,13 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
       initialTime: TimeOfDay.fromDateTime(local),
     );
     if (time == null || !mounted) return;
-    final selected = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    final selected = DateTime(
+      day.year,
+      day.month,
+      day.day,
+      time.hour,
+      time.minute,
+    );
     if (selected.isAfter(DateTime.now())) {
       setState(() => error = 'La hora observada no puede estar en el futuro.');
       return;
@@ -182,11 +196,11 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
         'code': observation.parameterId,
         'status': observation.status.name,
         'observed_at': time.toIso8601String(),
-        if (observation.value != null) 'value': observation.value,
-        if (observation.unit != null) 'unit': observation.unit,
-        if (method != null) 'method_code': method,
-        if (description != null) 'method_description': description,
-        if (note != null) 'notes': note,
+        'value': ?observation.value,
+        'unit': ?observation.unit,
+        'method_code': ?method,
+        'method_description': ?description,
+        'notes': ?note,
       };
     }
     if (kind == _EntryKind.fluid) {
@@ -207,11 +221,13 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
         'code': movement.category.name,
         'status': movement.status.name,
         'observed_at': time.toIso8601String(),
-        if (movement.volumeMl != null) 'volume_ml': volume.text.trim().replaceAll(',', '.'),
-        if (method != null) 'method_code': method,
-        if (description != null) 'method_description': description,
-        if (movement.deviceId != null) 'device_id': movement.deviceId,
-        if (note != null) 'notes': note,
+        'volume_ml': ?(movement.volumeMl == null
+            ? null
+            : volume.text.trim().replaceAll(',', '.')),
+        'method_code': ?method,
+        'method_description': ?description,
+        'device_id': ?movement.deviceId,
+        'notes': ?note,
       };
     }
     final reading = HospitalDeviceVolumes(
@@ -228,14 +244,20 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
       'code': 'device_volumes',
       'observed_at': time.toIso8601String(),
       'device_id': reading.deviceId,
-      if (reading.tviMl != null) 'tvi_ml': tvi.text.trim().replaceAll(',', '.'),
-      if (reading.vtbiMl != null) 'vtbi_ml': vtbi.text.trim().replaceAll(',', '.'),
-      if (note != null) 'notes': note,
+      'tvi_ml': ?(reading.tviMl == null
+          ? null
+          : tvi.text.trim().replaceAll(',', '.')),
+      'vtbi_ml': ?(reading.vtbiMl == null
+          ? null
+          : vtbi.text.trim().replaceAll(',', '.')),
+      'notes': ?note,
     };
   }
 
   Future<void> save() async {
-    if (busy || !current || !widget.canWrite) return;
+    if (busy || !current || !widget.canWrite) {
+      return;
+    }
     var sent = false;
     try {
       if (!uncertain) {
@@ -260,27 +282,42 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
       changed();
       observedAt = null;
       for (final controller in [
-        value, unit, volume, device, tvi, vtbi, methodDescription, notes,
+        value,
+        unit,
+        volume,
+        device,
+        tvi,
+        vtbi,
+        methodDescription,
+        notes,
       ]) {
         controller.clear();
       }
       setState(() => status = HospitalDatumStatus.measured);
     } on FormatException catch (e) {
-      if (mounted) setState(() => error = e.message);
+      if (mounted) {
+        setState(() => error = e.message);
+      }
     } catch (_) {
-      if (mounted) setState(() {
-        uncertain = sent;
-        error = sent
-            ? 'Guardado incierto. Reintenta el mismo registro; la edición está bloqueada.'
-            : 'No se pudo preparar el registro. Revisa los datos.';
-      });
+      if (mounted) {
+        setState(() {
+          uncertain = sent;
+          error = sent
+              ? 'Guardado incierto. Reintenta el mismo registro; la edición está bloqueada.'
+              : 'No se pudo preparar el registro. Revisa los datos.';
+        });
+      }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+      }
     }
     if (mounted && error == null) await refresh();
   }
 
-  Widget field(TextEditingController controller, String label, {
+  Widget field(
+    TextEditingController controller,
+    String label, {
     String? hint,
     bool enabled = true,
   }) => Padding(
@@ -300,9 +337,11 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
   @override
   Widget build(BuildContext context) {
     final parameters = hospitalMonitoringReferences
-        .where((r) => r.type == MonitoringReferenceType.parameter).toList();
+        .where((r) => r.type == MonitoringReferenceType.parameter)
+        .toList();
     final methods = hospitalMonitoringReferences
-        .where((r) => r.type == MonitoringReferenceType.collectionMethod).toList();
+        .where((r) => r.type == MonitoringReferenceType.collectionMethod)
+        .toList();
     final absent = status == HospitalDatumStatus.absent;
     return Scaffold(
       appBar: AppBar(title: const Text('Monitorización y balance')),
@@ -310,21 +349,32 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text('${widget.stay.patientName} · ${widget.stay.species}'),
-          const Text('Referencia documental AAHA 2024, tablas 19–20. '
-              'Cotejo técnico y validación clínica pendientes. '
-              'Sin umbrales, frecuencias ni decisiones automáticas.'),
+          const Text(
+            'Referencia documental AAHA 2024, tablas 19–20. '
+            'Cotejo técnico y validación clínica pendientes. '
+            'Sin umbrales, frecuencias ni decisiones automáticas.',
+          ),
           const SizedBox(height: 12),
           SegmentedButton<_EntryKind>(
             segments: const [
-              ButtonSegment(value: _EntryKind.observation, label: Text('Observación')),
+              ButtonSegment(
+                value: _EntryKind.observation,
+                label: Text('Observación'),
+              ),
               ButtonSegment(value: _EntryKind.fluid, label: Text('Líquidos')),
-              ButtonSegment(value: _EntryKind.device, label: Text('Dispositivo')),
+              ButtonSegment(
+                value: _EntryKind.device,
+                label: Text('Dispositivo'),
+              ),
             ],
             selected: {kind},
-            onSelectionChanged: busy || uncertain || !widget.canWrite || !current ? null : (selection) => setState(() {
-              kind = selection.first;
-              changed();
-            }),
+            onSelectionChanged:
+                busy || uncertain || !widget.canWrite || !current
+                ? null
+                : (selection) => setState(() {
+                    kind = selection.first;
+                    changed();
+                  }),
           ),
           if (kind == _EntryKind.observation)
             DropdownButtonFormField<String>(
@@ -335,24 +385,30 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
                 for (final ref in parameters)
                   DropdownMenuItem(value: ref.id, child: Text(ref.label)),
               ],
-              onChanged: busy || uncertain || !widget.canWrite || !current ? null : (selected) => setState(() {
-                parameterId = selected ?? parameterId;
-                changed();
-              }),
+              onChanged: busy || uncertain || !widget.canWrite || !current
+                  ? null
+                  : (selected) => setState(() {
+                      parameterId = selected ?? parameterId;
+                      changed();
+                    }),
             ),
           if (kind == _EntryKind.fluid)
             DropdownButtonFormField<FluidCategory>(
               isExpanded: true,
               initialValue: category,
-              decoration: const InputDecoration(labelText: 'Movimiento de líquido'),
+              decoration: const InputDecoration(
+                labelText: 'Movimiento de líquido',
+              ),
               items: [
                 for (final item in FluidCategory.values)
                   DropdownMenuItem(value: item, child: Text(fluidLabel(item))),
               ],
-              onChanged: busy || uncertain || !widget.canWrite || !current ? null : (selected) => setState(() {
-                category = selected ?? category;
-                changed();
-              }),
+              onChanged: busy || uncertain || !widget.canWrite || !current
+                  ? null
+                  : (selected) => setState(() {
+                      category = selected ?? category;
+                      changed();
+                    }),
             ),
           if (kind != _EntryKind.device) ...[
             DropdownButtonFormField<HospitalDatumStatus>(
@@ -360,14 +416,25 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
               initialValue: status,
               decoration: const InputDecoration(labelText: 'Estado del dato'),
               items: const [
-                DropdownMenuItem(value: HospitalDatumStatus.measured, child: Text('Medido')),
-                DropdownMenuItem(value: HospitalDatumStatus.estimated, child: Text('Estimado')),
-                DropdownMenuItem(value: HospitalDatumStatus.absent, child: Text('Dato ausente')),
+                DropdownMenuItem(
+                  value: HospitalDatumStatus.measured,
+                  child: Text('Medido'),
+                ),
+                DropdownMenuItem(
+                  value: HospitalDatumStatus.estimated,
+                  child: Text('Estimado'),
+                ),
+                DropdownMenuItem(
+                  value: HospitalDatumStatus.absent,
+                  child: Text('Dato ausente'),
+                ),
               ],
-              onChanged: busy || uncertain || !widget.canWrite || !current ? null : (selected) => setState(() {
-                status = selected ?? status;
-                changed();
-              }),
+              onChanged: busy || uncertain || !widget.canWrite || !current
+                  ? null
+                  : (selected) => setState(() {
+                      status = selected ?? status;
+                      changed();
+                    }),
             ),
             if (kind == _EntryKind.observation) ...[
               field(value, 'Valor observado', enabled: !absent),
@@ -377,61 +444,92 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
             DropdownButtonFormField<String?>(
               isExpanded: true,
               initialValue: methodId,
-              decoration: const InputDecoration(labelText: 'Método T20 (opcional)'),
+              decoration: const InputDecoration(
+                labelText: 'Método T20 (opcional)',
+              ),
               items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('Sin método especificado')),
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Sin método especificado'),
+                ),
                 for (final ref in methods)
-                  DropdownMenuItem<String?>(value: ref.id, child: Text(ref.label)),
+                  DropdownMenuItem<String?>(
+                    value: ref.id,
+                    child: Text(ref.label),
+                  ),
               ],
-              onChanged: busy || uncertain || !widget.canWrite || !current ? null : (selected) => setState(() {
-                methodId = selected;
-                changed();
-              }),
+              onChanged: busy || uncertain || !widget.canWrite || !current
+                  ? null
+                  : (selected) => setState(() {
+                      methodId = selected;
+                      changed();
+                    }),
             ),
             field(methodDescription, 'Descripción del método (opcional)'),
           ],
           if (kind != _EntryKind.observation)
-            field(device, 'Identificador de dispositivo o catéter${kind == _EntryKind.device ? '' : ' (opcional)'}'),
+            field(
+              device,
+              'Identificador de dispositivo o catéter${kind == _EntryKind.device ? '' : ' (opcional)'}',
+            ),
           if (kind == _EntryKind.device) ...[
             field(tvi, 'TVI (mL)', hint: 'Volumen total infundido'),
             field(vtbi, 'VTBI (mL)', hint: 'Volumen por infundir'),
           ],
           field(notes, 'Observaciones (opcional)'),
           TextButton.icon(
-            onPressed: busy || uncertain || !widget.canWrite || !current ? null : chooseTime,
+            onPressed: busy || uncertain || !widget.canWrite || !current
+                ? null
+                : chooseTime,
             icon: const Icon(Icons.schedule),
-            label: Text(observedAt == null
-                ? 'Hora observada: ahora (cambiar)'
-                : 'Hora observada: ${observedAt!.toLocal()}'),
+            label: Text(
+              observedAt == null
+                  ? 'Hora observada: ahora (cambiar)'
+                  : 'Hora observada: ${observedAt!.toLocal()}',
+            ),
           ),
           const SizedBox(height: 12),
-          if (kind == _EntryKind.fluid && category == FluidCategory.gastricResidual)
-            const Text('El residual gástrico se registra como observación; '
-                'no se suma automáticamente a las salidas.'),
-          if (error != null) Text(error!, style: TextStyle(
-            color: Theme.of(context).colorScheme.error,
-          )),
+          if (kind == _EntryKind.fluid &&
+              category == FluidCategory.gastricResidual)
+            const Text(
+              'El residual gástrico se registra como observación; '
+              'no se suma automáticamente a las salidas.',
+            ),
+          if (error != null)
+            Text(
+              error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           FilledButton(
             onPressed: busy || !current || !widget.canWrite ? null : save,
-            child: Text(busy ? 'Guardando…' : uncertain
-                ? 'Reintentar mismo registro' : 'Guardar registro'),
+            child: Text(
+              busy
+                  ? 'Guardando…'
+                  : uncertain
+                  ? 'Reintentar mismo registro'
+                  : 'Guardar registro',
+            ),
           ),
           const Divider(height: 32),
-          Row(children: [
-            const Expanded(child: Text('Historial de la estancia')),
-            IconButton(
-              tooltip: 'Actualizar',
-              onPressed: busy || !current ? null : refresh,
-              icon: const Icon(Icons.refresh),
-            ),
-          ]),
+          Row(
+            children: [
+              const Expanded(child: Text('Historial de la estancia')),
+              IconButton(
+                tooltip: 'Actualizar',
+                onPressed: busy || !current ? null : refresh,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
           if (rows.isEmpty && !busy) const Text('Todavía no hay registros.'),
           for (final row in rows)
             ListTile(
               title: Text('${row['kind'] ?? ''} · ${row['code'] ?? ''}'),
-              subtitle: Text('${row['observed_at'] ?? ''} · '
-                  '${row['status'] ?? ''} · ${row['value'] ?? row['volume_ml'] ?? ''}'
-                  ' ${row['unit'] ?? ''}'),
+              subtitle: Text(
+                '${row['observed_at'] ?? ''} · '
+                '${row['status'] ?? ''} · ${row['value'] ?? row['volume_ml'] ?? ''}'
+                ' ${row['unit'] ?? ''}',
+              ),
             ),
         ],
       ),
