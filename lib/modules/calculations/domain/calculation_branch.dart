@@ -39,8 +39,8 @@ const calculationBranches = <ClinicalBranch, List<CalculationEntry>>{
     ),
     CalculationEntry(
       id: 'dose',
-      title: 'Dosis por paciente',
-      subtitle: 'Peso, dosis y presentacion',
+      title: 'Paciente y dosis indicada',
+      subtitle: 'Peso registrado, dosis personal y revision',
       route: 'Calculo rapido',
     ),
     CalculationEntry(

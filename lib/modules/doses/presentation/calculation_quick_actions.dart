@@ -1,5 +1,7 @@
 import '../../../core/widgets/glass_surface.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../../vet_ui/vet_icons.dart';
 
 enum CalculationQuickAction {
@@ -14,9 +16,14 @@ enum CalculationQuickAction {
     VetIcons.documentScan,
   ),
   arithmetic(
-    'Cálculo rápido',
-    'Peso, dosis indicada y concentración; también conversiones',
+    'Operaciones de dosis',
+    'Volumen, regla de tres, reconstitución, UI y conversiones',
     VetIcons.calculator,
+  ),
+  rapidDose(
+    'Cálculo rápido',
+    'Especie, principio activo, indicación y peso',
+    VetIcons.pills,
   ),
   commercial(
     'Por nombre comercial',
@@ -32,6 +39,11 @@ enum CalculationQuickAction {
     'Paciente y peso registrado',
     'Revisa el peso guardado y su vigencia',
     VetIcons.userSearch,
+  ),
+  clinicalTools(
+    'Calculadoras clínicas',
+    'Fluidoterapia, CRI y otras herramientas clínicas',
+    VetIcons.flask,
   );
 
   const CalculationQuickAction(this.title, this.description, this.icon);

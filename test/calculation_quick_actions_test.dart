@@ -85,7 +85,7 @@ void main() {
       expect(find.text('Escanear y revisar etiqueta'), findsOneWidget);
       expect(find.text('Por nombre comercial'), findsOneWidget);
       expect(find.text('Por principio activo'), findsOneWidget);
-      await t.tap(find.text('Cálculo rápido'));
+      await t.tap(find.text('Operaciones de dosis'));
       await t.pumpAndSettle();
       expect(find.byType(DoseMathTools), findsOneWidget);
       expect(core.screen, 'Inventario');
@@ -195,7 +195,7 @@ void main() {
       await t.tap(find.byType(FloatingActionButton));
       await t.pumpAndSettle();
       expect(find.text('Por nombre comercial'), findsOneWidget);
-      expect(find.text('Cálculo rápido'), findsOneWidget);
+      expect(find.text('Operaciones de dosis'), findsOneWidget);
       expect(find.text('Escanear y revisar etiqueta'), findsNothing);
       expect(find.text('Por principio activo'), findsNothing);
       await t.pumpWidget(const SizedBox());

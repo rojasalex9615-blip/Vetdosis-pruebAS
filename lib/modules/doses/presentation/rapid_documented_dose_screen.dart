@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+
+import '../domain/dosis_farmacologica.dart';
+import '../domain/pauta_farmacologica.dart';
+import '../domain/quantity.dart';
+
+class RapidDocumentedDoseLoader extends StatefulWidget {
+  const RapidDocumentedDoseLoader({super.key});
+
+  @override
+  State<RapidDocumentedDoseLoader> createState() =>
+      _RapidDocumentedDoseLoaderState();
+}
+
+class _RapidDocumentedDoseLoaderState extends State<RapidDocumentedDoseLoader> {
+  late final future = FarmacologicoCatalog.load();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<FarmacologicoCatalog>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.hasError)
+        return const Center(
+          child: Text('No se pudo cargar el catálogo de dosis.'),
+        );
+      if (!snapshot.hasData)
+        return const Center(child: CircularProgressIndicator());
+      return RapidDocumentedDoseScreen(catalog: snapshot.data!);
+    },
+  );
+}
+
+/// Consulta breve de una pauta publicada. No elige una indicación ni una dosis
+/// por el clínico, y no convierte una pauta bibliográfica en pauta de marca.
+class RapidDocumentedDoseScreen extends StatefulWidget {
+  const RapidDocumentedDoseScreen({super.key, required this.catalog});
+
+  final FarmacologicoCatalog catalog;
+
+  @override
+  State<RapidDocumentedDoseScreen> createState() =>
+      _RapidDocumentedDoseScreenState();
+}
+
+class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
+  String? species;
+  String query = '';
+  PrincipioActivo? drug;
+  PautaFarmacologica? pauta;
+  final weight = TextEditingController();
+
+  @override
+  void dispose() {
+    weight.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Quantity? kg;
+    try {
+      kg = Quantity.parse(weight.text.trim().replaceAll(',', '.'));
+    } on FormatException {
+      kg = null;
+    }
+    final result = pauta == null || kg == null
+        ? null
+        : calcularDosisFarmacologica(pauta: pauta!, peso: kg);
+    final matches = species == null || query.trim().isEmpty
+        ? const <PrincipioActivo>[]
+        : widget.catalog.buscar(query, especie: species).take(15).toList();
+    final options = drug == null
+        ? const <PautaFarmacologica>[]
+        : widget.catalog.pautasDe(drug!.id, especie: species);
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'Consulta rápida de una pauta documentada. Elige la indicación publicada y comprueba el peso antes de usar el resultado.',
+        ),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<String>(
+          initialValue: species,
+          decoration: const InputDecoration(labelText: 'Especie'),
+          items: [
+            for (final value in widget.catalog.especies)
+              DropdownMenuItem(value: value, child: Text(value)),
+          ],
+          onChanged: (value) => setState(() {
+            species = value;
+            drug = null;
+            pauta = null;
+            query = '';
+          }),
+        ),
+        const SizedBox(height: 12),
+        if (species != null) ...[
+          TextField(
+            decoration: const InputDecoration(
+              labelText: 'Buscar principio activo',
+              prefixIcon: Icon(Icons.search),
+            ),
+            onChanged: (value) => setState(() {
+              query = value;
+              drug = null;
+              pauta = null;
+            }),
+          ),
+          for (final item in matches)
+            ListTile(
+              title: Text(item.nombre),
+              onTap: () => setState(() {
+                drug = item;
+                pauta = null;
+                query = item.nombre;
+              }),
+            ),
+        ],
+        if (drug != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Indicación documentada',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          for (final option in options)
+            RadioListTile<String>(
+              title: Text(
+                option.indicacion.isEmpty
+                    ? 'Sin indicación publicada'
+                    : option.indicacion,
+              ),
+              subtitle: Text('${option.dosisTexto} · ${option.cita}'),
+              value: option.id,
+              groupValue: pauta?.id,
+              onChanged: (_) => setState(() => pauta = option),
+            ),
+        ],
+        if (pauta != null) ...[
+          const SizedBox(height: 12),
+          TextField(
+            controller: weight,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Peso en kg'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          if (!pauta!.calculable)
+            const Text(
+              'La unidad de esta pauta no permite calcular una dosis por peso. Consulta la fuente original.',
+            )
+          else if (result != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      result.texto,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    Text('Pauta original: ${pauta!.dosisTexto}'),
+                    if (pauta!.via case final via?
+                        when via.isNotEmpty && via != '--')
+                      Text('Vía: $via'),
+                    if (pauta!.intervalo case final intervalo?
+                        when intervalo.isNotEmpty && intervalo != '--')
+                      Text('Frecuencia: $intervalo'),
+                    if (pauta!.duracion case final duracion?
+                        when duracion.isNotEmpty && duracion != '--')
+                      Text('Duración: $duracion'),
+                    Text(
+                      'Indicación: ${pauta!.indicacion.isEmpty ? 'No especificada' : pauta!.indicacion}',
+                    ),
+                    if (pauta!.contraindicaciones case final caution?
+                        when caution.isNotEmpty && caution != '--')
+                      Text('Advertencias: $caution'),
+                    Text(
+                      pauta!.cita,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}

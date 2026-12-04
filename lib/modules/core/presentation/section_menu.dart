@@ -1,5 +1,7 @@
 import '../../doses/presentation/commercial_package_dose_screen.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../../core/widgets/workspace_panel.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
@@ -125,9 +127,8 @@ class _SectionMenuState extends State<SectionMenu> {
             child: VetCard(
               padding: EdgeInsets.zero,
               child: Theme(
-                data: Theme.of(
-                  context,
-                ).copyWith(dividerColor: Colors.transparent),
+                data: Theme.of(context)
+                    .copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   key: ValueKey((group.title, query, widget.initialGroup)),
                   leading: VetIconBox(
@@ -239,24 +240,36 @@ class CalculationMenu extends StatelessWidget {
           _CalculationChoice(
             icon: VetIcons.medicineBottle,
             title: 'Vademécum',
-            description:
-                'Consulta fichas de la app, compartidas con la clínica y personales.',
+            description: 'Consulta fichas de la app, compartidas con la clínica y personales.',
             onTap: () => onNavigate('Vademécum'),
+          ),
+        if (canAgentDose)
+          _CalculationChoice(
+            icon: VetIcons.calculator,
+            title: 'Cálculo rápido',
+            description: 'Especie, principio activo, indicación y peso: dosis documentada y advertencias disponibles.',
+            onTap: () => onNavigate('Consulta rápida de dosis'),
           ),
         if (canAgentDose)
           _CalculationChoice(
             icon: VetIcons.pills,
             title: 'Dosis por principio activo',
+            description: 'Usa un catálogo con fuente y concentración por presentación; requiere revisión y confirmación.',
+            onTap: () => onNavigate('Dosis por principio activo'),
+          ),
+        if (canAgentDose)
+          _CalculationChoice(
+            icon: VetIcons.userSearch,
+            title: 'Paciente y dosis indicada',
             description:
-                'Usa un catálogo con fuente y concentración por presentación; requiere revisión y confirmación.',
+                'Peso registrado, dosis personal y revisión del paciente.',
             onTap: () => onNavigate('Cálculo rápido'),
           ),
         if (canDose)
           _CalculationChoice(
             icon: VetIcons.medicineBottle,
             title: 'Dosis por marca comercial',
-            description:
-                'Pauta del fabricante o parámetros del empaque, con revisión y confirmación.',
+            description: 'Pauta del fabricante o parámetros del empaque, con revisión y confirmación.',
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
                 builder: (_) => const CommercialPackageDoseScreen(),
@@ -267,17 +280,15 @@ class CalculationMenu extends StatelessWidget {
             (experience?.visible('Operaciones de dosis') ?? true))
           _CalculationChoice(
             icon: VetIcons.syringe,
-            title: 'Otras operaciones de dosis',
-            description:
-                'Regla de tres, concentración tras reconstitución, UI y conversión métrica con parámetros explícitos.',
+            title: 'Operaciones de dosis',
+            description: 'Regla de tres, concentración tras reconstitución, UI y conversión métrica con parámetros explícitos.',
             onTap: () => onNavigate('Operaciones de dosis'),
           ),
         if (canClinical)
           _CalculationChoice(
             icon: VetIcons.flask,
             title: 'Cálculos clínicos',
-            description:
-                'Fluidos, constantes, protocolos, peso metabólico, retiros y otras herramientas disponibles.',
+            description: 'Fluidos, constantes, protocolos, peso metabólico, retiros y otras herramientas disponibles.',
             onTap: () => onNavigate('Cálculos clínicos'),
           ),
       ],
