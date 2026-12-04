@@ -238,7 +238,7 @@ class CalculationMenu extends StatelessWidget {
           ),
         ),
         Text(
-          'Consulta de medicamentos',
+          'Fichas y fuentes',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
@@ -250,6 +250,12 @@ class CalculationMenu extends StatelessWidget {
                 'Consulta fichas de la app, compartidas con la clínica y personales.',
             onTap: () => onNavigate('Vademécum'),
           ),
+        const SizedBox(height: 12),
+        Text(
+          'Cálculos de dosis rápidos',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
         if (canAgentDose)
           _CalculationChoice(
             icon: VetIcons.pills,
@@ -270,12 +276,6 @@ class CalculationMenu extends StatelessWidget {
               ),
             ),
           ),
-        const SizedBox(height: 12),
-        Text(
-          'Dosificación y paciente',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 8),
         if (canAgentDose)
           _CalculationChoice(
             icon: VetIcons.calculator,
@@ -284,6 +284,12 @@ class CalculationMenu extends StatelessWidget {
                 'Especie, principio activo, indicación y peso: dosis documentada y advertencias disponibles.',
             onTap: () => onNavigate('Consulta rápida de dosis'),
           ),
+        const SizedBox(height: 12),
+        Text(
+          'Cálculos de dosis especializados',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
         if (canAgentDose)
           _CalculationChoice(
             icon: VetIcons.userSearch,
