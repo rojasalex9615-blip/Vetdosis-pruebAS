@@ -38,12 +38,6 @@ const calculationBranches = <ClinicalBranch, List<CalculationEntry>>{
       tool: 'cri',
     ),
     CalculationEntry(
-      id: 'dose',
-      title: 'Paciente y dosis indicada',
-      subtitle: 'Peso registrado, dosis personal y revision',
-      route: 'Calculo rapido',
-    ),
-    CalculationEntry(
       id: 'protocols',
       title: 'Protocolos por etapas',
       subtitle: 'Consulta por etapas; requiere referencias verificadas',

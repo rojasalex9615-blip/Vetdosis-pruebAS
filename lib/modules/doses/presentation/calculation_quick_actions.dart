@@ -35,11 +35,6 @@ enum CalculationQuickAction {
     'Consulta el catálogo bibliográfico y sus fuentes',
     VetIcons.pills,
   ),
-  patientWeight(
-    'Paciente y peso registrado',
-    'Revisa el peso guardado y su vigencia',
-    VetIcons.userSearch,
-  ),
   clinicalTools(
     'Calculadoras clínicas',
     'Fluidoterapia, CRI y otras herramientas clínicas',

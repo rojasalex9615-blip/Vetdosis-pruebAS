@@ -587,7 +587,7 @@ class _PatientsScreenState extends State<PatientsScreen>
               if (widget.onOpenDoseCalculations != null)
                 OutlinedButton.icon(
                   icon: const Icon(VetIcons.calculator),
-                  label: const Text('Cálculos guardados por principio activo'),
+                  label: const Text('Dosis e historial de cálculos'),
                   onPressed: model.busy
                       ? null
                       : () => widget.onOpenDoseCalculations!(patient),

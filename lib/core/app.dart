@@ -113,6 +113,7 @@ import '../modules/doses/presentation/dose_label_scanner_screen.dart';
 import '../modules/doses/presentation/vademecum_screen.dart';
 import '../modules/doses/data/catalog_repository.dart';
 import '../modules/doses/presentation/dose_math_tools.dart';
+import '../modules/doses/presentation/dose_math_menu.dart';
 import '../modules/doses/data/personal_dose_repository.dart';
 import '../modules/auth/domain/clinic_membership.dart';
 
@@ -1012,7 +1013,6 @@ class CoreShell extends StatelessWidget {
       if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.rapidDose,
       if (allowed('Cálculo rápido')) CalculationQuickAction.commercial,
       if (allowed('Cálculo rápido') && clinician) CalculationQuickAction.activeIngredient,
-      if (canChooseDosePatient) CalculationQuickAction.patientWeight,
       if (allowed('Cálculos clínicos') && clinician) CalculationQuickAction.clinicalTools,
     };
     if (actions.isEmpty) return;
@@ -1032,10 +1032,6 @@ class CoreShell extends StatelessWidget {
         return;
       }
     }
-    if (choice == CalculationQuickAction.patientWeight) {
-      if (canChooseDosePatient) await chooseDosePatient(context);
-      return;
-    }
     final page = choice == CalculationQuickAction.priceScanner ? 'Escanear producto' : choice == CalculationQuickAction.arithmetic ? 'Operaciones de dosis' : choice == CalculationQuickAction.clinicalTools ? 'Cálculos clínicos' : 'Cálculo rápido';
     if (!navigationAllowed(page, auth?.active, refreshedAccess) || !allowed(page)) return;
     Widget content;
@@ -1051,8 +1047,7 @@ class CoreShell extends StatelessWidget {
           child: DoseLabelScannerScreen(member: member, personalRepository: personalDoses, offline: auth!.offline));
       case CalculationQuickAction.arithmetic:
         title = 'Operaciones de dosis';
-        content = SingleChildScrollView(padding: const EdgeInsets.all(20), child: DoseMathTools(visualReference: _neu(context), showHeading: false, patientChooserLabel: 'Elegir paciente y peso registrado',
-          onChoosePatient: canChooseDosePatient ? () => chooseDosePatient(context, quickArithmetic: true) : null));
+        content = DoseMathMenu(visualReference: _neu(context));
       case CalculationQuickAction.commercial:
         await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const CommercialPackageDoseScreen()));
         return;
@@ -1064,8 +1059,6 @@ class CoreShell extends StatelessWidget {
         content = const RapidDocumentedDoseLoader();
       case CalculationQuickAction.clinicalTools:
         model.navigate('Cálculos clínicos');
-        return;
-      case CalculationQuickAction.patientWeight:
         return;
     }
     if (!context.mounted) return;
@@ -1724,12 +1717,8 @@ class CoreShell extends StatelessWidget {
                             ClinicRole.admin,
                             ClinicRole.mvz,
                           ].contains(auth!.active?.role)
-                      ? DoseMathTools(
-                            visualReference:
-                                model.settings.visualStyle == 'neu',
-                          onChoosePatient: canChooseDosePatient
-                              ? () => chooseDosePatient(context)
-                              : null,
+                      ? DoseMathMenu(
+                          visualReference: model.settings.visualStyle == 'neu',
                         )
                       : const Text(
                           'El cálculo clínico requiere acceso de MVZ o administrador.',
@@ -1741,7 +1730,6 @@ class CoreShell extends StatelessWidget {
                             ClinicRole.mvz,
                           ].contains(auth!.active?.role)
                       ? CalculationScreen(
-                          onOpenPatientDose: () => model.navigate('Cálculo rápido'),
                           patients:
                               auth?.offline == false && allowed('Pacientes')
                               ? patients

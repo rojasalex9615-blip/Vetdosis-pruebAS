@@ -419,7 +419,7 @@ void menuTests() {
     expect(find.text('Fluidoterapia'), findsOneWidget);
     expect(find.text('Protocolos por etapas'), findsOneWidget);
     expect(find.text('Fluidos e infusiones'), findsOneWidget);
-    expect(find.text('Dosificación por paciente'), findsOneWidget);
+    expect(find.text('Dosificación por paciente'), findsNothing);
     expect(find.text('Protocolos y referencias'), findsOneWidget);
     expect(find.text('Tiempos de retiro'), findsNothing);
     expect(find.text('Aves · Engorda'), findsNothing);

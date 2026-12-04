@@ -69,7 +69,6 @@ class CalculationScreen extends StatefulWidget {
     this.clinicId,
     this.patients,
     this.onFluidReminder,
-    this.onOpenPatientDose,
   });
   final CalculationRepository? repository;
   final CatalogRepository? doses;
@@ -93,7 +92,6 @@ class CalculationScreen extends StatefulWidget {
   final String? clinicId;
   final PatientRepository? patients;
   final void Function(String patientId, String summary)? onFluidReminder;
-  final VoidCallback? onOpenPatientDose;
   @override
   State<CalculationScreen> createState() => _CalculationScreenState();
 }
@@ -209,10 +207,6 @@ class _CalculationScreenState extends State<CalculationScreen> {
   /// se empujan encima; las que son una formula se muestran aqui mismo.
   void openEntry(CalculationEntry entry) {
     final route = entry.route;
-    if (route == 'Calculo rapido' && widget.onOpenPatientDose != null) {
-      widget.onOpenPatientDose!();
-      return;
-    }
     if (route != null) {
       Navigator.push(
         context,
@@ -250,7 +244,6 @@ class _CalculationScreenState extends State<CalculationScreen> {
                 clinicId: widget.clinicId,
                 patients: widget.patients,
                 onFluidReminder: widget.onFluidReminder,
-                onOpenPatientDose: widget.onOpenPatientDose,
               ),
             ),
           ),

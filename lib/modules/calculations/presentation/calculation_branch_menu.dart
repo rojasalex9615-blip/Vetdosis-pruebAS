@@ -42,7 +42,6 @@ class CalculationBranchMenu extends StatelessWidget {
 
   static const smallGroups = <(String, List<String>)>[
     ('Fluidos e infusiones', ['fluids', 'cri']),
-    ('Dosificación por paciente', ['dose']),
     ('Protocolos y referencias', ['protocols', 'vitals']),
   ];
 

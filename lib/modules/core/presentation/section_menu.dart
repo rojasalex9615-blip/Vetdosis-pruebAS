@@ -290,14 +290,6 @@ class CalculationMenu extends StatelessWidget {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
-        if (canAgentDose)
-          _CalculationChoice(
-            icon: VetIcons.userSearch,
-            title: 'Paciente y dosis indicada',
-            description:
-                'Peso registrado, dosis personal y revisión del paciente.',
-            onTap: () => onNavigate('Cálculo rápido'),
-          ),
         if (navigationAllowed('Operaciones de dosis', member, access) &&
             (experience?.visible('Operaciones de dosis') ?? true))
           _CalculationChoice(
