@@ -45,9 +45,6 @@ import 'modules/hospital/domain/hospital_models.dart';
 import 'modules/patients/domain/patient_repository.dart';
 import 'modules/patients/data/supabase_patient_repository.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'core/app.dart';
 import 'modules/doses/data/personal_dose_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -82,7 +79,6 @@ Future<void> main() async {
       // Never block patient care or local alarms when FCM is unavailable.
     }
   }
-  HospitalPushService? pushService;
   AuthViewModel? auth;
   HospitalPushService? pushService;
   BetaRepository? beta;

@@ -10,7 +10,6 @@ import 'appointment_summary.dart';
 import 'commission_panel.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../auth/domain/staff_labels.dart';
-import '../domain/service_catalog.dart';
 import 'appointment_patient_picker.dart';
 import '../../backup/domain/backup_archive.dart';
 import 'dart:convert';
