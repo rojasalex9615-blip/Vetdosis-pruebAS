@@ -32,6 +32,8 @@ bool navigationAllowed(
     'Planeación financiera' => role == ClinicRole.admin,
     'Cálculos' ||
     'Cálculo rápido' ||
+    'Consulta rápida de dosis' ||
+    'Dosis por principio activo' ||
     'Operaciones de dosis' ||
     'Cálculos clínicos' => [ClinicRole.admin, ClinicRole.mvz].contains(role),
     'Hospitalización' || 'Receta' when access == null => [

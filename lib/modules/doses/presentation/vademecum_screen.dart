@@ -9,6 +9,7 @@ import '../data/personal_dose_repository.dart';
 import '../domain/catalog.dart';
 import '../domain/manufacturer_pauta.dart';
 import '../domain/pauta_farmacologica.dart';
+import '../domain/pauta_review_gate.dart';
 import 'dose_screen.dart';
 import 'farmacologico_dose_screen.dart';
 import 'farmacologico_views.dart';
@@ -152,7 +153,9 @@ class _VademecumScreenState extends State<VademecumScreen> {
         )
         .toList();
     final canCalculateDrug = widget.canCalculate;
-    final pautaList = pautas?.pautas ?? const <ManufacturerPauta>[];
+    final pautaList = pautasVisibles(
+      pautas?.pautas ?? const <ManufacturerPauta>[],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

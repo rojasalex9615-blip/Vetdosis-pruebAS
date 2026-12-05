@@ -188,6 +188,25 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
   String _especie = 'Todas';
   bool _verTodo = false;
 
+  void _openGroup(_ProductGroup group) => Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => PautaListScreen(
+        title: group.name,
+        subtitle: group.manufacturer,
+        pautas: group.pautas,
+        canCalculate: widget.canCalculate,
+      ),
+    ),
+  );
+
+  ManufacturerPauta? _singlePackagePauta(_ProductGroup group) {
+    final candidates = group.pautas.where(
+      (p) => p.canCalculate && p.calculator == PautaCalculator.package,
+    );
+    return candidates.length == 1 ? candidates.single : null;
+  }
+
   @override
   void didUpdateWidget(VademecumCommercialView old) {
     super.didUpdateWidget(old);
@@ -270,27 +289,46 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
         for (final group in shown)
           Card(
             margin: const EdgeInsets.only(top: 8),
-            child: ListTile(
-              leading: const CircleAvatar(child: Icon(VetIcons.medicineBottle)),
-              title: Text(group.name),
-              subtitle: Text(
-                '${group.manufacturer}\n'
-                '${group.pautas.length} pauta(s) · '
-                '${group.pautas.first.ingredients}',
-              ),
-              isThreeLine: true,
-              trailing: const Icon(VetIcons.chevronRight),
-              onTap: () => Navigator.push<void>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => PautaListScreen(
-                    title: group.name,
-                    subtitle: group.manufacturer,
-                    pautas: group.pautas,
-                    canCalculate: widget.canCalculate,
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const CircleAvatar(child: Icon(VetIcons.medicineBottle)),
+                  title: Text(group.name),
+                  subtitle: Text(
+                    '${group.manufacturer}\n'
+                    '${group.pautas.length} pauta(s) · '
+                    '${group.pautas.first.ingredients}',
+                  ),
+                  isThreeLine: true,
+                  onTap: () => _openGroup(group),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(VetIcons.book),
+                        label: const Text('Ver ficha completa'),
+                        onPressed: () => _openGroup(group),
+                      ),
+                      if (widget.canCalculate && _singlePackagePauta(group) != null)
+                        OutlinedButton.icon(
+                          icon: const Icon(VetIcons.calculator),
+                          label: const Text('Calcular dosis'),
+                          onPressed: () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => CommercialPackageDoseScreen(
+                                initialPauta: _singlePackagePauta(group),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         if (all.length > shown.length)
