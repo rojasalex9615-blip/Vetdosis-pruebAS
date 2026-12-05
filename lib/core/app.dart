@@ -1055,7 +1055,7 @@ class CoreShell extends StatelessWidget {
         title = 'Dosis por principio activo';
         content = const FarmacologicoDoseLoader();
       case CalculationQuickAction.rapidDose:
-        title = 'Cálculo rápido';
+        title = 'Consulta bibliográfica';
         content = const RapidDocumentedDoseLoader();
       case CalculationQuickAction.clinicalTools:
         model.navigate('Cálculos clínicos');

@@ -30,7 +30,7 @@ void main() {
     expect(find.text('Dosis por principio activo'), findsOneWidget);
     expect(find.text('Cálculos de dosis rápidos'), findsOneWidget);
     expect(find.text('Cálculos de dosis especializados'), findsOneWidget);
-    expect(find.text('Cálculo rápido'), findsOneWidget);
+    expect(find.text('Consulta bibliográfica rápida'), findsOneWidget);
     expect(find.text('Paciente y dosis indicada'), findsNothing);
     await tester.tap(find.text('Dosis por principio activo'));
     await tester.pumpAndSettle();

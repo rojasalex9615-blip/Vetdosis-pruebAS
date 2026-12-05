@@ -280,9 +280,9 @@ class CalculationMenu extends StatelessWidget {
         if (canAgentDose)
           _CalculationChoice(
             icon: VetIcons.calculator,
-            title: 'Cálculo rápido',
+            title: 'Consulta bibliográfica rápida',
             description:
-                'Especie, principio activo, indicación y peso: dosis documentada y advertencias disponibles.',
+                'Especie, principio activo, indicación y peso: muestra una pauta publicada y su fuente.',
             onTap: () => onNavigate('Consulta rápida de dosis'),
           ),
         const SizedBox(height: 12),
