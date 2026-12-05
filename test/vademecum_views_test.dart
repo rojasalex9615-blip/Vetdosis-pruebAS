@@ -6,6 +6,7 @@ import 'package:vetdosis_pro/modules/doses/data/catalog_repository.dart';
 import 'package:vetdosis_pro/modules/doses/domain/catalog.dart';
 import 'package:vetdosis_pro/modules/doses/domain/manufacturer_pauta.dart';
 import 'package:vetdosis_pro/modules/doses/domain/pauta_farmacologica.dart';
+import 'package:vetdosis_pro/modules/doses/domain/pauta_review_gate.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/farmacologico_views.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/vademecum_screen.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/vademecum_views.dart';
@@ -98,6 +99,33 @@ void main() {
   setUpAll(() async {
     catalog = ManufacturerPautaCatalog.parse(_pautasJson);
     farmacologico = FarmacologicoCatalog.parse(_farmacologicoJson);
+  });
+
+  testWidgets('El vademécum respeta el canal al mostrar pautas comerciales', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: VademecumScreen(
+              catalog: _EmptyCatalog(),
+              pautas: catalog,
+              farmacologico: farmacologico,
+              canCalculateManufacturer: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Por nombre comercial'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('PRODUCTO A'),
+      mostrarPautasSinRevisar() ? findsOneWidget : findsNothing,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   test('El índice agrupa por principio activo y no pierde pautas', () {
