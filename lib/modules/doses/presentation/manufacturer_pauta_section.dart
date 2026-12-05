@@ -2,6 +2,8 @@ import '../../../core/widgets/species_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../domain/manufacturer_pauta.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_icons.dart';
 
 /// Ficha de una pauta documentada por el fabricante.
 ///
@@ -92,21 +94,30 @@ class ManufacturerPautaCard extends StatelessWidget {
             if (pauta.withdrawal.isNotEmpty)
               Text('Retiro: ${pauta.withdrawal}'),
             if (pauta.contraindications.isNotEmpty)
-              Text('Contraindicaciones: ${pauta.contraindications}'),
+              VetNotice(
+                text: 'Contraindicaciones: ${pauta.contraindications}',
+                icon: VetIcons.alertOctagon,
+                kind: VetBadgeKind.warning,
+              ),
             if (pauta.discrepancies.isNotEmpty &&
                 pauta.discrepancies.toLowerCase() != 'ninguna')
-              Text('Discrepancias: ${pauta.discrepancies}'),
+              VetNotice(
+                text: 'Discrepancias: ${pauta.discrepancies}',
+                icon: VetIcons.alertOctagon,
+                kind: VetBadgeKind.warning,
+              ),
             const SizedBox(height: 6),
-            Text(
-              'Estado: ${pauta.state} · sin verificar en la clínica',
-              style: theme.textTheme.bodySmall,
+            const VetNotice(
+              text: 'Dato en revisión, no usar en pacientes',
+              icon: VetIcons.alertOctagon,
+              kind: VetBadgeKind.danger,
             ),
+            Text('Estado de la fuente: ${pauta.state}'),
             if (pauta.warnings.isNotEmpty)
-              Text(
-                'Revisar integridad: ${pauta.warnings.join(' · ')}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
+              VetNotice(
+                text: 'Revisar integridad: ${pauta.warnings.join(' · ')}',
+                icon: VetIcons.alertOctagon,
+                kind: VetBadgeKind.danger,
               ),
             if (pauta.evidenceUrl.isNotEmpty)
               TextButton(

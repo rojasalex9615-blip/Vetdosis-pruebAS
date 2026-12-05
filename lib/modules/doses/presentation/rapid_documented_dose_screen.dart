@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_icons.dart';
 
 import '../domain/dosis_farmacologica.dart';
 import '../domain/pauta_farmacologica.dart';
@@ -211,7 +215,42 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                     ),
                     if (pauta!.contraindicaciones case final caution?
                         when caution.isNotEmpty && caution != '--')
-                      Text('Advertencias: $caution'),
+                      VetNotice(
+                        text: caution,
+                        icon: VetIcons.alertOctagon,
+                        kind: VetBadgeKind.warning,
+                      ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.copy_outlined),
+                      label: const Text('Copiar cálculo'),
+                      onPressed: () async {
+                        final text = [
+                          'Consulta de dosis · requiere revisión clínica',
+                          'Especie: $species',
+                          'Principio activo: ${drug!.nombre}',
+                          'Peso: ${weight.text.trim()} kg',
+                          'Resultado aritmético: ${result.texto}',
+                          'Pauta original: ${pauta!.dosisTexto}',
+                          'Indicación: ${pauta!.indicacion}',
+                          if (pauta!.via case final via? when via.isNotEmpty)
+                            'Vía: $via',
+                          if (pauta!.intervalo case final intervalo?
+                              when intervalo.isNotEmpty)
+                            'Frecuencia: $intervalo',
+                          if (pauta!.contraindicaciones case final caution?
+                              when caution.isNotEmpty)
+                            'Advertencias: $caution',
+                          'Fuente: ${pauta!.cita}',
+                        ].join('\n');
+                        await Clipboard.setData(ClipboardData(text: text));
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Cálculo copiado con su fuente y advertencias.')),
+                          );
+                        }
+                      },
+                    ),
                   ],
                 ),
               ),
