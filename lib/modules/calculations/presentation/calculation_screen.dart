@@ -21,6 +21,7 @@ import '../domain/calculation_branch.dart';
 import '../domain/calculation_catalog.dart';
 import '../domain/calculation_engine.dart';
 import 'calculation_view_model.dart';
+import 'protocol_stages_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
 
 /// Herramientas de la pantalla clínica. Las de producción y de exóticos ya no
@@ -258,6 +259,7 @@ class _CalculationScreenState extends State<CalculationScreen> {
 
   Widget _routeScreen(String route) => switch (route) {
     'Calculo rapido' => DoseScreen(repository: widget.doses),
+    'Protocolos por etapas' => const ProtocolStagesScreen(),
     'Aves · Capacidad e instalaciones' => const AvicultureScreen(),
     'Aves · Incubacion' => const IncubationScreen(),
     'Aves · Engorda' => const BroilerScreen(),
