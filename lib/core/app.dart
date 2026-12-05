@@ -1261,7 +1261,11 @@ class CoreShell extends StatelessWidget {
                               ) *
                               1.4 *
                               screenTitleFit(
-                                model.screen,
+                                switch (model.screen) {
+                                  'Consulta rápida de dosis' => 'Consulta de dosis',
+                                  'Dosis por principio activo' => 'Principio activo',
+                                  _ => model.screen,
+                                },
                                 screenTitleAvailableWidth(
                                   MediaQuery.sizeOf(context).width,
                                   barActions,
@@ -1297,7 +1301,11 @@ class CoreShell extends StatelessWidget {
                 ],
               )
             : ScreenTitle(
-                screen: model.screen,
+                screen: switch (model.screen) {
+                  'Consulta rápida de dosis' => 'Consulta de dosis',
+                  'Dosis por principio activo' => 'Principio activo',
+                  _ => model.screen,
+                },
                 clinic: auth?.active?.clinicName,
               ),
         actions: [
@@ -1446,6 +1454,8 @@ class CoreShell extends StatelessWidget {
           auth?.active != null &&
               (allowed('Cálculo rápido') || allowed('Operaciones de dosis') || inventory != null && auth?.offline == false && allowed('Escanear producto')) &&
               model.screen != 'Escanear etiqueta para dosis'
+              && model.screen != 'Consulta rápida de dosis'
+              && model.screen != 'Dosis por principio activo'
           ? AccentGlow(
               color: VetColors.violet,
               radius: 16,

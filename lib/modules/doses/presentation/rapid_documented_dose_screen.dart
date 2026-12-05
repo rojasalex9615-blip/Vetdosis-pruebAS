@@ -60,10 +60,12 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
   PrincipioActivo? drug;
   PautaFarmacologica? pauta;
   final weight = TextEditingController();
+  final search = TextEditingController();
 
   @override
   void dispose() {
     weight.dispose();
+    search.dispose();
     super.dispose();
   }
 
@@ -106,11 +108,13 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
             drug = null;
             pauta = null;
             query = '';
+            search.clear();
           }),
         ),
         const SizedBox(height: 12),
         if (species != null) ...[
           TextField(
+            controller: search,
             decoration: const InputDecoration(
               labelText: 'Buscar principio activo',
               prefixIcon: Icon(Icons.search),
@@ -121,13 +125,19 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
               pauta = null;
             }),
           ),
-          for (final item in matches)
+          if (query.trim().isNotEmpty && matches.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text('No hay pautas documentadas para esta búsqueda y especie.'),
+            ),
+          for (final item in drug == null ? matches : const <PrincipioActivo>[])
             ListTile(
               title: Text(item.nombre),
               onTap: () => setState(() {
                 drug = item;
                 pauta = null;
                 query = item.nombre;
+                search.text = item.nombre;
               }),
             ),
         ],
@@ -153,7 +163,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                           ? 'Sin indicación publicada'
                           : option.indicacion,
                     ),
-                    subtitle: Text('${option.dosisTexto} · ${option.cita}'),
+                    subtitle: Text(option.dosisTexto),
                     value: option.id,
                   ),
               ],
@@ -161,6 +171,8 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
           ),
         ],
         if (pauta != null) ...[
+          const SizedBox(height: 12),
+          Text('Fuente: ${pauta!.cita}', style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
           TextField(
             controller: weight,
@@ -200,10 +212,6 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                     if (pauta!.contraindicaciones case final caution?
                         when caution.isNotEmpty && caution != '--')
                       Text('Advertencias: $caution'),
-                    Text(
-                      pauta!.cita,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),
