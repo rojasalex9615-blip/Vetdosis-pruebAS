@@ -8,10 +8,12 @@ class DoseMathMenu extends StatelessWidget {
     super.key,
     this.onChoosePatient,
     this.visualReference = false,
+    this.embedded = false,
   });
 
   final Future<void> Function()? onChoosePatient;
   final bool visualReference;
+  final bool embedded;
 
   static const descriptions = <DoseMathMode, String>{
     DoseMathMode.concentration:
@@ -27,6 +29,8 @@ class DoseMathMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
+    shrinkWrap: embedded,
+    physics: embedded ? const NeverScrollableScrollPhysics() : null,
     padding: const EdgeInsets.all(16),
     children: [
       Text(

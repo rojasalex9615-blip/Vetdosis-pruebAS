@@ -1670,11 +1670,11 @@ class CoreShell extends StatelessWidget {
                         )
                 else if (model.screen == 'Consulta rápida de dosis')
                   auth == null || [ClinicRole.admin, ClinicRole.mvz].contains(auth!.active?.role)
-                      ? const RapidDocumentedDoseLoader()
+                      ? const RapidDocumentedDoseLoader(embedded: true)
                       : const Text('El cálculo clínico requiere acceso de MVZ o administrador.')
                 else if (model.screen == 'Dosis por principio activo')
                   auth == null || [ClinicRole.admin, ClinicRole.mvz].contains(auth!.active?.role)
-                      ? const FarmacologicoDoseLoader()
+                      ? const FarmacologicoDoseLoader(embedded: true)
                       : const Text('El cálculo clínico requiere acceso de MVZ o administrador.')
                 else if (model.screen == 'Escanear etiqueta para dosis')
                   auth?.active != null && allowed('Cálculo rápido')
@@ -1721,6 +1721,7 @@ class CoreShell extends StatelessWidget {
                           ].contains(auth!.active?.role)
                       ? DoseMathMenu(
                           visualReference: model.settings.visualStyle == 'neu',
+                          embedded: true,
                         )
                       : const Text(
                           'El cálculo clínico requiere acceso de MVZ o administrador.',

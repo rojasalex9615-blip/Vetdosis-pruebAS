@@ -40,8 +40,8 @@ const calculationBranches = <ClinicalBranch, List<CalculationEntry>>{
     CalculationEntry(
       id: 'protocols',
       title: 'Protocolos por etapas',
-      subtitle: 'Consulta por etapas; requiere referencias verificadas',
-      tool: 'protocols',
+      subtitle: 'Plan por etapas escrito por el MVZ; sin pautas precargadas',
+      route: 'Protocolos por etapas',
     ),
     CalculationEntry(
       id: 'vitals',

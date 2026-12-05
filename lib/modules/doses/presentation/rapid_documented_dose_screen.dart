@@ -5,7 +5,9 @@ import '../domain/pauta_farmacologica.dart';
 import '../domain/quantity.dart';
 
 class RapidDocumentedDoseLoader extends StatefulWidget {
-  const RapidDocumentedDoseLoader({super.key});
+  const RapidDocumentedDoseLoader({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   State<RapidDocumentedDoseLoader> createState() =>
@@ -27,7 +29,10 @@ class _RapidDocumentedDoseLoaderState extends State<RapidDocumentedDoseLoader> {
       if (!snapshot.hasData) {
         return const Center(child: CircularProgressIndicator());
       }
-      return RapidDocumentedDoseScreen(catalog: snapshot.data!);
+      return RapidDocumentedDoseScreen(
+        catalog: snapshot.data!,
+        embedded: widget.embedded,
+      );
     },
   );
 }
@@ -35,9 +40,14 @@ class _RapidDocumentedDoseLoaderState extends State<RapidDocumentedDoseLoader> {
 /// Consulta breve de una pauta publicada. No elige una indicación ni una dosis
 /// por el clínico, y no convierte una pauta bibliográfica en pauta de marca.
 class RapidDocumentedDoseScreen extends StatefulWidget {
-  const RapidDocumentedDoseScreen({super.key, required this.catalog});
+  const RapidDocumentedDoseScreen({
+    super.key,
+    required this.catalog,
+    this.embedded = false,
+  });
 
   final FarmacologicoCatalog catalog;
+  final bool embedded;
 
   @override
   State<RapidDocumentedDoseScreen> createState() =>
@@ -76,6 +86,8 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
         : widget.catalog.pautasDe(drug!.id, especie: species);
 
     return ListView(
+      shrinkWrap: widget.embedded,
+      physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
