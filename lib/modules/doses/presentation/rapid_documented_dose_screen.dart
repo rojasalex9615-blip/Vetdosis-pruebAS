@@ -216,7 +216,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                     if (pauta!.contraindicaciones case final caution?
                         when caution.isNotEmpty && caution != '--')
                       VetNotice(
-                        text: caution,
+                        text: 'Advertencias: $caution',
                         icon: VetIcons.alertOctagon,
                         kind: VetBadgeKind.warning,
                       ),
