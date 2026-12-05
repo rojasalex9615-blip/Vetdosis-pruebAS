@@ -10,6 +10,7 @@ import 'package:vetdosis_pro/modules/doses/domain/pauta_review_gate.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/farmacologico_views.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/vademecum_screen.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/vademecum_views.dart';
+import 'package:vetdosis_pro/modules/doses/presentation/commercial_package_dose_screen.dart';
 
 const _pautasJson = '''
 {"schema_version":1,"note":"","pautas":[
@@ -224,6 +225,31 @@ void main() {
     expect(find.text('PRODUCTO A'), findsOneWidget);
     expect(find.text('PRODUCTO B'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('La tarjeta comercial distingue ficha y cálculo', (tester) async {
+    tester.view.physicalSize = const Size(320, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: VademecumCommercialView(
+              pautas: catalog.pautas,
+              query: 'producto a',
+              canCalculate: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Ver ficha completa'), findsOneWidget);
+    expect(find.text('Calcular dosis'), findsOneWidget);
+    await tester.tap(find.text('Calcular dosis'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CommercialPackageDoseScreen), findsOneWidget);
+    expect(find.text('Dato en revisión, no usar en pacientes'), findsWidgets);
   });
 
   testWidgets('La biblioteca ofrece los dos vademécums sin consultar la base', (
