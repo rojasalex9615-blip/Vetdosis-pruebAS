@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'package:sembast/sembast_memory.dart';
+import 'package:vetdosis_pro/modules/offline/data/clinical_draft_store.dart';
+import 'package:vetdosis_pro/modules/offline/data/android_clinical_cipher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/clinic_registers/clinic_register_repository.dart';
@@ -34,7 +38,104 @@ Future<void> fill(WidgetTester tester, String label, String value) async {
   await tester.enterText(field, value);
 }
 
+class RegisterCipher extends AndroidClinicalCipher {
+  const RegisterCipher();
+  @override
+  Future<String> seal(Map<String, Object?> data, List<String> scope) async =>
+      jsonEncode({'scope': scope, 'data': data});
+  @override
+  Future<Map<String, Object?>> open(String envelope, List<String> scope) async {
+    final row = jsonDecode(envelope) as Map;
+    if (jsonEncode(row['scope']) != jsonEncode(scope)) {
+      throw StateError('Scope');
+    }
+    return Map<String, Object?>.from(row['data'] as Map);
+  }
+}
+
 void main() {
+  testWidgets(
+    'pending register survives recreation and retries original operation',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final database = (await tester.runAsync(
+        () => databaseFactoryMemory.openDatabase('register-pending'),
+      ))!;
+      final store = ClinicalDraftStore(
+        database,
+        cipher: const RegisterCipher(),
+      );
+      final repo = RegisterFake()..failFirst = true;
+      Widget app() => MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ClinicRegisterScreen(
+              repository: repo,
+              member: member,
+              kind: ClinicRegisterKind.rpbi,
+              pendingStore: store,
+              isCurrent: () => true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(app());
+      await tester.runAsync(
+        () async => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pumpAndSettle();
+      await fill(tester, 'Identificación del lote', 'Persistent lot');
+      await fill(
+        tester,
+        'Tipo de residuo según el criterio de la clínica',
+        'Synthetic type',
+      );
+      await fill(
+        tester,
+        'Área de generación o almacenamiento',
+        'Synthetic area',
+      );
+      await tester.ensureVisible(find.text('Guardar registro'));
+      await tester.tap(find.text('Guardar registro'));
+      await tester.runAsync(
+        () async => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pumpAndSettle();
+      expect(repo.calls, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app());
+      await tester.runAsync(
+        () async => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Persistent lot'), findsOneWidget);
+      await tester.ensureVisible(find.text('Reintentar guardado'));
+      await tester.tap(find.text('Reintentar guardado'));
+      await tester.runAsync(
+        () async => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pumpAndSettle();
+      expect(repo.calls, hasLength(2));
+      expect(repo.calls.first.$3, repo.calls.last.$3);
+      expect(repo.calls.first.$1, repo.calls.last.$1);
+      expect(
+        await tester.runAsync(
+          () => store.load([
+            member.userId,
+            member.clinicId,
+            'clinic-register',
+            'rpbi',
+            'pending',
+          ]),
+        ),
+        isNull,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(database.close);
+    },
+  );
+
   testWidgets(
     'RPBI unknown quantity and uncertain retry keep stable operation',
     (tester) async {

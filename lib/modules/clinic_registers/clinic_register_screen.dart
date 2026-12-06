@@ -1,3 +1,4 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
@@ -6,6 +7,7 @@ import '../auth/domain/clinic_membership.dart';
 import '../patients/presentation/patient_view_model.dart' show newOperationId;
 import '../backup/domain/backup_archive.dart';
 import 'clinic_register_repository.dart';
+import '../offline/data/clinical_draft_store.dart';
 
 class ClinicRegisterScreen extends StatefulWidget {
   const ClinicRegisterScreen({
@@ -14,11 +16,13 @@ class ClinicRegisterScreen extends StatefulWidget {
     required this.member,
     required this.kind,
     required this.isCurrent,
+    this.pendingStore,
   });
   final ClinicRegisterRepository repository;
   final ClinicMembership member;
   final ClinicRegisterKind kind;
   final bool Function() isCurrent;
+  final ClinicalDraftStore? pendingStore;
 
   @override
   State<ClinicRegisterScreen> createState() => _ClinicRegisterScreenState();
@@ -38,6 +42,16 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
   String operation = newOperationId();
   Map<String, String>? pending;
   int revision = 0;
+
+  bool pendingLoaded = false;
+  bool uncertain = false;
+  List<String> get pendingScope => [
+    widget.member.userId,
+    widget.member.clinicId,
+    'clinic-register',
+    widget.kind.code,
+    'pending',
+  ];
 
   bool get rpbi => widget.kind == ClinicRegisterKind.rpbi;
   Map<String, String> get labels => rpbi
@@ -65,8 +79,9 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
   @override
   void initState() {
     super.initState();
-    if (rpbi)
+    if (rpbi) {
       fields['observed_at']!.text = DateTime.now().toUtc().toIso8601String();
+    }
     load();
   }
 
@@ -91,6 +106,24 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
       );
       if (!mounted || current != revision) return;
       if (!widget.isCurrent()) throw StateError('Context changed');
+      if (!pendingLoaded && widget.pendingStore != null) {
+        final saved = await widget.pendingStore!.load(pendingScope);
+        if (!mounted || current != revision || !widget.isCurrent()) return;
+        if (saved != null) {
+          pending = Map<String, String>.from(saved['data'] as Map);
+          previous = saved['previous'] as String?;
+          operation = saved['operation'] as String;
+          for (final field in fields.entries) {
+            field.value.text = pending![field.key] ?? '';
+          }
+          stage = pending!['stage'] ?? 'generation';
+          quantityStatus = pending!['quantity_status'] ?? 'unknown';
+          protocolStatus = pending!['status'] ?? 'draft';
+          reviewed = pending!['reviewed'] == 'true';
+          uncertain = saved['attempted'] == true;
+        }
+        pendingLoaded = true;
+      }
       setState(() {
         records = more ? [...records, ...page.records] : page.records;
         canWrite = page.canWrite;
@@ -177,7 +210,16 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
       pending = Map.unmodifiable(data);
     }
     setState(() => saving = true);
+    var sent = false;
     try {
+      await widget.pendingStore?.save(pendingScope, {
+        'data': pending,
+        'previous': previous,
+        'operation': operation,
+        'attempted': true,
+      });
+      if (!mounted || !widget.isCurrent()) return;
+      sent = true;
       await widget.repository.append(
         widget.member.clinicId,
         widget.kind,
@@ -186,7 +228,10 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
         operation,
       );
       if (!mounted || !widget.isCurrent()) return;
+      await widget.pendingStore?.remove(pendingScope);
+      if (!mounted || !widget.isCurrent()) return;
       pending = null;
+      uncertain = false;
       saving = false;
       select(null);
       await load();
@@ -197,11 +242,29 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
               : 'Guardado confirmado.',
         );
       }
-    } catch (_) {
+    } catch (error) {
+      final rejected =
+          !uncertain &&
+          error is PostgrestException &&
+          (error.code == 'P0001' ||
+              error.code?.startsWith('22') == true ||
+              error.code?.startsWith('23') == true);
+      if (rejected) {
+        try {
+          await widget.pendingStore?.remove(pendingScope);
+          pending = null;
+          operation = newOperationId();
+        } catch (_) {
+          uncertain = true;
+        }
+      } else {
+        uncertain = uncertain || sent;
+      }
       if (mounted) {
         setState(
-          () => status =
-              'Guardado sin confirmación. Reintenta con los mismos datos antes de iniciar otro registro.',
+          () => status = pending == null
+              ? 'El servidor rechazó el registro. Revisa los datos y permisos antes de volver a guardarlo.'
+              : 'Guardado sin confirmación. Reintenta con los mismos datos antes de iniciar otro registro.',
         );
       }
     } finally {
@@ -266,8 +329,9 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
     }
     if (key == 'observed_at') {
       final time = DateTime.tryParse(value);
-      if (time == null || time.isAfter(DateTime.now()))
+      if (time == null || time.isAfter(DateTime.now())) {
         return 'Indica una fecha y hora observada válida.';
+      }
     }
     if (key == 'quantity' &&
         quantityStatus != 'unknown' &&
@@ -279,8 +343,9 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.isCurrent())
+    if (!widget.isCurrent()) {
       return const Text('Vuelve a abrir el módulo con tu cuenta y clínica.');
+    }
     final locked = saving || loading || pending != null;
     final approval =
         protocolStatus == 'approved' || protocolStatus == 'retired';

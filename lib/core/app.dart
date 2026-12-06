@@ -1,3 +1,4 @@
+import '../modules/offline/data/clinical_draft_store.dart';
 import '../modules/clinic_registers/clinic_register_repository.dart';
 import '../modules/clinic_registers/clinic_register_screen.dart';
 import '../modules/emergency/presentation/resuscitation_recovery_screen.dart';
@@ -282,6 +283,7 @@ class VetDosisApp extends StatelessWidget {
     this.inventory,
     this.operations,
     this.clinicRegisters,
+    this.clinicRegisterDrafts,
     this.personalSpace,
     this.attendance,
     this.backup,
@@ -326,6 +328,7 @@ class VetDosisApp extends StatelessWidget {
   final InventoryRepository? inventory;
   final OperationsRepository? operations;
   final ClinicRegisterRepository? clinicRegisters;
+  final ClinicalDraftStore? clinicRegisterDrafts;
   final PersonalSpaceRepository? personalSpace;
   final AttendanceRepository? attendance;
   final BackupRepository? backup;
@@ -726,6 +729,7 @@ class VetDosisApp extends StatelessWidget {
               inventory: inventory,
               operations: operations,
               clinicRegisters: clinicRegisters,
+              clinicRegisterDrafts: clinicRegisterDrafts,
               personalSpace: personalSpace,
               attendance: attendance,
               backup: backup,
@@ -764,6 +768,7 @@ class CoreShell extends StatelessWidget {
     this.inventory,
     this.operations,
     this.clinicRegisters,
+    this.clinicRegisterDrafts,
     this.personalSpace,
     this.attendance,
     this.backup,
@@ -813,6 +818,7 @@ class CoreShell extends StatelessWidget {
   final InventoryRepository? inventory;
   final OperationsRepository? operations;
   final ClinicRegisterRepository? clinicRegisters;
+  final ClinicalDraftStore? clinicRegisterDrafts;
   final PersonalSpaceRepository? personalSpace;
   final AttendanceRepository? attendance;
   final BackupRepository? backup;
@@ -2279,7 +2285,7 @@ class CoreShell extends StatelessWidget {
     }
     return ClinicRegisterScreen(
       key: ValueKey((model.screen, member.userId, member.clinicId)),
-      repository: clinicRegisters!, member: member,
+      repository: clinicRegisters!, member: member, pendingStore: clinicRegisterDrafts,
       kind: model.screen == 'Control de RPBI' ? ClinicRegisterKind.rpbi : ClinicRegisterKind.protocol,
       isCurrent: () => auth?.repository.userId == member.userId &&
         auth?.active?.clinicId == member.clinicId &&
