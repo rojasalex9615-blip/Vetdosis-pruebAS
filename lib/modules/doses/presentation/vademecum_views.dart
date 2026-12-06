@@ -435,7 +435,8 @@ class PautaListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final packagePauta = canCalculate ? _packagePauta : null;
+    final packagePauta =
+        canCalculate && mostrarPautasSinRevisar() ? _packagePauta : null;
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: ListView(
