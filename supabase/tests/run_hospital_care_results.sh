@@ -23,6 +23,15 @@ if [ "${1:-}" = monitoring ]; then
     }
   done
 fi
+if [ "${1:-}" = clinic_registers ]; then
+  for sql_file in supabase/proposed/19A_clinic_rpbi_protocol_registers.sql supabase/tests/clinic_rpbi_protocol_registers.sql; do
+    docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 < "$sql_file" > "$work_dir/test.log" 2>&1 || {
+      echo "FAILED: $sql_file"
+      cat "$work_dir/test.log"
+      exit 1
+    }
+  done
+fi
 bash supabase/tests/permission_hospital_resolution_concurrency.sh "$container_name"
 bash supabase/tests/hospital_isolation_concurrency.sh "$container_name"
 bash supabase/tests/hospital_care_results_concurrency.sh "$container_name"

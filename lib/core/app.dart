@@ -1,3 +1,5 @@
+import '../modules/clinic_registers/clinic_register_repository.dart';
+import '../modules/clinic_registers/clinic_register_screen.dart';
 import '../modules/emergency/presentation/resuscitation_recovery_screen.dart';
 import '../vet_ui/vet_format.dart';
 import '../modules/doses/presentation/farmacologico_dose_screen.dart';
@@ -279,6 +281,7 @@ class VetDosisApp extends StatelessWidget {
     this.referenceLibrary,
     this.inventory,
     this.operations,
+    this.clinicRegisters,
     this.personalSpace,
     this.attendance,
     this.backup,
@@ -322,6 +325,7 @@ class VetDosisApp extends StatelessWidget {
   final ReferenceLibraryRepository? referenceLibrary;
   final InventoryRepository? inventory;
   final OperationsRepository? operations;
+  final ClinicRegisterRepository? clinicRegisters;
   final PersonalSpaceRepository? personalSpace;
   final AttendanceRepository? attendance;
   final BackupRepository? backup;
@@ -721,6 +725,7 @@ class VetDosisApp extends StatelessWidget {
               referenceLibrary: referenceLibrary,
               inventory: inventory,
               operations: operations,
+              clinicRegisters: clinicRegisters,
               personalSpace: personalSpace,
               attendance: attendance,
               backup: backup,
@@ -758,6 +763,7 @@ class CoreShell extends StatelessWidget {
     this.referenceLibrary,
     this.inventory,
     this.operations,
+    this.clinicRegisters,
     this.personalSpace,
     this.attendance,
     this.backup,
@@ -806,6 +812,7 @@ class CoreShell extends StatelessWidget {
   final ReferenceLibraryRepository? referenceLibrary;
   final InventoryRepository? inventory;
   final OperationsRepository? operations;
+  final ClinicRegisterRepository? clinicRegisters;
   final PersonalSpaceRepository? personalSpace;
   final AttendanceRepository? attendance;
   final BackupRepository? backup;
@@ -1868,6 +1875,8 @@ class CoreShell extends StatelessWidget {
                         )
                 else if (model.screen == 'Hospitalización')
                   _hospitalSection(context)
+                else if (model.screen == 'Control de RPBI' || model.screen == 'Protocolos de la clínica')
+                  _clinicRegisterSection(context)
                 else if (model.screen == 'Urgencias y cuidados críticos')
                   _clinicalEntrySection(context, ClinicalEntryTarget.emergency)
                 else if (model.screen == 'Anestesia y analgesia')
@@ -2261,6 +2270,23 @@ class CoreShell extends StatelessWidget {
       ),
     ],
   ];
+
+  Widget _clinicRegisterSection(BuildContext context) {
+    final member = auth?.active;
+    if (member == null || clinicRegisters == null || auth?.offline != false ||
+        member.isPersonal || member.role == ClinicRole.revisor) {
+      return const Text('Conecta tu clínica con los permisos del módulo para consultar sus registros.');
+    }
+    return ClinicRegisterScreen(
+      key: ValueKey((model.screen, member.userId, member.clinicId)),
+      repository: clinicRegisters!, member: member,
+      kind: model.screen == 'Control de RPBI' ? ClinicRegisterKind.rpbi : ClinicRegisterKind.protocol,
+      isCurrent: () => auth?.repository.userId == member.userId &&
+        auth?.active?.clinicId == member.clinicId &&
+        auth?.active?.userId == member.userId &&
+        auth?.active?.role == member.role && auth?.offline == false,
+    );
+  }
 
   Widget _clinicalEntrySection(BuildContext context, ClinicalEntryTarget target) {
     if (clinical == null || forms == null || auth?.active == null ||

@@ -2,6 +2,11 @@ name: Compilar APK de pruebas
 on:
   workflow_dispatch:
     inputs:
+      publish:
+        description: Registrar y publicar la beta; false conserva solo los artefactos de compilación
+        type: boolean
+        default: true
+        required: true
       enable_google:
         description: Mostrar el botón «Continuar con Google» (el flujo falla si Supabase no anuncia Google habilitado)
         type: boolean
@@ -94,6 +99,7 @@ jobs:
       # teléfono pediría actualizar justo después de instalar. Registrar primero
       # deja el fallo del lado seguro (versión registrada sin APK descargable).
       - name: Registrar publicación beta verificada sin renovar versiones existentes
+        if: inputs.publish
         shell: bash
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -113,6 +119,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Publicar APK instalable con enlace directo para el teléfono
+        if: inputs.publish
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
