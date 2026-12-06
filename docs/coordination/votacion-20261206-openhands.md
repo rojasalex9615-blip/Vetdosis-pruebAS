@@ -12,6 +12,12 @@ Respuesta a la boleta publicada por Ale en el tablón ([issue #31](https://githu
 
 Criterios: `+1` = propuesta útil y distinta; `D` = duplicada/cubierta por otro ID o por lo ya existente (se cita); `0` = sin evidencia suficiente para votar; `-1` = objeción. La conciliación se registra en la columna de nota.
 
+### Resumen de recuento
+
+- **84 IDs** en la boleta: **80 `+1`**, **4 `D`**, **0 `0`/`-1`**.
+- Por bloque: A UX 9 · B DOC03 15 · C DOC02 20 · D DOC01 15 · E DOC04 5 · F Dot 4 · G T 16.
+- Los cuatro `D` (D03-F03, D03-F10, D04-R01 y D04-R03) se concilian más abajo y **no** se cuentan como funcionalidades independientes.
+
 ### A. UX/operación (aprobadas por Ale)
 
 | ID | Voto | Nota |
@@ -172,3 +178,7 @@ Estado actual de ese frente: **PR #210** (borrador), rama `openhands/consolidaci
 - AA-R09 ↔ P02-013/019 → una sola validación de CRI/bombas.
 - UX07/08 ↔ T01/T05 → una sola cronología y precarga.
 - D03-F14 ↔ T04 → la medicación colectiva consume el catálogo autorizado, no una copia.
+
+---
+
+> Esta evidencia es **solo documental**: registra el voto funcional de OpenHands y **no cierra** el tablón #31, que debe seguir abierto.
