@@ -1,3 +1,4 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:convert';
 import 'package:sembast/sembast_memory.dart';
 import 'package:vetdosis_pro/modules/offline/data/clinical_draft_store.dart';
@@ -11,6 +12,7 @@ import 'support/fake_auth.dart';
 class RegisterFake implements ClinicRegisterRepository {
   List<Map<String, dynamic>> records = [];
   bool failFirst = false, canWrite = true, canApprove = true;
+  final failures = <Object>[];
   final calls = <(Map<String, String>, String?, String)>[];
   @override
   Future<ClinicRegisterPage> list(
@@ -27,6 +29,7 @@ class RegisterFake implements ClinicRegisterRepository {
     String operation,
   ) async {
     calls.add((Map.of(data), previous, operation));
+    if (failures.isNotEmpty) throw failures.removeAt(0);
     if (failFirst && calls.length == 1) throw StateError('Network');
     return 'saved';
   }
@@ -54,6 +57,71 @@ class RegisterCipher extends AndroidClinicalCipher {
 }
 
 void main() {
+  for (final uncertainFirst in [false, true]) {
+    testWidgets(
+      'SQL rejection preserves previous uncertainty: $uncertainFirst',
+      (tester) async {
+        final repo = RegisterFake();
+        if (uncertainFirst) repo.failures.add(StateError('Network'));
+        repo.failures.add(
+          const PostgrestException(
+            message: 'invalid_register_data',
+            code: 'P0001',
+          ),
+        );
+        await tester.binding.setSurfaceSize(const Size(900, 1600));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ClinicRegisterScreen(
+                  repository: repo,
+                  member: member,
+                  kind: ClinicRegisterKind.rpbi,
+                  isCurrent: () => true,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await fill(tester, 'Identificación del lote', 'Synthetic lot');
+        await fill(
+          tester,
+          'Tipo de residuo según el criterio de la clínica',
+          'Synthetic type',
+        );
+        await fill(
+          tester,
+          'Área de generación o almacenamiento',
+          'Synthetic area',
+        );
+        await tester.ensureVisible(find.text('Guardar registro'));
+        await tester.tap(find.text('Guardar registro'));
+        await tester.pumpAndSettle();
+        if (uncertainFirst) {
+          await tester.tap(find.text('Reintentar guardado'));
+          await tester.pumpAndSettle();
+          expect(find.text('Reintentar guardado'), findsOneWidget);
+          await tester.tap(find.text('Reintentar guardado'));
+          await tester.pumpAndSettle();
+          expect(repo.calls, hasLength(3));
+          expect(repo.calls.map((call) => call.$3).toSet(), hasLength(1));
+        } else {
+          expect(find.text('Reintentar guardado'), findsNothing);
+          expect(find.textContaining('El servidor rechazó'), findsOneWidget);
+          await fill(tester, 'Identificación del lote', 'Corrected lot');
+          await tester.ensureVisible(find.text('Guardar registro'));
+          await tester.tap(find.text('Guardar registro'));
+          await tester.pumpAndSettle();
+          expect(repo.calls, hasLength(2));
+          expect(repo.calls.first.$3, isNot(repo.calls.last.$3));
+        }
+      },
+    );
+  }
+
   testWidgets(
     'pending register survives recreation and retries original operation',
     (tester) async {
