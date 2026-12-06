@@ -74,14 +74,25 @@ void main() {
         ((stale!['events'] as List).single as Map)['operation_id'],
         operations.single,
       );
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(app());
+      final retry = find.text('Reintentar guardado local');
+      expect(retry, findsOneWidget);
+      await tester.tap(retry);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Pendientes: 1'), findsOneWidget);
       expect(operations, hasLength(1));
-      await tester.tap(find.text('Sincronizar pendientes'));
+      expect(
+        find.textContaining('Confirmado en el expediente'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('No se pudo actualizar el borrador local'),
+        findsOneWidget,
+      );
+      expect(retry, findsOneWidget);
+      cipher.failCleanup = false;
+      await tester.tap(retry);
       await tester.pumpAndSettle();
-      expect(operations, [operations.first, operations.first]);
+      expect(operations, hasLength(1));
+      expect(retry, findsNothing);
       expect(
         find.textContaining('Sincronizado con el expediente. No quedan'),
         findsOneWidget,
@@ -90,6 +101,11 @@ void main() {
         (await tester.runAsync(() => store.load(scope)))!['events'],
         isEmpty,
       );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Pendientes: 0'), findsOneWidget);
+      expect(operations, hasLength(1));
       await tester.pumpWidget(const SizedBox());
     },
   );
