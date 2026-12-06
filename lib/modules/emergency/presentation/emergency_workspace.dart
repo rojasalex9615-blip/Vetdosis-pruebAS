@@ -203,10 +203,16 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
           persist();
         });
       }
+      // The last confirmed event enqueues local cleanup. Keep that write's
+      // status from replacing the final remote confirmation after this returns.
+      await persistence;
       if (mounted) {
+        final cleanupFailed = widget.draftStore != null && !localWriteSucceeded;
         setState(
           () => updateLocalStatus(
-            'Sincronizado con el expediente. No quedan eventos pendientes locales.',
+            cleanupFailed
+                ? 'Confirmado en el expediente. No se pudo actualizar el borrador local; al reabrir podría aparecer de nuevo como pendiente.'
+                : 'Sincronizado con el expediente. No quedan eventos pendientes locales.',
           ),
         );
       }

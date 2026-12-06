@@ -7,7 +7,92 @@ import 'package:vetdosis_pro/modules/emergency/presentation/emergency_workspace.
 import 'package:vetdosis_pro/modules/offline/data/clinical_draft_store.dart';
 import 'resuscitation_recovery_test.dart' show TestCipher;
 
+class CleanupFailCipher extends TestCipher {
+  bool failCleanup = false;
+  @override
+  Future<String> seal(Map<String, Object?> payload, List<String> scope) async {
+    if (failCleanup &&
+        payload['events'] is List &&
+        (payload['events'] as List).isEmpty) {
+      throw StateError('Synthetic local cleanup failure');
+    }
+    return super.seal(payload, scope);
+  }
+}
+
 void main() {
+  testWidgets(
+    'remote confirmation survives local cleanup failure with truthful status',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final database = (await tester.runAsync(
+        () => databaseFactoryMemory.openDatabase('cleanup-failure'),
+      ))!;
+      addTearDown(() => tester.runAsync(database.close));
+      final cipher = CleanupFailCipher();
+      final store = ClinicalDraftStore(database, cipher: cipher);
+      const scope = ['author', 'clinic', 'patient', 'case', 'rcp-pending'];
+      final operations = <String>[];
+      Widget app() => MaterialApp(
+        home: EmergencyWorkspace(
+          patientName: 'Synthetic patient',
+          species: 'Canino',
+          draftStore: store,
+          draftScope: scope,
+          episodeId: 'episode',
+          saveEvent: (event) async {
+            operations.add(event['operation_id'] as String);
+            cipher.failCleanup = operations.length == 1;
+          },
+        ),
+      );
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Registro de RCP'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reconocimiento del paro'));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sincronizar pendientes'));
+      await tester.pumpAndSettle();
+      expect(operations, hasLength(1));
+      expect(
+        find.textContaining('Confirmado en el expediente'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('No se pudo actualizar el borrador local'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Sincronizado con el expediente. No quedan'),
+        findsNothing,
+      );
+      final stale = await tester.runAsync(() => store.load(scope));
+      expect(
+        ((stale!['events'] as List).single as Map)['operation_id'],
+        operations.single,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Pendientes: 1'), findsOneWidget);
+      expect(operations, hasLength(1));
+      await tester.tap(find.text('Sincronizar pendientes'));
+      await tester.pumpAndSettle();
+      expect(operations, [operations.first, operations.first]);
+      expect(
+        find.textContaining('Sincronizado con el expediente. No quedan'),
+        findsOneWidget,
+      );
+      expect(
+        (await tester.runAsync(() => store.load(scope)))!['events'],
+        isEmpty,
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets(
     'transient and uncertain RCP sync keep draft until explicit confirmation',
     (tester) async {
@@ -108,6 +193,10 @@ void main() {
       expect(payloads.toSet(), hasLength(1));
       expect(receipts, {operation});
       expect(find.textContaining('Pendientes: 0'), findsOneWidget);
+      expect(
+        find.textContaining('Sincronizado con el expediente. No quedan'),
+        findsOneWidget,
+      );
       final confirmed = await tester.runAsync(() => store.load(scope));
       expect(confirmed!['events'], isEmpty);
 
