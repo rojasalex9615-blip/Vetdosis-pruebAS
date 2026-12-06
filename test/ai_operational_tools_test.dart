@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/ai/domain/operational_tools.dart';
@@ -100,7 +101,7 @@ class InventoryFake implements InventoryRepository {
     String clinic,
     String product,
     int version,
-    List<int> bytes,
+    Uint8List bytes,
     String extension,
   ) async {}
   @override
@@ -122,7 +123,7 @@ const paymentJson = '''
 void main() {
   test('Registry is closed and rejects unknown tool calls', () async {
     expect(
-      AiOperationalTools.registry,
+      AiOperationalTools.registry.keys.toSet(),
       {'patient.record.read', 'payment.reference.prefill'},
     );
     await expectLater(
@@ -182,12 +183,21 @@ void main() {
       tool: 'payment.reference.prefill',
       output: '```json\n$paymentJson\n```',
     );
-    expect(draft['amount'], '1250.50');
-    expect(draft['occurred_at'], '2026-12-05T22:30:00.000Z');
-    expect(draft.containsKey('sale_id'), isFalse);
+    final prefill = draft.toMap();
+    expect(draft.amount, '1250.50');
+    expect(draft.occurredAt, '2026-12-05T22:30:00.000Z');
+    expect(prefill.containsKey('sale_id'), isFalse);
     for (final invalid in [
       paymentJson.replaceFirst('"amount": "1250.50"', '"amount": "NaN"'),
       paymentJson.replaceFirst('"amount": "1250.50"', '"amount": "-12"'),
+      paymentJson.replaceFirst(
+        '"amount": "1250.50"',
+        '"amount": "1,234.56"',
+      ),
+      paymentJson.replaceFirst(
+        '"amount": "1250.50"',
+        '"amount": "1000000000000"',
+      ),
       paymentJson.replaceFirst('"method": "transferencia"', '"method": "crypto"'),
       paymentJson.replaceFirst(
         '"notes": "Referencia declarada por el usuario"',
@@ -216,7 +226,7 @@ void main() {
     final payload = AiOperationalTools.parsePaymentPrefill(
       tool: 'payment.reference.prefill',
       output: paymentJson,
-    );
+    ).toMap();
     final confirmation = PaymentDraftConfirmation(
       clinicId: 'clinic-a',
       actorId: 'user-a',
@@ -266,7 +276,7 @@ void main() {
     final payload = AiOperationalTools.parsePaymentPrefill(
       tool: 'payment.reference.prefill',
       output: paymentJson,
-    );
+    ).toMap();
     final confirmation = PaymentDraftConfirmation(
       clinicId: 'clinic-a',
       actorId: 'user-a',
@@ -305,7 +315,7 @@ void main() {
     final payload = AiOperationalTools.parsePaymentPrefill(
       tool: 'payment.reference.prefill',
       output: paymentJson,
-    );
+    ).toMap();
     final confirmation = PaymentDraftConfirmation(
       clinicId: 'clinic-a',
       actorId: 'user-a',
@@ -362,6 +372,18 @@ void main() {
     );
     expect(approved.status, 'sandbox_approved');
     expect(retry.status, approved.status);
+    expect(confirmations, 2);
+    await expectLater(
+      gateway.authorize(
+        operationId: 'sandbox-operation',
+        amountCents: 501,
+        confirm: () async {
+          confirmations++;
+          return true;
+        },
+      ),
+      throwsStateError,
+    );
     expect(confirmations, 2);
     await expectLater(
       gateway.authorize(

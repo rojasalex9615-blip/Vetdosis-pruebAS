@@ -6,10 +6,70 @@ import '../../inventory/domain/inventory_repository.dart';
 import '../../patients/domain/patient_models.dart';
 import '../../patients/domain/patient_repository.dart';
 
+enum AiOperationalToolKind { patientRead, paymentPrefill }
+
+class AiOperationalToolDefinition {
+  const AiOperationalToolDefinition({
+    required this.kind,
+    required this.requiredArguments,
+    required this.allowedArguments,
+  });
+
+  final AiOperationalToolKind kind;
+  final Set<String> requiredArguments, allowedArguments;
+}
+
+class PaymentReferencePrefill {
+  const PaymentReferencePrefill({
+    required this.direction,
+    required this.method,
+    required this.amount,
+    required this.provider,
+    required this.externalReference,
+    required this.occurredAt,
+    required this.notes,
+  });
+
+  final String direction, method, amount, provider, externalReference;
+  final String occurredAt, notes;
+
+  Map<String, dynamic> toMap() => {
+    'direction': direction,
+    'method': method,
+    'amount': amount,
+    'provider': provider,
+    'external_reference': externalReference,
+    'occurred_at': occurredAt,
+    'notes': notes,
+  };
+}
+
 class AiOperationalTools {
-  static const registry = {
-    'patient.record.read',
-    'payment.reference.prefill',
+  static const Map<String, AiOperationalToolDefinition> registry = {
+    'patient.record.read': AiOperationalToolDefinition(
+      kind: AiOperationalToolKind.patientRead,
+      requiredArguments: {'patient_id'},
+      allowedArguments: {'patient_id'},
+    ),
+    'payment.reference.prefill': AiOperationalToolDefinition(
+      kind: AiOperationalToolKind.paymentPrefill,
+      requiredArguments: {
+        'direction',
+        'method',
+        'amount',
+        'provider',
+        'occurred_at',
+      },
+      allowedArguments: {
+        'direction',
+        'method',
+        'amount',
+        'provider',
+        'external_reference',
+        'occurred_at',
+        'notes',
+      },
+    ),
   };
 
   static Future<Map<String, dynamic>> readPatientRecord({
@@ -18,8 +78,11 @@ class AiOperationalTools {
     required ClinicMembership member,
     required PatientRepository repository,
   }) async {
-    if (tool != 'patient.record.read' ||
-        arguments.keys.toSet().difference({'patient_id'}).isNotEmpty ||
+    final definition = registry[tool];
+    if (definition == null ||
+        definition.kind != AiOperationalToolKind.patientRead ||
+        arguments.keys.toSet().difference(definition.allowedArguments).isNotEmpty ||
+        !definition.requiredArguments.every(arguments.containsKey) ||
         arguments['patient_id'] is! String ||
         (arguments['patient_id'] as String).trim().isEmpty) {
       throw const FormatException('Herramienta clínica no admitida.');
@@ -58,7 +121,7 @@ class AiOperationalTools {
         'sex': _limited(patient.sex, 40),
       },
       'events': [
-        for (final event in summaries.take(10))
+        for (final event in summaries.take(5))
           {
             'kind': event.kind.name,
             'date': _limited('${event.data['date'] ?? ''}', 10),
@@ -68,7 +131,7 @@ class AiOperationalTools {
     };
   }
 
-  static Map<String, dynamic> parsePaymentPrefill({
+  static PaymentReferencePrefill parsePaymentPrefill({
     required String tool,
     required String output,
   }) {
@@ -117,9 +180,6 @@ class AiOperationalTools {
         ? 'caja'
         : requiredText('provider', 120);
     final reference = optionalText(decoded, 'external_reference', 240);
-    if (method != 'efectivo' && reference.isEmpty) {
-      throw const FormatException('Falta la referencia externa.');
-    }
     final occurredAt = requiredText('occurred_at', 40);
     final instant = DateTime.tryParse(occurredAt);
     if (instant == null ||
@@ -133,15 +193,15 @@ class AiOperationalTools {
             .hasMatch('$provider $reference $notes')) {
       throw const FormatException('No incluyas datos completos de tarjeta.');
     }
-    return {
-      'direction': direction,
-      'method': method,
-      'amount': amount.decimal,
-      'provider': provider,
-      'external_reference': reference,
-      'occurred_at': instant.toUtc().toIso8601String(),
-      'notes': notes,
-    };
+    return PaymentReferencePrefill(
+      direction: direction,
+      method: method,
+      amount: amount.decimal,
+      provider: provider,
+      externalReference: reference,
+      occurredAt: instant.toUtc().toIso8601String(),
+      notes: notes,
+    );
   }
 
   static String paymentPrompt(String request) {
@@ -184,7 +244,7 @@ class AiOperationalTools {
     return {
       for (final key in keys)
         if (event.data[key] is String && (event.data[key] as String).isNotEmpty)
-          key: _limited(event.data[key] as String, 500),
+          key: _limited(event.data[key] as String, 280),
     };
   }
 

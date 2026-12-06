@@ -13,7 +13,8 @@ abstract interface class PaymentGateway {
 }
 
 class SandboxPaymentGateway implements PaymentGateway {
-  final Map<String, SandboxPaymentResult> _results = {};
+  final Map<String, ({int amountCents, SandboxPaymentResult result})> _results =
+      {};
 
   @override
   Future<SandboxPaymentResult> authorize({
@@ -27,12 +28,17 @@ class SandboxPaymentGateway implements PaymentGateway {
       throw const FormatException('Solicitud de sandbox inválida.');
     }
     final previous = _results[operationId];
-    if (previous != null) return previous;
+    if (previous != null) {
+      if (previous.amountCents != amountCents) {
+        throw StateError('sandbox_operation_payload_changed');
+      }
+      return previous.result;
+    }
     final result = SandboxPaymentResult(
       operationId,
       await confirm() ? 'sandbox_approved' : 'cancelled',
     );
-    _results[operationId] = result;
+    _results[operationId] = (amountCents: amountCents, result: result);
     return result;
   }
 }

@@ -200,7 +200,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                 actorId: widget.member.userId,
                 operationId: op,
                 payload: payload,
-                explicitlyConfirmed: confirmed,
+                explicitlyConfirmed: confirmed == true,
               );
             } catch (e) {
               throw FormatException(paymentError(e));
@@ -256,7 +256,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       final initial = AiOperationalTools.parsePaymentPrefill(
         tool: 'payment.reference.prefill',
         output: output,
-      );
+      ).toMap();
       await report(initial: initial, aiAssisted: true);
     } catch (e) {
       if (!mounted) return;
