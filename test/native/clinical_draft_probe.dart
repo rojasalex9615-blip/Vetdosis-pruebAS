@@ -1,16 +1,19 @@
-import 'dart:convert';
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:vetdosis_pro/modules/offline/data/android_clinical_cipher.dart';
 import 'package:vetdosis_pro/modules/offline/data/clinical_draft_store.dart';
 import 'package:vetdosis_pro/modules/offline/data/local_database.dart';
-import 'package:vetdosis_pro/modules/emergency/domain/resuscitation_record.dart';
-import 'package:vetdosis_pro/modules/emergency/presentation/resuscitation_screen.dart';
+import 'package:vetdosis_pro/modules/emergency/presentation/emergency_workspace.dart';
 
-/// Synthetic, isolated emulator entry point. It never initializes Supabase.
+// Retain semantics for adb's accessibility-driven UI capture.
+SemanticsHandle? semantics;
+
+/// Isolated synthetic entry point. No Supabase, seeded events or real patients.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MaterialApp(home: Scaffold(body: Text('Native draft QA'))));
+  semantics = SemanticsBinding.instance.ensureSemantics();
   try {
     const scope = [
       'native-user',
@@ -19,52 +22,59 @@ Future<void> main() async {
       'native-case',
       'rcp-pending',
     ];
-    final event = ResuscitationEvent(
-      id: 'native-event',
-      episodeId: 'native-episode',
-      authorId: scope.first,
-      kind: ResuscitationEventKind.note,
-      observedAt: DateTime.utc(2026),
-      recordedAt: DateTime.utc(2026),
-      notes: 'Synthetic QA',
-    );
-    final expected = <String, Object?>{
-      'episode_id': 'native-episode',
-      'clock_microseconds': 12000000,
-      'clock_running': true,
-      'events': [
-        {
-          'kind': 'rcp',
-          'operation_id': 'a' * 48,
-          'attempted': true,
-          'fields': {...event.toJson(), 'label': 'Synthetic QA'},
-        },
-      ],
-    };
     const cipher = AndroidClinicalCipher();
-    final envelope = await cipher.seal(expected, scope);
-    if (jsonEncode(await cipher.open(envelope, scope)) !=
-        jsonEncode(expected)) {
+    final envelope = await cipher.seal({'probe': true}, scope);
+    if ((await cipher.open(envelope, scope))['probe'] != true) {
       throw StateError('Native cipher round trip failed');
     }
     try {
       await cipher.open(envelope, ['other-user', ...scope.skip(1)]);
       throw StateError('Cipher accepted a different owner');
     } on PlatformException {
-      // Android Keystore must reject mismatched authenticated context.
+      // Native authenticated encryption rejects a different owner.
     }
-    final database = await openOfflineDatabase();
-    final store = ClinicalDraftStore(database);
+    final store = ClinicalDraftStore(await openOfflineDatabase());
     final recovered = await store.load(scope);
-    if (recovered == null) {
-      await store.save(scope, expected);
-      debugPrint('NATIVE_DRAFT_STAGE_1_OK');
-      return;
+    final phase = recovered == null ? 1 : 2;
+    runApp(
+      MaterialApp(
+        home: EmergencyWorkspace(
+          patientName: 'Synthetic patient',
+          species: 'Canino',
+          draftStore: store,
+          draftScope: scope,
+          episodeId: 'native-episode',
+        ),
+      ),
+    );
+    await WidgetsBinding.instance.endOfFrame;
+    debugPrint('NATIVE_RCP_UI_READY_$phase');
+    if (phase == 1) {
+      for (var attempt = 0; attempt < 120; attempt++) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        final snapshot = await store.load(scope);
+        final events = snapshot?['events'] as List? ?? [];
+        if (events.any(
+              (row) => row['fields']['notes'] == 'Synthetic_UI_note',
+            ) &&
+            snapshot!['clock_running'] == true &&
+            (snapshot['clock_microseconds'] as int) > 0) {
+          debugPrint('NATIVE_DRAFT_STAGE_1_OK');
+          return;
+        }
+      }
+      throw StateError('UI did not persist the typed note and running clock');
     }
-    if (jsonEncode(recovered) != jsonEncode(expected)) {
-      throw StateError('Process restart changed the draft');
-    }
-    if ((await store.pendingResuscitations(scope[0], scope[1])).length != 1 ||
+    final events = recovered!['events'] as List;
+    if (!events.any(
+          (row) =>
+              row['fields']['notes'] == 'Synthetic_UI_note' &&
+              row['fields']['author_id'] == scope.first &&
+              (row['operation_id'] as String).isNotEmpty,
+        ) ||
+        recovered['clock_running'] != true ||
+        (recovered['clock_microseconds'] as int) <= 0 ||
+        (await store.pendingResuscitations(scope[0], scope[1])).length != 1 ||
         (await store.pendingResuscitations(
           'other-user',
           scope[1],
@@ -73,40 +83,27 @@ Future<void> main() async {
           scope[0],
           'other-clinic',
         )).isNotEmpty) {
-      throw StateError('Native recovery index isolation failed');
+      throw StateError('Restart recovery or scope isolation failed');
     }
-    runApp(
-      MaterialApp(
-        home: ResuscitationScreen(
-          episodeId: event.episodeId,
-          caseId: scope[3],
-          authorId: scope.first,
-          initialEvents: [
-            ResuscitationEvent.fromJson(
-              Map<String, dynamic>.from(
-                (recovered['events'] as List).single['fields'] as Map,
-              ),
-            ),
-          ],
-          elapsedMicroseconds: recovered['clock_microseconds'] as int,
-          clockInterrupted: recovered['clock_running'] == true,
-        ),
-      ),
-    );
-    await WidgetsBinding.instance.endOfFrame;
-    final texts = <String>[];
-    void collect(Element element) {
-      final widget = element.widget;
-      if (widget is Text && widget.data != null) texts.add(widget.data!);
-      element.visitChildElements(collect);
-    }
+    // The driver opens the real RCP route after restart. Inspect its paused UI.
+    for (var attempt = 0; attempt < 90; attempt++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      final texts = <String>[];
+      void collect(Element element) {
+        final widget = element.widget;
+        if (widget is Text && widget.data != null) texts.add(widget.data!);
+        element.visitChildElements(collect);
+      }
 
-    collect(WidgetsBinding.instance.rootElement!);
-    if (!texts.contains('00:12') ||
-        !texts.any((text) => text.contains('intervalo sin registro'))) {
-      throw StateError('Native recovered RCP screen is incomplete');
+      collect(WidgetsBinding.instance.rootElement!);
+      if (texts.any((text) => text.contains('intervalo sin registro')) &&
+          texts.contains('Iniciar o continuar cronómetro') &&
+          texts.any((text) => text.contains('Synthetic_UI_note'))) {
+        debugPrint('NATIVE_DRAFT_STAGE_2_OK');
+        return;
+      }
     }
-    debugPrint('NATIVE_DRAFT_STAGE_2_OK');
+    throw StateError('Recovered RCP route did not show paused clock and note');
   } catch (error) {
     debugPrint('NATIVE_DRAFT_FAIL ${error.runtimeType}');
   }

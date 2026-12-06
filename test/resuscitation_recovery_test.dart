@@ -47,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Guardar pendientes'));
+    await tester.tap(find.text('Sincronizar pendientes'));
     await tester.pumpAndSettle();
     final snapshot = await tester.runAsync(() => store.load(scope));
     expect(snapshot!['events'], hasLength(1));
@@ -64,7 +64,7 @@ void main() {
     expect(find.text('Reconocimiento del paro'), findsNWidgets(2));
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Guardar pendientes'));
+    await tester.tap(find.text('Sincronizar pendientes'));
     await tester.pumpAndSettle();
     expect(attempts, hasLength(2));
     expect(attempts.first, attempts.last);

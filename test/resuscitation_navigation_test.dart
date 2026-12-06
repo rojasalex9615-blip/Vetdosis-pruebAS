@@ -25,7 +25,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.textContaining('Pendientes: 1'), findsOneWidget);
-      await tester.tap(find.text('Guardar pendientes'));
+      await tester.tap(find.text('Sincronizar pendientes'));
       await tester.pumpAndSettle();
       expect(saved, hasLength(1));
       expect(saved.single['kind'], 'rcp');

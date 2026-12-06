@@ -21,10 +21,10 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Motivo sintético');
     await tester.tap(find.text('Continuar con borrador'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Guardar pendientes'));
+    await tester.tap(find.text('Sincronizar pendientes'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Pendientes: 1'), findsOneWidget);
-    await tester.tap(find.text('Guardar pendientes'));
+    await tester.tap(find.text('Sincronizar pendientes'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Pendientes: 0'), findsOneWidget);
     expect(attempts.length, 2);

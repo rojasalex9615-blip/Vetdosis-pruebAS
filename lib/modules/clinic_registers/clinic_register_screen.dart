@@ -7,6 +7,7 @@ import '../auth/domain/clinic_membership.dart';
 import '../patients/presentation/patient_view_model.dart' show newOperationId;
 import '../backup/domain/backup_archive.dart';
 import 'clinic_register_repository.dart';
+import 'clinic_register_error.dart';
 import '../offline/data/clinical_draft_store.dart';
 
 class ClinicRegisterScreen extends StatefulWidget {
@@ -44,6 +45,8 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
   int revision = 0;
 
   bool pendingLoaded = false;
+  bool readAllowed = false;
+  bool recoveryFailed = false;
   bool uncertain = false;
   List<String> get pendingScope => [
     widget.member.userId,
@@ -106,39 +109,50 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
       );
       if (!mounted || current != revision) return;
       if (!widget.isCurrent()) throw StateError('Context changed');
-      if (!pendingLoaded && widget.pendingStore != null) {
-        final saved = await widget.pendingStore!.load(pendingScope);
-        if (!mounted || current != revision || !widget.isCurrent()) return;
-        if (saved != null) {
-          pending = Map<String, String>.from(saved['data'] as Map);
-          previous = saved['previous'] as String?;
-          operation = saved['operation'] as String;
-          for (final field in fields.entries) {
-            field.value.text = pending![field.key] ?? '';
+      recoveryFailed = false;
+      try {
+        if (!pendingLoaded && widget.pendingStore != null) {
+          final saved = await widget.pendingStore!.load(pendingScope);
+          if (!mounted || current != revision || !widget.isCurrent()) return;
+          if (saved != null) {
+            pending = Map<String, String>.from(saved['data'] as Map);
+            previous = saved['previous'] as String?;
+            operation = saved['operation'] as String;
+            for (final field in fields.entries) {
+              field.value.text = pending![field.key] ?? '';
+            }
+            stage = pending!['stage'] ?? 'generation';
+            quantityStatus = pending!['quantity_status'] ?? 'unknown';
+            protocolStatus = pending!['status'] ?? 'draft';
+            reviewed = pending!['reviewed'] == 'true';
+            uncertain = saved['attempted'] == true;
           }
-          stage = pending!['stage'] ?? 'generation';
-          quantityStatus = pending!['quantity_status'] ?? 'unknown';
-          protocolStatus = pending!['status'] ?? 'draft';
-          reviewed = pending!['reviewed'] == 'true';
-          uncertain = saved['attempted'] == true;
+          pendingLoaded = true;
         }
-        pendingLoaded = true;
+      } catch (_) {
+        if (!mounted || current != revision || !widget.isCurrent()) return;
+        recoveryFailed = true;
       }
       setState(() {
         records = more ? [...records, ...page.records] : page.records;
-        canWrite = page.canWrite;
-        canApprove = page.canApprove;
+        canWrite = page.canWrite && !recoveryFailed;
+        canApprove = page.canApprove && !recoveryFailed;
         hasMore = page.hasMore;
-        status = '';
+        readAllowed = true;
+        status = recoveryFailed
+            ? 'El historial se cargó. No se pudo recuperar el guardado pendiente cifrado.'
+            : records.isEmpty
+            ? 'No hay registros en esta clínica.'
+            : '';
       });
-    } catch (_) {
+    } catch (error) {
       if (mounted && current == revision) {
         setState(() {
           records = [];
           canWrite = false;
+          readAllowed = false;
           canApprove = false;
-          status =
-              'No se pudo cargar el registro. Verifica conexión, permisos y configuración del módulo.';
+          status = clinicRegisterReadError(error, widget.kind);
         });
       }
     } finally {
@@ -273,6 +287,8 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
   }
 
   Future<void> export() async {
+    if (!readAllowed || records.isEmpty) return;
+    var historyLoaded = false;
     try {
       if (!widget.isCurrent()) return;
       final rows = <Map<String, dynamic>>[];
@@ -289,6 +305,7 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
         if (page.records.isEmpty) throw StateError('Invalid page');
         offset += page.records.length;
       }
+      historyLoaded = true;
       final csv = BackupArchive.tableCsv([
         for (final row in rows)
           {
@@ -301,12 +318,25 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
           },
       ]);
       if (!mounted || !widget.isCurrent()) return;
-      await FilePicker.saveFile(
+      final saved = await FilePicker.saveFile(
         fileName: '${widget.kind.code}-historial.csv',
         bytes: Uint8List.fromList(utf8.encode('\uFEFF$csv')),
       );
-    } catch (_) {
-      if (mounted) setState(() => status = 'No se pudo exportar el historial.');
+      if (mounted && widget.isCurrent()) {
+        setState(
+          () => status = saved == null
+              ? 'Exportación cancelada.'
+              : 'Archivo CSV guardado.',
+        );
+      }
+    } catch (error) {
+      if (mounted && widget.isCurrent()) {
+        setState(
+          () => status = historyLoaded
+              ? 'El historial se consultó, pero no se pudo guardar el CSV en este dispositivo.'
+              : clinicRegisterReadError(error, widget.kind),
+        );
+      }
     }
   }
 
@@ -371,7 +401,9 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
               child: const Text('Actualizar'),
             ),
             TextButton(
-              onPressed: loading || saving ? null : export,
+              onPressed: loading || saving || !readAllowed || records.isEmpty
+                  ? null
+                  : export,
               child: const Text('Exportar historial CSV'),
             ),
           ],

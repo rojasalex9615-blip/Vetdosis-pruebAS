@@ -30,9 +30,13 @@ wait_for_marker() {
 }
 
 adb shell am start -W -n "$package/io.github.alexcore123r.vetdosis.MainActivity"
+wait_for_marker NATIVE_RCP_UI_READY_1
+python3 scripts/android/native_rcp_ui.py capture
 wait_for_marker NATIVE_DRAFT_STAGE_1_OK
 adb shell am force-stop "$package"
 adb logcat -c
 adb shell am start -W -n "$package/io.github.alexcore123r.vetdosis.MainActivity"
+wait_for_marker NATIVE_RCP_UI_READY_2
+python3 scripts/android/native_rcp_ui.py recover
 wait_for_marker NATIVE_DRAFT_STAGE_2_OK
-echo "Android Keystore, process-restart recovery, scope isolation and paused clock passed."
+echo "UI capture, Android Keystore, process-restart recovery, scope isolation and paused clock passed."
