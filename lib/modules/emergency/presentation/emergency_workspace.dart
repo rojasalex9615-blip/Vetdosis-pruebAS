@@ -5,6 +5,7 @@ import '../../patients/presentation/patient_view_model.dart' show newOperationId
 import 'emergency_intake_screen.dart';
 import 'emergency_assessment_screen.dart';
 import 'resuscitation_screen.dart';
+import '../domain/resuscitation_record.dart';
 import 'transfusion_screen.dart';
 import 'toxicology_screen.dart';
 
@@ -41,7 +42,11 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
   Future<void> persistence = Future.value();
   bool recovering = true;
   bool localReady = false;
+  bool localWriteSucceeded = false;
   String localStatus = '';
+  int clockMicroseconds = 0;
+  bool clockRunning = false;
+  bool clockInterrupted = false;
 
   @override
   void initState() {
@@ -57,7 +62,24 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
         final snapshot = await store.load(scope);
         if (!mounted) return;
         if (snapshot != null && snapshot['episode_id'] == widget.episodeId) {
-          for (final row in snapshot['events'] as List) {
+          clockMicroseconds = snapshot['clock_microseconds'] as int? ?? 0;
+          if (clockMicroseconds < 0) throw const FormatException('Invalid clock');
+          clockInterrupted = snapshot['clock_running'] == true ||
+              snapshot['clock_interrupted'] == true;
+          final restored = (snapshot['events'] as List)
+              .map((row) => Map<String, Object>.from(row as Map)).toList();
+          final records = restored.map((event) {
+            final typed = ResuscitationEvent.fromJson(
+              Map<String, dynamic>.from(event['fields'] as Map));
+            if (typed.authorId != scope.first ||
+                (event['operation_id'] as String).trim().isEmpty) {
+              throw const FormatException('Invalid draft identity');
+            }
+            return typed;
+          });
+          ResuscitationRecord(episodeId: widget.episodeId!,
+            caseId: scope[3], events: records);
+          for (final row in restored) {
             final event = Map<String, Object>.from(row as Map);
             drafts.add(event);
             if (event['attempted'] == true) attempted.add(event);
@@ -78,6 +100,9 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
     if (store == null || scope == null || !localReady) return;
     final snapshot = <String, Object?>{
       'episode_id': widget.episodeId,
+      'clock_microseconds': clockMicroseconds,
+      'clock_running': clockRunning,
+      'clock_interrupted': clockInterrupted,
       'events': drafts.where((event) => event['kind'] == 'rcp').map((event) => <String, Object>{
         ...event,
         'fields': Map<String, Object?>.from(event['fields'] as Map),
@@ -87,10 +112,12 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
     persistence = persistence.then((_) async {
       try {
         await store.save(scope, snapshot);
+        localWriteSucceeded = true;
         if (mounted) {
           setState(() => localStatus = 'Borrador cifrado guardado');
         }
       } catch (_) {
+        localWriteSucceeded = false;
         if (mounted) {
           setState(() => localStatus =
             'Error de guardado local. Conserva esta pantalla y reintenta.');
@@ -115,6 +142,10 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
         event['attempted'] = true;
         persist();
         await persistence;
+        if (event['kind'] == 'rcp' && widget.draftStore != null &&
+            (!localReady || !localWriteSucceeded)) {
+          throw StateError('Local recovery must be durable before transmission');
+        }
         await callback(event);
         if (!mounted) return;
         setState(() {
@@ -175,6 +206,21 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
   Future<void> resuscitation() async {
     await Navigator.of(context).push<List<Map<String, String>>>(
       MaterialPageRoute(builder: (_) => ResuscitationScreen(
+        episodeId: widget.episodeId ?? 'local',
+        caseId: widget.draftScope?[3] ?? 'local',
+        authorId: widget.draftScope?.first ?? 'local',
+        initialEvents: [...confirmed, ...drafts]
+          .where((event) => event['kind'] == 'rcp')
+          .map((event) => ResuscitationEvent.fromJson(
+            Map<String, dynamic>.from(event['fields'] as Map))).toList(),
+        elapsedMicroseconds: clockMicroseconds,
+        clockInterrupted: clockInterrupted || clockRunning,
+        onClockChanged: (elapsed, running) {
+          clockMicroseconds = elapsed;
+          clockRunning = running;
+          clockInterrupted = false;
+          persist();
+        },
         onCapture: (event) {
           if (!mounted) return;
           setState(() => drafts.add(<String, Object>{
@@ -182,9 +228,6 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
             'operation_id': newOperationId(),
             'fields': <String, String>{
               ...event,
-              'id': newOperationId(),
-              if (widget.draftScope != null) 'author_id': widget.draftScope!.first,
-              if (widget.episodeId != null) 'episode_id': widget.episodeId!,
             },
           }));
           persist();

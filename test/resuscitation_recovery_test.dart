@@ -41,6 +41,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Registro de RCP'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Iniciar o continuar cronómetro'));
+    await tester.pump();
     await tester.tap(find.text('Reconocimiento del paro'));
     await tester.pumpAndSettle();
     await tester.pageBack();
@@ -49,11 +51,19 @@ void main() {
     await tester.pumpAndSettle();
     final snapshot = await tester.runAsync(() => store.load(scope));
     expect(snapshot!['events'], hasLength(1));
+    expect(snapshot['clock_running'], isTrue);
+    expect(snapshot['clock_microseconds'], isNonNegative);
     expect(await tester.runAsync(() => store.load(['other', ...scope.skip(1)])), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     expect(find.textContaining('Pendientes: 1'), findsOneWidget);
+    await tester.tap(find.text('Registro de RCP'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('intervalo sin registro'), findsOneWidget);
+    expect(find.text('Reconocimiento del paro'), findsNWidgets(2));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Guardar pendientes'));
     await tester.pumpAndSettle();
     expect(attempts, hasLength(2));

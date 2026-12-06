@@ -512,7 +512,8 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
           ? recovered['episode_id'] as String
           : await showDialog<String>(context: context, builder: (context) =>
         SimpleDialog(title: const Text('Episodios de urgencias'), children: [
-          if (recovered != null && (recovered['events'] as List).isNotEmpty)
+          if (recovered != null && ((recovered['events'] as List).isNotEmpty ||
+          (recovered['clock_microseconds'] as int? ?? 0) > 0))
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, recovered!['episode_id'] as String),
               child: const Text('Recuperar episodio con pendientes locales')),
