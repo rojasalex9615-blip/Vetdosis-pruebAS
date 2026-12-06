@@ -16,11 +16,12 @@ class RevokedRegister extends RegisterFake {
     ClinicRegisterKind kind,
     int offset,
   ) {
-    if (denied)
+    if (denied) {
       throw const PostgrestException(
         message: 'explicit_permission_required',
         code: 'P0001',
       );
+    }
     return super.list(clinic, kind, offset);
   }
 }
