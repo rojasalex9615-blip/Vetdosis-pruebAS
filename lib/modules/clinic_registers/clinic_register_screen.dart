@@ -331,11 +331,17 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
       }
     } catch (error) {
       if (mounted && widget.isCurrent()) {
-        setState(
-          () => status = historyLoaded
+        setState(() {
+          if (!historyLoaded) {
+            readAllowed = false;
+            canWrite = false;
+            canApprove = false;
+            records = [];
+          }
+          status = historyLoaded
               ? 'El historial se consultó, pero no se pudo guardar el CSV en este dispositivo.'
-              : clinicRegisterReadError(error, widget.kind),
-        );
+              : clinicRegisterReadError(error, widget.kind);
+        });
       }
     }
   }
