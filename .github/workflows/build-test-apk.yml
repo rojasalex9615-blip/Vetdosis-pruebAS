@@ -2,6 +2,16 @@ name: Compilar APK de pruebas
 on:
   workflow_dispatch:
     inputs:
+      native_qa:
+        description: Probar recuperación cifrada y cierre forzado en emulador antes de compilar
+        type: boolean
+        default: false
+        required: true
+      publish:
+        description: Registrar y publicar la beta; false conserva solo los artefactos de compilación
+        type: boolean
+        default: true
+        required: true
       enable_google:
         description: Mostrar el botón «Continuar con Google» (el flujo falla si Supabase no anuncia Google habilitado)
         type: boolean
@@ -13,7 +23,42 @@ concurrency:
   group: vetdosis-test-apk
   cancel-in-progress: false
 jobs:
+  native_draft_qa:
+    if: inputs.native_qa
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Preparar NDK del proyecto
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"'
+      - run: flutter pub get
+      - name: Compilar sonda sintética de recuperación nativa
+        run: flutter build apk --debug --flavor beta --target-platform android-x64 --target test/native/clinical_draft_probe.dart
+      - name: Habilitar KVM para el usuario del runner aislado
+        run: |
+          test -c /dev/kvm
+          sudo chown "$USER" /dev/kvm
+      - name: Probar Keystore y recuperación tras cierre forzado
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/android/check_native_drafts.sh
   build:
+    needs: native_draft_qa
+    if: always() && !cancelled() && (needs.native_draft_qa.result == 'success' || needs.native_draft_qa.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -94,6 +139,7 @@ jobs:
       # teléfono pediría actualizar justo después de instalar. Registrar primero
       # deja el fallo del lado seguro (versión registrada sin APK descargable).
       - name: Registrar publicación beta verificada sin renovar versiones existentes
+        if: inputs.publish
         shell: bash
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -113,6 +159,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Publicar APK instalable con enlace directo para el teléfono
+        if: inputs.publish
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

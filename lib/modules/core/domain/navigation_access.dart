@@ -16,6 +16,9 @@ bool navigationAllowed(
       page == 'Anestesia y analgesia') {
     return [ClinicRole.admin, ClinicRole.mvz, ClinicRole.auxiliar].contains(role);
   }
+  if (page == 'Control de RPBI' || page == 'Protocolos de la clínica') {
+    return !member.isPersonal && role != ClinicRole.revisor;
+  }
   if (role == ClinicRole.revisor) {
     // Decisión 2026-11-19: el revisor ve todo y usa las
     // herramientas — Vademécum y cálculo de dosis del empaque para comprobar

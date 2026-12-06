@@ -1,3 +1,5 @@
+import '../../offline/data/clinical_draft_store.dart';
+import '../../offline/data/local_database.dart';
 import '../../prescribing/domain/prescribing_repository.dart';
 import '../../prescribing/presentation/prescribing_screen.dart';
 import '../../calculations/data/reference_library_repository.dart';
@@ -495,9 +497,26 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
         if (page.length < 50) break;
       }
       if (!mounted) return;
+      final draftStore = ClinicalDraftStore(await openOfflineDatabase());
+      final draftScope = [original.userId, original.clinicId,
+        original.patientId, original.caseId, 'rcp-pending'];
+      Map<String, Object?>? recovered;
+      try {
+        recovered = await draftStore.load(draftScope);
+      } catch (_) {
+        if (mounted) message('Recuperación local cifrada no disponible en este dispositivo.');
+      }
+      if (!mounted) return;
       final episodes = rows.map((r) => r['episode_id'] as String).toSet().toList();
-      final choice = await showDialog<String>(context: context, builder: (context) =>
+      final choice = recovered != null && (recovered['events'] as List).isNotEmpty
+          ? recovered['episode_id'] as String
+          : await showDialog<String>(context: context, builder: (context) =>
         SimpleDialog(title: const Text('Episodios de urgencias'), children: [
+          if (recovered != null && ((recovered['events'] as List).isNotEmpty ||
+          (recovered['clock_microseconds'] as int? ?? 0) > 0))
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, recovered!['episode_id'] as String),
+              child: const Text('Recuperar episodio con pendientes locales')),
           SimpleDialogOption(onPressed: () => Navigator.pop(context, 'new'),
             child: const Text('Nuevo episodio')),
           for (final id in episodes)
@@ -513,6 +532,7 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
       final times = Map<Map<String, Object>, DateTime>.identity();
       await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) =>
         EmergencyWorkspace(patientName: current.patientName,
+          draftStore: draftStore, draftScope: draftScope, episodeId: episode,
           species: current.patientSpecies,
           history: rows.where((r) => r['episode_id'] == episode).toList(),
           openTool: (workspace, id) async {
@@ -585,7 +605,7 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                 ?? DateTime.now());
             await repository.append(caseId: original.caseId, episodeId: episode,
               kind: event['kind'] as String, observedAt: observed,
-              payload: fields, operationId: operations.putIfAbsent(event, newOperationId));
+              payload: fields, operationId: event['operation_id'] as String? ?? operations.putIfAbsent(event, newOperationId));
           })));
     } catch (_) {
       if (mounted) message('No se pudo consultar Urgencias.');

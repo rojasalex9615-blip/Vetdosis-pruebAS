@@ -40,11 +40,11 @@ una página, no aparece.
 | Grupo | Apartados |
 |---|---|
 | Atención y expedientes | Agenda · Receta · Formatos |
-| Medicina clínica | Pacientes · Hospitalización · Urgencias y cuidados críticos · Anestesia y analgesia |
+| Medicina clínica | Pacientes · Hospitalización · Urgencias y cuidados críticos · Anestesia y analgesia · Protocolos de la clínica |
 | Medicamentos y herramientas | Cálculo rápido · Vademécum · Operaciones de dosis · Cálculos clínicos · Inventario · Escanear producto |
 | Producción animal | Producción y grandes especies (bovinos, porcinos, aves…) |
 | Exóticos y silvestres | Exóticos |
-| Administración y finanzas | Caja · Planeación financiera · Servicios · Proveedores · Promociones · Productividad y semana |
+| Administración y finanzas | Caja · Planeación financiera · Servicios · Proveedores · Promociones · Productividad y semana · Control de RPBI |
 | Equipo y comunicación | Agenda telefónica · Equipo y avisos · Anuncios y avisos · Pendientes del equipo · Control de asistencia |
 | Estadísticas y reportes | Estadísticas |
 | Asistente IA | Asistente IA |
@@ -74,6 +74,8 @@ navegación; "sale hacia" es lo que ofrece dentro.
 | Hospitalización | `HospitalScreen` | Grupo Medicina clínica | Cuidados diarios, peso, altas, envíos. |
 | Urgencias y cuidados críticos | `ClinicalScreen` y `EmergencyWorkspace` | Grupo Medicina clínica / paciente | Selecciona un caso del paciente y abre su registro de urgencias. |
 | Anestesia y analgesia | `ClinicalScreen` y `AnesthesiaScreen` | Grupo Medicina clínica / paciente | Selecciona un caso del paciente y abre su registro de anestesia. |
+| Protocolos de la clínica | `ClinicRegisterScreen` | Grupo Medicina clínica | Versiones con fuente, revisión exacta, retiro e historial por clínica. |
+| Control de RPBI | `ClinicRegisterScreen` | Grupo Administración y finanzas | Bitácora vinculada de generación, almacenamiento, recolección e incidencias, con exportación CSV. |
 | Receta | `PrescribingScreen` | Grupo Atención / Paciente | Emisión de recetas; usa firma y plantillas. |
 | Formatos | `FormsScreen` | Grupo Atención | Consentimientos y formatos; abre el editor de documentos. |
 | Escanear producto | `QuickScanScreen` | Grupo Medicamentos | Alta rápida de inventario por código. |

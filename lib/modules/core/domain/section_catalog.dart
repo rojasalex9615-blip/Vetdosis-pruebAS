@@ -25,6 +25,7 @@ const sectionGroups = [
     'Hospitalización',
     'Urgencias y cuidados críticos',
     'Anestesia y analgesia',
+    'Protocolos de la clínica',
   ]),
   SectionGroup('Medicamentos y herramientas', [
     'Cálculo rápido',
@@ -49,6 +50,7 @@ const sectionGroups = [
     'Proveedores',
     'Promociones',
     'Productividad y semana',
+    'Control de RPBI',
   ], area: 'admin'),
   SectionGroup('Equipo y comunicación', [
     'Agenda telefónica',

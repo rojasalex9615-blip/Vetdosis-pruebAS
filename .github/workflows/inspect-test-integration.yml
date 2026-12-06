@@ -1,6 +1,22 @@
 name: Inspeccionar integración beta (solo lectura)
 on:
   workflow_dispatch:
+    inputs:
+      apply_clinic_registers:
+        description: Instalar el candidato RPBI/protocolos autorizado en Pruebas
+        type: boolean
+        default: false
+      sql_sha256:
+        description: SHA-256 exacto del candidato aprobado para instalar
+        type: string
+        default: ''
+      scope:
+        description: Contrato a inspeccionar
+        type: choice
+        default: integration
+        options:
+          - integration
+          - clinic_registers
 permissions:
   contents: read
 concurrency:
@@ -8,6 +24,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   inspect:
+    if: inputs.scope != 'clinic_registers'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -42,3 +59,24 @@ jobs:
             integration-catalog-review.json
             integration-backup-inventory.json
           retention-days: 7
+
+  clinic-registers:
+    if: inputs.scope == 'clinic_registers'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensayar los contratos en PostgreSQL aislado
+        run: bash supabase/tests/run_hospital_care_results.sh clinic_registers
+      - name: Verificar protecciones de instalación
+        run: python3 -m unittest discover -s scripts/supabase -p test_clinic_register_setup.py
+      - name: Instalar solo el candidato autorizado y verificado
+        if: inputs.apply_clinic_registers
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          EXPECTED_SQL_SHA256: ${{ inputs.sql_sha256 }}
+        run: python3 scripts/supabase/clinic_register_setup.py --expected-sha256 "$EXPECTED_SQL_SHA256"
+      - name: Consultar solo metadatos del proyecto de pruebas
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: python3 scripts/supabase/clinic_register_preflight.py

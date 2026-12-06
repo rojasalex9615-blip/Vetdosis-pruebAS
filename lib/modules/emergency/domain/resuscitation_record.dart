@@ -20,6 +20,23 @@ class ResuscitationEvent {
     }
   }
 
+  factory ResuscitationEvent.fromJson(Map<String, dynamic> row) =>
+      ResuscitationEvent(
+        id: row['id'] as String,
+        episodeId: row['episode_id'] as String,
+        authorId: row['author_id'] as String,
+        kind: ResuscitationEventKind.values.byName(row['kind'] as String),
+        observedAt: DateTime.parse(row['observed_at'] as String),
+        recordedAt: DateTime.parse(row['recorded_at'] as String),
+        notes: row['notes'] as String? ?? '',
+      );
+
+  Map<String, String> toJson() => {
+    'id': id, 'episode_id': episodeId, 'author_id': authorId,
+    'kind': kind.name, 'observed_at': observedAt.toIso8601String(),
+    'recorded_at': recordedAt.toIso8601String(), 'notes': notes,
+  };
+
   final String id, episodeId, authorId, notes;
   final ResuscitationEventKind kind;
   final DateTime observedAt, recordedAt;

@@ -14,6 +14,24 @@ if [ "$ready" != true ];then echo 'PostgreSQL startup failed';exit 1;fi
 for sql_file in supabase/tests/bootstrap.sql supabase/tests/existing_fixture.sql supabase/adaptations/existing_clinics_m2.sql supabase/adaptations/existing_doses_m3.sql supabase/adaptations/existing_patients_m4.sql supabase/adaptations/existing_hospital_m5.sql supabase/adaptations/existing_forms_phase1.sql supabase/adaptations/existing_forms_phase2.sql supabase/adaptations/existing_prescribing_m6.sql supabase/adaptations/existing_inventory_m8.sql supabase/adaptations/existing_inventory_workflow_m8.sql supabase/adaptations/existing_operations_m9.sql supabase/adaptations/existing_attendance_m10.sql supabase/adaptations/existing_statistics_m11.sql supabase/adaptations/existing_payment_references.sql supabase/adaptations/existing_subscriptions_m13.sql supabase/adaptations/existing_ai_m12.sql supabase/tests/storage_fixture.sql supabase/adaptations/existing_inventory_photos_m8.sql supabase/adaptations/existing_plan_files_m13.sql supabase/adaptations/existing_ai_plan_export.sql supabase/adaptations/existing_support_m14.sql supabase/adaptations/existing_starter_ai_review.sql supabase/adaptations/existing_team_management.sql supabase/adaptations/existing_appointments_extension.sql supabase/adaptations/existing_membership_history.sql supabase/proposed/09A_beta_foundation.sql supabase/tests/beta_foundation.sql supabase/proposed/09B_beta_gate.sql supabase/proposed/11A_permission_foundation.sql supabase/proposed/13A_permission_patient_registration.sql supabase/proposed/13B_permission_agenda.sql supabase/proposed/13C_permission_clinical.sql supabase/proposed/13D_hospital_flexible_admission.sql supabase/proposed/13E_permission_hospital_reviews.sql supabase/proposed/13F_permission_medication.sql supabase/tests/permission_medication.sql supabase/proposed/13G_permission_hospital_resolution.sql supabase/tests/permission_hospital_resolution.sql supabase/proposed/14D_hospital_isolation.sql supabase/tests/hospital_isolation.sql supabase/proposed/14F_hospital_care_results.sql supabase/tests/hospital_care_results.sql;do
  docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 < "$sql_file" > "$work_dir/test.log" 2>&1 || { echo "FAILED: $sql_file";cat "$work_dir/test.log";exit 1; }
 done
+if [ "${1:-}" = monitoring ]; then
+  for sql_file in supabase/proposed/18B_hospital_monitoring_ledger.sql supabase/tests/hospital_monitoring_ledger.sql; do
+    docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 < "$sql_file" > "$work_dir/test.log" 2>&1 || {
+      echo "FAILED: $sql_file"
+      cat "$work_dir/test.log"
+      exit 1
+    }
+  done
+fi
+if [ "${1:-}" = clinic_registers ]; then
+  for sql_file in supabase/proposed/19A_clinic_rpbi_protocol_registers.sql supabase/tests/clinic_rpbi_protocol_registers.sql; do
+    docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 < "$sql_file" > "$work_dir/test.log" 2>&1 || {
+      echo "FAILED: $sql_file"
+      cat "$work_dir/test.log"
+      exit 1
+    }
+  done
+fi
 bash supabase/tests/permission_hospital_resolution_concurrency.sh "$container_name"
 bash supabase/tests/hospital_isolation_concurrency.sh "$container_name"
 bash supabase/tests/hospital_care_results_concurrency.sh "$container_name"

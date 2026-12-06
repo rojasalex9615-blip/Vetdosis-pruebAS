@@ -105,6 +105,8 @@ bool moduleNavigationAllowed(
   if (member == null || access == null) return true;
   return switch (page) {
     'Pacientes' => access.module('patients'),
+    'Control de RPBI' => access.module('agenda'),
+    'Protocolos de la clínica' => access.module('clinical'),
     'Urgencias y cuidados críticos' || 'Anestesia y analgesia' =>
       access.module('patients') && access.module('clinical'),
     'Servicios' ||
