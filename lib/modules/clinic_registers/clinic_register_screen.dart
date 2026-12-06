@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../auth/domain/clinic_membership.dart';
 import '../patients/presentation/patient_view_model.dart' show newOperationId;
 import '../backup/domain/backup_archive.dart';
@@ -324,7 +325,9 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
       );
       if (mounted && widget.isCurrent()) {
         setState(
-          () => status = saved == null
+          () => status = kIsWeb
+              ? 'Descarga del CSV iniciada.'
+              : saved == null
               ? 'Exportación cancelada.'
               : 'Archivo CSV guardado.',
         );
