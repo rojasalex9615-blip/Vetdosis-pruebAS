@@ -722,3 +722,18 @@ class PautaDosePlan {
         '${_rangeText(lowMl, highMl, 'mL')}';
   }
 }
+
+
+/// La beta de profesores permite revisar todos los esquemas aritméticos
+/// documentados. No cambia permisos clínicos ni el estado de la fuente.
+bool puedeAbrirPautaParaRevision(
+  ManufacturerPauta pauta, {
+  required bool canCalculate,
+  String canal = const String.fromEnvironment('APP_CHANNEL'),
+}) {
+  if (!canCalculate || !mostrarPautasSinRevisar(canal)) return false;
+  if (canal == 'beta') {
+    return PautaDosePlan.from(pauta, canal: canal).canCalculate;
+  }
+  return pauta.canCalculate && pauta.calculator == PautaCalculator.package;
+}
