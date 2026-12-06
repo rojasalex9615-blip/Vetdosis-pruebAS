@@ -17,4 +17,6 @@ List<T> visiblesSinRevisar<T>(Iterable<T> elementos, {String canal = _canal}) =>
 List<ManufacturerPauta> pautasVisibles(
   Iterable<ManufacturerPauta> pautas, {
   String canal = _canal,
-}) => visiblesSinRevisar(pautas, canal: canal);
+}) => List<ManufacturerPauta>.unmodifiable(
+  pautas.where((pauta) => pauta.isValidated || mostrarPautasSinRevisar(canal)),
+);

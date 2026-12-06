@@ -170,6 +170,7 @@ class VademecumCommercialView extends StatefulWidget {
     required this.pautas,
     this.query = '',
     this.canCalculate = false,
+    this.reviewFilter,
   });
   final List<ManufacturerPauta> pautas;
 
@@ -177,6 +178,9 @@ class VademecumCommercialView extends StatefulWidget {
   final String query;
 
   final bool canCalculate;
+
+  /// `null` muestra todas; validada o pendiente filtra la lista.
+  final CatalogReviewStatus? reviewFilter;
 
   @override
   State<VademecumCommercialView> createState() =>
@@ -222,6 +226,10 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
     final map = <String, _ProductGroup>{};
     for (final pauta in widget.pautas) {
       if (!pautaDeEspecie(pauta, _especie)) continue;
+      if (widget.reviewFilter != null &&
+          pauta.reviewStatus != widget.reviewFilter) {
+        continue;
+      }
       final key = '${pauta.productName}|${pauta.manufacturer}';
       if (needle.isNotEmpty &&
           !normalizeDoseSearch(
@@ -244,6 +252,11 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
 
   @override
   Widget build(BuildContext context) {
+    final filtered = widget.reviewFilter == null
+        ? widget.pautas
+        : widget.pautas
+              .where((p) => p.reviewStatus == widget.reviewFilter)
+              .toList(growable: false);
     final needle = normalizeDoseSearch(_query);
     final all = _groups(needle);
     final adelanto = needle.isEmpty ? 20 : 40;
@@ -263,13 +276,13 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
         ),
         const SizedBox(height: 8),
         SpeciesFilter(
-          pautas: widget.pautas,
+          pautas: filtered,
           seleccion: _especie,
           onChanged: _cambiarEspecie,
         ),
         const SizedBox(height: 8),
         Text(
-          '${all.length} productos comerciales · ${widget.pautas.length} pautas',
+          '${all.length} productos comerciales · ${filtered.length} pautas',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const Text(

@@ -74,7 +74,12 @@ class ManufacturerPautaCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(pauta.presentation),
             const SizedBox(height: 4),
-            Text('Especie: ${pauta.species}'),
+            Row(
+              children: [
+                Expanded(child: Text('Especie: ${pauta.species}')),
+                _ReviewBadge(validated: pauta.isValidated),
+              ],
+            ),
             SpeciesIcons(species: [pauta.species]),
             if (pauta.route.isNotEmpty) Text('Vía: ${pauta.route}'),
             if (pauta.ingredients.isNotEmpty)
@@ -107,12 +112,19 @@ class ManufacturerPautaCard extends StatelessWidget {
                 kind: VetBadgeKind.warning,
               ),
             const SizedBox(height: 6),
-            const VetNotice(
-              text: 'Dato en revisión, no usar en pacientes',
-              icon: VetIcons.alertOctagon,
-              kind: VetBadgeKind.danger,
-            ),
-            Text('Estado de la fuente: ${pauta.state}'),
+            if (pauta.isValidated)
+              Text(
+                'Estado: Validada · catálogo autorizado',
+                style: theme.textTheme.bodySmall,
+              )
+            else ...[
+              const VetNotice(
+                text: 'Dato en revisión, no usar en pacientes',
+                icon: VetIcons.alertOctagon,
+                kind: VetBadgeKind.danger,
+              ),
+              Text('Estado de la fuente: ${pauta.state}'),
+            ],
             if (pauta.warnings.isNotEmpty)
               VetNotice(
                 text: 'Revisar integridad: ${pauta.warnings.join(' · ')}',
@@ -134,6 +146,35 @@ class ManufacturerPautaCard extends StatelessWidget {
   }
 }
 
+/// Insignia compacta del estado de revisión. Va en la línea de la especie para
+/// no alargar la tarjeta (la lista de pautas se desplaza en pantallas altas).
+class _ReviewBadge extends StatelessWidget {
+  const _ReviewBadge({required this.validated});
+  final bool validated;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: validated
+            ? theme.colorScheme.primaryContainer
+            : theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        validated ? 'Validada' : 'Referencia pendiente',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: validated
+              ? theme.colorScheme.onPrimaryContainer
+              : theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
 /// Lista de pautas del producto. Si no hay ninguna, avisa sin inventar nada.
 class ManufacturerPautaSection extends StatelessWidget {
   const ManufacturerPautaSection({super.key, required this.pautas});
@@ -146,17 +187,23 @@ class ManufacturerPautaSection extends StatelessWidget {
         'Sin pauta estructurada para esta ficha. Usa la posología del empaque.',
       );
     }
+    final validated = pautas.where((p) => p.isValidated).length;
+    final pending = pautas.length - validated;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '${pautas.length} pauta(s) documentada(s) por el fabricante',
+          '$validated validada(s) · $pending referencia(s) pendiente(s)',
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        const Text(
-          'Datos de investigación (Grok) aún sin validación clínica en la clínica. '
-          'El texto literal es la fuente; la calculadora solo precarga reglas proporcionales al peso.',
-        ),
+        if (pending > 0)
+          const Text(
+            'Las referencias pendientes son datos de investigación (Grok) aún '
+            'sin validación clínica en la clínica. El texto literal es la fuente; '
+            'la calculadora solo precarga reglas proporcionales al peso.',
+          )
+        else
+          const Text('Pautas del catálogo autorizado.'),
         const SizedBox(height: 8),
         for (final pauta in pautas) ManufacturerPautaCard(pauta: pauta),
       ],
