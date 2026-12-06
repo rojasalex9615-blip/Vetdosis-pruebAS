@@ -1,0 +1,1720 @@
+{
+  "schema_version": 1,
+  "source_file": "dosis_anestesia_geriatrica.xlsx",
+  "source_sha256": "25537ff3666b5a4be5e5c2c4470bd5273a1fc80cece945bee751c18ca88f8a3e",
+  "status": "no_validado",
+  "purpose": "revision_profesores",
+  "clinical_calculation_enabled": false,
+  "sections": {
+    "Dosis": {
+      "columns": [
+        "Categoría",
+        "Combinación",
+        "Fármaco",
+        "Especie",
+        "Dosis mín",
+        "Dosis máx",
+        "Unidad",
+        "Vía",
+        "Contexto",
+        "Notas / contraindicaciones",
+        "Fuente"
+      ],
+      "rows": [
+        {
+          "row": 2,
+          "values": [
+            "Premedicación",
+            "—",
+            "Gabapentina",
+            "Perro",
+            10,
+            20,
+            "mg/kg",
+            "no especificada",
+            "Ansiolisis antes de la visita/procedimiento",
+            "Puede bajar levemente la presión arterial",
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 3,
+          "values": [
+            "Premedicación",
+            "—",
+            "Gabapentina",
+            "Gato",
+            10,
+            10,
+            "mg/kg",
+            "no especificada",
+            "Ansiolisis antes de la visita/procedimiento",
+            null,
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 4,
+          "values": [
+            "Premedicación",
+            "—",
+            "Trazodona",
+            "Perro",
+            2,
+            10,
+            "mg/kg",
+            "no especificada",
+            "Ansiolisis antes de la visita/procedimiento",
+            "Suele ser 1 comprimido de 50 mg",
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 5,
+          "values": [
+            "Premedicación",
+            "—",
+            "Trazodona",
+            "Gato",
+            5,
+            10,
+            "mg/kg",
+            "no especificada",
+            "Ansiolisis antes de la visita/procedimiento",
+            null,
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 6,
+          "values": [
+            "Premedicación",
+            "—",
+            "Alprazolam",
+            "Perro",
+            0.01,
+            0.1,
+            "mg/kg",
+            "no especificada",
+            "Ansiolisis antes de la visita/procedimiento",
+            null,
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 7,
+          "values": [
+            "Premedicación",
+            "—",
+            "Alprazolam",
+            "Gato",
+            0.125,
+            0.25,
+            "mg/kg",
+            "no especificada",
+            "Ansiolisis antes de la visita/procedimiento",
+            "Tal cual en la fuente; verificar (¿mg/animal?)",
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 8,
+          "values": [
+            "Premedicación",
+            "—",
+            "Acepromacina",
+            "Perro/Gato",
+            0.01,
+            0.02,
+            "mg/kg",
+            "IM",
+            "Premedicación geriátrica, dosis bajas",
+            "Solo sin enfermedad cardiovascular significativa. CONFLICTO con UCM (ver hoja Alertas)",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 9,
+          "values": [
+            "Premedicación",
+            "—",
+            "Acepromacina",
+            "Perro",
+            0.02,
+            0.05,
+            "mg/kg",
+            "IM",
+            "Premedicación en perros relativamente tranquilos",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 10,
+          "values": [
+            "Premedicación",
+            "—",
+            "Midazolam",
+            "Perro/Gato",
+            0.2,
+            0.2,
+            "mg/kg",
+            "IM o IV",
+            "Premedicación geriátrica",
+            "Sedante leve-bueno en geriátricos, mínimos efectos CV/resp",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 11,
+          "values": [
+            "Premedicación",
+            "—",
+            "Diazepam",
+            "Perro/Gato",
+            0.2,
+            0.2,
+            "mg/kg",
+            "IV",
+            "Premedicación geriátrica",
+            null,
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 12,
+          "values": [
+            "Premedicación",
+            "—",
+            "Petidina",
+            "Perro/Gato",
+            5,
+            10,
+            "mg/kg",
+            "IM",
+            "Animales bastante deprimidos; muy analgésica",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 13,
+          "values": [
+            "Premedicación",
+            "ACP+Petidina+Ketamina",
+            "Acepromacina",
+            "Gato",
+            0.05,
+            0.05,
+            "mg/kg",
+            "IM",
+            "Gatos muy agresivos",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 14,
+          "values": [
+            "Premedicación",
+            "ACP+Petidina+Ketamina",
+            "Petidina",
+            "Gato",
+            5,
+            5,
+            "mg/kg",
+            "IM",
+            "Gatos muy agresivos",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 15,
+          "values": [
+            "Premedicación",
+            "ACP+Petidina+Ketamina",
+            "Ketamina",
+            "Gato",
+            5,
+            5,
+            "mg/kg",
+            "IM",
+            "Gatos muy agresivos",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 16,
+          "values": [
+            "Neuroleptoanalgesia",
+            "ACP+Petidina",
+            "Acepromacina",
+            "Perro/Gato",
+            0.03,
+            0.05,
+            "mg/kg",
+            "IM",
+            "Inmovilización para pruebas diagnósticas",
+            "Dosis más altas en gatos",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 17,
+          "values": [
+            "Neuroleptoanalgesia",
+            "ACP+Petidina",
+            "Petidina",
+            "Perro/Gato",
+            5,
+            10,
+            "mg/kg",
+            "IM",
+            "Inmovilización para pruebas diagnósticas",
+            "Fuente: 'muy segura' incluso con problemas CV/renales/hepáticos. CONFLICTO con IVJ sobre acepromacina",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 18,
+          "values": [
+            "Neuroleptoanalgesia",
+            "Medetomidina+Butorfanol",
+            "Medetomidina",
+            "Perro",
+            0.01,
+            0.01,
+            "mg/kg",
+            "IM",
+            "Perros sin fallo cardiovascular diagnosticado",
+            "Reversible con atipamezol",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 19,
+          "values": [
+            "Neuroleptoanalgesia",
+            "Medetomidina+Butorfanol",
+            "Butorfanol",
+            "Perro",
+            0.2,
+            0.2,
+            "mg/kg",
+            "IM",
+            "Perros sin fallo cardiovascular diagnosticado",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 20,
+          "values": [
+            "Neuroleptoanalgesia",
+            "Medetomidina+Butorfanol",
+            "Medetomidina",
+            "Gato",
+            0.08,
+            0.08,
+            "mg/kg",
+            "IM",
+            "Gatos",
+            "Tal cual en la fuente (captura); verificar",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 21,
+          "values": [
+            "Neuroleptoanalgesia",
+            "Medetomidina+Butorfanol",
+            "Butorfanol",
+            "Gato",
+            0.2,
+            0.2,
+            "mg/kg",
+            "IM",
+            "Gatos",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 22,
+          "values": [
+            "Neuroleptoanalgesia",
+            "Medetomidina+Petidina",
+            "Medetomidina",
+            "Perro",
+            0.008,
+            0.008,
+            "mg/kg",
+            "no visible en captura",
+            "Más analgésica que la combinación con butorfanol",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 23,
+          "values": [
+            "Neuroleptoanalgesia",
+            "Medetomidina+Petidina",
+            "Medetomidina",
+            "Gato",
+            0.05,
+            0.05,
+            "mg/kg",
+            "no visible en captura",
+            "Más analgésica que la combinación con butorfanol",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 24,
+          "values": [
+            "Neuroleptoanalgesia",
+            "Medetomidina+Petidina",
+            "Petidina",
+            "Perro/Gato",
+            5,
+            5,
+            "mg/kg",
+            "no visible en captura",
+            "Más analgésica que la combinación con butorfanol",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 25,
+          "values": [
+            "Protección GI / antiemético",
+            "—",
+            "Omeprazol",
+            "Perro/Gato",
+            1,
+            1,
+            "mg/kg",
+            "IV o PO",
+            "Pacientes con tendencia a regurgitar",
+            null,
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 26,
+          "values": [
+            "Protección GI / antiemético",
+            "—",
+            "Maropitant",
+            "Perro/Gato",
+            1,
+            1,
+            "mg/kg",
+            "SC, IV o PO",
+            "Riesgo de vómito",
+            "Alerta QT en cardiópatas (KuKanich)",
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 27,
+          "values": [
+            "Protección GI / antiemético",
+            "—",
+            "Ondansetrón",
+            "Perro/Gato",
+            0.5,
+            0.5,
+            "mg/kg",
+            "IV",
+            "Riesgo de vómito",
+            "Oral: baja biodisponibilidad en perros (KuKanich)",
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 28,
+          "values": [
+            "Inducción",
+            "—",
+            "Propofol",
+            "Perro/Gato",
+            1,
+            3,
+            "mg/kg",
+            "IV lento",
+            "Tras premedicación",
+            "Igual de depresor CV/resp que tiopental; preoxigenar",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 29,
+          "values": [
+            "Inducción",
+            "—",
+            "Propofol",
+            "Perro/Gato",
+            2,
+            6,
+            "mg/kg",
+            "IV",
+            "Inducción, luego bolos pequeños",
+            "Rango más amplio que IVJ y UCM",
+            "Vets and Clinics (Cornick-Sgearon, Vet For 2001)"
+          ]
+        },
+        {
+          "row": 30,
+          "values": [
+            "Inducción",
+            "Diazepam/Midazolam+Ketamina",
+            "Diazepam o midazolam",
+            "Perro/Gato",
+            0.25,
+            0.25,
+            "mg/kg",
+            "IV",
+            "Mezcla 1:1 en jeringa, 1 mL/10 kg IV, incrementar a efecto",
+            "Contraindicado: taquicardia, CMH, TCE, cirugía intraocular",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 31,
+          "values": [
+            "Inducción",
+            "Diazepam/Midazolam+Ketamina",
+            "Ketamina",
+            "Perro/Gato",
+            5,
+            5,
+            "mg/kg",
+            "IV",
+            "Mezcla 1:1 en jeringa, 1 mL/10 kg IV, incrementar a efecto",
+            null,
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 32,
+          "values": [
+            "Inducción",
+            "Diazepam+Ketamina 1:1",
+            "Diazepam + ketamina (vol. iguales)",
+            "Perro/Gato",
+            "1 mL/10 kg",
+            null,
+            "mL/10 kg",
+            "IV a efecto",
+            "10-15 min de anestesia",
+            "Contraindicado: convulsiones previas, CMH, enfermedad renal (sobre todo gatos), hepática importante",
+            "Vets and Clinics (Cornick-Sgearon, Vet For 2001)"
+          ]
+        },
+        {
+          "row": 33,
+          "values": [
+            "Inducción",
+            "Midazolam+Fentanilo",
+            "Midazolam",
+            "Perro/Gato",
+            0.2,
+            0.2,
+            "mg/kg",
+            "IV",
+            "Pacientes muy enfermos",
+            "Suele requerir VPPI tras la inducción",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 34,
+          "values": [
+            "Inducción",
+            "Midazolam+Fentanilo",
+            "Fentanilo",
+            "Perro/Gato",
+            5,
+            10,
+            "µg/kg",
+            "IV",
+            "Pacientes muy enfermos",
+            null,
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 35,
+          "values": [
+            "Inducción",
+            "Propofol secuencial (sin premed)",
+            "Propofol (carga)",
+            "Perro/Gato",
+            1,
+            1,
+            "mg/kg",
+            "IV lento",
+            "Preoxigenar → propofol 1 mg/kg → 1 min → benzodiacepina → 1 min → más propofol a efecto",
+            "Inyectar en goteo libre o lavar el catéter entre fármacos",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 36,
+          "values": [
+            "Inducción",
+            "Propofol secuencial (sin premed)",
+            "Diazepam o midazolam",
+            "Perro/Gato",
+            0.2,
+            0.2,
+            "mg/kg",
+            "IV",
+            "Idem",
+            null,
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 37,
+          "values": [
+            "Inducción",
+            "Propofol+Benzo",
+            "Propofol",
+            "Perro/Gato",
+            2,
+            3,
+            "mg/kg",
+            "IV",
+            "Dar primero 50% del propofol, luego benzodiacepina, luego resto",
+            "Hipotensión leve",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 38,
+          "values": [
+            "Inducción",
+            "Propofol+Benzo",
+            "Diazepam",
+            "Perro/Gato",
+            0.5,
+            0.5,
+            "mg/kg",
+            "IV",
+            "Idem",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 39,
+          "values": [
+            "Inducción",
+            "Propofol+Benzo",
+            "Midazolam",
+            "Perro/Gato",
+            0.3,
+            0.3,
+            "mg/kg",
+            "IV",
+            "Idem",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 40,
+          "values": [
+            "Inducción",
+            "Propofol+Benzo+Fentanilo",
+            "Propofol",
+            "Perro",
+            1,
+            1,
+            "mg/kg",
+            "IV",
+            "Opción 'muy buena' para la mayoría de geriátricos",
+            "Fuente: poca depresión resp/CV; puede haber bradicardia",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 41,
+          "values": [
+            "Inducción",
+            "Propofol+Benzo+Fentanilo",
+            "Diazepam / Midazolam",
+            "Perro",
+            0.5,
+            0.5,
+            "mg/kg (diaz) / 0.3 (midaz)",
+            "IV",
+            "Idem",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 42,
+          "values": [
+            "Inducción",
+            "Propofol+Benzo+Fentanilo",
+            "Fentanilo (carga)",
+            "Perro",
+            0.01,
+            0.01,
+            "mg/kg",
+            "IV",
+            "Idem",
+            "Fuente: no recomendable en gatos",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 43,
+          "values": [
+            "Inducción",
+            "Tiopental+Benzo",
+            "Tiopental",
+            "Perro",
+            6,
+            8,
+            "mg/kg",
+            "IV",
+            "Inducción suave, rápida, hipotensora",
+            "Sensibiliza el corazón a catecolaminas: evitar en cardiopatía. No recomendable en gatos",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 44,
+          "values": [
+            "Inducción",
+            "Tiopental+Benzo+Fentanilo",
+            "Tiopental",
+            "Perro",
+            5,
+            5,
+            "mg/kg",
+            "IV",
+            "Algo menos seguro que propofol+benzo+fentanilo",
+            "No recomendable en gatos",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 45,
+          "values": [
+            "Inducción",
+            "Etomidato+Benzo",
+            "Etomidato",
+            "Perro/Gato",
+            0.5,
+            1,
+            "mg/kg",
+            "IV",
+            "Hipovolémicos o con arritmia",
+            "Fuente: quizá la más segura en esos casos",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 46,
+          "values": [
+            "Inducción",
+            "Fentanilo+Benzo",
+            "Fentanilo",
+            "Perro",
+            0.01,
+            0.02,
+            "mg/kg",
+            "IV",
+            "Muy segura CV (excepto bradicardia)",
+            "Requiere premed fuerte; riesgo de excitación en algunos",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 47,
+          "values": [
+            "Inducción",
+            "Fentanilo+Benzo",
+            "Diazepam / Midazolam",
+            "Perro",
+            0.3,
+            0.3,
+            "mg/kg",
+            "IV",
+            "Idem",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 48,
+          "values": [
+            "Mantenimiento",
+            "—",
+            "Isoflurano",
+            "Perro/Gato",
+            0.7,
+            1,
+            "%",
+            "inhalado",
+            "Elección en la mayoría de cirugías",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 49,
+          "values": [
+            "Mantenimiento",
+            "—",
+            "Halotano",
+            "Perro/Gato",
+            0.5,
+            0.8,
+            "%",
+            "inhalado",
+            "Si no hay isoflurano",
+            "Mayor depresión CV",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 50,
+          "values": [
+            "Mantenimiento",
+            "—",
+            "Propofol (TIVA)",
+            "Perro",
+            0.15,
+            0.25,
+            "mg/kg/min (unidad truncada en captura)",
+            "IV infusión",
+            "Requiere bomba de infusión",
+            "Verificar unidad en el original",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 51,
+          "values": [
+            "Mantenimiento",
+            "—",
+            "Fentanilo (CRI)",
+            "Perro",
+            0.01,
+            0.02,
+            "mg/kg/h",
+            "IV infusión",
+            "Tras carga 0.01 mg/kg; reduce CAM hasta 60%",
+            "No recomendable en gatos",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 52,
+          "values": [
+            "Mantenimiento",
+            "—",
+            "Petidina",
+            "Perro",
+            5,
+            10,
+            "mg/kg c/45 min",
+            "IM",
+            "Mejor IM",
+            "IV libera histamina e hipotensión",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 53,
+          "values": [
+            "Analgesia preoperatoria",
+            "—",
+            "Meloxicam (Metacam)",
+            "Perro/Gato",
+            0.2,
+            0.2,
+            "mg/kg",
+            "IM",
+            "AINE potente en premed",
+            "ALERTA: KuKanich señala hipotensión anestésica e hipovolemia como mayores riesgos renales de AINEs",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 54,
+          "values": [
+            "Analgesia preoperatoria",
+            "—",
+            "Carprofeno",
+            "Perro/Gato",
+            4,
+            4,
+            "mg/kg",
+            "IM",
+            "AINE potente en premed",
+            "Idem",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 55,
+          "values": [
+            "Analgesia postoperatoria",
+            "—",
+            "Fentanilo (CRI)",
+            "Perro",
+            0.002,
+            0.005,
+            "mg/kg/h",
+            "IV infusión",
+            "Buena analgesia, ligera sedación",
+            "Requiere hospitalización",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 56,
+          "values": [
+            "Analgesia postoperatoria",
+            "—",
+            "Buprenorfina",
+            "Perro/Gato",
+            0.005,
+            0.015,
+            "mg/kg c/6-8 h",
+            "IM o IV",
+            "Suficiente si hubo buen plan analgésico",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 57,
+          "values": [
+            "Analgesia postoperatoria",
+            "—",
+            "Butorfanol",
+            "Perro/Gato",
+            0.1,
+            0.4,
+            "mg/kg c/2-3 h",
+            "IM",
+            "Más sedante y menor duración que buprenorfina",
+            null,
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 58,
+          "values": [
+            "Fluidoterapia",
+            "—",
+            "Fluidos IV (mantenimiento)",
+            "Perro/Gato",
+            2,
+            5,
+            "mL/kg/h",
+            "IV",
+            "Perioperatorio geriátrico",
+            "Rango distinto al de IVJ",
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 59,
+          "values": [
+            "Fluidoterapia",
+            "—",
+            "Bolo (hipotensión/hipovolemia)",
+            "Perro",
+            10,
+            15,
+            "mL/kg",
+            "IV",
+            null,
+            null,
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 60,
+          "values": [
+            "Fluidoterapia",
+            "—",
+            "Bolo (hipotensión/hipovolemia)",
+            "Gato",
+            5,
+            8,
+            "mL/kg",
+            "IV",
+            null,
+            null,
+            "Royal Canin Academy (Anestesia del paciente geriátrico)"
+          ]
+        },
+        {
+          "row": 61,
+          "values": [
+            "Fluidoterapia",
+            "—",
+            "Ringer lactato (mantenimiento)",
+            "Perro/Gato",
+            5,
+            10,
+            "mL/kg/h",
+            "IV",
+            "Sin deshidratación; anestesia y recuperación",
+            "Rango distinto al de RC",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 62,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Fenilefrina (bolo)",
+            "Perro/Gato",
+            1,
+            1,
+            "µg/kg",
+            "IV lento",
+            "Vasodilatación; actúa 1-2 min, dura 15-20 min",
+            "Contraindicada en hipertensión previa",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 63,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Fenilefrina (CRI)",
+            "Perro/Gato",
+            0.5,
+            1,
+            "µg/kg/min",
+            "IV infusión",
+            "Idem",
+            null,
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 64,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Dobutamina",
+            "Perro/Gato",
+            2,
+            20,
+            "µg/kg/min",
+            "IV infusión",
+            "Baja contractilidad; efecto máx. a 10 min",
+            "No usar en CMH; cuidado en taquiarritmias",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 65,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Dobutamina (CMD con fallo cardiaco)",
+            "Perro",
+            2,
+            5,
+            "µg/kg/min",
+            "IV infusión",
+            null,
+            null,
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 66,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Adrenalina",
+            "Perro/Gato",
+            0.01,
+            0.02,
+            "mg/kg",
+            "IV",
+            "Emergencia: anafilaxia, hipotensión severa, paro",
+            "Dosis-dependiente; dura ~60 min",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 67,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Noradrenalina",
+            "Perro/Gato",
+            0.05,
+            3,
+            "µg/kg/min",
+            "IV infusión",
+            "Hipotensión resistente",
+            "Empezar bajo y subir a efecto",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 68,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Dopamina (dosis dopaminérgica)",
+            "Perro/Gato",
+            0.5,
+            3,
+            "µg/kg/min",
+            "IV infusión",
+            "↑ flujo renal y diuresis",
+            "Contraindicada en taquiarritmias",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 69,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Dopamina (dosis inotrópica)",
+            "Perro/Gato",
+            3,
+            10,
+            "µg/kg/min",
+            "IV infusión",
+            "↑ GC, RVS, PAM",
+            null,
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 70,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Dopamina (dosis vasopresora)",
+            "Perro/Gato",
+            10,
+            null,
+            "µg/kg/min (>10)",
+            "IV infusión",
+            "↑ PAM, FC, vasoconstricción renal",
+            null,
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 71,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Efedrina (bolo)",
+            "Perro/Gato",
+            0.1,
+            0.4,
+            "mg/kg (0.1 en 2-3 min; máx 0.4)",
+            "IV o IM",
+            "Hipotensión leve-media por vasodilatación",
+            "Unidad del bolo no impresa en tabla (inferida por el máximo). Cuidado: arritmias severas, hipertensión, hipertiroidismo, DM, glaucoma, feocromocitoma",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 72,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Efedrina (CRI)",
+            "Perro/Gato",
+            30,
+            30,
+            "µg/kg/min",
+            "IV infusión",
+            null,
+            "Tal cual en la fuente; parece alto, verificar",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 73,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Isoproterenol",
+            "Perro/Gato",
+            0.1,
+            0.2,
+            "mg/animal en 5 min",
+            "IV",
+            "Bradiarritmias resistentes a atropina",
+            null,
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 74,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Atropina",
+            "Perro/Gato",
+            0.02,
+            0.04,
+            "mg/kg",
+            "IV o IM",
+            "Bradicardia vagal; dura 20-40 min",
+            "Contraindicada en glaucoma",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 75,
+          "values": [
+            "Tratamiento de hipotensión",
+            "—",
+            "Pimobendán",
+            "Perro/Gato",
+            0.15,
+            0.15,
+            "mg/kg",
+            "inyección única",
+            "Inotropo + vasodilatador",
+            "No en CMH ni estenosis aórtica",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 76,
+          "values": [
+            "Antiarrítmicos / antihipertensivos",
+            "—",
+            "Lidocaína (bolo)",
+            "Perro",
+            2,
+            4,
+            "mg/kg",
+            "IV",
+            "Taquicardia ventricular / extrasístoles",
+            null,
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 77,
+          "values": [
+            "Antiarrítmicos / antihipertensivos",
+            "—",
+            "Lidocaína (CRI)",
+            "Perro",
+            40,
+            80,
+            "µg/kg/min",
+            "IV infusión",
+            null,
+            "No hacer CRI en gatos",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 78,
+          "values": [
+            "Antiarrítmicos / antihipertensivos",
+            "—",
+            "Lidocaína (bolo)",
+            "Gato",
+            0.25,
+            1,
+            "mg/kg",
+            "IV",
+            null,
+            null,
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 79,
+          "values": [
+            "Antiarrítmicos / antihipertensivos",
+            "—",
+            "Amiodarona",
+            "Perro/Gato",
+            2,
+            3,
+            "mg/kg",
+            "IV lento",
+            "TV sin pulso / posdesfibrilación / si falla lidocaína",
+            "Fuente: 5 mg/kg en 250 mL dextrosa 5% lento (tal cual)",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 80,
+          "values": [
+            "Antiarrítmicos / antihipertensivos",
+            "—",
+            "Esmolol",
+            "Perro/Gato",
+            100,
+            200,
+            "µg/kg/min",
+            "IV infusión",
+            "Taquicardia sinusal persistente",
+            "Acción muy corta",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 81,
+          "values": [
+            "Antiarrítmicos / antihipertensivos",
+            "—",
+            "Labetalol",
+            "Perro/Gato",
+            0.1,
+            0.5,
+            "mg/kg",
+            "IV lento",
+            "Hipertensión anestésica",
+            "Acción ~20 min",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        }
+      ]
+    },
+    "Monitoreo": {
+      "columns": [
+        "Tema",
+        "Parámetro",
+        "Valor",
+        "Fuente"
+      ],
+      "rows": [
+        {
+          "row": 2,
+          "values": [
+            "Presión arterial",
+            "PAM de autorregulación (flujo tisular constante)",
+            "60-150 mmHg",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 3,
+          "values": [
+            "Presión arterial",
+            "Normal en reposo, perro",
+            "PAS 135 / PAM 75 mmHg",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 4,
+          "values": [
+            "Presión arterial",
+            "Normal en reposo, gato",
+            "PAS 124 / PAM 84 mmHg",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 5,
+          "values": [
+            "Hipotensión",
+            "Leve (tradicional)",
+            "PAS < 90 o PAM < 60 mmHg",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 6,
+          "values": [
+            "Hipotensión",
+            "Media",
+            "PAM 45-60 mmHg",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 7,
+          "values": [
+            "Hipotensión",
+            "Severa",
+            "PAM < 45 mmHg",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 8,
+          "values": [
+            "Hipotensión",
+            "Definición intraquirúrgica (ACVAA/ECVAA, Ruffato 2015)",
+            "PAS < 87 ± 8 mmHg o PAM < 62 ± 4 mmHg",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 9,
+          "values": [
+            "Hipotensión",
+            "Umbral de tratamiento inmediato, intraquirúrgico",
+            "PAS < 85 ± 13 / PAM < 61 ± 4 mmHg",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 10,
+          "values": [
+            "Hipotensión",
+            "Umbral de tratamiento inmediato, pruebas diagnósticas",
+            "PAS < 84 ± 11 / PAM < 63 ± 8 mmHg",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 11,
+          "values": [
+            "Hipertensión",
+            "Hipertensión anestésica",
+            "PAS > 150 o PAM > 110 mmHg",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 12,
+          "values": [
+            "Hipertensión",
+            "Clasificación por riesgo (PAS)",
+            "<140 normal · 140-159 prehipertensivo · 160-179 moderada · ≥180 severa",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 13,
+          "values": [
+            "Ventilación",
+            "EtCO₂ objetivo",
+            "40 ± 5 mmHg (5.3 ± 0.5 kPa)",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 14,
+          "values": [
+            "Renal",
+            "Diuresis en paciente de alto riesgo",
+            "1-2 mL/kg/h",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        }
+      ]
+    },
+    "Alertas": {
+      "columns": [
+        "Fármaco / condición",
+        "Alerta",
+        "Fuente"
+      ],
+      "rows": [
+        {
+          "row": 2,
+          "values": [
+            "Acepromacina",
+            "CONFLICTO entre fuentes: IVJ la limita a pacientes sin enfermedad cardiovascular significativa; UCM la combina con petidina y la llama 'muy segura' incluso con problemas CV, renales o hepáticos. Mostrar ambas.",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos) / Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 3,
+          "values": [
+            "AINEs (meloxicam, carprofeno)",
+            "Riesgo renal mayor con hipotensión (anestesia), hipovolemia, hiponatremia, dosis altas, nefrotóxicos. No combinar con glucocorticoides. Reducen efecto de IECA y β-bloqueantes. UCM los recomienda en premed.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 4,
+          "values": [
+            "Fármacos de alto aclaramiento hepático (morfina, fentanilo, buprenorfina, midazolam)",
+            "Aclaramiento ↓ y vida media ↑ proporcional al gasto cardiaco bajo.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 5,
+          "values": [
+            "Falla hepática",
+            "Oral: ↑ biodisponibilidad de propranolol, carvedilol, opioides, benzodiacepinas. Parenteral: sin cambio en leve-moderada. AINEs, fenobarbital, teofilina: bajar dosis.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 6,
+          "values": [
+            "Interacciones de metabolismo",
+            "Fenobarbital ↑ metabolismo de múltiples fármacos. Ketoconazol, itraconazol, cloranfenicol (incl. ungüento oftálmico) ↓. Fluoroquinolonas ↓ teofilina.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 7,
+          "values": [
+            "Enrofloxacina en renal",
+            "Convulsiones en perros y gatos; ceguera en gatos con dosis normales. Alternativa: amoxicilina-clavulánico.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 8,
+          "values": [
+            "Nefrotóxicos a evitar en renal",
+            "AINEs, aminoglucósidos, anfotericina B, cisplatino, sulfonamidas, tetraciclinas, IECA con hipotensión.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 9,
+          "values": [
+            "Hipopotasemia (ERC)",
+            "Furosemida la empeora; ↑ riesgo de arritmia con digoxina; prolonga QT.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 10,
+          "values": [
+            "Maropitant",
+            "Prolonga QT. Seguridad no reportada en cardiópatas, con antiarrítmicos o con doxorrubicina.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 11,
+          "values": [
+            "Metoclopramida",
+            "Puede empeorar ICC (retención Na/agua); perforación si hay cuerpo extraño GI.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 12,
+          "values": [
+            "Diazepam oral en gatos",
+            "Hepatotoxicidad fulminante, típicamente en las primeras 2 semanas.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 13,
+          "values": [
+            "Omeprazol / famotidina / hidróxido de aluminio",
+            "↓ absorción de ketoconazol e itraconazol (no fluconazol); ↑ absorción de digoxina.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 14,
+          "values": [
+            "Ciproheptadina",
+            "Antagoniza ISRS, tricíclicos y tramadol.",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631"
+          ]
+        },
+        {
+          "row": 15,
+          "values": [
+            "Diazepam+ketamina",
+            "Contraindicado: taquicardia, CMH, TCE, cirugía intraocular (IVJ); convulsiones, renal (gatos), hepática (VC).",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos) / Vets and Clinics (Cornick-Sgearon, Vet For 2001)"
+          ]
+        },
+        {
+          "row": 16,
+          "values": [
+            "Tiopental",
+            "Sensibiliza el corazón a catecolaminas; evitar en cardiopatía. No recomendado en gatos.",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 17,
+          "values": [
+            "Fentanilo en gatos",
+            "No recomendado como inductor/CRI en gatos según UCM.",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 18,
+          "values": [
+            "Petidina IV",
+            "Libera histamina e hipotensión: preferir IM.",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)"
+          ]
+        },
+        {
+          "row": 19,
+          "values": [
+            "Propofol",
+            "Tanta depresión CV y respiratoria como tiopental: preoxigenar.",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 20,
+          "values": [
+            "Morfina > 0.4 mg/kg",
+            "Puede causar bradicardia.",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)"
+          ]
+        },
+        {
+          "row": 21,
+          "values": [
+            "Fenilefrina",
+            "Contraindicada en hipertensión sistémica previa.",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 22,
+          "values": [
+            "Dobutamina / pimobendán",
+            "No usar en cardiomiopatía hipertrófica (pimobendán también en estenosis aórtica). Dobutamina: cuidado en taquiarritmias.",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 23,
+          "values": [
+            "Dopamina",
+            "Contraindicada en taquiarritmias.",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 24,
+          "values": [
+            "Atropina",
+            "Contraindicada en glaucoma.",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        },
+        {
+          "row": 25,
+          "values": [
+            "Lidocaína",
+            "No hacer infusión continua en gatos.",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)"
+          ]
+        }
+      ]
+    },
+    "Fuentes": {
+      "columns": [
+        "Código",
+        "Fuente",
+        "Observaciones"
+      ],
+      "rows": [
+        {
+          "row": 2,
+          "values": [
+            "RC",
+            "Royal Canin Academy (Anestesia del paciente geriátrico)",
+            "Páginas guardadas; extraje las dosis, no leí el texto completo."
+          ]
+        },
+        {
+          "row": 3,
+          "values": [
+            "IVJ",
+            "Irish Vet J 2008 (Anestesia para perros y gatos geriátricos)",
+            "Páginas guardadas; extraje las dosis, no leí el texto completo. Ignorado: Saffan (retirado)."
+          ]
+        },
+        {
+          "row": 4,
+          "values": [
+            "VC",
+            "Vets and Clinics (Cornick-Sgearon, Vet For 2001)",
+            "Nota breve de 2001."
+          ]
+        },
+        {
+          "row": 5,
+          "values": [
+            "UCM",
+            "Sández Cordero & Rubio Guivernau, Anestesia en animales geriátricos (UCM; vía capturas Studocu)",
+            "Capturas de pantalla de Studocu: el texto se corta en el margen derecho. Año no visible. Marcado 'verificar' donde falta la unidad o la vía. Conviene buscar el original."
+          ]
+        },
+        {
+          "row": 6,
+          "values": [
+            "CL",
+            "Clinanesvet nº 20, 2020 (Abi de Anta Vinyals)",
+            "Revista clínica; tablas de la 6 a la 8."
+          ]
+        },
+        {
+          "row": 7,
+          "values": [
+            "KK",
+            "KuKanich 2012, Vet Clin N Am SAP 42:631",
+            "Sin dosis; solo alertas y ajustes por órgano."
+          ]
+        }
+      ]
+    }
+  },
+  "additional_references": [
+    {
+      "source": "AAHA Senior Care 2023",
+      "url": "https://www.aaha.org/resources/2023-aaha-senior-care-guidelines-for-dogs-and-cats/anesthetic-and-surgical-considerations/",
+      "review_topic": "Evaluación preanestésica individual, función basal, listas de comprobación y recuperación",
+      "status": "pendiente_extraccion"
+    },
+    {
+      "source": "ACVAA Monitoring 2025",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40447502/",
+      "doi": "10.1016/j.vaa.2025.03.015",
+      "review_topic": "Circulación, oxigenación, ventilación, temperatura, bloqueo neuromuscular y profundidad anestésica",
+      "status": "pendiente_extraccion"
+    },
+    {
+      "source": "AAHA Anesthesia 2020",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32078360/",
+      "review_topic": "Continuidad perioperatoria y monitorización hasta recuperación",
+      "status": "pendiente_extraccion"
+    },
+    {
+      "source": "Irish Veterinary Journal 2008, original de referencia existente",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3113863/",
+      "doi": "10.1186/2046-0481-61-6-380",
+      "review_topic": "Cotejo de dosis y recomendaciones originales, no aplicar automáticamente",
+      "status": "pendiente_cotejo"
+    }
+  ]
+}
