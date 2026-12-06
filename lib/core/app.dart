@@ -129,6 +129,9 @@ import '../modules/auth/presentation/auth_screen.dart';
 import '../modules/auth/domain/personal_profile_repository.dart';
 import '../modules/auth/presentation/birthday_banner.dart';
 import '../vet_ui/vet_icons.dart';
+import '../modules/search/data/clinic_search_source.dart';
+import '../modules/search/domain/universal_search.dart';
+import '../modules/search/presentation/universal_search_screen.dart';
 
 /// Linea de un control de seleccion en estilo neumorfico.
 ///
@@ -1016,6 +1019,63 @@ class CoreShell extends StatelessWidget {
   };
   bool allowed(String page) =>
       serverAllowed(page) && (experience?.visible(page) ?? true) && areaPageVisible(page);
+
+  /// Buscador transversal (UX03). Solo ofrece apartados que la persona puede
+  /// abrir; cada resultado entra por la ruta de siempre, así que el servidor
+  /// vuelve a autorizar al abrirlo.
+  Future<void> openUniversalSearch(BuildContext context) async {
+    final member = auth?.active;
+    if (member == null) return;
+    final clinic = member.clinicId;
+    final offline = auth?.offline ?? false;
+    final canPatients = patients != null && allowed('Pacientes');
+    final canAgenda = operations != null && allowed('Agenda');
+    final canInventory = inventory != null && allowed('Inventario');
+    final scopes = <SearchScope>[
+      if (canPatients && !offline) ...[
+        SearchScope.patients,
+        SearchScope.owners,
+      ],
+      if (canAgenda && !offline) SearchScope.appointments,
+      if (canInventory && !offline) SearchScope.inventory,
+      if (allowed('Vademécum')) SearchScope.catalog,
+      SearchScope.destinations,
+    ];
+    final unavailable = <SearchScope>{
+      if (canPatients && offline) ...[
+        SearchScope.patients,
+        SearchScope.owners,
+      ],
+      if (canAgenda && offline) SearchScope.appointments,
+      if (canInventory && offline) SearchScope.inventory,
+    };
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UniversalSearchScreen(
+          scopes: scopes,
+          unavailable: unavailable,
+          offline: offline,
+          load: (scope) => clinicSearchHits(
+            scope,
+            clinic: clinic,
+            patients: patients,
+            operations: operations,
+            inventory: inventory,
+            allowed: allowed,
+          ),
+          onOpen: (hit) {
+            if (hit.patientId != null) {
+              model.navigate(hit.route ?? 'Pacientes', patientId: hit.patientId);
+            } else if (hit.route != null) {
+              model.navigate(hit.route!);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> openCalculationActions(BuildContext context) async {
     final member = auth?.active;
     if (member == null) return;
@@ -1208,8 +1268,13 @@ class CoreShell extends StatelessWidget {
   bool get showsNoticesAction =>
       auth?.active != null && allowed('Anuncios y avisos');
 
+  /// Si la barra lleva el buscador transversal (UX03).
+  bool get showsSearchAction => auth?.active != null;
+
   int get barActions =>
-      (showsAccountAction ? 1 : 0) + (showsNoticesAction ? 1 : 0);
+      (showsSearchAction ? 1 : 0) +
+      (showsAccountAction ? 1 : 0) +
+      (showsNoticesAction ? 1 : 0);
 
   static bool _neu(BuildContext context) =>
       Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true;
@@ -1323,6 +1388,12 @@ class CoreShell extends StatelessWidget {
                 clinic: auth?.active?.clinicName,
               ),
         actions: [
+          if (showsSearchAction)
+            IconButton(
+              tooltip: 'Buscar en la clínica',
+              icon: const Icon(VetIcons.search),
+              onPressed: () => openUniversalSearch(context),
+            ),
           if (showsAccountAction)
             IconButton(
               tooltip: 'Mi cuenta y clínicas',
@@ -1802,7 +1873,7 @@ class CoreShell extends StatelessWidget {
                             : PatientsScreen(
                                 ai: ai,
                                 key: ValueKey(
-                                  '${auth!.active!.userId}:${auth!.active!.clinicId}:${auth!.active!.role.name}',
+                                  '${auth!.active!.userId}:${auth!.active!.clinicId}:${auth!.active!.role.name}:${model.activityPatientId ?? ''}',
                                 ),
                                 onOpenDoseCalculations: doseStores == null
                                     ? null
