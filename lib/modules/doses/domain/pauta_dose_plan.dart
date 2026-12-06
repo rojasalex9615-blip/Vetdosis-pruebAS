@@ -222,7 +222,7 @@ class PautaDosePlan {
         final amount =
             fixedOptions[fixedIndex.clamp(0, fixedOptions.length - 1)];
         final count = animals ?? Quantity.parse('1');
-        if (!count.positive || count.d != BigInt.one) {
+        if (!count.positive || count.n % count.d != BigInt.zero) {
           throw const FormatException(
             'El número de individuos debe ser un entero mayor que cero.',
           );
@@ -396,11 +396,30 @@ class PautaDosePlan {
         text: exact.text,
       );
     }
+    // Without a single, unambiguous weight reference we must not pick one of
+    // several denominators (species-specific or "10 o 20 kg") implicitly.
+    if (RegExp(
+          r'kg\b',
+          caseSensitive: false,
+        ).allMatches(reference).length >
+        1) {
+      return null;
+    }
+    if (RegExp(
+      r'\d+(?:[.,]\d+)?\s*(?:o|ó|/)\s*\d+(?:[.,]\d+)?\s*kg\b',
+      caseSensitive: false,
+    ).hasMatch(reference)) {
+      return null;
+    }
     final perKg =
         RegExp(
           r'(?:por|cada)\s*(?:(\d+(?:[.,]\d+)?)\s*)?kg\b',
+          caseSensitive: false,
         ).firstMatch(reference) ??
-        RegExp(r'/\s*(\d+(?:[.,]\d+)?)\s*kg\b').firstMatch(reference);
+        RegExp(
+          r'/\s*(\d+(?:[.,]\d+)?)\s*kg\b',
+          caseSensitive: false,
+        ).firstMatch(reference);
     if (perKg == null) return null;
     final kg = perKg.group(1);
     return PautaDoseRatio(
@@ -463,21 +482,29 @@ class PautaDosePlan {
     final amount = _amount(pauta.doseAmount, pauta.doseUnit);
     if (amount == null || amount.low == null) return null;
     final per = _waterFeedPer(reference, label);
+    if (per == null) return null;
     return (amount: amount, label: label, per: per);
   }
 
-  static Quantity _waterFeedPer(String reference, String label) {
+  static Quantity? _waterFeedPer(String reference, String label) {
     final unit = label.contains('tonelada')
         ? 'toneladas?'
         : label.contains('litro')
         ? '(?:l|litros?)\\b'
         : '(?:kg|kilos?)\\b';
-    final match = RegExp(
+    final matches = RegExp(
       '(\\d[\\d.,]*(?:\\s\\d{3})*)\\s*$unit',
-    ).firstMatch(reference);
-    if (match == null) return Quantity.parse('1');
-    return _quantity(_normalizeDenominator(match.group(1)!)) ??
-        Quantity.parse('1');
+    ).allMatches(reference).toList();
+    if (matches.isEmpty) return Quantity.parse('1');
+    // Alternatives such as "10 o 20 kg" must not silently pick one.
+    if (matches.length > 1 ||
+        RegExp(
+          '\\d[\\d.,]*\\s*(?:o|ó)\\s*\\d[\\d.,]*\\s*$unit',
+        ).hasMatch(reference)) {
+      return null;
+    }
+    // An explicit denominator that cannot be parsed is not "one".
+    return _quantity(_normalizeDenominator(matches.single.group(1)!));
   }
 
   /// Acepta "1,000", "1 000" y "1.000" como mil; "1,5" y "1.5" como decimal.
@@ -491,12 +518,12 @@ class PautaDosePlan {
           : text.replaceAll(',', '');
     } else if (lastComma >= 0) {
       final parts = text.split(',');
-      text = parts.length == 2 && parts.last.length == 3
+      text = parts.length >= 2 && parts.skip(1).every((p) => p.length == 3)
           ? parts.join()
           : text.replaceAll(',', '.');
     } else if (lastDot >= 0) {
       final parts = text.split('.');
-      if (parts.length == 2 && parts.last.length == 3) {
+      if (parts.length >= 2 && parts.skip(1).every((p) => p.length == 3)) {
         text = parts.join();
       }
     }
@@ -517,11 +544,27 @@ class PautaDosePlan {
   static List<PautaDoseAmount> _fixedFor(ManufacturerPauta pauta) {
     final raw = pauta.doseAmount.trim();
     if (raw.isEmpty) return const [];
-    final parts = raw
-        .split(RegExp(r'\s+o\s+|\s*/\s*'))
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
+    // Conditional alternatives ("5 (o 2.5 para anestro)") are not
+    // interchangeable; keep them manual instead of offering one as the dose.
+    if (_hasConditionalDoseAlternatives(raw)) return const [];
+    final parts = <String>[];
+    for (final piece in raw.split(RegExp(r'\s+o\s+'))) {
+      final trimmed = piece.trim();
+      if (trimmed.isEmpty) continue;
+      // A single fraction ("1/2") is one amount, not a slash-separated list.
+      if (RegExp(r'^\d+\s*/\s*\d+$').hasMatch(trimmed)) {
+        parts.add(trimmed);
+      } else if (trimmed.contains('/')) {
+        parts.addAll(
+          trimmed
+              .split(RegExp(r'\s*/\s*'))
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty),
+        );
+      } else {
+        parts.add(trimmed);
+      }
+    }
     if (parts.length > 1 &&
         parts.every((p) => _amount(p, pauta.doseUnit) != null)) {
       return [for (final part in parts) ?_amount(part, pauta.doseUnit)];
@@ -530,15 +573,29 @@ class PautaDosePlan {
     return amount == null ? const [] : [amount];
   }
 
+  static bool _hasConditionalDoseAlternatives(String raw) {
+    final numbers = RegExp(r'\d+(?:[.,]\d+)?').allMatches(raw).length;
+    if (numbers < 2) return false;
+    if (raw.contains('(') || raw.contains(')')) return true;
+    return RegExp(
+      r'\b(?:para|en caso de|si|cuando)\b',
+      caseSensitive: false,
+    ).hasMatch(raw);
+  }
+
+  static const String _unitPattern =
+      r'(?<![a-z])(mcg|µg|μg|mg|kg|ml|mililitros?|cc|g|tabletas?|tabs?|'
+      r'comprimidos?|c[aá]psulas?|sobres?|gotas?|pipetas?|aplicadores?|'
+      r'aplicaci[oó]n(?:es)?|unidades?|ui|l|litros?)\b';
+
   static PautaDoseAmount? _amountIn(String text) {
     final colon = text.lastIndexOf(':');
-    final tail = colon >= 0 ? text.substring(colon + 1).trim() : text;
-    final unit = RegExp(
-      r'(mg|kg|ml|mililitros?|cc|g|tabletas?|tabs?|comprimidos?|'
-      r'c[aá]psulas?|sobres?|gotas?|pipetas?|aplicadores?|'
-      r'aplicaci[oó]n(?:es)?|unidades?|ui|l|litros?)\b',
-      caseSensitive: false,
-    ).firstMatch(tail);
+    var tail = colon >= 0 ? text.substring(colon + 1).trim() : text;
+    // Remove a leading weight condition ("Menos de 10 kg", "30-150 kg") so its
+    // kg value is never mistaken for the dose.
+    tail = _stripWeightCondition(tail).trim();
+    if (tail.isEmpty) return null;
+    final unit = RegExp(_unitPattern, caseSensitive: false).firstMatch(tail);
     if (unit == null) return null;
     final before = tail.substring(0, unit.start).trim();
     final amount = _lastAmount(before);
@@ -546,13 +603,28 @@ class PautaDosePlan {
     return _amount('$amount ${unit.group(1)}', unit.group(1)!);
   }
 
+  static String _stripWeightCondition(String text) {
+    final patterns = <String>[
+      r'\d+(?:[.,]\d+)?\s*(?:-|–|a)\s*[<>≤≥]?\s*\d+(?:[.,]\d+)?\s*kg\b',
+      r'(?:menos de|menor(?:es)? a|hasta|≤|<|más de|mayor(?:es)? a|>|\+)'
+          r'\s*\d+(?:[.,]\d+)?\s*kg\b',
+      r'\d+(?:[.,]\d+)?\s*kg\s*(?:o|y)\s*(?:menos|más)\b',
+    ];
+    var result = text;
+    for (final pattern in patterns) {
+      final match = RegExp(pattern, caseSensitive: false).firstMatch(result);
+      if (match != null) {
+        result = result.replaceRange(match.start, match.end, ' ');
+      }
+    }
+    return result;
+  }
+
   static PautaDoseAmount? _amount(String raw, String fallbackUnit) {
     final text = raw.trim();
     if (text.isEmpty) return null;
     final unit = RegExp(
-      r'(mg|kg|ml|mililitros?|cc|g|tabletas?|tabs?|comprimidos?|'
-      r'c[aá]psulas?|sobres?|gotas?|pipetas?|aplicadores?|'
-      r'aplicaci[oó]n(?:es)?|unidades?|ui|l|litros?)\b',
+      _unitPattern,
       caseSensitive: false,
     ).firstMatch(text)?.group(1);
     final unitText = _unit(unit ?? fallbackUnit);
@@ -574,6 +646,7 @@ class PautaDosePlan {
         .replaceAll('½', '1/2')
         .replaceAll('¼', '1/4')
         .replaceAll('¾', '3/4');
+    if (_hasAmbiguousSlashAlternatives(normalized)) return null;
     final match = RegExp(
       r'(\d+(?:[.,]\d+)?(?:\s*/\s*\d+)?)'
       r'(?:\s*(?:a|-|–)\s*(\d+(?:[.,]\d+)?(?:\s*/\s*\d+)?))?',
@@ -584,7 +657,17 @@ class PautaDosePlan {
         : '${match.group(1)} a ${match.group(2)}';
   }
 
+  /// A dose expression is a single amount or range, never a list such as
+  /// "5 / 7.5 / 10" (which would otherwise parse as the fraction 5/7).
+  static bool _hasAmbiguousSlashAlternatives(String text) {
+    final slashes = '/'.allMatches(text).length;
+    if (slashes > 1) return true;
+    return slashes == 1 &&
+        RegExp(r'\d\s*/\s*\d+[.,]\d').hasMatch(text);
+  }
+
   static String? _lastAmount(String text) {
+    if (_hasAmbiguousSlashAlternatives(text)) return null;
     final matches = RegExp(
       r'(\d+(?:[.,]\d+)?(?:\s*/\s*\d+)?)'
       r'(?:\s*(?:a|-|–)\s*(\d+(?:[.,]\d+)?(?:\s*/\s*\d+)?))?',
@@ -618,7 +701,7 @@ class PautaDosePlan {
       'l' || 'litro' || 'litros' => 'L',
       'mg/kg' => 'mg',
       'g/kg' => 'g',
-      'mcg/kg' || 'µg/kg' => 'µg',
+      'mcg' || 'µg' || 'μg' || 'mcg/kg' || 'µg/kg' || 'μg/kg' => 'µg',
       'tab' || 'tabs' || 'tableta' || 'tabletas' => 'tableta(s)',
       'comprimido' || 'comprimidos' => 'comprimido(s)',
       'cápsula' || 'cápsulas' || 'capsula' || 'capsulas' => 'cápsula(s)',
@@ -634,6 +717,22 @@ class PautaDosePlan {
 
   static ({Quantity? min, Quantity? max, bool minExclusive, bool maxExclusive})?
   _weightRange(String text) {
+    // Compound range such as "4 a <7.5 kg": keep the 4 kg floor and the bound
+    // so the band can never accept weights below its documented minimum.
+    final compound = RegExp(
+      r'(\d+(?:[.,]\d+)?)\s*(?:-|–|a)\s*([<>≤≥])\s*(\d+(?:[.,]\d+)?)\s*kg\b',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (compound != null) {
+      final op = compound.group(2)!;
+      final upper = op == '<' || op == '≤';
+      return (
+        min: upper ? _quantity(compound.group(1)!) : _quantity(compound.group(3)!),
+        max: upper ? _quantity(compound.group(3)!) : _quantity(compound.group(1)!),
+        minExclusive: false,
+        maxExclusive: op == '<' || op == '>',
+      );
+    }
     final between = RegExp(
       r'(\d+(?:[.,]\d+)?)\s*(?:-|–|a)\s*(\d+(?:[.,]\d+)?)\s*kg\b',
       caseSensitive: false,
@@ -647,26 +746,32 @@ class PautaDosePlan {
       );
     }
     final less = RegExp(
-      r'(?:menos de|menor(?:es)? a|hasta|≤|<)\s*(\d+(?:[.,]\d+)?)\s*kg\b',
+      r'(menos de|menor(?:es)? a|hasta|≤|<)\s*(\d+(?:[.,]\d+)?)\s*kg\b',
       caseSensitive: false,
     ).firstMatch(text);
     if (less != null) {
+      final op = less.group(1)!.toLowerCase();
+      final exclusive =
+          op == '<' || op.startsWith('menos') || op.startsWith('menor');
       return (
         min: null,
-        max: _quantity(less.group(1)!),
+        max: _quantity(less.group(2)!),
         minExclusive: false,
-        maxExclusive: true,
+        maxExclusive: exclusive,
       );
     }
     final more = RegExp(
-      r'(?:más de|mayor(?:es)? a|>|\+)\s*(\d+(?:[.,]\d+)?)\s*kg\b',
+      r'(más de|mayor(?:es)? a|≥|>|\+)\s*(\d+(?:[.,]\d+)?)\s*kg\b',
       caseSensitive: false,
     ).firstMatch(text);
     if (more != null) {
+      final op = more.group(1)!.toLowerCase();
+      final exclusive =
+          op == '>' || op == '+' || op.startsWith('más') || op.startsWith('mayor');
       return (
-        min: _quantity(more.group(1)!),
+        min: _quantity(more.group(2)!),
         max: null,
-        minExclusive: true,
+        minExclusive: exclusive,
         maxExclusive: false,
       );
     }
