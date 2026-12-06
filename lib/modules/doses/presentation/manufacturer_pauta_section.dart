@@ -71,6 +71,24 @@ class ManufacturerPautaCard extends StatelessWidget {
             ),
             if (pauta.manufacturer.isNotEmpty)
               Text(pauta.manufacturer, style: theme.textTheme.bodySmall),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Chip(
+                label: Text(
+                  pauta.isValidated ? 'Validada' : 'Referencia pendiente',
+                ),
+                backgroundColor: pauta.isValidated
+                    ? theme.colorScheme.primaryContainer
+                    : theme.colorScheme.surfaceContainerHighest,
+                labelStyle: theme.textTheme.labelSmall,
+                visualDensity: VisualDensity.compact,
+                side: BorderSide(
+                  color: pauta.isValidated
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outlineVariant,
+                ),
+              ),
+            ),
             const SizedBox(height: 4),
             Text(pauta.presentation),
             const SizedBox(height: 4),
@@ -107,12 +125,19 @@ class ManufacturerPautaCard extends StatelessWidget {
                 kind: VetBadgeKind.warning,
               ),
             const SizedBox(height: 6),
-            const VetNotice(
-              text: 'Dato en revisión, no usar en pacientes',
-              icon: VetIcons.alertOctagon,
-              kind: VetBadgeKind.danger,
-            ),
-            Text('Estado de la fuente: ${pauta.state}'),
+            if (pauta.isValidated)
+              Text(
+                'Estado: Validada · catálogo autorizado',
+                style: theme.textTheme.bodySmall,
+              )
+            else ...[
+              const VetNotice(
+                text: 'Dato en revisión, no usar en pacientes',
+                icon: VetIcons.alertOctagon,
+                kind: VetBadgeKind.danger,
+              ),
+              Text('Estado de la fuente: ${pauta.state}'),
+            ],
             if (pauta.warnings.isNotEmpty)
               VetNotice(
                 text: 'Revisar integridad: ${pauta.warnings.join(' · ')}',
@@ -146,17 +171,23 @@ class ManufacturerPautaSection extends StatelessWidget {
         'Sin pauta estructurada para esta ficha. Usa la posología del empaque.',
       );
     }
+    final validated = pautas.where((p) => p.isValidated).length;
+    final pending = pautas.length - validated;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '${pautas.length} pauta(s) documentada(s) por el fabricante',
+          '$validated validada(s) · $pending referencia(s) pendiente(s)',
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        const Text(
-          'Datos de investigación (Grok) aún sin validación clínica en la clínica. '
-          'El texto literal es la fuente; la calculadora solo precarga reglas proporcionales al peso.',
-        ),
+        if (pending > 0)
+          const Text(
+            'Las referencias pendientes son datos de investigación (Grok) aún '
+            'sin validación clínica en la clínica. El texto literal es la fuente; '
+            'la calculadora solo precarga reglas proporcionales al peso.',
+          )
+        else
+          const Text('Pautas del catálogo autorizado.'),
         const SizedBox(height: 8),
         for (final pauta in pautas) ManufacturerPautaCard(pauta: pauta),
       ],
