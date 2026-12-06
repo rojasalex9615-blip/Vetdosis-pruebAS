@@ -315,4 +315,29 @@ void main() {
     );
     expect(plan.calculate(animals: Quantity.parse('2')).value, '2 L');
   });
+
+  test('beta de profesores abre esquemas documentados sin validación clínica', () {
+    final fija = _pauta(
+      doseAmount: '1',
+      doseUnit: 'mL',
+      doseReference: 'por animal',
+      rule: 'fija por animal',
+    );
+    expect(puedeAbrirPautaParaRevision(fija, canCalculate: true, canal: 'beta'), isTrue);
+    expect(puedeAbrirPautaParaRevision(fija, canCalculate: true, canal: 'integration'), isFalse);
+    expect(puedeAbrirPautaParaRevision(fija, canCalculate: true, canal: 'integracion'), isFalse);
+    expect(puedeAbrirPautaParaRevision(fija, canCalculate: false, canal: 'beta'), isFalse);
+  });
+
+  test('beta no inventa cantidades de una pauta con errores de integridad', () {
+    final dudosa = _pauta(
+      doseAmount: '1',
+      doseUnit: 'mL',
+      doseReference: 'por animal',
+      rule: 'fija por animal',
+      warnings: ['referencia ambigua'],
+    );
+    expect(puedeAbrirPautaParaRevision(dudosa, canCalculate: true, canal: 'beta'), isFalse);
+  });
+
 }
