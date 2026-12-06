@@ -10,8 +10,16 @@ import '../../../vet_ui/vet_icons.dart';
 /// El texto literal manda. La regla estructurada solo se usa para decidir si la
 /// calculadora proporcional puede precargarse; nunca para reescribir la dosis.
 class ManufacturerPautaCard extends StatelessWidget {
-  const ManufacturerPautaCard({super.key, required this.pauta});
+  const ManufacturerPautaCard({
+    super.key,
+    required this.pauta,
+    this.onCalculate,
+  });
   final ManufacturerPauta pauta;
+
+  /// Abre la calculadora de esta pauta. Solo se pasa cuando el perfil y el
+  /// canal permiten calcularla; sin callback la ficha queda en solo lectura.
+  final VoidCallback? onCalculate;
 
   String get _ruleNote {
     if (pauta.hasAlternativeDoseBases) {
@@ -89,6 +97,14 @@ class ManufacturerPautaCard extends StatelessWidget {
               Text('Referencia: ${pauta.doseReference}'),
             Text(_ruleNote, style: theme.textTheme.bodySmall),
             Text(_calculatorNote, style: theme.textTheme.bodySmall),
+            if (onCalculate != null) ...[
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: onCalculate,
+                icon: const Icon(VetIcons.calculator),
+                label: const Text('Calcular esta pauta'),
+              ),
+            ],
             if (pauta.interval.isNotEmpty) Text('Intervalo: ${pauta.interval}'),
             if (pauta.duration.isNotEmpty) Text('Duración: ${pauta.duration}'),
             if (pauta.withdrawal.isNotEmpty)
@@ -136,8 +152,19 @@ class ManufacturerPautaCard extends StatelessWidget {
 
 /// Lista de pautas del producto. Si no hay ninguna, avisa sin inventar nada.
 class ManufacturerPautaSection extends StatelessWidget {
-  const ManufacturerPautaSection({super.key, required this.pautas});
+  const ManufacturerPautaSection({
+    super.key,
+    required this.pautas,
+    this.onCalculate,
+    this.canOpenPauta,
+  });
   final List<ManufacturerPauta> pautas;
+
+  /// Abre la calculadora de una pauta concreta.
+  final void Function(ManufacturerPauta pauta)? onCalculate;
+
+  /// Decide, pauta por pauta, si el perfil y el canal pueden calcularla.
+  final bool Function(ManufacturerPauta pauta)? canOpenPauta;
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +185,14 @@ class ManufacturerPautaSection extends StatelessWidget {
           'El texto literal es la fuente; la calculadora solo precarga reglas proporcionales al peso.',
         ),
         const SizedBox(height: 8),
-        for (final pauta in pautas) ManufacturerPautaCard(pauta: pauta),
+        for (final pauta in pautas)
+          ManufacturerPautaCard(
+            pauta: pauta,
+            onCalculate:
+                onCalculate == null || !(canOpenPauta?.call(pauta) ?? true)
+                ? null
+                : () => onCalculate!(pauta),
+          ),
       ],
     );
   }
