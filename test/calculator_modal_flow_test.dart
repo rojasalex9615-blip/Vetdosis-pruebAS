@@ -82,6 +82,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final open = find.text('Consultar dosis por principio activo');
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
       await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 250));
       });

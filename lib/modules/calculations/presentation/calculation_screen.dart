@@ -21,6 +21,7 @@ import '../domain/calculation_branch.dart';
 import '../domain/calculation_catalog.dart';
 import '../domain/calculation_engine.dart';
 import 'calculation_view_model.dart';
+import 'protocol_stages_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
 
 /// Herramientas de la pantalla clínica. Las de producción y de exóticos ya no
@@ -211,7 +212,44 @@ class _CalculationScreenState extends State<CalculationScreen> {
     if (route != null) {
       Navigator.push(
         context,
-        MaterialPageRoute<void>(builder: (_) => _routeScreen(route)),
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(entry.title)),
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: _routeScreen(route),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    if (showsBranchMenu) {
+      final tool = entry.tool;
+      if (tool == null) return;
+      Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(entry.title)),
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: CalculationScreen(
+                repository: widget.repository,
+                doses: widget.doses,
+                initialTool: tool,
+                tools: [tool],
+                title: entry.title,
+                branch: branch,
+                startWithMenu: false,
+                referenceLibrary: widget.referenceLibrary,
+                clinicId: widget.clinicId,
+                patients: widget.patients,
+                onFluidReminder: widget.onFluidReminder,
+              ),
+            ),
+          ),
+        ),
       );
       return;
     }
@@ -221,6 +259,7 @@ class _CalculationScreenState extends State<CalculationScreen> {
 
   Widget _routeScreen(String route) => switch (route) {
     'Calculo rapido' => DoseScreen(repository: widget.doses),
+    'Protocolos por etapas' => const ProtocolStagesScreen(),
     'Aves · Capacidad e instalaciones' => const AvicultureScreen(),
     'Aves · Incubacion' => const IncubationScreen(),
     'Aves · Engorda' => const BroilerScreen(),
@@ -314,10 +353,15 @@ class _CalculationScreenState extends State<CalculationScreen> {
                       return;
                     }
                     Navigator.of(workspace).push<void>(MaterialPageRoute(
-                      builder: (_) => id == 'dose' ? _routeScreen('Calculo rapido') : Scaffold(
-                        appBar: AppBar(title: const Text('Cálculo de apoyo anestésico')),
+                      builder: (_) => Scaffold(
+                        appBar: AppBar(title: Text(switch (id) {
+                          'dose' => 'Dosis y volumen',
+                          'cri' => 'Infusión continua (CRI)',
+                          'fluids' => 'Fluidoterapia',
+                          _ => 'Herramienta clínica',
+                        })),
                         body: SingleChildScrollView(padding: const EdgeInsets.all(16),
-                          child: CalculationScreen(repository: widget.repository,
+                          child: id == 'dose' ? _routeScreen('Calculo rapido') : CalculationScreen(repository: widget.repository,
                             doses: widget.doses, initialTool: id, tools: [id],
                             startWithMenu: false, referenceLibrary: widget.referenceLibrary,
                             clinicId: widget.clinicId, patients: widget.patients,

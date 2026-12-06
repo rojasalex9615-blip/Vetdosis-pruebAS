@@ -28,6 +28,8 @@ class DoseMathTools extends StatefulWidget {
     this.validateInputs,
     this.showHeading = true,
     this.patientChooserLabel = 'Elegir paciente, peso y fármaco',
+    this.initialMode = DoseMathMode.concentration,
+    this.showModeSelector = true,
   });
 
   /// Shared cushioned family; enabled by the app when neumorphic style is selected.
@@ -36,6 +38,8 @@ class DoseMathTools extends StatefulWidget {
   final DoseMathSeed? initialInputs;
   final Future<bool> Function()? validateInputs;
   final Future<void> Function()? onChoosePatient;
+  final DoseMathMode initialMode;
+  final bool showModeSelector;
 
   @override
   State<DoseMathTools> createState() => _DoseMathToolsState();
@@ -62,6 +66,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
   @override
   void initState() {
     super.initState();
+    mode = widget.initialMode;
     final inputs = widget.initialInputs;
     if (inputs != null) {
       _controllers['weight']!.text = inputs.weight;
@@ -429,59 +434,62 @@ class _DoseMathToolsState extends State<DoseMathTools> {
         'Operaciones matemáticas. Ingresa únicamente parámetros ya indicados y confirma las unidades y la presentación con el MVZ.',
       ),
       const SizedBox(height: 16),
-      CalculatorSelectorCard(
-        id: mode.name,
-        title: 'Tipo de cálculo',
-        referenceStyle: referenceStyle,
-        child: DropdownButtonFormField<DoseMathMode>(
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 14),
-          isDense: false,
-          itemHeight: referenceStyle ? null : kMinInteractiveDimension,
-          isExpanded: true,
-          initialValue: mode,
-          decoration: InputDecoration(
-            helperText: mode.label,
-            helperMaxLines: 3,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 12,
+      if (widget.showModeSelector)
+        CalculatorSelectorCard(
+          id: mode.name,
+          title: 'Tipo de cálculo',
+          referenceStyle: referenceStyle,
+          child: DropdownButtonFormField<DoseMathMode>(
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontSize: 14),
+            isDense: false,
+            itemHeight: referenceStyle ? null : kMinInteractiveDimension,
+            isExpanded: true,
+            initialValue: mode,
+            decoration: InputDecoration(
+              helperText: mode.label,
+              helperMaxLines: 3,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
+              enabledBorder: referenceStyle
+                  ? NeuInputBorder(
+                      depth: 1.8,
+                      dark: Theme.of(context).brightness == Brightness.dark,
+                    )
+                  : const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(14)),
+                      borderSide: BorderSide(color: Color(0xFFBCCBD3)),
+                    ),
+              border: const OutlineInputBorder(),
             ),
-            enabledBorder: referenceStyle
-                ? NeuInputBorder(
-                    depth: 1.8,
-                    dark: Theme.of(context).brightness == Brightness.dark,
-                  )
-                : const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(14)),
-                    borderSide: BorderSide(color: Color(0xFFBCCBD3)),
+            items: DoseMathMode.values
+                .map(
+                  (item) => DropdownMenuItem(
+                    value: item,
+                    child: Text(
+                      item.label,
+                      maxLines: referenceStyle ? null : 1,
+                      softWrap: true,
+                      overflow: referenceStyle
+                          ? TextOverflow.visible
+                          : TextOverflow.ellipsis,
+                    ),
                   ),
-            border: const OutlineInputBorder(),
+                )
+                .toList(),
+            onChanged: (value) => setState(() {
+              mode = value ?? mode;
+              if (widget.initialInputs != null) reviewed = false;
+              result = null;
+              formula = null;
+              concentrationDetail = null;
+              error = null;
+            }),
           ),
-          items: DoseMathMode.values
-              .map(
-                (item) => DropdownMenuItem(
-                  value: item,
-                  child: Text(
-                    item.label,
-                    maxLines: referenceStyle ? null : 1,
-                    softWrap: true,
-                    overflow: referenceStyle
-                        ? TextOverflow.visible
-                        : TextOverflow.ellipsis,
-                  ),
-                ),
-              )
-              .toList(),
-          onChanged: (value) => setState(() {
-            mode = value ?? mode;
-            if (widget.initialInputs != null) reviewed = false;
-            result = null;
-            formula = null;
-            concentrationDetail = null;
-            error = null;
-          }),
         ),
-      ),
       const SizedBox(height: 16),
       if (widget.onChoosePatient != null &&
           mode == DoseMathMode.concentration) ...[

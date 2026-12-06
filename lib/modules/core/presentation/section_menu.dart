@@ -1,5 +1,7 @@
 import '../../doses/presentation/commercial_package_dose_screen.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../../core/widgets/workspace_panel.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
@@ -236,6 +238,11 @@ class CalculationMenu extends StatelessWidget {
             ),
           ),
         ),
+        Text(
+          'Fichas y fuentes',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
         if (experience?.visible('Vademécum') ?? true)
           _CalculationChoice(
             icon: VetIcons.medicineBottle,
@@ -244,13 +251,19 @@ class CalculationMenu extends StatelessWidget {
                 'Consulta fichas de la app, compartidas con la clínica y personales.',
             onTap: () => onNavigate('Vademécum'),
           ),
+        const SizedBox(height: 12),
+        Text(
+          'Cálculos de dosis rápidos',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
         if (canAgentDose)
           _CalculationChoice(
             icon: VetIcons.pills,
             title: 'Dosis por principio activo',
             description:
                 'Usa un catálogo con fuente y concentración por presentación; requiere revisión y confirmación.',
-            onTap: () => onNavigate('Cálculo rápido'),
+            onTap: () => onNavigate('Dosis por principio activo'),
           ),
         if (canDose)
           _CalculationChoice(
@@ -264,23 +277,44 @@ class CalculationMenu extends StatelessWidget {
               ),
             ),
           ),
+        if (canAgentDose)
+          _CalculationChoice(
+            icon: VetIcons.calculator,
+            title: 'Consulta bibliográfica rápida',
+            description:
+                'Especie, principio activo, indicación y peso: muestra una pauta publicada y su fuente.',
+            onTap: () => onNavigate('Consulta rápida de dosis'),
+          ),
+        const SizedBox(height: 12),
+        Text(
+          'Cálculos de dosis especializados',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
         if (navigationAllowed('Operaciones de dosis', member, access) &&
             (experience?.visible('Operaciones de dosis') ?? true))
           _CalculationChoice(
             icon: VetIcons.syringe,
-            title: 'Otras operaciones de dosis',
+            title: 'Operaciones de dosis',
             description:
                 'Regla de tres, concentración tras reconstitución, UI y conversión métrica con parámetros explícitos.',
             onTap: () => onNavigate('Operaciones de dosis'),
           ),
-        if (canClinical)
+        if (canClinical) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Planes y monitoreo',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
           _CalculationChoice(
             icon: VetIcons.flask,
             title: 'Cálculos clínicos',
             description:
-                'Fluidos, constantes, protocolos, peso metabólico, retiros y otras herramientas disponibles.',
+                'Fluidos, CRI, protocolos y constantes por tipo de cálculo.',
             onTap: () => onNavigate('Cálculos clínicos'),
           ),
+        ],
       ],
     );
   }

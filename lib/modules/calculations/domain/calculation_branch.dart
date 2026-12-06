@@ -38,28 +38,17 @@ const calculationBranches = <ClinicalBranch, List<CalculationEntry>>{
       tool: 'cri',
     ),
     CalculationEntry(
-      id: 'dose',
-      title: 'Dosis por paciente',
-      subtitle: 'Peso, dosis y presentacion',
-      route: 'Calculo rapido',
-    ),
-    CalculationEntry(
       id: 'protocols',
       title: 'Protocolos por etapas',
-      subtitle: 'Premedicacion, induccion, analgesia y recuperacion',
-      tool: 'protocols',
+      subtitle: 'Plan por etapas escrito por el MVZ; sin pautas precargadas',
+      route: 'Protocolos por etapas',
     ),
     CalculationEntry(
       id: 'vitals',
       title: 'Constantes fisiologicas',
-      subtitle: 'Comparar un valor medido con su rango',
+      subtitle:
+          'Consulta rangos guardados por la clínica cuando estén disponibles',
       tool: 'vitals',
-    ),
-    CalculationEntry(
-      id: 'withdrawals',
-      title: 'Tiempos de retiro',
-      subtitle: 'Producto, via y destino en Mexico',
-      tool: 'withdrawals',
     ),
   ],
   ClinicalBranch.exotic: [

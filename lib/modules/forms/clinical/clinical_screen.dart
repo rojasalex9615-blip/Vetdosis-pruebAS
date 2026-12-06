@@ -721,7 +721,11 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
               return;
             }
             Navigator.of(workspace).push<void>(MaterialPageRoute(builder: (_) =>
-              Scaffold(appBar: AppBar(title: const Text('Cálculo de apoyo anestésico')),
+              Scaffold(appBar: AppBar(title: Text(switch (id) {
+                'cri' => 'Infusión continua (CRI)',
+                'fluids' => 'Fluidoterapia',
+                _ => 'Herramienta clínica',
+              })),
                 body: SingleChildScrollView(padding: const EdgeInsets.all(16),
                   child: CalculationScreen(initialTool: id, tools: [id], startWithMenu: false,
                     referenceLibrary: widget.referenceLibrary, clinicId: widget.member.clinicId)))));

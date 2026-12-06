@@ -19,6 +19,21 @@ class AnesthesiaScreen extends StatefulWidget {
 }
 
 class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
+  static const supportTools = <String, List<(String, String)>>{
+    'Evaluación preanestésica': [
+      ('fisiologia', 'Referencias fisiológicas'),
+      ('laboratorio', 'Referencias de laboratorio'),
+    ],
+    'Plan anestésico y analgesia': [
+      ('dose', 'Dosis y volumen'),
+      ('cri', 'Infusión continua (CRI)'),
+      ('fluids', 'Fluidoterapia'),
+    ],
+    'Monitorización': [
+      ('fisiologia', 'Referencias fisiológicas'),
+      ('laboratorio', 'Referencias de laboratorio'),
+    ],
+  };
   static const sections = <String, List<String>>{
     'Evaluación preanestésica': [
       'Paciente / identificación', 'Especie', 'Peso (kg)',
@@ -170,20 +185,11 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
           ),
           const SizedBox(height: 16),
           Text(title, style: Theme.of(context).textTheme.titleLarge),
-          if (widget.openTool != null)
+          if (widget.openTool != null && (supportTools[title]?.isNotEmpty ?? false))
             Wrap(
               spacing: 8,
               children: [
-                for (final (id, label) in const [
-                  ('dose', 'Dosis y volumen'),
-                  ('cri', 'Infusión continua'),
-                  ('fluids', 'Fluidoterapia'),
-                  ('protocols', 'Protocolos'),
-                  ('metabolic', 'Peso metabólico'),
-                  ('withdrawals', 'Tiempos de retiro'),
-                  ('fisiologia', 'Referencias fisiológicas'),
-                  ('laboratorio', 'Referencias de laboratorio'),
-                ])
+                for (final (id, label) in supportTools[title]!)
                   OutlinedButton(
                     onPressed: () => widget.openTool!(context, id,
                         controllers['Especie']!.text.trim()),
