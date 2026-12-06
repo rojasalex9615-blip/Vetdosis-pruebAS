@@ -5,6 +5,14 @@ case "$serial" in
   emulator-*) ;;
   *) echo "This synthetic probe requires an isolated emulator."; exit 1 ;;
 esac
+mkdir -p build/native-qa
+capture_evidence() {
+  adb logcat -d -s flutter:I > build/native-qa/flutter.log || true
+  adb exec-out screencap -p > build/native-qa/screen.png || true
+}
+trap capture_evidence EXIT
+adb shell wm size 1080x1920
+adb shell wm density 240
 package=io.github.alexcore123r.vetdosis.beta
 adb uninstall "$package" >/dev/null 2>&1 || true
 adb install build/app/outputs/flutter-apk/app-beta-debug.apk
