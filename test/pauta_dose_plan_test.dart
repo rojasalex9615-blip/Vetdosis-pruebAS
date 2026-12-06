@@ -340,4 +340,235 @@ void main() {
     expect(puedeAbrirPautaParaRevision(dudosa, canCalculate: true, canal: 'beta'), isFalse);
   });
 
+  // Hallazgos CodeRabbit #213 sobre pauta_dose_plan.dart. Cada prueba usa el
+  // caso literal del informe y falla con la implementación anterior.
+
+  test('F1: varias dosis por especie no se reducen a una referencia', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'tableta',
+        doseReference:
+            'Perros: 1 tableta por 10 kg de peso vivo; '
+            'gatos: 1 tableta por 5 kg de peso vivo',
+        rule: 'proporcional al peso',
+      ),
+    );
+    expect(plan.kind, PautaDoseKind.manual);
+    expect(plan.canCalculate, isFalse);
+  });
+
+  test('F2: una dosis condicionada no se ofrece como opción única', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '5 (o 2.5 para anestro)',
+        doseUnit: 'mL',
+        doseReference: 'por animal',
+        rule: 'fija por animal',
+      ),
+    );
+    expect(plan.fixedOptions, isEmpty);
+    expect(plan.kind, PautaDoseKind.manual);
+    expect(plan.canCalculate, isFalse);
+  });
+
+  test('F3: mcg no se convierte en gramos por el sufijo g', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '500 mcg',
+        doseUnit: 'mcg',
+        doseReference: 'por animal',
+        rule: 'fija por animal',
+      ),
+    );
+    expect(plan.fixedOptions.single.unit, 'µg');
+    expect(plan.calculate().value, '500 µg');
+  });
+
+  test('F4: una lista 5 / 7.5 / 10 no se lee como la fracción 5/7', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '5 / 7.5 / 10',
+        doseUnit: 'mL',
+        doseReference: 'por 10 kg de peso',
+        rule: 'proporcional al peso',
+      ),
+    );
+    expect(plan.kind, PautaDoseKind.manual);
+    expect(plan.canCalculate, isFalse);
+  });
+
+  test('F5: denominador con miles repetidos y denominador ilegible', () {
+    final millones = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'mL',
+        doseReference: 'por 1.000.000 L de agua',
+        rule: 'agua/alimento',
+      ),
+    );
+    expect(millones.waterFeedPer?.display(), '1000000');
+    expect(millones.calculate(volume: Quantity.parse('1000000')).value, '1 mL');
+
+    final ilegible = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'mL',
+        doseReference: 'por 1.2.3 L de agua',
+        rule: 'agua/alimento',
+      ),
+    );
+    expect(ilegible.kind, PautaDoseKind.manual);
+    expect(ilegible.canCalculate, isFalse);
+  });
+
+  test('F6: denominador alternativo queda manual y el único se acepta', () {
+    final alternativo = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'g',
+        doseReference: 'por 10 o 20 kg de alimento',
+        rule: 'agua/alimento',
+      ),
+    );
+    expect(alternativo.kind, PautaDoseKind.manual);
+    expect(alternativo.canCalculate, isFalse);
+
+    final unico = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1',
+        doseUnit: 'g',
+        doseReference: 'por 20 kg de alimento',
+        rule: 'agua/alimento',
+      ),
+    );
+    expect(unico.waterFeedPer?.display(), '20');
+    expect(unico.calculate(volume: Quantity.parse('40')).value, '2 g');
+  });
+
+  test('F7: la condición de peso no se toma como dosis', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '5 / 10 / 15',
+        doseUnit: 'mL',
+        rule: 'bandas de peso',
+        weightBands:
+            'Menos de 10 kg administrar 5 mL; '
+            '10 a 20 kg administrar 10 mL; '
+            'Más de 20 kg administrar 15 mL',
+      ),
+    );
+    expect(plan.calculate(weightKg: Quantity.parse('5')).value, '5 mL');
+    expect(plan.calculate(weightKg: Quantity.parse('15')).value, '10 mL');
+    expect(plan.calculate(weightKg: Quantity.parse('25')).value, '15 mL');
+  });
+
+  test('F8: el rango compuesto 4 a <7.5 kg conserva el mínimo', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '5 / 10',
+        doseUnit: 'mL',
+        rule: 'bandas de peso',
+        weightBands: '4 a <7.5 kg: 5 mL; 7.5 a 10 kg: 10 mL',
+      ),
+    );
+    expect(plan.calculate(weightKg: Quantity.parse('4')).value, '5 mL');
+    expect(
+      () => plan.calculate(weightKg: Quantity.parse('3')),
+      throwsFormatException,
+    );
+    expect(plan.calculate(weightKg: Quantity.parse('7.5')).value, '10 mL');
+  });
+
+  test('F9: la fracción 1/2 se calcula como 0,5 mL por individuo', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '1/2',
+        doseUnit: 'mL',
+        doseReference: 'por animal',
+        rule: 'fija por animal',
+      ),
+    );
+    expect(plan.fixedOptions.single.display, '1/2 mL');
+    expect(plan.calculate().value, '0,5 mL');
+  });
+
+  test('F10: un rango de peso suelto no se interpreta como dosis', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '5',
+        doseUnit: 'mL',
+        rule: 'bandas de peso',
+        weightBands: '30-150 kg; 10 a 20 kg: 5 mL',
+      ),
+    );
+    expect(plan.bands.length, 1);
+    expect(plan.bands.single.amount.unit, 'mL');
+    expect(
+      () => plan.calculate(weightKg: Quantity.parse('100')),
+      throwsFormatException,
+    );
+
+    final conservado = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '10',
+        doseUnit: 'g',
+        rule: 'bandas de peso',
+        weightBands: '30-150 kg: 10 g',
+      ),
+    );
+    expect(conservado.calculate(weightKg: Quantity.parse('100')).value, '10 g');
+  });
+
+  test('F11: el número de individuos se valida por valor, no por fracción', () {
+    final plan = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '10',
+        doseUnit: 'mL',
+        doseReference: 'por animal',
+        rule: 'fija por animal',
+      ),
+    );
+    expect(
+      plan.calculate(animals: Quantity(BigInt.from(4), BigInt.from(2))).value,
+      '20 mL',
+    );
+    expect(
+      () => plan.calculate(animals: Quantity(BigInt.from(7), BigInt.from(2))),
+      throwsFormatException,
+    );
+  });
+
+  test('F12: hasta y ≤ incluyen el límite superior; menos de y < no', () {
+    final hasta = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '5 / 10',
+        doseUnit: 'g',
+        rule: 'bandas de peso',
+        weightBands: 'hasta 10 kg: 5 g; más de 10 kg: 10 g',
+      ),
+    );
+    expect(hasta.calculate(weightKg: Quantity.parse('10')).value, '5 g');
+
+    final menorOIgual = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '5 / 10',
+        doseUnit: 'g',
+        rule: 'bandas de peso',
+        weightBands: '≤ 10 kg: 5 g; > 10 kg: 10 g',
+      ),
+    );
+    expect(menorOIgual.calculate(weightKg: Quantity.parse('10')).value, '5 g');
+
+    final menosDe = PautaDosePlan.from(
+      _pauta(
+        doseAmount: '5 / 10',
+        doseUnit: 'g',
+        rule: 'bandas de peso',
+        weightBands: 'menos de 10 kg: 5 g; 10 a 20 kg: 10 g',
+      ),
+    );
+    expect(menosDe.calculate(weightKg: Quantity.parse('10')).value, '10 g');
+  });
+
 }
