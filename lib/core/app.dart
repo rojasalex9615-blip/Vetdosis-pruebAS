@@ -2050,6 +2050,34 @@ class CoreShell extends StatelessWidget {
                                               repository: patients!,
                                               member: member,
                                               initialPatientId: id,
+                                              onOpenClinical:
+                                                  clinical != null && forms != null
+                                                  ? (patient) async {
+                                                      final current = auth!.active;
+                                                      if (auth!.offline ||
+                                                          current?.clinicId != member.clinicId ||
+                                                          current?.userId != member.userId ||
+                                                          current?.role != member.role ||
+                                                          patient.clinicId != member.clinicId ||
+                                                          !allowed('Pacientes')) {
+                                                        return;
+                                                      }
+                                                      await Navigator.push<void>(
+                                                        context,
+                                                        MaterialPageRoute(
+                                                          builder: (_) => ClinicalScreen(
+                                                            repository: clinical!,
+                                                            forms: forms!,
+                                                            member: member,
+                                                            patientId: patient.id,
+                                                            personalDoses: personalDoses,
+                                                            prescribing: prescribing,
+                                                            referenceLibrary: referenceLibrary,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    }
+                                                  : null,
                                             ),
                                           ),
                                         ),
