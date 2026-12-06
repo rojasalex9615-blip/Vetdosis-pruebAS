@@ -56,6 +56,13 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/android/check_native_drafts.sh
+      - name: Conservar evidencia sintética de QA Android
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-rcp-ui-evidence
+          path: build/native-qa/
+          if-no-files-found: ignore
   build:
     needs: native_draft_qa
     if: always() && !cancelled() && (needs.native_draft_qa.result == 'success' || needs.native_draft_qa.result == 'skipped')
