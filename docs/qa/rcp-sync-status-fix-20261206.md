@@ -19,4 +19,4 @@ Las dos pruebas en resuscitation_uncertain_sync_test.dart fallaban antes de apli
 
 Son pruebas de widgets con Sembast en memoria y callbacks/cifrador simulados. No acreditan una nueva prueba Android, respuesta real de red ni pérdida de acuse después de un commit en Supabase. No se genera ni publica otra APK en esta entrega.
 
-Validación inicial: Flutter 3.47.6, analyze sin incidencias; las dos pruebas de regresión aprobadas después de reproducir ambos fallos con el código anterior. Batería completa local en curso al preparar esta revisión. Sin integración, despliegue ni cambios de permisos.
+Validación inicial: Flutter 3.47.6, analyze sin incidencias; las dos pruebas de regresión aprobadas después de reproducir ambos fallos con el código anterior. Batería completa local terminada: **1615 aprobadas y 1 omitida** en 4 min 39 s. El código y las pruebas corresponden a 25f3ef8; esta actualización solo registra el resultado documental. Sin integración, despliegue ni cambios de permisos.
