@@ -13,10 +13,12 @@ import '../domain/manufacturer_pauta.dart';
 import '../domain/pauta_farmacologica.dart';
 import '../domain/pauta_review_gate.dart';
 import '../domain/vademecum_catalog.dart';
+import '../domain/tabla_dosis.dart';
 import 'dose_screen.dart';
 import 'farmacologico_dose_screen.dart';
 import 'farmacologico_views.dart';
 import 'personal_dose_screen.dart';
+import 'tabla_dosis_screen.dart';
 import 'vademecum_views.dart';
 import '../../../vet_ui/vet_icons.dart';
 
@@ -71,6 +73,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
   ManufacturerPautaCatalog? pautas;
   FarmacologicoCatalog? farmacologico;
   VademecumCatalog? vademecum;
+  TablaDosis? tabla;
   List<PersonalDoseEntry> personal = [];
   String query = '', scope = 'todos', mode = 'farmaco';
   String reviewFilter = 'todas';
@@ -143,18 +146,28 @@ class _VademecumScreenState extends State<VademecumScreen> {
           merged = null;
         }
       }
+      final effectivePautas = merged != null
+          ? ManufacturerPautaCatalog(merged.entries, pautaCatalog?.note ?? '')
+          : pautaCatalog;
+      // La tabla reúne las pautas que el canal deja ver, no el activo crudo:
+      // en integración no debe colarse una referencia pendiente.
+      final marcasVisibles = pautasVisibles(
+        effectivePautas?.pautas ?? const <ManufacturerPauta>[],
+        canal: widget.channel,
+      );
       if (mounted) {
         setState(() {
           catalog = general;
           personal = entries;
-          pautas = merged != null
-              ? ManufacturerPautaCatalog(
-                  merged.entries,
-                  pautaCatalog?.note ?? '',
-                )
-              : pautaCatalog;
+          pautas = effectivePautas;
           farmacologico = farmacoCatalog;
           vademecum = merged;
+          tabla = farmacoCatalog == null
+              ? null
+              : TablaDosis.desde(
+                  principios: farmacoCatalog,
+                  marcas: marcasVisibles,
+                );
         });
       }
     } catch (_) {
@@ -215,9 +228,10 @@ class _VademecumScreenState extends State<VademecumScreen> {
       children: [
         const AppPageHeading(title: 'Vademécum', screens: {'Vademécum'}),
         const Text(
-          'Dos vademécums distintos. Por principio activo: qué pautas '
-          'mencionan el agente y en qué especie. Por nombre comercial: qué '
-          'contiene la marca y qué indica el fabricante.',
+          'Dos vademécums distintos y una tabla de lectura que los reúne sin '
+          'fundirlos. Por principio activo: qué pautas mencionan el agente y '
+          'en qué especie. Por nombre comercial: qué contiene la marca y qué '
+          'indica el fabricante.',
         ),
         const SizedBox(height: 12),
         SegmentedButton<String>(
@@ -232,6 +246,11 @@ class _VademecumScreenState extends State<VademecumScreen> {
               label: Text('Por nombre comercial'),
               icon: Icon(VetIcons.medicineBottle),
             ),
+            ButtonSegment(
+              value: 'tabla',
+              label: Text('Tabla acumulativa'),
+              icon: Icon(VetIcons.table),
+            ),
           ],
           selected: {mode},
           onSelectionChanged: (value) => setState(() => mode = value.first),
@@ -243,7 +262,18 @@ class _VademecumScreenState extends State<VademecumScreen> {
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         const SizedBox(height: 12),
-        if (mode == 'farmaco') ...[
+        if (mode == 'tabla') ...[
+          if (tabla == null)
+            const Text(
+              'No se pudo armar la tabla. Revisa que los dos vademécums estén '
+              'en la app.',
+            )
+          else
+            SizedBox(
+              height: MediaQuery.sizeOf(context).height - 260,
+              child: TablaDosisScreen(tabla: tabla!),
+            ),
+        ] else if (mode == 'farmaco') ...[
           if (widget.personal != null &&
               widget.clinicId != null &&
               !widget.offline)
