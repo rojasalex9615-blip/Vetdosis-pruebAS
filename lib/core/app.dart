@@ -1,3 +1,4 @@
+import '../modules/emergency/presentation/resuscitation_recovery_screen.dart';
 import '../vet_ui/vet_format.dart';
 import '../modules/doses/presentation/farmacologico_dose_screen.dart';
 import '../modules/doses/presentation/calculation_quick_actions.dart';
@@ -1497,6 +1498,14 @@ class CoreShell extends StatelessWidget {
                     onPressed: () => auth!.refresh(),
                     child: const Text('Reintentar conexión'),
                   ),
+                  if (auth?.active != null &&
+                      [ClinicRole.admin, ClinicRole.mvz, ClinicRole.auxiliar]
+                          .contains(auth!.active!.role))
+                    TextButton(
+                      onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
+                        builder: (_) => ResuscitationRecoveryScreen(auth: auth!))),
+                      child: const Text('Recuperar registros locales de RCP'),
+                    ),
                   const SizedBox(height: 16),
                 ],
                 if (model.screen == 'Inicio')
@@ -2239,12 +2248,12 @@ class CoreShell extends StatelessWidget {
         !serverAllowed('Pacientes')) {
       return const Text('Conecta tu cuenta y clínica para abrir el expediente clínico.');
     }
-    if (auth!.offline) {
-      return const Text('Reconecta para consultar o registrar procedimientos clínicos.');
-    }
     if (![ClinicRole.admin, ClinicRole.mvz, ClinicRole.auxiliar]
         .contains(auth!.active!.role)) {
       return const Text('Este módulo requiere acceso clínico.');
+    }
+    if (auth!.offline) {
+      return const Text('Reconecta para consultar o registrar procedimientos clínicos.');
     }
     final emergency = target == ClinicalEntryTarget.emergency;
     return Column(
