@@ -4,6 +4,7 @@ import '../../../vet_ui/vet_icons.dart';
 import '../domain/catalog.dart';
 import '../domain/manufacturer_pauta.dart';
 import '../domain/pauta_review_gate.dart';
+import '../domain/pauta_dose_plan.dart';
 import 'pauta_dose_calculator_screen.dart';
 import 'commercial_package_dose_screen.dart';
 import 'manufacturer_pauta_section.dart';
@@ -472,7 +473,7 @@ class PautaListScreen extends StatelessWidget {
           const SizedBox(height: 8),
           if (canCalculate && mostrarPautasSinRevisar())
             for (final pauta in pautas.where(
-              (p) => p.canCalculate && p.calculator == PautaCalculator.package,
+              (p) => puedeAbrirPautaParaRevision(p, canCalculate: canCalculate),
             ))
               OutlinedButton.icon(
                 onPressed: () => Navigator.push<void>(
