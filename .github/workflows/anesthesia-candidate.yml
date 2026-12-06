@@ -1,7 +1,7 @@
 name: Validar y compilar APK candidata
 on:
   push:
-    branches: [feature/anestesia-analgesia-beta]
+    branches: [feature/anestesia-analgesia-beta, integration/apk-candidata-20261206]
   workflow_dispatch:
     inputs:
       enable_google:
