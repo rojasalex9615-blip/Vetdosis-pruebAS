@@ -386,12 +386,16 @@ class PautaDosePlan {
     );
   }
 
-  /// «por 10 kg (perros) / por 2 kg (gatos)» son dos referencias distintas;
-  /// elegir la primera cambiaría la dosis de la especie que se está revisando.
+  /// «por 10 kg (perros) / por 2 kg (gatos)» y «por 20 kg (o 10 kg si
+  /// necesario)» son referencias distintas; elegir una cambiaría la dosis de
+  /// la especie o de la situación que se está revisando. La equivalencia entre
+  /// paréntesis («por 10 kg (equivalente a 20 mg/kg)») no cuenta como segunda
+  /// referencia porque la unidad de masa por kg no es un denominador de peso.
   static bool _hasMultipleWeightReferences(String reference) {
     final references = RegExp(
       r'(?:por|cada)\s*(?:\d+(?:[.,]\d+)?\s*)?kg\b'
-      r'|/\s*\d+(?:[.,]\d+)?\s*kg\b',
+      r'|/\s*\d+(?:[.,]\d+)?\s*kg\b'
+      r'|\bo\s+\d+(?:[.,]\d+)?\s*kg\b',
       caseSensitive: false,
     ).allMatches(reference.toLowerCase()).length;
     return references > 1;
@@ -502,6 +506,13 @@ class PautaDosePlan {
       caseSensitive: false,
     );
     if (alternatives.hasMatch(reference)) return null;
+    // Agua y alimento (o dos preparaciones) en la misma ficha obligan a
+    // decidir cuál se prepara; el plan no puede elegir por el usuario.
+    final preparations = RegExp(
+      r'\d[\d.,]*(?:\s\d{3})*\s*(?:l|litros?|kg|kilos?|toneladas?)\b',
+      caseSensitive: false,
+    ).allMatches(reference).length;
+    if (preparations > 1) return null;
     final match = RegExp(
       '(\\d[\\d.,]*(?:\\s\\d{3})*)\\s*$unit',
       caseSensitive: false,
@@ -552,11 +563,10 @@ class PautaDosePlan {
   static List<PautaDoseAmount> _fixedFor(ManufacturerPauta pauta) {
     final raw = pauta.doseAmount.trim();
     if (raw.isEmpty) return const [];
-    // «5 (o 2.5 para anestro)» liga cada cantidad a una condición. El plan no
-    // tiene forma de mostrar esa condición, así que no elige una sin contexto.
-    if (RegExp(r'\(\s*o\b', caseSensitive: false).hasMatch(raw)) {
-      return const [];
-    }
+    // «5 (o 2.5 para anestro)» o «3 sobres día 1 luego 1; mitad para menores»
+    // ligan cada cantidad a una condición. El plan no tiene forma de mostrar
+    // esa condición, así que no elige una sin contexto.
+    if (_hasConditionalDoseAlternatives(raw)) return const [];
     final parts = raw
         .split(RegExp(r'\s+o\s+|\s+/\s+'))
         .map((s) => s.trim())
@@ -568,6 +578,16 @@ class PautaDosePlan {
     }
     final amount = _amount(raw, pauta.doseUnit);
     return amount == null ? const [] : [amount];
+  }
+
+  static bool _hasConditionalDoseAlternatives(String raw) {
+    final numbers = RegExp(r'\d+(?:[.,]\d+)?').allMatches(raw).length;
+    if (numbers < 2) return false;
+    if (raw.contains('(') || raw.contains(')')) return true;
+    return RegExp(
+      r'\b(?:para|en caso de|si|cuando)\b',
+      caseSensitive: false,
+    ).hasMatch(raw);
   }
 
   /// Unidad completa: el límite de palabra final no basta para «mcg» (la «g»
