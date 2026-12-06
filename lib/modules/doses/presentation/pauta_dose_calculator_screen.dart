@@ -16,9 +16,17 @@ import 'manufacturer_pauta_section.dart';
 /// No reescribe la pauta. Si la ficha no permite una regla aritmética, muestra
 /// el texto literal y no inventa una dosis.
 class PautaDoseCalculatorScreen extends StatefulWidget {
-  const PautaDoseCalculatorScreen({super.key, required this.pauta});
+  const PautaDoseCalculatorScreen({
+    super.key,
+    required this.pauta,
+    this.canal = const String.fromEnvironment('APP_CHANNEL'),
+  });
 
   final ManufacturerPauta pauta;
+
+  /// Canal de distribución. Se inyecta para probar el aislamiento; en
+  /// producción vale `APP_CHANNEL`.
+  final String canal;
 
   @override
   State<PautaDoseCalculatorScreen> createState() =>
@@ -35,7 +43,8 @@ class _PautaDoseCalculatorScreenState extends State<PautaDoseCalculatorScreen> {
   String? error;
   int fixedIndex = 0;
 
-  PautaDosePlan get plan => PautaDosePlan.from(widget.pauta);
+  PautaDosePlan get plan =>
+      PautaDosePlan.from(widget.pauta, canal: widget.canal);
 
   @override
   void dispose() {
@@ -110,7 +119,7 @@ class _PautaDoseCalculatorScreenState extends State<PautaDoseCalculatorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!mostrarPautasSinRevisar()) {
+    if (!mostrarPautasSinRevisar(widget.canal)) {
       return Scaffold(
         appBar: AppBar(title: const Text('Pauta comercial')),
         body: const Center(child: Text('Pauta no disponible en este canal.')),

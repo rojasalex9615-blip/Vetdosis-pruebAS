@@ -142,4 +142,96 @@ void main() {
     expect(find.byType(PautaDoseCalculatorScreen), findsOneWidget);
     expect(find.text('Dato en revisión, no usar en pacientes'), findsOneWidget);
   });
+
+  testWidgets('el canal de integración no abre la pauta ni por ruta directa', (
+    tester,
+  ) async {
+    final fija = _pauta({
+      'dose_amount': '1',
+      'dose_unit': 'mL',
+      'dose_reference': 'por animal',
+      'rule': 'fija por animal',
+    });
+    await _pump(
+      tester,
+      PautaDoseCalculatorScreen(pauta: fija, canal: 'integration'),
+    );
+
+    expect(find.text('Pauta no disponible en este canal.'), findsOneWidget);
+    expect(find.text('Calcular esta pauta'), findsNothing);
+  });
+
+  testWidgets('beta abre la revisión de un esquema fijo', (tester) async {
+    final fija = _pauta({
+      'dose_amount': '1',
+      'dose_unit': 'mL',
+      'dose_reference': 'por animal',
+      'rule': 'fija por animal',
+    });
+    await _pump(
+      tester,
+      PautaListScreen(
+        title: 'BETA',
+        pautas: [fija],
+        canCalculate: true,
+        canal: 'beta',
+      ),
+    );
+
+    final button = find.text('Calcular pauta específica · Caninos');
+    expect(button, findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Esquema detectado: dosis fija por individuo'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('desarrollo no amplía a esquemas no proporcionales', (
+    tester,
+  ) async {
+    final fija = _pauta({
+      'dose_amount': '1',
+      'dose_unit': 'mL',
+      'dose_reference': 'por animal',
+      'rule': 'fija por animal',
+    });
+    await _pump(
+      tester,
+      PautaListScreen(
+        title: 'DEV',
+        pautas: [fija],
+        canCalculate: true,
+        canal: '',
+      ),
+    );
+
+    expect(find.textContaining('Calcular pauta específica'), findsNothing);
+  });
+
+  testWidgets('beta no abre una pauta con avisos de integridad', (
+    tester,
+  ) async {
+    final dudosa = _pauta({
+      'dose_amount': '1',
+      'dose_unit': 'mL',
+      'dose_reference': 'por animal',
+      'rule': 'fija por animal',
+      'warnings': ['referencia ambigua'],
+    });
+    await _pump(
+      tester,
+      PautaListScreen(
+        title: 'BETA',
+        pautas: [dudosa],
+        canCalculate: true,
+        canal: 'beta',
+      ),
+    );
+
+    expect(find.textContaining('Calcular pauta específica'), findsNothing);
+  });
 }
