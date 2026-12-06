@@ -71,28 +71,15 @@ class ManufacturerPautaCard extends StatelessWidget {
             ),
             if (pauta.manufacturer.isNotEmpty)
               Text(pauta.manufacturer, style: theme.textTheme.bodySmall),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Chip(
-                label: Text(
-                  pauta.isValidated ? 'Validada' : 'Referencia pendiente',
-                ),
-                backgroundColor: pauta.isValidated
-                    ? theme.colorScheme.primaryContainer
-                    : theme.colorScheme.surfaceContainerHighest,
-                labelStyle: theme.textTheme.labelSmall,
-                visualDensity: VisualDensity.compact,
-                side: BorderSide(
-                  color: pauta.isValidated
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.outlineVariant,
-                ),
-              ),
-            ),
             const SizedBox(height: 4),
             Text(pauta.presentation),
             const SizedBox(height: 4),
-            Text('Especie: ${pauta.species}'),
+            Row(
+              children: [
+                Expanded(child: Text('Especie: ${pauta.species}')),
+                _ReviewBadge(validated: pauta.isValidated),
+              ],
+            ),
             SpeciesIcons(species: [pauta.species]),
             if (pauta.route.isNotEmpty) Text('Vía: ${pauta.route}'),
             if (pauta.ingredients.isNotEmpty)
@@ -153,6 +140,35 @@ class ManufacturerPautaCard extends StatelessWidget {
                 child: const Text('Abrir fuente de la pauta'),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Insignia compacta del estado de revisión. Va en la línea de la especie para
+/// no alargar la tarjeta (la lista de pautas se desplaza en pantallas altas).
+class _ReviewBadge extends StatelessWidget {
+  const _ReviewBadge({required this.validated});
+  final bool validated;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: validated
+            ? theme.colorScheme.primaryContainer
+            : theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        validated ? 'Validada' : 'Referencia pendiente',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: validated
+              ? theme.colorScheme.onPrimaryContainer
+              : theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );
