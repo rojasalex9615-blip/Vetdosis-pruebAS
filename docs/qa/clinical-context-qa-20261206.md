@@ -56,3 +56,19 @@ Los contextos ajenos no muestran la nota ni pendientes del original. Salir de es
 Esta prueba cubre recreación de widgets y almacenamiento simulado. No ejecuta Supabase, proceso Android, cifrado nativo, latencia real ni cambios de permisos efectivos. No reemplaza el resultado nativo previo ni la jornada pendiente de #202.
 
 Validación de esta continuación con Flutter 3.47.6: nueva prueba de nota/ámbitos aprobada; batería focal ampliada a siete archivos (incluida recuperación offline) con **22 pruebas aprobadas**. Analyze sin incidencias y diff check limpio. Las 22 incluyen los casos anteriores; no se suman a las 19 como ejecuciones independientes.
+
+## Ronda T12: fallo transitorio y confirmación incierta
+
+Encargo 7461561317, recibido en 7463932554. `test/resuscitation_uncertain_sync_test.dart` parte de un evento capturado por UI. El primer intento explícito falla sin recibo simulado; el segundo registra un recibo simulado y pierde el acuse por timeout; el tercero confirma. La recreación conserva borrador, marca de intento e identificador. Los tres intentos mantienen operación y payload. Abrir otro caso no muestra ni envía ese pendiente; reabrir el original tampoco transmite automáticamente. Solo la confirmación vacía el almacenamiento/índice y deshabilita el envío al reabrir.
+
+El conjunto de recibos simulado contiene una operación. Esto comprueba el contrato que espera el cliente, no la idempotencia real de SQL/Supabase. La brecha remota y la matriz preparada de 20 consultas/5 estancias se describen en [t12-jornada-plan-20261206.md](t12-jornada-plan-20261206.md). Ninguna fila de esa jornada figura como ejecutada integralmente.
+
+### Hallazgo UX-RCP-SYNC-01: estado visual reemplazado después de confirmar
+
+Durante esta prueba, la comprobación inicial de «Sincronizado con el expediente» falló. La inspección de los Text montados mostró «Borrador cifrado guardado» y «Pendientes: 0 · Confirmados en esta sesión: 1». La inspección del almacenamiento comprobó que el evento confirmado ya no era pendiente y el contador de envíos permaneció en tres después de reabrir.
+
+Causa en `EmergencyWorkspace`: `save()` llama a `persist()` al quitar el evento confirmado y muestra el estado de sincronización antes de que ese guardado local termine. El callback asíncrono de `persist()` actualiza después el mismo estado con el mensaje local. No se observó pérdida ni reenvío en este caso; sí una ambigüedad entre confirmación remota y guardado local.
+
+No se modificó la app para corregirlo: la ronda está limitada a pruebas e inventario. Se informa para una corrección acotada posterior que conserve el estado de confirmación o separe los estados local/remoto. La prueba de entrega exige los datos durables, contador de pendientes y ausencia de reenvíos; no fija como comportamiento deseado el mensaje ambiguo actual. La evidencia no permite dar este hallazgo por corregido.
+
+Validación de esta ronda: Flutter 3.47.6, analyze sin incidencias; batería focal de ocho archivos con **23 pruebas aprobadas**. El primer intento de la prueba falló en la aserción del mensaje de sincronización y originó UX-RCP-SYNC-01, aún abierto. La prueba final verifica las garantías de persistencia/reintento, sin exigir ni normalizar ese mensaje ambiguo. Matriz comprobada con 20 IDs de consulta y 5 de estancia únicos, todos pendientes de ejecución integrada. Diff check limpio.
