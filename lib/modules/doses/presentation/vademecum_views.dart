@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../domain/catalog.dart';
 import '../domain/manufacturer_pauta.dart';
+import '../domain/pauta_review_gate.dart';
+import '../domain/pauta_dose_plan.dart';
+import 'pauta_dose_calculator_screen.dart';
 import 'commercial_package_dose_screen.dart';
 import 'manufacturer_pauta_section.dart';
 
@@ -410,12 +413,17 @@ class PautaListScreen extends StatelessWidget {
     this.subtitle,
     this.canCalculate = false,
     this.onOpenDrugCalculator,
+    this.canal = const String.fromEnvironment('APP_CHANNEL'),
   });
   final String title;
   final String? subtitle;
   final List<ManufacturerPauta> pautas;
   final bool canCalculate;
   final VoidCallback? onOpenDrugCalculator;
+
+  /// Canal de distribución. Se inyecta para poder probar el aislamiento sin
+  /// cambiar la compilación; en producción vale `APP_CHANNEL`.
+  final String canal;
 
   ManufacturerPauta? get _packagePauta {
     for (final pauta in pautas) {
@@ -468,6 +476,25 @@ class PautaListScreen extends StatelessWidget {
               ),
           ],
           const SizedBox(height: 8),
+          if (canCalculate && mostrarPautasSinRevisar(canal))
+            for (final pauta in pautas.where(
+              (p) => puedeAbrirPautaParaRevision(
+                p,
+                canCalculate: canCalculate,
+                canal: canal,
+              ),
+            ))
+              OutlinedButton.icon(
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        PautaDoseCalculatorScreen(pauta: pauta, canal: canal),
+                  ),
+                ),
+                icon: const Icon(VetIcons.calculator),
+                label: Text('Calcular pauta específica · ${pauta.species}'),
+              ),
           ManufacturerPautaSection(pautas: pautas),
         ],
       ),
