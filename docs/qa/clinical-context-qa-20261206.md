@@ -46,3 +46,13 @@ Sin merge de PR, APK nueva/publicación, migraciones, cambios de permisos, main/
 - Batería focal de contexto, recuperación RCP, nota/retorno, atención de citas y anestesia de solo lectura — 19 aprobadas en total, incluidas las 6 de contexto.
 - `git diff --check` sin incidencias.
 - No se repite la batería completa de 1608 pruebas ni se atribuye su resultado a este nuevo SHA. Esa evidencia pertenece a la base #205.
+
+## Continuación: nota RCP y separación entre contextos
+
+`test/resuscitation_note_scope_recovery_test.dart` agrega un recorrido sintético de widgets con `ClinicalDraftStore`, base Sembast en memoria y `TestCipher` simulado. Se escribe una nota en el campo real y se pulsa «Guardar borrador local» sin pulsar previamente un evento. Se comprueba el estado de guardado y se recrea el workspace cuatro veces, cambiando por separado usuario, clínica, paciente y caso.
+
+Los contextos ajenos no muestran la nota ni pendientes del original. Salir de esos contextos vacíos no cambia la operación original almacenada. Al restaurar el contexto original reaparece la nota como pendiente. Solo «Sincronizar pendientes» invoca el callback remoto simulado, una vez y con la operación original. Tras confirmarse, la recreación y el índice de recuperación no ofrecen de nuevo la nota pendiente.
+
+Esta prueba cubre recreación de widgets y almacenamiento simulado. No ejecuta Supabase, proceso Android, cifrado nativo, latencia real ni cambios de permisos efectivos. No reemplaza el resultado nativo previo ni la jornada pendiente de #202.
+
+Validación de esta continuación con Flutter 3.47.6: nueva prueba de nota/ámbitos aprobada; batería focal ampliada a siete archivos (incluida recuperación offline) con **22 pruebas aprobadas**. Analyze sin incidencias y diff check limpio. Las 22 incluyen los casos anteriores; no se suman a las 19 como ejecuciones independientes.
