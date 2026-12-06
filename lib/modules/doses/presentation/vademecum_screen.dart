@@ -10,6 +10,8 @@ import '../domain/catalog.dart';
 import '../domain/manufacturer_pauta.dart';
 import '../domain/pauta_farmacologica.dart';
 import '../domain/pauta_review_gate.dart';
+import '../domain/tabla_dosis.dart';
+import 'tabla_dosis_screen.dart';
 import 'dose_screen.dart';
 import 'farmacologico_dose_screen.dart';
 import 'farmacologico_views.dart';
@@ -189,6 +191,28 @@ class _VademecumScreenState extends State<VademecumScreen> {
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         const SizedBox(height: 12),
+        if (mostrarPautasSinRevisar() && farmacologico != null)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.table_chart_outlined),
+            label: const Text('Tabla acumulativa'),
+            onPressed: () {
+              final principios = farmacologico;
+              if (principios == null || !mostrarPautasSinRevisar()) return;
+              final tabla = TablaDosis.desde(
+                principios: principios,
+                marcas: pautaList,
+              );
+              Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Vademécum')),
+                    body: TablaDosisScreen(tabla: tabla),
+                  ),
+                ),
+              );
+            },
+          ),
         if (mode == 'farmaco') ...[
           if (widget.personal != null &&
               widget.clinicId != null &&
