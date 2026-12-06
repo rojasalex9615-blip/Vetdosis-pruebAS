@@ -993,6 +993,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                             repository: widget.repository,
                             member: widget.member,
                             identity: widget.identity,
+                            ai: widget.ai,
                           ),
                         ),
                       ),
