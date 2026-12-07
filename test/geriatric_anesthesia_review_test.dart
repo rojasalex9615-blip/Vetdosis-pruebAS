@@ -37,7 +37,7 @@ void main() {
       home: AnesthesiaScreen(geriatricCatalog: catalog),
     ));
     await tester.tap(find.text('Revisión geriátrica (solo referencia)'));
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(find.byType(GeriatricAnesthesiaReview), findsOneWidget);
     expect(find.textContaining('no validado'), findsOneWidget);
@@ -47,15 +47,17 @@ void main() {
     expect(find.textContaining('Irish Vet J 2008'), findsWidgets);
 
     await tester.tap(find.byKey(const ValueKey('geriatric-category-filter')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Dosis').last);
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(find.text('80 registros visibles'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('geriatric-species-filter')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Gato').last);
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(find.textContaining('Especie: Gato'), findsWidgets);
   });
 
@@ -71,7 +73,7 @@ void main() {
     expect(find.text('Comorbilidades y función basal'), findsOneWidget);
 
     await tester.tap(find.text('Plan anestésico y analgesia'));
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(find.text('Plan por etapas — preanestesia'), findsOneWidget);
     expect(find.text('Plan por etapas — transanestesia'), findsOneWidget);
     expect(find.text('Plan por etapas — recuperación'), findsOneWidget);
