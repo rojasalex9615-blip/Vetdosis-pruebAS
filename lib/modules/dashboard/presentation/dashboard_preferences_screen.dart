@@ -93,7 +93,7 @@ class _DashboardPreferencesScreenState
       setState(() {
         order = widget.eligibleModules.map((module) => module.id).toList();
         loading = false;
-        message = 'No se pudieron cargar las preferencias guardadas. Puedes restaurarlas o volver a intentarlo.';
+        message = 'No se pudieron cargar las preferencias guardadas. Puedes restablecer los valores iniciales antes de guardar.';
       });
     }
   }
