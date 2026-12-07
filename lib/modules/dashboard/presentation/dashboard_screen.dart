@@ -603,7 +603,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                   TextButton.icon(
-                    onPressed: _preferencesReady && m.member != null
+                    onPressed: _preferencesReady &&
+                            m.member != null &&
+                            _availableHomeModules.isNotEmpty
                         ? _openPersonalization
                         : null,
                     icon: const Icon(Icons.tune_rounded, size: 18),
