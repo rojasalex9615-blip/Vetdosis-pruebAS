@@ -127,10 +127,27 @@ class LocalDashboardPreferencesStore {
     required DashboardPreferences value,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = await prefs.setString(_key(scope), value.toJson());
-    if (!saved) {
-      throw StateError('No se pudieron guardar las preferencias del Inicio.');
+    final key = _key(scope);
+    try {
+      final saved = await prefs.setString(key, value.toJson());
+      if (saved) return;
+    } catch (_) {
+      // SharedPreferences may have updated its in-memory cache before the
+      // platform write failed. Reload below to reconcile with persisted data.
     }
+
+    try {
+      await prefs.reload();
+    } catch (_) {
+      throw StateError(
+        'No se pudo confirmar si los cambios del Inicio llegaron a guardarse. '
+        'Vuelve a cargar las preferencias antes de continuar.',
+      );
+    }
+    throw StateError(
+      'No se guardaron los cambios del Inicio. Se recargaron las preferencias '
+      'persistidas para descartar el borrador rechazado.',
+    );
   }
 
   Future<void> clear(String scope) async {
