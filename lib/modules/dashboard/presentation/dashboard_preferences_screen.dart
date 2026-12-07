@@ -160,11 +160,11 @@ class _DashboardPreferencesScreenState
     try {
       await store.save(scope: scope, value: draft);
       if (mounted) Navigator.pop(context, true);
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() {
           saving = false;
-          message = 'No se pudo confirmar el guardado. Las preferencias se recargaron cuando fue posible; vuelve a cargar antes de seguir si persiste la incertidumbre.';
+          message = error.toString().replaceFirst('Bad state: ', '');
         });
       }
     }
