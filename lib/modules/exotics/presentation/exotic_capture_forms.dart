@@ -264,15 +264,25 @@ Future<CapturaGuardada> capturarRecinto(
   BuildContext context, {
   required ExoticWriteRepository repositorio,
   required String clinicId,
+  ExoticEnclosure? recinto,
 }) => _abrir(
   context,
-  _FormularioRecinto(repositorio: repositorio, clinicId: clinicId),
+  _FormularioRecinto(
+    repositorio: repositorio,
+    clinicId: clinicId,
+    recinto: recinto,
+  ),
 );
 
 class _FormularioRecinto extends StatefulWidget {
-  const _FormularioRecinto({required this.repositorio, required this.clinicId});
+  const _FormularioRecinto({
+    required this.repositorio,
+    required this.clinicId,
+    this.recinto,
+  });
   final ExoticWriteRepository repositorio;
   final String clinicId;
+  final ExoticEnclosure? recinto;
   @override
   State<_FormularioRecinto> createState() => _FormularioRecintoState();
 }
@@ -301,6 +311,36 @@ class _FormularioRecintoState extends State<_FormularioRecinto> {
       k: TextEditingController(),
   };
   String? _tipo;
+
+  @override
+  void initState() {
+    super.initState();
+    final recinto = widget.recinto;
+    if (recinto == null) return;
+    _nombre.text = recinto.nombre;
+    _especie.text = recinto.especie;
+    _notas.text = recinto.notas;
+    _tipo = recinto.tipo;
+    final valores = <String, double?>{
+      'temp_caliente_min': recinto.tempCalienteMin,
+      'temp_caliente_max': recinto.tempCalienteMax,
+      'temp_fria_min': recinto.tempFriaMin,
+      'temp_fria_max': recinto.tempFriaMax,
+      'humedad_min': recinto.humedadMin,
+      'humedad_max': recinto.humedadMax,
+      'uv_min': recinto.uvMin,
+      'uv_max': recinto.uvMax,
+      'ph_min': recinto.phMin,
+      'ph_max': recinto.phMax,
+      'amoniaco_max': recinto.amoniacoMax,
+      'nitrito_max': recinto.nitritoMax,
+      'salinidad_min': recinto.salinidadMin,
+      'salinidad_max': recinto.salinidadMax,
+    };
+    for (final entry in valores.entries) {
+      if (entry.value != null) _rangos[entry.key]!.text = '${entry.value}';
+    }
+  }
 
   @override
   void dispose() {
@@ -346,7 +386,7 @@ class _FormularioRecintoState extends State<_FormularioRecinto> {
   Widget build(BuildContext context) {
     final conAgua = _recintosConAgua.contains(_tipo);
     return _HojaDeCaptura(
-      titulo: 'Nuevo recinto',
+      titulo: widget.recinto == null ? 'Nuevo recinto' : 'Editar recinto',
       icono: VetIcons.thermometer,
       aviso:
           'Deja en blanco los rangos que este recinto no vigile. El panel '
@@ -417,6 +457,7 @@ class _FormularioRecintoState extends State<_FormularioRecinto> {
       ],
       guardar: (operacion) => widget.repositorio.guardarRecinto(
         clinicId: widget.clinicId,
+        id: widget.recinto?.id,
         nombre: _nombre.text.trim(),
         tipo: _tipo!,
         especie: _vacioANulo(_especie.text),

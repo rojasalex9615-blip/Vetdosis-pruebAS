@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
@@ -24,6 +26,14 @@ class _BrokenExoticRepo implements ExoticDashboardRepository {
   @override
   Future<ExoticSnapshot> load(String clinicId) async =>
       throw Exception('sin red');
+}
+
+class _DelayedExoticRepo implements ExoticDashboardRepository {
+  final requests = <String, Completer<ExoticSnapshot>>{};
+
+  @override
+  Future<ExoticSnapshot> load(String clinicId) =>
+      (requests[clinicId] = Completer<ExoticSnapshot>()).future;
 }
 
 const _miembro = ClinicMembership(
@@ -209,6 +219,71 @@ void main() {
   });
 
   group('el dashboard no inventa datos', () {
+    testWidgets('descarta una carga tardía al cambiar de clínica', (
+      tester,
+    ) async {
+      final repo = _DelayedExoticRepo();
+      const otraClinica = ClinicMembership(
+        clinicId: 'c2',
+        clinicName: 'Otra clínica',
+        userId: 'u1',
+        role: ClinicRole.mvz,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ExoticsDashboard(member: _miembro, repository: repo),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(repo.requests.keys, contains('c1'));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ExoticsDashboard(member: otraClinica, repository: repo),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(repo.requests.keys, contains('c2'));
+      repo.requests['c2']!.complete(
+        const ExoticSnapshot(
+          specimens: [
+            ExoticSpecimen(
+              id: 'b',
+              nombre: 'Beto',
+              especie: 'Ninfa',
+              taxon: ExoticTaxon.aves,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      repo.requests['c1']!.complete(
+        const ExoticSnapshot(
+          specimens: [
+            ExoticSpecimen(
+              id: 'a',
+              nombre: 'Ala',
+              especie: 'Ninfa',
+              taxon: ExoticTaxon.aves,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Ala'), findsNothing);
+      await tester.enterText(find.byType(TextField).first, 'Beto');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Beto · Ninfa'), findsOneWidget);
+    });
+
     testWidgets('sin repositorio no pinta cifras, declara lo que falta', (
       tester,
     ) async {

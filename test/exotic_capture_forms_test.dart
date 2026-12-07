@@ -9,7 +9,7 @@ import 'package:vetdosis_pro/modules/exotics/presentation/exotics_dashboard.dart
 /// Repositorio de lectura de mentira.
 class _FakeRead implements ExoticDashboardRepository {
   _FakeRead(this.snapshot);
-  final ExoticSnapshot snapshot;
+  ExoticSnapshot snapshot;
   int llamadas = 0;
   @override
   Future<ExoticSnapshot> load(String clinicId) async {
@@ -21,10 +21,11 @@ class _FakeRead implements ExoticDashboardRepository {
 /// Repositorio de escritura que apunta lo que le piden y puede fallar a
 /// voluntad, para comprobar el reintento sin duplicado.
 class _FakeWrite implements ExoticWriteRepository {
-  _FakeWrite({this.fallarVeces = 0});
+  _FakeWrite({this.fallarVeces = 0, this.onSaved});
 
   /// Cuántas de las primeras llamadas deben fallar antes de funcionar.
   int fallarVeces;
+  final void Function(String metodo)? onSaved;
 
   final llamadas = <String>[];
   final operaciones = <String>[];
@@ -38,6 +39,7 @@ class _FakeWrite implements ExoticWriteRepository {
       fallarVeces--;
       throw const ExoticWriteException('sin_red', 'No hay conexión.');
     }
+    onSaved?.call(metodo);
     return 'id-${llamadas.length}';
   }
 
@@ -52,9 +54,11 @@ class _FakeWrite implements ExoticWriteRepository {
     String? notas,
     required String operation,
   }) => _registrar('guardarRecinto', {
+    'id': id,
     'nombre': nombre,
     'tipo': tipo,
     'rangos': rangos,
+    'notas': notas,
     'operation': operation,
   });
 
@@ -319,32 +323,35 @@ void main() {
 
   group('los catálogos coinciden con los CHECK de la base', () {
     test('tipos de recinto', () {
-      expect(tiposDeRecinto.keys, containsAll(<String>[
-        'terrario',
-        'aviario',
-        'acuaterrario',
-        'acuario',
-        'encierro',
-        'incubadora',
-      ]));
+      expect(
+        tiposDeRecinto.keys,
+        containsAll(<String>[
+          'terrario',
+          'aviario',
+          'acuaterrario',
+          'acuario',
+          'encierro',
+          'incubadora',
+        ]),
+      );
       expect(tiposDeRecinto, hasLength(6));
     });
 
     test('tipos de marcaje y regímenes', () {
-      expect(tiposDeMarcaje.keys, containsAll(<String>[
-        'microchip',
-        'anillo',
-        'muesca',
-        'tatuaje',
-        'foto',
-      ]));
-      expect(regimenesLegales.keys, containsAll(<String>[
-        'cites',
-        'semarnat',
-        'uma',
-        'pimvs',
-        'otro',
-      ]));
+      expect(
+        tiposDeMarcaje.keys,
+        containsAll(<String>[
+          'microchip',
+          'anillo',
+          'muesca',
+          'tatuaje',
+          'foto',
+        ]),
+      );
+      expect(
+        regimenesLegales.keys,
+        containsAll(<String>['cites', 'semarnat', 'uma', 'pimvs', 'otro']),
+      );
     });
 
     test('eventos fisiológicos incluyen ecdisis retenida y postura', () {
@@ -355,12 +362,15 @@ void main() {
     });
 
     test('estados de nidada', () {
-      expect(estadosDeNidada.keys, containsAll(<String>[
-        'incubando',
-        'eclosionada',
-        'perdida',
-        'cancelada',
-      ]));
+      expect(
+        estadosDeNidada.keys,
+        containsAll(<String>[
+          'incubando',
+          'eclosionada',
+          'perdida',
+          'cancelada',
+        ]),
+      );
     });
   });
 
@@ -414,6 +424,106 @@ void main() {
   });
 
   group('el formulario de lectura respeta lo que el recinto declara', () {
+    testWidgets('guardar recinto recarga el panel con el registro persistido', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final lectura = _FakeRead(const ExoticSnapshot(specimens: [_tortuga]));
+      final escritura = _FakeWrite(
+        onSaved: (metodo) {
+          if (metodo == 'guardarRecinto') {
+            lectura.snapshot = const ExoticSnapshot(
+              specimens: [_tortuga],
+              enclosures: [
+                ExoticEnclosure(
+                  id: 'nuevo',
+                  nombre: 'Terrario nuevo',
+                  tipo: 'terrario',
+                ),
+              ],
+            );
+          }
+        },
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ExoticsDashboard(
+                member: _miembroCon(ClinicRole.mvz),
+                repository: lectura,
+                writeRepository: escritura,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(lectura.llamadas, 1);
+
+      await tester.tap(find.text('Nuevo recinto'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nombre *'),
+        'Terrario nuevo',
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Terrario').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+      await tester.pumpAndSettle();
+
+      expect(escritura.llamadas, ['guardarRecinto']);
+      expect(lectura.llamadas, 2);
+      expect(find.text('Terrario nuevo'), findsOneWidget);
+      expect(find.text('1'), findsWidgets);
+    });
+
+    testWidgets('editar recinto conserva id, rangos y notas', (tester) async {
+      final escritura = _FakeWrite();
+      await _montar(
+        tester,
+        datos: const ExoticSnapshot(
+          enclosures: [
+            ExoticEnclosure(
+              id: 'r-edit',
+              nombre: 'Terrario A',
+              tipo: 'terrario',
+              especie: 'Iguana',
+              notas: 'Luz diaria',
+              tempCalienteMin: 32,
+              tempCalienteMax: 36,
+            ),
+          ],
+        ),
+        escritura: escritura,
+      );
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Editar recinto'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextFormField>(
+              find.widgetWithText(TextFormField, 'Nombre *'),
+            )
+            .controller!
+            .text,
+        'Terrario A',
+      );
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Guardar'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+      await tester.pumpAndSettle();
+      final args = escritura.argumentos.single;
+      expect(args['id'], 'r-edit');
+      expect(args['notas'], 'Luz diaria');
+      final rangos = args['rangos']! as Map<String, double?>;
+      expect(rangos['temp_caliente_min'], 32);
+      expect(rangos['temp_caliente_max'], 36);
+    });
+
     testWidgets('solo pregunta por los parámetros declarados', (tester) async {
       await _montar(
         tester,
