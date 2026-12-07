@@ -58,6 +58,7 @@ class _DashboardPreferencesScreenState
   late List<String> order;
   bool loading = true;
   bool saving = false;
+  bool loadFailed = false;
   String? message;
 
   Set<String> get eligibleIds =>
@@ -86,6 +87,7 @@ class _DashboardPreferencesScreenState
             if (!next.order.contains(module.id)) module.id,
         ];
         loading = false;
+        loadFailed = false;
         message = null;
       });
     } catch (_) {
@@ -93,7 +95,8 @@ class _DashboardPreferencesScreenState
       setState(() {
         order = widget.eligibleModules.map((module) => module.id).toList();
         loading = false;
-        message = 'No se pudieron cargar las preferencias guardadas. Puedes restablecer los valores iniciales antes de guardar.';
+        loadFailed = true;
+        message = 'No se pudieron cargar las preferencias guardadas. Reintenta la carga o restablece los valores iniciales antes de guardar.';
       });
     }
   }
@@ -129,8 +132,17 @@ class _DashboardPreferencesScreenState
     });
   }
 
+  Future<void> _retryLoad() async {
+    setState(() {
+      loading = true;
+      message = null;
+    });
+    await _load();
+  }
+
   void _restore() {
     setState(() {
+      loadFailed = false;
       draft = DashboardPreferences.defaults(
         dashboardHomeModules.map((module) => module.id).toList(),
       );
@@ -140,7 +152,7 @@ class _DashboardPreferencesScreenState
   }
 
   Future<void> _save() async {
-    if (loading || saving) return;
+    if (loading || saving || loadFailed) return;
     setState(() {
       saving = true;
       message = null;
@@ -152,7 +164,7 @@ class _DashboardPreferencesScreenState
       if (mounted) {
         setState(() {
           saving = false;
-          message = 'No se pudieron guardar los cambios. No se aplicaron.';
+          message = 'No se pudo confirmar el guardado. Las preferencias se recargaron cuando fue posible; vuelve a cargar antes de seguir si persiste la incertidumbre.';
         });
       }
     }
@@ -285,6 +297,12 @@ class _DashboardPreferencesScreenState
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  if (loadFailed)
+                    TextButton.icon(
+                      onPressed: saving || loading ? null : _retryLoad,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Reintentar carga'),
+                    ),
                   TextButton.icon(
                     onPressed: saving ? null : _restore,
                     icon: const Icon(Icons.restart_alt_rounded),
@@ -295,7 +313,7 @@ class _DashboardPreferencesScreenState
                     child: const Text('Cancelar'),
                   ),
                   FilledButton.icon(
-                    onPressed: saving ? null : _save,
+                    onPressed: saving || loadFailed ? null : _save,
                     icon: const Icon(Icons.save_outlined),
                     label: Text(saving ? 'Guardando...' : 'Guardar'),
                   ),
