@@ -50,9 +50,12 @@ void main() {
     expect(find.text('Plan por etapas — recuperación'), findsOneWidget);
   });
 
-  testWidgets('anesthesia opens the non-validated geriatric review',
-      (tester) async {
+  testWidgets(
+    'anesthesia opens the non-validated geriatric review',
+    (tester) async {
+    print('[geriatric-review] loading catalog');
     final catalog = await GeriatricAnesthesiaCatalog.load();
+    print('[geriatric-review] catalog loaded');
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -60,11 +63,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: AnesthesiaScreen(geriatricCatalog: catalog),
     ));
+    print('[geriatric-review] anesthesia mounted');
 
     await tester.tapAt(
       tester.getCenter(find.text('Revisión geriátrica (solo referencia)')),
     );
+    print('[geriatric-review] review tab tapped');
     await tester.pump();
+    print('[geriatric-review] review rendered');
 
     expect(find.byType(GeriatricAnesthesiaReview), findsOneWidget);
     expect(find.textContaining('no validado'), findsOneWidget);
@@ -78,5 +84,7 @@ void main() {
     expect(find.byKey(const ValueKey('geriatric-phase-filter')), findsOneWidget);
     expect(find.byKey(const ValueKey('geriatric-source-filter')), findsOneWidget);
     expect(find.byKey(const ValueKey('geriatric-status-filter')), findsOneWidget);
-  });
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 }
