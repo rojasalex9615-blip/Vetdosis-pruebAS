@@ -95,7 +95,20 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
   void _onQueryChanged(String value) {
     _timer?.cancel();
     _timer = Timer(widget.debounce, () {
-      if (mounted) setState(() => query = value);
+      if (!mounted) return;
+      setState(() {
+        query = value;
+        // Un filtro por apartado que deja de tener coincidencias escondería
+        // resultados de otros apartados y, si solo queda un grupo, la fila de
+        // chips desaparece y no habría forma de soltarlo: se suelta solo.
+        if (_filter != null) {
+          final outcome =
+              _index?.search(value) ?? const SearchOutcome(query: '');
+          if (!outcome.groups.any((group) => group.scope == _filter)) {
+            _filter = null;
+          }
+        }
+      });
     });
   }
 

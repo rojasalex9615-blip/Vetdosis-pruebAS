@@ -180,6 +180,38 @@ void main() {
     expect(find.text('Luna'), findsNothing);
   });
 
+  testWidgets('el filtro de apartado se suelta si la búsqueda deja de tenerlo', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      loader: Loader(),
+      scopes: const [SearchScope.patients, SearchScope.inventory],
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('universal-search-field')),
+      'luna',
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Inventario (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lunavit'), findsOneWidget);
+    expect(find.text('Luna'), findsNothing);
+
+    // «michi» ya no coincide con Inventario y solo queda el grupo de
+    // Pacientes: el filtro viejo no debe ocultar el resultado válido.
+    await tester.enterText(
+      find.byKey(const ValueKey('universal-search-field')),
+      'michi',
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Michi'), findsOneWidget);
+    expect(find.text('Lunavit'), findsNothing);
+    expect(find.textContaining('Sin coincidencias'), findsNothing);
+  });
+
   testWidgets('abrir un resultado avisa al armazón y cierra el buscador', (
     tester,
   ) async {
