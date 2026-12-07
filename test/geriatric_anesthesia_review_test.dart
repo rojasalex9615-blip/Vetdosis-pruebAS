@@ -30,7 +30,27 @@ void main() {
     expect(acepromazine.source, contains('Irish Vet J 2008'));
   });
 
-  testWidgets('anesthesia keeps geriatric assessment, staged plan, and review in one flow',
+  testWidgets('anesthesia keeps geriatric assessment and staged plan in one flow',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(home: AnesthesiaScreen()));
+    expect(find.text('Fragilidad (escala y resultado registrado por MVZ)'),
+        findsOneWidget);
+    expect(find.text('Comorbilidades y función basal'), findsOneWidget);
+
+    await tester.tapAt(
+      tester.getCenter(find.text('Plan anestésico y analgesia')),
+    );
+    await tester.pump();
+    expect(find.text('Plan por etapas — preanestesia'), findsOneWidget);
+    expect(find.text('Plan por etapas — transanestesia'), findsOneWidget);
+    expect(find.text('Plan por etapas — recuperación'), findsOneWidget);
+  });
+
+  testWidgets('anesthesia opens the non-validated geriatric review',
       (tester) async {
     final catalog = await GeriatricAnesthesiaCatalog.load();
     tester.view.physicalSize = const Size(1200, 2400);
@@ -40,20 +60,18 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: AnesthesiaScreen(geriatricCatalog: catalog),
     ));
-    expect(find.text('Fragilidad (escala y resultado registrado por MVZ)'),
-        findsOneWidget);
-    expect(find.text('Comorbilidades y función basal'), findsOneWidget);
 
-    await tester.tap(find.text('Plan anestésico y analgesia'));
-    await tester.pump();
-    expect(find.text('Plan por etapas — preanestesia'), findsOneWidget);
-    expect(find.text('Plan por etapas — transanestesia'), findsOneWidget);
-    expect(find.text('Plan por etapas — recuperación'), findsOneWidget);
-
-    await tester.tap(find.text('Revisión geriátrica (solo referencia)'));
+    await tester.tapAt(
+      tester.getCenter(find.text('Revisión geriátrica (solo referencia)')),
+    );
     await tester.pump();
 
     expect(find.byType(GeriatricAnesthesiaReview), findsOneWidget);
+    expect(find.textContaining('no validado'), findsOneWidget);
+    expect(
+      find.textContaining('no prescribe, calcula ni se incorpora automáticamente'),
+      findsOneWidget,
+    );
     expect(find.text('24 registros visibles'), findsOneWidget);
     expect(find.byKey(const ValueKey('geriatric-category-filter')), findsOneWidget);
     expect(find.byKey(const ValueKey('geriatric-species-filter')), findsOneWidget);
