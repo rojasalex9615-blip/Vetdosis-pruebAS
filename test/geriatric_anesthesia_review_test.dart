@@ -34,7 +34,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AnesthesiaScreen()));
     await tester.tap(find.text('Revisión geriátrica (solo referencia)'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.byType(GeriatricAnesthesiaReview), findsOneWidget);
     expect(find.textContaining('no validado'), findsOneWidget);
@@ -59,12 +60,21 @@ void main() {
   testWidgets('preanesthetic review fields remain in the existing form',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AnesthesiaScreen()));
+    await tester.scrollUntilVisible(
+      find.text('Fragilidad (escala y resultado registrado por MVZ)'),
+      300,
+    );
     expect(find.text('Fragilidad (escala y resultado registrado por MVZ)'),
         findsOneWidget);
     expect(find.text('Comorbilidades y función basal'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Plan anestésico y analgesia'));
     await tester.tap(find.text('Plan anestésico y analgesia'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Plan por etapas — preanestesia'),
+      300,
+    );
     expect(find.text('Plan por etapas — preanestesia'), findsOneWidget);
     expect(find.text('Plan por etapas — transanestesia'), findsOneWidget);
     expect(find.text('Plan por etapas — recuperación'), findsOneWidget);
