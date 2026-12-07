@@ -144,6 +144,7 @@ class LocalDashboardPreferencesStore {
         'Vuelve a cargar las preferencias antes de continuar.',
       );
     }
+    if (prefs.getString(key) == value.toJson()) return;
     throw StateError(
       'No se guardaron los cambios del Inicio. Se recargaron las preferencias '
       'persistidas para descartar el borrador rechazado.',
