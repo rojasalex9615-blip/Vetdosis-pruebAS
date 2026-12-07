@@ -35,7 +35,11 @@ class FilaDosis {
     required this.anio,
     required this.estado,
     required this.id,
-  });
+    List<String> advertencias = const <String>[],
+    List<String>? warnings,
+  }) : advertencias = warnings == null
+           ? List.unmodifiable(advertencias)
+           : List.unmodifiable(warnings);
 
   final String id;
 
@@ -49,6 +53,13 @@ class FilaDosis {
   final String? anio;
   final String estado;
 
+  /// Advertencias de integridad de la fuente (p. ej. las de una pauta de
+  /// marca). Se conservan al exportar para que no se pierdan en el CSV.
+  final List<String> advertencias;
+
+  /// Alias en inglés para compatibilidad con el vocabulario del dominio.
+  List<String> get warnings => advertencias;
+
   /// Las 15 columnas en el orden en que se leen y se exportan.
   Map<String, String> get columnas => {
     'Tipo': origen.etiqueta,
@@ -61,7 +72,7 @@ class FilaDosis {
     'Vía': via,
     'Intervalo': intervalo,
     'Duración': duracion,
-    'Condiciones': condiciones,
+    'Condiciones': _condicionesConAdvertencias(condiciones, advertencias),
     'Edad y peso': edadPeso,
     'Fuente': fuente,
     'Año': anio ?? '—',
@@ -224,6 +235,7 @@ class TablaDosis {
           duracion: _texto(pauta.duration),
           condiciones: _texto(pauta.contraindications),
           edadPeso: _texto(pauta.ageWeightLimits),
+          advertencias: List.unmodifiable(pauta.warnings),
           fuente: _texto(pauta.manufacturer),
           anio: _anio(pauta.consultedAt, pauta.evidenceSection),
           estado: pauta.state.trim().isEmpty
@@ -239,6 +251,19 @@ class TablaDosis {
           'principios activos y las ${marcas.length} pautas de marcas. No es '
           'validación clínica ni sustituye a la fuente citada.',
     );
+  }
+
+  static String _condicionesConAdvertencias(
+    String contraindicaciones,
+    List<String> advertencias,
+  ) {
+    final base = _texto(contraindicaciones);
+    if (advertencias.isEmpty) return base;
+    final aviso = advertencias.map((a) => a.trim()).where((a) => a.isNotEmpty).join('; ');
+    if (aviso.isEmpty) return base;
+    final etiqueta = 'Advertencias: $aviso';
+    if (base == '—') return etiqueta;
+    return '$base · $etiqueta';
   }
 
   static String _texto(String? valor) {
