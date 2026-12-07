@@ -17,7 +17,7 @@ enum OrigenDosis {
 /// Es una vista de lectura sobre los dos catálogos: no guarda dosis propias ni
 /// promedia autores. Cada fila repite lo que dice su fuente.
 class FilaDosis {
-  const FilaDosis({
+  FilaDosis({
     required this.origen,
     required this.especie,
     required this.grupos,
@@ -37,9 +37,7 @@ class FilaDosis {
     required this.id,
     List<String> advertencias = const <String>[],
     List<String>? warnings,
-  }) : advertencias = warnings == null
-           ? List.unmodifiable(advertencias)
-           : List.unmodifiable(warnings);
+  }) : advertencias = List.unmodifiable(warnings ?? advertencias);
 
   final String id;
 
@@ -72,7 +70,7 @@ class FilaDosis {
     'Vía': via,
     'Intervalo': intervalo,
     'Duración': duracion,
-    'Condiciones': _condicionesConAdvertencias(condiciones, advertencias),
+    'Condiciones': TablaDosis._condicionesConAdvertencias(condiciones, advertencias),
     'Edad y peso': edadPeso,
     'Fuente': fuente,
     'Año': anio ?? '—',
