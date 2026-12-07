@@ -169,7 +169,15 @@ class _GeriatricAnesthesiaReviewState extends State<GeriatricAnesthesiaReview> {
             child: Text('No hay registros que coincidan con los filtros.'),
           )
         else
-          for (final entry in visible) _entryCard(context, entry),
+          SizedBox(
+            height: 480,
+            child: ListView.builder(
+              key: const ValueKey('geriatric-results-list'),
+              itemCount: visible.length,
+              itemBuilder: (context, index) =>
+                  _entryCard(context, visible[index]),
+            ),
+          ),
       ],
     );
   }
