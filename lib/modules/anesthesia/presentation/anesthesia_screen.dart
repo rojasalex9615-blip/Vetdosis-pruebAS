@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import '../domain/anesthesia_record.dart';
+import '../domain/geriatric_anesthesia_catalog.dart';
 import 'geriatric_anesthesia_review.dart';
 
 /// Local working draft. No automatic drug recommendations or clinical targets.
 class AnesthesiaScreen extends StatefulWidget {
   const AnesthesiaScreen({super.key, this.openTool, this.saveRecord,
-    this.patientName, this.species, this.weight, this.initialRecord, this.readOnly = false});
+    this.patientName, this.species, this.weight, this.initialRecord,
+    this.geriatricCatalog, this.readOnly = false});
   final bool readOnly;
 
   final AnesthesiaRecord? initialRecord;
+  final GeriatricAnesthesiaCatalog? geriatricCatalog;
 
   final Future<void> Function(AnesthesiaRecord record)? saveRecord;
   final String? patientName, species, weight;
@@ -171,6 +174,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Anestesia y analgesia')),
       body: ListView(
+        key: const ValueKey('anesthesia-screen-list'),
         padding: const EdgeInsets.all(16),
         children: [
           Text(widget.readOnly ? 'Consulta de registro histórico.' : widget.saveRecord == null
@@ -216,7 +220,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
               ],
             ),
           if (title == 'Revisión geriátrica (solo referencia)')
-            const GeriatricAnesthesiaReview()
+            GeriatricAnesthesiaReview(catalog: widget.geriatricCatalog)
           else
             for (final field in sections[title]!)
               Padding(

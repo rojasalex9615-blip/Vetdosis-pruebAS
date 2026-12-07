@@ -4,7 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../domain/geriatric_anesthesia_catalog.dart';
 
 class GeriatricAnesthesiaReview extends StatefulWidget {
-  const GeriatricAnesthesiaReview({super.key});
+  const GeriatricAnesthesiaReview({super.key, this.catalog});
+
+  final GeriatricAnesthesiaCatalog? catalog;
 
   @override
   State<GeriatricAnesthesiaReview> createState() =>
@@ -23,7 +25,9 @@ class _GeriatricAnesthesiaReviewState extends State<GeriatricAnesthesiaReview> {
   @override
   void initState() {
     super.initState();
-    catalogFuture = GeriatricAnesthesiaCatalog.load();
+    catalogFuture = widget.catalog == null
+        ? GeriatricAnesthesiaCatalog.load()
+        : Future.value(widget.catalog!);
   }
 
   void retry() {
@@ -31,24 +35,28 @@ class _GeriatricAnesthesiaReviewState extends State<GeriatricAnesthesiaReview> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<GeriatricAnesthesiaCatalog>(
-        future: catalogFuture,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('No se pudo cargar el catálogo de revisión geriátrica.'),
-                TextButton(onPressed: retry, child: const Text('Reintentar')),
-              ],
-            );
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return _buildCatalog(context, snapshot.data!);
-        },
-      );
+  Widget build(BuildContext context) {
+    final catalog = widget.catalog;
+    if (catalog != null) return _buildCatalog(context, catalog);
+    return FutureBuilder<GeriatricAnesthesiaCatalog>(
+      future: catalogFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('No se pudo cargar el catálogo de revisión geriátrica.'),
+              TextButton(onPressed: retry, child: const Text('Reintentar')),
+            ],
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return _buildCatalog(context, snapshot.data!);
+      },
+    );
+  }
 
   Widget _buildCatalog(BuildContext context, GeriatricAnesthesiaCatalog catalog) {
     final allEntries = [

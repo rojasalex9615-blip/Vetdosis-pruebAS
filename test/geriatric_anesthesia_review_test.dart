@@ -32,10 +32,14 @@ void main() {
 
   testWidgets('existing anesthesia navigation opens read-only review with filters',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AnesthesiaScreen()));
+    final catalog = await GeriatricAnesthesiaCatalog.load();
+    await tester.pumpWidget(MaterialApp(
+      home: AnesthesiaScreen(geriatricCatalog: catalog),
+    ));
     await tester.tap(find.text('Revisión geriátrica (solo referencia)'));
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.ensureVisible(find.byType(GeriatricAnesthesiaReview));
+    await tester.pumpAndSettle();
 
     expect(find.byType(GeriatricAnesthesiaReview), findsOneWidget);
     expect(find.textContaining('no validado'), findsOneWidget);
@@ -63,6 +67,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Fragilidad (escala y resultado registrado por MVZ)'),
       300,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Fragilidad (escala y resultado registrado por MVZ)'),
         findsOneWidget);
@@ -74,6 +79,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Plan por etapas — preanestesia'),
       300,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Plan por etapas — preanestesia'), findsOneWidget);
     expect(find.text('Plan por etapas — transanestesia'), findsOneWidget);
