@@ -111,6 +111,49 @@ class _Inventory implements InventoryRepository {
   Future<String> photoUrl(String path) async => '';
 }
 
+class _ClinicRecorder {
+  final List<String> seen = [];
+}
+
+class _RecordingPatients extends _Patients {
+  _RecordingPatients(this.recorder);
+  final _ClinicRecorder recorder;
+
+  @override
+  Future<List<VetPatient>> patients(String clinicId) {
+    recorder.seen.add('patients:$clinicId');
+    return super.patients(clinicId);
+  }
+
+  @override
+  Future<List<VetOwner>> owners(String clinicId) {
+    recorder.seen.add('owners:$clinicId');
+    return super.owners(clinicId);
+  }
+}
+
+class _RecordingOperations extends _Operations {
+  _RecordingOperations(this.recorder);
+  final _ClinicRecorder recorder;
+
+  @override
+  Future<Map<String, dynamic>> dashboard(String clinic) {
+    recorder.seen.add('appointments:$clinic');
+    return super.dashboard(clinic);
+  }
+}
+
+class _RecordingInventory extends _Inventory {
+  _RecordingInventory(this.recorder);
+  final _ClinicRecorder recorder;
+
+  @override
+  Future<dynamic> read(String command, Map<String, dynamic> args) {
+    recorder.seen.add('inventory:${args['p_clinic']}');
+    return super.read(command, args);
+  }
+}
+
 Future<List<SearchHit>> load(
   SearchScope scope, {
   bool Function(String page)? allowed,
@@ -175,5 +218,28 @@ void main() {
       expect(hit.subtitle, contains('sin validar'));
       expect(hit.keywords, contains('sin validar'));
     }
+  });
+
+  test('cada apartado consulta la clínica de la sesión, no otra', () async {
+    final recorder = _ClinicRecorder();
+    Future<List<SearchHit>> scoped(SearchScope scope) => clinicSearchHits(
+      scope,
+      clinic: 'a',
+      patients: _RecordingPatients(recorder),
+      operations: _RecordingOperations(recorder),
+      inventory: _RecordingInventory(recorder),
+      allowed: (_) => true,
+    );
+    await scoped(SearchScope.patients);
+    await scoped(SearchScope.owners);
+    await scoped(SearchScope.appointments);
+    await scoped(SearchScope.inventory);
+    expect(recorder.seen, [
+      'owners:a',
+      'patients:a',
+      'owners:a',
+      'appointments:a',
+      'inventory:a',
+    ]);
   });
 }
