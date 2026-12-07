@@ -72,6 +72,15 @@ void main() {
     expect(restored.favorites, {'inventory'});
   });
 
+  test('eligibility filter never restores an unauthorized shortcut', () {
+    final preferences = DashboardPreferences.defaults(modules)
+        .withVisibility('patients', false)
+        .withFavorite('hospital', true);
+
+    expect(preferences.visibleOrder(['agenda', 'hospital']), ['agenda', 'hospital']);
+    expect(preferences.visibleOrder(['agenda']), ['agenda']);
+  });
+
   test('unknown schema safely falls back to defaults', () {
     final restored = DashboardPreferences.fromJson(
       '{"schema_version":9,"order":[],"hidden":[],"favorites":[]}',
