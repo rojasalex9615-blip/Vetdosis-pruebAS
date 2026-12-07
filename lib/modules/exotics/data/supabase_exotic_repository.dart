@@ -83,7 +83,7 @@ class SupabaseExoticRepository implements ExoticDashboardRepository {
     final rows = await client
         .from('exotic_enclosures')
         .select(
-          'id,nombre,tipo,especie,temp_caliente_min,temp_caliente_max,'
+          'id,nombre,tipo,especie,notas,temp_caliente_min,temp_caliente_max,'
           'temp_fria_min,temp_fria_max,humedad_min,humedad_max,uv_min,uv_max,'
           'ph_min,ph_max,amoniaco_max,nitrito_max,salinidad_min,salinidad_max',
         )
@@ -97,6 +97,7 @@ class SupabaseExoticRepository implements ExoticDashboardRepository {
             nombre: '${r['nombre'] ?? ''}',
             tipo: '${r['tipo'] ?? ''}',
             especie: '${r['especie'] ?? ''}',
+            notas: '${r['notas'] ?? ''}',
             tempCalienteMin: _num(r['temp_caliente_min']),
             tempCalienteMax: _num(r['temp_caliente_max']),
             tempFriaMin: _num(r['temp_fria_min']),

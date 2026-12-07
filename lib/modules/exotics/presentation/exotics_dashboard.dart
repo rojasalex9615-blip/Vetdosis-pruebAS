@@ -592,6 +592,27 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
               style: const TextStyle(fontSize: 12, color: VetColors.muted),
             ),
           ],
+          const SizedBox(height: 10),
+          for (final recinto in datos.enclosures)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(recinto.nombre),
+              subtitle: Text(recinto.tipo),
+              trailing: _puedeCapturar
+                  ? TextButton(
+                      onPressed: () async {
+                        final guardado = await capturarRecinto(
+                          context,
+                          repositorio: widget.writeRepository!,
+                          clinicId: widget.member!.clinicId,
+                          recinto: recinto,
+                        );
+                        if (guardado && mounted) await _cargar();
+                      },
+                      child: const Text('Editar'),
+                    )
+                  : null,
+            ),
         ],
       ),
     );
