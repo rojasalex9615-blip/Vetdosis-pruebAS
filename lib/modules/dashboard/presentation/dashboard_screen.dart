@@ -147,9 +147,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final available = {
       for (final module in _availableHomeModules) module.id: module,
     };
+    final visibleIds = _personalPreferences.visibleOrder(available.keys);
     return [
-      for (final id in _personalPreferences.visibleOrder(available.keys))
-        if (available[id] case final module?) module,
+      for (final id in visibleIds)
+        if (available[id] != null) available[id]!,
     ];
   }
 
@@ -1501,13 +1502,18 @@ class _DashboardPreferencesSheetState
   void _syncOrder() {
     final eligible = eligibleIds;
     var index = 0;
-    final merged = <String>[
-      for (final id in draft.order)
-        if (eligible.contains(id))
-          if (index < order.length) order[index++] else id
-        else
-          id,
-    ];
+    final merged = <String>[];
+    for (final id in draft.order) {
+      if (eligible.contains(id)) {
+        if (index < order.length) {
+          merged.add(order[index++]);
+        } else {
+          merged.add(id);
+        }
+      } else {
+        merged.add(id);
+      }
+    }
     while (index < order.length) {
       merged.add(order[index++]);
     }
