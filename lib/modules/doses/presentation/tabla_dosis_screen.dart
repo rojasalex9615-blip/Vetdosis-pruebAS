@@ -213,6 +213,25 @@ class _FilaCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (fila.advertencias.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final aviso in fila.advertencias)
+                    Chip(
+                      avatar: const Icon(Icons.warning_amber_rounded, size: 16),
+                      label: Text(aviso),
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: theme.colorScheme.errorContainer,
+                      labelStyle: TextStyle(
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 4),
             for (final campo in fila.columnas.entries.skip(1))
               _Campo(campo.key, campo.value),

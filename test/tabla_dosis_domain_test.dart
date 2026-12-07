@@ -148,6 +148,80 @@ void main() {
   });
 
 
+  test('advertencias se conservan en Condiciones (vacías y no vacías)', () {
+    final vacia = FilaDosis(
+      id: 'v',
+      origen: OrigenDosis.marca,
+      especie: 'Perros',
+      grupos: const ['Perros'],
+      principioActivo: 'Fenbendazol',
+      nombreComercial: 'MARCA',
+      presentacion: '—',
+      indicacion: 'Indicación',
+      dosis: '1 mg/kg',
+      via: 'Oral',
+      intervalo: 'cada 24 h',
+      duracion: '3 días',
+      condiciones: '—',
+      edadPeso: '—',
+      fuente: 'LAB A',
+      anio: '2026',
+      estado: 'sin verificar',
+      advertencias: const <String>[],
+    );
+    expect(vacia.columnas['Condiciones'], '—');
+    expect(vacia.advertencias, isEmpty);
+
+    final conAviso = FilaDosis(
+      id: 'a',
+      origen: OrigenDosis.marca,
+      especie: 'Perros',
+      grupos: const ['Perros'],
+      principioActivo: 'Fenbendazol',
+      nombreComercial: 'MARCA',
+      presentacion: '—',
+      indicacion: 'Indicación',
+      dosis: '1 mg/kg',
+      via: 'Oral',
+      intervalo: 'cada 24 h',
+      duracion: '3 días',
+      condiciones: 'No en gestación',
+      edadPeso: '—',
+      fuente: 'LAB A',
+      anio: '2026',
+      estado: 'sin verificar',
+      advertencias: const ['Dosis discrepante', 'referencia ambigua'],
+    );
+    final condiciones = conAviso.columnas['Condiciones']!;
+    expect(condiciones, contains('No en gestación'));
+    expect(condiciones, contains('Advertencias:'));
+    expect(condiciones, contains('Dosis discrepante; referencia ambigua'));
+    expect(conAviso.advertencias, ['Dosis discrepante', 'referencia ambigua']);
+    expect(conAviso.warnings, ['Dosis discrepante', 'referencia ambigua']);
+
+    final soloAviso = FilaDosis(
+      id: 's',
+      origen: OrigenDosis.marca,
+      especie: 'Perros',
+      grupos: const ['Perros'],
+      principioActivo: 'Fenbendazol',
+      nombreComercial: 'MARCA',
+      presentacion: '—',
+      indicacion: 'Indicación',
+      dosis: '1 mg/kg',
+      via: 'Oral',
+      intervalo: 'cada 24 h',
+      duracion: '3 días',
+      condiciones: '—',
+      edadPeso: '—',
+      fuente: 'LAB A',
+      anio: '2026',
+      estado: 'sin verificar',
+      warnings: const ['solo aviso'],
+    );
+    expect(soloAviso.columnas['Condiciones'], 'Advertencias: solo aviso');
+  });
+
   test('CSV trata texto de fórmula como texto y conserva la fuente', () {
     final tabla = TablaDosis.desde(
       principios: FarmacologicoCatalog.parse(_farmacologico),
