@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import '../../clinic_experience/domain/clinic_experience.dart';
 import '../domain/dashboard_preferences.dart';
+import 'dashboard_preferences_screen.dart';
 import '../../core/domain/navigation_access.dart';
 import '../../auth/domain/staff_labels.dart';
 import '../../identity/domain/identity_repository.dart';
@@ -23,27 +24,6 @@ import 'dashboard_view_model.dart';
 import 'alert_preferences_panel.dart';
 import 'statistics_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
-
-class _DashboardHomeModule {
-  const _DashboardHomeModule(this.id, this.label, this.route);
-
-  final String id;
-  final String label;
-  final String route;
-}
-
-const _dashboardHomeModules = <_DashboardHomeModule>[
-  _DashboardHomeModule('inventory', 'Inventario', 'Inventario'),
-  _DashboardHomeModule('patients', 'Pacientes', 'Pacientes'),
-  _DashboardHomeModule('prescriptions', 'Recetas', 'Receta'),
-  _DashboardHomeModule('agenda', 'Agenda', 'Agenda'),
-  _DashboardHomeModule('hospital', 'Hospital', 'Hospitalización'),
-  _DashboardHomeModule('cash', 'Caja', 'Caja'),
-  _DashboardHomeModule('forms', 'Formatos', 'Formatos'),
-  _DashboardHomeModule('statistics', 'Estadísticas', 'Estadísticas'),
-  _DashboardHomeModule('clinical_calculations', 'Cálculos clínicos', 'Cálculos clínicos'),
-  _DashboardHomeModule('scanner', 'Escáner', 'Escanear producto'),
-];
 
 /// Inicio: resumen del espacio, accesos a los modulos y proximas citas.
 ///
@@ -92,7 +72,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final LocalDashboardPreferencesStore _preferencesStore =
       LocalDashboardPreferencesStore();
   DashboardPreferences _personalPreferences = DashboardPreferences.defaults(
-    _dashboardHomeModules.map((module) => module.id).toList(),
+    dashboardHomeModules.map((module) => module.id).toList(),
   );
   bool _preferencesReady = false;
   String? _preferencesMessage;
@@ -101,7 +81,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String? _scopeFor(DashboardScreen screen) {
     final member = screen.model.member;
     if (member == null) return null;
-    return '${member.userId}:${member.clinicId}:${member.role.name}:${screen.areaId}';
+    return dashboardPreferencesScope(member, screen.areaId);
   }
 
   String? get _preferenceScope => _scopeFor(widget);
@@ -109,7 +89,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _loadPersonalPreferences() async {
     final scope = _preferenceScope;
     final ticket = ++_preferencesGeneration;
-    final ids = _dashboardHomeModules.map((module) => module.id).toList();
+    final ids = dashboardHomeModules.map((module) => module.id).toList();
     if (scope == null) {
       if (mounted) {
         setState(() {
@@ -140,10 +120,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  List<_DashboardHomeModule> get _availableHomeModules =>
-      _dashboardHomeModules.where((module) => routeVisible(module.route)).toList();
+  List<DashboardModuleOption> get _availableHomeModules =>
+      dashboardHomeModules.where((module) => routeVisible(module.route)).toList();
 
-  List<_DashboardHomeModule> get _orderedVisibleHomeModules {
+  List<DashboardModuleOption> get _orderedVisibleHomeModules {
     final available = {
       for (final module in _availableHomeModules) module.id: module,
     };
@@ -156,34 +136,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _openPersonalization() async {
     final scope = _preferenceScope;
-    if (scope == null || !_preferencesReady) return;
+    final member = model.member;
+    if (scope == null || member == null || !_preferencesReady) return;
     final eligible = _availableHomeModules;
     if (eligible.isEmpty) return;
-    final result = await showModalBottomSheet<DashboardPreferences>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _DashboardPreferencesSheet(
-        initial: _personalPreferences,
-        modules: eligible,
-        allModules: _dashboardHomeModules,
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DashboardPreferencesScreen(
+          member: member,
+          areaId: widget.areaId,
+          eligibleModules: eligible,
+        ),
       ),
     );
-    if (result == null || !mounted || _preferenceScope != scope) return;
-    try {
-      await _preferencesStore.save(scope: scope, value: result);
-      if (!mounted || _preferenceScope != scope) return;
-      setState(() {
-        _personalPreferences = result;
-        _preferencesMessage = null;
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _preferencesMessage = 'No se pudieron guardar tus preferencias. No se aplicaron cambios.';
-        });
-      }
-    }
+    if (!mounted || _preferenceScope != scope) return;
+    await _loadPersonalPreferences();
   }
 
   /// Combines server-provided navigation access with clinic preferences.
@@ -1382,220 +1349,4 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     },
   );
-}
-
-/// Editor de preferencias personales. Solo recibe módulos que ya superaron
-/// los filtros de disponibilidad, clínica y autorización del usuario.
-class _DashboardPreferencesSheet extends StatefulWidget {
-  const _DashboardPreferencesSheet({
-    required this.initial,
-    required this.modules,
-    required this.allModules,
-  });
-
-  final DashboardPreferences initial;
-  final List<_DashboardHomeModule> modules;
-  final List<_DashboardHomeModule> allModules;
-
-  @override
-  State<_DashboardPreferencesSheet> createState() =>
-      _DashboardPreferencesSheetState();
-}
-
-class _DashboardPreferencesSheetState
-    extends State<_DashboardPreferencesSheet> {
-  late DashboardPreferences draft = widget.initial;
-  late List<String> order;
-
-  Set<String> get eligibleIds => widget.modules.map((module) => module.id).toSet();
-
-  @override
-  void initState() {
-    super.initState();
-    final eligible = eligibleIds;
-    order = [
-      ...draft.order.where(eligible.contains),
-      for (final module in widget.modules)
-        if (!draft.order.contains(module.id)) module.id,
-    ];
-  }
-
-  void _syncOrder() {
-    final eligible = eligibleIds;
-    var index = 0;
-    final merged = <String>[];
-    for (final id in draft.order) {
-      if (eligible.contains(id)) {
-        if (index < order.length) {
-          merged.add(order[index++]);
-        } else {
-          merged.add(id);
-        }
-      } else {
-        merged.add(id);
-      }
-    }
-    while (index < order.length) {
-      merged.add(order[index++]);
-    }
-    draft = draft.withOrder(merged);
-  }
-
-  void _move(int index, int delta) {
-    final next = index + delta;
-    if (next < 0 || next >= order.length) return;
-    setState(() {
-      final value = order.removeAt(index);
-      order.insert(next, value);
-      _syncOrder();
-    });
-  }
-
-  void _restore() {
-    setState(() {
-      draft = DashboardPreferences.defaults(
-        widget.allModules.map((module) => module.id).toList(),
-      );
-      order = widget.modules.map((module) => module.id).toList();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final byId = {for (final module in widget.modules) module.id: module};
-    return FractionallySizedBox(
-      heightFactor: .9,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Personalizar Inicio',
-                      style: theme.textTheme.titleLarge,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Cerrar',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              Text(
-                'Ordena tus accesos y marca favoritos. Solo aparecen módulos habilitados para tu cuenta; ocultar una tarjeta no cambia el menú ni tus permisos.',
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Se guarda en este dispositivo y se separa por usuario, clínica, función y área.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: order.length,
-                  itemBuilder: (context, index) {
-                    final id = order[index];
-                    final module = byId[id]!;
-                    final favorite = draft.favorites.contains(id);
-                    return Card(
-                      key: ValueKey(id),
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              module.label,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            SwitchListTile(
-                              contentPadding: EdgeInsets.zero,
-                              dense: true,
-                              title: const Text('Mostrar en Inicio'),
-                              value: !draft.hidden.contains(id),
-                              onChanged: (value) => setState(
-                                () => draft = draft.withVisibility(id, value),
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  tooltip: favorite
-                                      ? 'Quitar de favoritos'
-                                      : 'Marcar como favorito',
-                                  onPressed: () => setState(
-                                    () => draft = draft.withFavorite(id, !favorite),
-                                  ),
-                                  icon: Icon(
-                                    favorite
-                                        ? Icons.star_rounded
-                                        : Icons.star_outline_rounded,
-                                    color: favorite
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                const Text('Favorito'),
-                                const Spacer(),
-                                IconButton(
-                                  tooltip: 'Mover arriba',
-                                  onPressed: index == 0 ? null : () => _move(index, -1),
-                                  icon: const Icon(Icons.arrow_upward_rounded),
-                                ),
-                                IconButton(
-                                  tooltip: 'Mover abajo',
-                                  onPressed: index == order.length - 1
-                                      ? null
-                                      : () => _move(index, 1),
-                                  icon: const Icon(Icons.arrow_downward_rounded),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  TextButton.icon(
-                    onPressed: _restore,
-                    icon: const Icon(Icons.restart_alt_rounded),
-                    label: const Text('Restablecer'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancelar'),
-                  ),
-                  FilledButton.icon(
-                    onPressed: () => Navigator.pop(context, draft),
-                    icon: const Icon(Icons.save_outlined),
-                    label: const Text('Guardar'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
