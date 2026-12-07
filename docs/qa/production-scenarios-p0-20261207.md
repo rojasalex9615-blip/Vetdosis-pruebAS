@@ -8,6 +8,7 @@ Tres pruebas iniciales fallaban en la base: guardar inversión desde el director
 
 - La fábrica creaba PorcinoInvestmentPanel sin repository/clinicId aunque ProductionMenu disponía de ambos. Ahora conserva esos parámetros bajo el permiso de Planeación financiera existente, sin ampliar roles o inventar un destino.
 - Historiales de Silo/Espacio se limitan al título de actividad ya almacenado; Ventilación se limita a la etapa seleccionada ya almacenada. No se borra ni migra ningún registro. Registros sin esos metadatos no se asignan automáticamente a una actividad; su revisión queda pendiente.
+- El historial está disponible al reabrir Inversión/Silo/Espacio/Ventilación sin fabricar un cálculo previo. Sin resultado actual, no se ofrece guardar ni actualizar un escenario con campos vacíos.
 - Silo, Espacio y Ventilación ofrecen recuperación de entradas usando las referencias actuales de ese panel. Fase, peso, piso, clima y tabla deben existir en su contexto. Valores desconocidos no se sustituyen por una referencia por defecto.
 - Sin repositorio o identificador de espacio no vacío, el resultado indica que el cálculo se perderá al salir y no ofrece un guardado ficticio. La fábrica de bandas tampoco fuerza clinicId! cuando no hay espacio.
 
@@ -17,8 +18,8 @@ Una membresía personal usa workspaceKind=personal y su clinicId real. El defect
 
 `test/production_scenario_scope_test.dart`, 12 pruebas aprobadas:
 
-- Seis recorridos reales de widgets desde ProductionMenu: personal/clínica a 320/360/390 dp, abrir Inversión, agregar concepto, guardar y consultar historial. Los controles se llevan a vista y se comprueba hit testing antes de pulsarlos.
-- Silo: historial por actividad y recuperación de cantidades/fase; fase fuera de referencia rechazada sin reemplazar las entradas actuales.
+- Seis recorridos reales de widgets desde ProductionMenu: personal/clínica a 320/360/390 dp, abrir Inversión, agregar concepto, guardar, salir del panel, reabrirlo vacío y consultar el historial. Sin resultado nuevo, la actualización queda oculta. Los controles se llevan a vista y se comprueba hit testing antes de pulsarlos.
+- Silo: historial desde formulario vacío por actividad y recuperación de cantidades/fase; fase fuera de referencia rechazada sin reemplazar las entradas actuales.
 - Ventilación: historial por etapa y recuperación de entradas; no aparece el escenario de otra etapa.
 - Espacio: historial separado y recuperación de animales, peso y piso compatibles.
 - Sin contexto: mensaje de cálculo de sesión y ausencia de guardar.

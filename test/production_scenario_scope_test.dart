@@ -116,6 +116,17 @@ void main() {
           );
           await tap(t, 'Historial de escenarios');
           expect(find.text('Synthetic $kind plan'), findsOneWidget);
+          Navigator.of(t.element(find.byType(SimpleDialog))).pop();
+          await t.pumpAndSettle();
+          await t.pageBack();
+          await t.pumpAndSettle();
+          await tap(t, 'Inversión y costos');
+          expect(find.text('Guardar escenario calculado'), findsNothing);
+          await tap(t, 'Historial de escenarios');
+          await tap(t, 'Synthetic $kind plan');
+          expect(find.textContaining('Synthetic equipment'), findsOneWidget);
+          expect(find.text('Actualizar con cálculo actual'), findsNothing);
+          expect(repo.writes, hasLength(1));
           expect(t.takeException(), isNull);
         },
       );
@@ -157,9 +168,7 @@ void main() {
         ),
       ),
     );
-    await fill(t, 'Animales', '10');
-    await fill(t, 'Días de inventario deseado', '2');
-    await tap(t, 'Calcular silo');
+
     await tap(t, 'Historial de escenarios');
     expect(find.text('Gestation saved'), findsOneWidget);
     expect(find.text('Growing saved'), findsNothing);
@@ -229,8 +238,7 @@ void main() {
           ),
         ),
       );
-      await fill(t, 'Animales en la sala', '10');
-      await tap(t, 'Calcular caudal');
+
       await tap(t, 'Historial de escenarios');
       expect(find.text('Nursery ventilation'), findsNothing);
       await tap(t, 'Gestation ventilation');
@@ -368,8 +376,7 @@ void main() {
         ),
       ),
     );
-    await fill(t, 'Animales en el corral o sala', '10');
-    await tap(t, 'Calcular superficie');
+
     await tap(t, 'Historial de escenarios');
     expect(find.text('Growing space'), findsNothing);
     await tap(t, 'Nursery space');

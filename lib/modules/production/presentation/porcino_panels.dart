@@ -519,6 +519,22 @@ class _PorcinoSiloPanelState extends State<PorcinoSiloPanel> {
     });
   }
 
+  void restore(Map<String, dynamic> saved) {
+    final savedPhase = saved['phase'];
+    if (savedPhase is! int || savedPhase < 0 || savedPhase >= widget.phases.length) {
+      setState(() {
+        result = null;
+        error = 'La fase guardada no corresponde a esta actividad.';
+      });
+      return;
+    }
+    phase = savedPhase;
+    animals.text = saved['animals']?.toString() ?? '';
+    days.text = saved['days']?.toString() ?? '';
+    consumption.text = saved['consumption']?.toString() ?? '';
+    calculate();
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = result;
@@ -582,20 +598,13 @@ class _PorcinoSiloPanelState extends State<PorcinoSiloPanel> {
                 kind: VetBadgeKind.danger,
               ),
             ),
+          if (r == null)
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId,
+              tool: 'Silo', historyContext: {'title': widget.title}, onRestore: restore,
+              inputs: const {}, rows: const [], hasCurrentCalculation: false),
           if (r != null)
             _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Silo', historyContext: {'title': widget.title},
-              onRestore: (saved) {
-                final savedPhase = saved['phase'];
-                if (savedPhase is! int || savedPhase < 0 || savedPhase >= widget.phases.length) {
-                  setState(() { result = null; error = 'La fase guardada no corresponde a esta actividad.'; });
-                  return;
-                }
-                phase = savedPhase;
-                animals.text = saved['animals']?.toString() ?? '';
-                days.text = saved['days']?.toString() ?? '';
-                consumption.text = saved['consumption']?.toString() ?? '';
-                calculate();
-              }, inputs: { 'animals': animals.text, 'days': days.text, 'consumption': consumption.text, 'phase': phase, 'title': widget.title}, rows: [
+              onRestore: restore, inputs: { 'animals': animals.text, 'days': days.text, 'consumption': consumption.text, 'phase': phase, 'title': widget.title}, rows: [
               ('Alimento por día', '${_fmt(r.dailyKg, 1)} kg'),
               ('Capacidad requerida', '${_fmt(r.totalKg, 0)} kg'),
               ('Equivale a', '${_fmt(r.totalTons, 2)} t'),
@@ -659,6 +668,22 @@ class _PorcinoSpacePanelState extends State<PorcinoSpacePanel> {
         error = e.message;
       }
     });
+  }
+
+  void restore(Map<String, dynamic> saved) {
+    final savedWeight = widget.weights.indexWhere((weight) => weight == saved['weight']);
+    final savedFloor = PorcinoFloor.values.where((value) => value.name == saved['floor']).firstOrNull;
+    if (savedWeight < 0 || savedFloor == null) {
+      setState(() {
+        result = null;
+        error = 'El peso o piso guardado no corresponde a esta actividad.';
+      });
+      return;
+    }
+    weightIndex = savedWeight;
+    floor = savedFloor;
+    animals.text = saved['animals']?.toString() ?? '';
+    calculate();
   }
 
   @override
@@ -733,20 +758,13 @@ class _PorcinoSpacePanelState extends State<PorcinoSpacePanel> {
                 kind: VetBadgeKind.danger,
               ),
             ),
+          if (r == null)
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId,
+              tool: 'Espacio', historyContext: {'title': widget.title}, onRestore: restore,
+              inputs: const {}, rows: const [], hasCurrentCalculation: false),
           if (r != null)
             _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Espacio', historyContext: {'title': widget.title},
-              onRestore: (saved) {
-                final savedWeight = widget.weights.indexWhere((weight) => weight == saved['weight']);
-                final savedFloor = PorcinoFloor.values.where((value) => value.name == saved['floor']).firstOrNull;
-                if (savedWeight < 0 || savedFloor == null) {
-                  setState(() { result = null; error = 'El peso o piso guardado no corresponde a esta actividad.'; });
-                  return;
-                }
-                weightIndex = savedWeight;
-                floor = savedFloor;
-                animals.text = saved['animals']?.toString() ?? '';
-                calculate();
-              }, inputs: {'animals': animals.text, 'weight': widget.weights[weightIndex], 'floor': floor.name, 'title': widget.title}, rows: [
+              onRestore: restore, inputs: {'animals': animals.text, 'weight': widget.weights[weightIndex], 'floor': floor.name, 'title': widget.title}, rows: [
               ('Densidad usada', '${_fmt(r.m2PerAnimal)} m²/animal'),
               ('Superficie total', '${_fmt(r.totalM2, 1)} m²'),
             ]),
@@ -860,6 +878,24 @@ class _PorcinoVentilationPanelState extends State<PorcinoVentilationPanel> {
     return lo.round() == hi.round() ? _int(lo) : '${_int(lo)} – ${_int(hi)}';
   }
 
+  void restore(Map<String, dynamic> saved) {
+    final savedStage = widget.stages.indexWhere((value) => value.name == saved['stage']);
+    final savedClimate = VentClimate.values.where((value) => value.name == saved['climate']).firstOrNull;
+    final savedTable = VentTable.values.where((value) => value.name == saved['table']).firstOrNull;
+    if (savedStage < 0 || savedClimate == null || savedTable == null) {
+      setState(() {
+        result = null;
+        error = 'La etapa o tabla guardada no corresponde a esta actividad.';
+      });
+      return;
+    }
+    stage = savedStage;
+    climate = savedClimate;
+    table = savedTable;
+    animals.text = saved['animals']?.toString() ?? '';
+    calculate();
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = result;
@@ -954,22 +990,13 @@ class _PorcinoVentilationPanelState extends State<PorcinoVentilationPanel> {
               icon: VetIcons.alertOctagon,
               kind: VetBadgeKind.danger,
             ),
+          if (r == null)
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId,
+              tool: 'Ventilación', historyContext: {'stage': widget.stages[stage].name}, onRestore: restore,
+              inputs: const {}, rows: const [], hasCurrentCalculation: false),
           if (r != null) ...[
             _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Ventilación', historyContext: {'stage': widget.stages[stage].name},
-              onRestore: (saved) {
-                final savedStage = widget.stages.indexWhere((value) => value.name == saved['stage']);
-                final savedClimate = VentClimate.values.where((value) => value.name == saved['climate']).firstOrNull;
-                final savedTable = VentTable.values.where((value) => value.name == saved['table']).firstOrNull;
-                if (savedStage < 0 || savedClimate == null || savedTable == null) {
-                  setState(() { result = null; error = 'La etapa o tabla guardada no corresponde a esta actividad.'; });
-                  return;
-                }
-                stage = savedStage;
-                climate = savedClimate;
-                table = savedTable;
-                animals.text = saved['animals']?.toString() ?? '';
-                calculate();
-              }, inputs: {'animals': animals.text, 'stage': widget.stages[stage].name, 'climate': climate.name, 'table': table.name}, rows: [
+              onRestore: restore, inputs: {'animals': animals.text, 'stage': widget.stages[stage].name, 'climate': climate.name, 'table': table.name}, rows: [
               (
                 'Por animal (m³/h)',
                 _range(
@@ -2667,6 +2694,9 @@ class _PorcinoInvestmentPanelState extends State<PorcinoInvestmentPanel> {
                 }),
               ),
             ),
+          if (plan == null)
+            _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId,
+              tool: 'Inversión', inputs: const {}, rows: const [], hasCurrentCalculation: false),
           if (plan != null) ...[
             _SavedPorcinoResults(repository: widget.repository, clinicId: widget.clinicId, tool: 'Inversión', inputs: {'items': [for (final (i, item) in items.indexed) {'cotizaciones_centavos': quotations[i], 'concepto': item.concept, 'unidad': item.unit, 'cantidad': item.quantity, 'precio_unitario_centavos': item.unitMidCents, 'subtotal_centavos': item.midCents, 'manual': item.isManual}]}, rows: [
               ('Total estimado', _money(plan.midCents)),
@@ -4141,7 +4171,7 @@ class _PorcinoBiosecurityRefsPanelState
 class _SavedPorcinoResults extends StatelessWidget {
   const _SavedPorcinoResults({required this.repository, required this.clinicId,
     required this.tool, required this.inputs, required this.rows, this.onRestore,
-    this.displayRows, this.historyContext = const {}});
+    this.displayRows, this.historyContext = const {}, this.hasCurrentCalculation = true});
   final PorcinoRepository? repository;
   final String? clinicId;
   final String tool;
@@ -4150,6 +4180,8 @@ class _SavedPorcinoResults extends StatelessWidget {
   final ValueChanged<Map<String, dynamic>>? onRestore;
   final List<(String, String)>? displayRows;
   final Map<String, Object?> historyContext;
+  // Fresh calculators can consult history without replacing it with empty inputs.
+  final bool hasCurrentCalculation;
   bool get canSave => repository != null && clinicId != null && clinicId!.trim().isNotEmpty;
   Future<void> openHistory(BuildContext context) async {
     try {
@@ -4200,8 +4232,9 @@ class _SavedPorcinoResults extends StatelessWidget {
                 child: const Text('Recuperar entradas')),
             TextButton(onPressed: () => Navigator.pop(context, 'copy'),
               child: const Text('Duplicar')),
-            TextButton(onPressed: () => Navigator.pop(context, 'replace'),
-              child: const Text('Actualizar con cálculo actual')),
+            if (hasCurrentCalculation)
+              TextButton(onPressed: () => Navigator.pop(context, 'replace'),
+                child: const Text('Actualizar con cálculo actual')),
           ],
         ),
       );
@@ -4242,7 +4275,7 @@ class _SavedPorcinoResults extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _Results(displayRows ?? rows),
+      if ((displayRows ?? rows).isNotEmpty) _Results(displayRows ?? rows),
       if (!canSave)
         const Text('El guardado no está disponible en este contexto. Este cálculo se perderá al salir.'),
       if (canSave)
@@ -4250,7 +4283,7 @@ class _SavedPorcinoResults extends StatelessWidget {
           onPressed: () => openHistory(context),
           child: const Text('Historial de escenarios'),
         ),
-      if (canSave)
+      if (canSave && hasCurrentCalculation)
         OutlinedButton.icon(
           icon: const Icon(VetIcons.save),
           label: const Text('Guardar escenario calculado'),
