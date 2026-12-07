@@ -178,6 +178,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void didUpdateWidget(covariant DashboardScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_scopeFor(oldWidget) != _scopeFor(widget)) {
+      // Clear the previous scope immediately; never flash another role/area's
+      // personal ordering while the new local preference record is loading.
+      _personalPreferences = DashboardPreferences.defaults(
+        dashboardHomeModules.map((module) => module.id).toList(),
+      );
       _preferencesReady = false;
       _preferencesMessage = null;
       _loadPersonalPreferences();
