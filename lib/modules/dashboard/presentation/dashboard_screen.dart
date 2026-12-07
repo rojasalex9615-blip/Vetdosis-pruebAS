@@ -1,7 +1,5 @@
 import '../../../core/widgets/glow_period_selector.dart';
 import '../../../core/widgets/app_heading_scope.dart';
-import '../../../core/widgets/accent_glow.dart';
-import '../../../core/widgets/neu_identity.dart';
 import '../../../core/widgets/neu_header_card.dart';
 import 'home_pilot.dart';
 import '../../../vet_ui/vet_components.dart';
