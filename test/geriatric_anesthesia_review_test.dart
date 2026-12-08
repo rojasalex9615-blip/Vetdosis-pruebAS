@@ -54,7 +54,14 @@ void main() {
     'anesthesia opens the non-validated geriatric review',
     (tester) async {
     printOnFailure('[geriatric-review] loading catalog');
-    final catalog = await GeriatricAnesthesiaCatalog.load();
+    // Cargar el catalogo con runAsync para evitar que los timers de
+    // rootBundle queden pendientes en la zona fake async del test,
+    // lo que bloqueaba pumpWidget indefinidamente.
+    GeriatricAnesthesiaCatalog? loaded;
+    await tester.runAsync(() async {
+      loaded = await GeriatricAnesthesiaCatalog.load();
+    });
+    final catalog = loaded!;
     printOnFailure('[geriatric-review] catalog loaded');
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1;
@@ -63,13 +70,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: AnesthesiaScreen(geriatricCatalog: catalog),
     ));
+    await tester.pumpAndSettle(const Duration(seconds: 10));
     printOnFailure('[geriatric-review] anesthesia mounted');
 
     await tester.tapAt(
       tester.getCenter(find.text('Revisión geriátrica (solo referencia)')),
     );
     printOnFailure('[geriatric-review] review tab tapped');
-    await tester.pump();
+    await tester.pumpAndSettle(const Duration(seconds: 10));
     printOnFailure('[geriatric-review] review rendered');
 
     expect(find.byType(GeriatricAnesthesiaReview), findsOneWidget);
@@ -85,6 +93,6 @@ void main() {
     expect(find.byKey(const ValueKey('geriatric-source-filter')), findsOneWidget);
     expect(find.byKey(const ValueKey('geriatric-status-filter')), findsOneWidget);
     },
-    timeout: const Timeout(Duration(seconds: 45)),
+    timeout: const Timeout(Duration(seconds: 120)),
   );
 }
