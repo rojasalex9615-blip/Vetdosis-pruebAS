@@ -38,11 +38,32 @@ String _normalize(String value) {
 
 String _speciesKey(String value) {
   final normalized = _normalize(value);
+  // Only explicit domestic-species synonyms; no group-to-species inference.
   const aliases = {
-    'perro': 'canino', 'perra': 'canino', 'canina': 'canino',
-    'gato': 'felino', 'gata': 'felino', 'felina': 'felino',
-    'vaca': 'bovino', 'toro': 'bovino', 'bovina': 'bovino',
-    'coneja': 'conejo',
+    'perro': 'canino', 'perra': 'canino', 'perros': 'canino',
+    'perras': 'canino', 'can': 'canino', 'canes': 'canino',
+    'canina': 'canino', 'caninos': 'canino', 'caninas': 'canino',
+    'gato': 'felino', 'gata': 'felino', 'gatos': 'felino',
+    'gatas': 'felino', 'felina': 'felino', 'felinos': 'felino',
+    'felinas': 'felino', 'minino': 'felino',
+    'vaca': 'bovino', 'vacas': 'bovino', 'toro': 'bovino',
+    'toros': 'bovino', 'bovina': 'bovino', 'bovinos': 'bovino',
+    'bovinas': 'bovino', 'novillo': 'bovino', 'becerro': 'bovino',
+    'res': 'bovino',
+    'coneja': 'conejo', 'conejos': 'conejo', 'conejas': 'conejo',
+    'oveja': 'ovino', 'ovejas': 'ovino', 'borrego': 'ovino',
+    'borregos': 'ovino', 'cordero': 'ovino', 'carnero': 'ovino',
+    'ovina': 'ovino', 'ovinos': 'ovino', 'ovinas': 'ovino',
+    'cabra': 'caprino', 'cabras': 'caprino', 'chivo': 'caprino',
+    'cabrito': 'caprino', 'caprina': 'caprino', 'caprinos': 'caprino',
+    'caprinas': 'caprino',
+    'caballo': 'equino', 'caballos': 'equino', 'yegua': 'equino',
+    'yeguas': 'equino', 'potro': 'equino', 'potrillo': 'equino',
+    'equina': 'equino', 'equinos': 'equino', 'equinas': 'equino',
+    'cerdo': 'porcino', 'cerda': 'porcino', 'cerdos': 'porcino',
+    'cerdas': 'porcino', 'lechon': 'porcino', 'puerco': 'porcino',
+    'porcina': 'porcino', 'porcinos': 'porcino', 'porcinas': 'porcino',
+    'ratas': 'rata',
   };
   return aliases[normalized] ?? normalized;
 }
