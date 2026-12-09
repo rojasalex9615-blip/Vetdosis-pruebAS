@@ -103,6 +103,8 @@ jobs:
         run: bash supabase/tests/run_appointment_booking_hours.sh
       - name: Run workspace management cutover SQL regression
         run: bash supabase/tests/run_workspace_management_cutover.sh
+      - name: Catalog snapshot RPC (18A)
+        run: bash supabase/tests/run_catalog_snapshot_rpc.sh
 
   patient-appointment-sql:
     name: Patient/contact/appointment billing contracts in isolated PostgreSQL
