@@ -1040,8 +1040,9 @@ class CoreShell extends StatelessWidget {
           selectedBranch != area) {
         return false;
       }
-      final shell = context.widget;
-      return shell is CoreShell &&
+      // The toolbar is built by a Builder below CoreShell, not by its element.
+      final shell = context.findAncestorWidgetOfExactType<CoreShell>();
+      return shell != null &&
           identical(shell.auth, session) &&
           shell.moduleAccess == moduleAccess &&
           shell.experience?.revision == experience?.revision &&
