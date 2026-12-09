@@ -158,6 +158,7 @@ class ExoticEnclosure {
     required this.nombre,
     required this.tipo,
     this.especie = '',
+    this.notas = '',
     this.tempCalienteMin,
     this.tempCalienteMax,
     this.tempFriaMin,
@@ -180,6 +181,7 @@ class ExoticEnclosure {
   /// terrario, aviario, acuaterrario, acuario, encierro o incubadora.
   final String tipo;
   final String especie;
+  final String notas;
 
   final double? tempCalienteMin, tempCalienteMax;
   final double? tempFriaMin, tempFriaMax;

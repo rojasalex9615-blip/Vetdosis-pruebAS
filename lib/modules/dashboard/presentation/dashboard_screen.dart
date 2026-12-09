@@ -1,7 +1,5 @@
 import '../../../core/widgets/glow_period_selector.dart';
 import '../../../core/widgets/app_heading_scope.dart';
-import '../../../core/widgets/accent_glow.dart';
-import '../../../core/widgets/neu_identity.dart';
 import '../../../core/widgets/neu_header_card.dart';
 import 'home_pilot.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -12,6 +10,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import '../../clinic_experience/domain/clinic_experience.dart';
+import '../domain/dashboard_preferences.dart';
+import 'dashboard_preferences_screen.dart';
 import '../../core/domain/navigation_access.dart';
 import '../../auth/domain/staff_labels.dart';
 import '../../identity/domain/identity_repository.dart';
@@ -40,6 +40,7 @@ class DashboardScreen extends StatefulWidget {
     this.identity,
     this.experience,
     this.header,
+    this.areaId = 'small',
   });
   final DashboardViewModel model;
   final ValueChanged<String> onNavigate;
@@ -48,6 +49,10 @@ class DashboardScreen extends StatefulWidget {
   final bool Function(String)? isVisible;
   final IdentityRepository? identity;
   final ClinicExperience? experience;
+
+  /// Active work area used to isolate personal preferences. The shell should
+  /// pass the selected branch area; small is the current beta default.
+  final String areaId;
 
   /// Contenido opcional sobre el resumen (por ejemplo, el saludo de cumpleaños).
   final Widget? header;
@@ -62,6 +67,89 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool openingCash = false;
   ViewPeriod activityPeriod = ViewPeriod.week;
   ViewPeriod appointmentsPeriod = ViewPeriod.today;
+  final LocalDashboardPreferencesStore _preferencesStore =
+      LocalDashboardPreferencesStore();
+  DashboardPreferences _personalPreferences = DashboardPreferences.defaults(
+    dashboardHomeModules.map((module) => module.id).toList(),
+  );
+  bool _preferencesReady = false;
+  String? _preferencesMessage;
+  int _preferencesGeneration = 0;
+
+  String? _scopeFor(DashboardScreen screen) {
+    final member = screen.model.member;
+    if (member == null) return null;
+    return dashboardPreferencesScope(member, screen.areaId);
+  }
+
+  String? get _preferenceScope => _scopeFor(widget);
+
+  Future<void> _loadPersonalPreferences() async {
+    final scope = _preferenceScope;
+    final ticket = ++_preferencesGeneration;
+    final ids = dashboardHomeModules.map((module) => module.id).toList();
+    if (scope == null) {
+      if (mounted) {
+        setState(() {
+          _personalPreferences = DashboardPreferences.defaults(ids);
+          _preferencesReady = true;
+          _preferencesMessage = null;
+        });
+      }
+      return;
+    }
+    try {
+      final value = await _preferencesStore.read(scope: scope, moduleIds: ids);
+      if (!mounted || ticket != _preferencesGeneration || _preferenceScope != scope) {
+        return;
+      }
+      setState(() {
+        _personalPreferences = value;
+        _preferencesReady = true;
+        _preferencesMessage = null;
+      });
+    } catch (_) {
+      if (!mounted || ticket != _preferencesGeneration) return;
+      setState(() {
+        _personalPreferences = DashboardPreferences.defaults(ids);
+        _preferencesReady = true;
+        _preferencesMessage = 'No se pudieron cargar tus preferencias del Inicio.';
+      });
+    }
+  }
+
+  List<DashboardModuleOption> get _availableHomeModules =>
+      dashboardHomeModules.where((module) => routeVisible(module.route)).toList();
+
+  List<DashboardModuleOption> get _orderedVisibleHomeModules {
+    final available = {
+      for (final module in _availableHomeModules) module.id: module,
+    };
+    final visibleIds = _personalPreferences.visibleOrder(available.keys);
+    return [
+      for (final id in visibleIds)
+        if (available[id] != null) available[id]!,
+    ];
+  }
+
+  Future<void> _openPersonalization() async {
+    final scope = _preferenceScope;
+    final member = model.member;
+    if (scope == null || member == null || !_preferencesReady) return;
+    final eligible = _availableHomeModules;
+    if (eligible.isEmpty) return;
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DashboardPreferencesScreen(
+          member: member,
+          areaId: widget.areaId,
+          eligibleModules: eligible,
+        ),
+      ),
+    );
+    if (!mounted || _preferenceScope != scope) return;
+    await _loadPersonalPreferences();
+  }
 
   /// Combines server-provided navigation access with clinic preferences.
   bool routeAuthorized(String page) =>
@@ -78,9 +166,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     model.load(offline: widget.offline);
+    _loadPersonalPreferences();
     timer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant DashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_scopeFor(oldWidget) != _scopeFor(widget)) {
+      // Clear the previous scope immediately; never flash another role/area's
+      // personal ordering while the new local preference record is loading.
+      _personalPreferences = DashboardPreferences.defaults(
+        dashboardHomeModules.map((module) => module.id).toList(),
+      );
+      _preferencesReady = false;
+      _preferencesMessage = null;
+      _loadPersonalPreferences();
+    }
   }
 
   @override
@@ -460,76 +564,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (!widget.statisticsOnly) ...[
             const SizedBox(height: 16),
             if (widget.homePilot) ...[
-              Text(
-                'Módulos principales',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 16),
-              HomeModuleGrid(
-                actions: [
-                  for (final action in <(String, String)>[
-                    ('Inventario', 'Inventario'),
-                    ('Pacientes', 'Pacientes'),
-                    ('Recetas', 'Receta'),
-                    ('Agenda', 'Agenda'),
-                    ('Hospital', 'Hospitalización'),
-                    ('Caja', 'Caja'),
-                  ])
-                    if (routeVisible(action.$2)) action,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Módulos principales',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _preferencesReady &&
+                            m.member != null &&
+                            _availableHomeModules.isNotEmpty
+                        ? _openPersonalization
+                        : null,
+                    icon: const Icon(Icons.tune_rounded, size: 18),
+                    label: const Text('Personalizar'),
+                  ),
                 ],
-                // Solo datos ya consultados; si aun no llegaron, el modulo
-                // se queda con su pista en vez de mostrar un cero falso.
-                details: {
-                  'Inventario': m.stock == null
-                      ? 'Productos y lotes'
-                      : '${m.products.length} artículos',
-                  'Pacientes': m.patientCount == null || !m.canSeePatients
-                      ? 'Expedientes'
-                      : '${m.patientCount} registrados',
-                  'Receta': 'Emitir y consultar',
-                  'Agenda': m.agenda == null || !m.canSummarize('agenda')
-                      ? 'Citas y recordatorios'
-                      : '${m.upcoming.length} por venir',
-                  'Hospitalización':
-                      m.ward == null || !m.canSummarize('hospital')
-                      ? 'Pacientes internados'
-                      : '${m.ward!.stays.length} internados',
-                  'Caja': 'Ventas y cierre del día',
-                },
-                onNavigate: openPage,
               ),
               const SizedBox(height: 16),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final actions = <(String, String)>[
-                    ('Formatos', 'Formatos'),
-                    ('Estadísticas', 'Estadísticas'),
-                    ('Cálculos clínicos', 'Cálculos clínicos'),
-                    ('Escáner', 'Escanear producto'),
-                  ].where((a) => routeVisible(a.$2)).toList();
-
-                  if (actions.isEmpty) return const SizedBox.shrink();
-
-                  const spacing = 10.0;
-                  final colWidth = (constraints.maxWidth - spacing) / 2;
-
-                  return Wrap(
-                    spacing: spacing,
-                    runSpacing: spacing,
-                    children: [
-                      for (final action in actions)
-                        SizedBox(
-                          width: colWidth,
-                          child: _DashboardActionCapsule(
-                            label: action.$1,
-                            page: action.$2,
-                            onTap: () => openPage(action.$2),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
+              if (_orderedVisibleHomeModules.isEmpty)
+                const Text('No hay módulos de Inicio disponibles con los permisos actuales.')
+              else
+                HomeModuleGrid(
+                  actions: [
+                    for (final module in _orderedVisibleHomeModules)
+                      (module.label, module.route),
+                  ],
+                  favorites: {
+                    for (final module in _orderedVisibleHomeModules)
+                      if (_personalPreferences.favorites.contains(module.id))
+                        module.route,
+                  },
+                  // Solo datos ya consultados; si aun no llegaron, el modulo
+                  // se queda con su pista en vez de mostrar un cero falso.
+                  details: {
+                    'Inventario': m.stock == null
+                        ? 'Productos y lotes'
+                        : '${m.products.length} artículos',
+                    'Pacientes': m.patientCount == null || !m.canSeePatients
+                        ? 'Expedientes'
+                        : '${m.patientCount} registrados',
+                    'Receta': 'Emitir y consultar',
+                    'Agenda': m.agenda == null || !m.canSummarize('agenda')
+                        ? 'Citas y recordatorios'
+                        : '${m.upcoming.length} por venir',
+                    'Hospitalización':
+                        m.ward == null || !m.canSummarize('hospital')
+                        ? 'Pacientes internados'
+                        : '${m.ward!.stays.length} internados',
+                    'Caja': 'Ventas y cierre del día',
+                  },
+                  onNavigate: openPage,
+                ),
+              if (_preferencesMessage != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _preferencesMessage!,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
             ] else
               Wrap(
@@ -1255,84 +1352,4 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     },
   );
-}
-
-/// Botón en cápsula simétrica de 2x2 para las acciones rápidas del Inicio
-/// (Formatos, Estadísticas, Cálculos clínicos, Escáner), con relieve neu
-/// suave y tonalidad lavanda armónica.
-class _DashboardActionCapsule extends StatelessWidget {
-  const _DashboardActionCapsule({
-    required this.label,
-    required this.page,
-    required this.onTap,
-  });
-
-  final String label;
-  final String page;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
-    final accent = sectionAccent(page);
-
-    final vivid = vividAccent(accent);
-    // Color de panel claro u oscuro con relieve neu y sin el morado anterior
-    final surface = dark
-        ? VetColors.darkSurface
-        : (neu ? neuBackground : VetColors.surface);
-
-    final textColor = dark ? const Color(0xFFE2E5EE) : const Color(0xFF1E2638);
-
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: neu ? neuShadows(dark, depth: 0.65) : null,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(surface, Colors.white, dark ? 0.04 : 0.45)!,
-            surface,
-          ],
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(24),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(sectionIcon(page), size: 20, color: vivid),
-                const SizedBox(width: 7),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: textColor,
-                      letterSpacing: 0.1,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

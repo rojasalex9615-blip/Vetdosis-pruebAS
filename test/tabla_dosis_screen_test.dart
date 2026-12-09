@@ -53,6 +53,7 @@ FilaDosis _fila(
   String especie = 'Perros',
   List<String>? grupos,
   String? indicacion,
+  List<String>? advertencias,
 }) {
   final marca = origen == OrigenDosis.marca;
   return FilaDosis(
@@ -71,6 +72,7 @@ FilaDosis _fila(
     condiciones: '—',
     edadPeso: '—',
     fuente: 'Fuente $i',
+    advertencias: advertencias ?? const <String>[],
     anio: '2026',
     estado: 'sin verificar',
   );
@@ -252,6 +254,30 @@ void main() {
     expect(find.textContaining('4 filas'), findsWidgets);
     expect(find.textContaining('2 de principios activos'), findsOneWidget);
     expect(find.textContaining('2 de marcas'), findsOneWidget);
+  });
+
+  testWidgets('muestra chips de advertencias sin overflow', (tester) async {
+    await _pump(
+      tester,
+      TablaDosisScreen(
+        tabla: _tabla([
+          _fila(
+            0,
+            advertencias: const [
+              'Advertencia larga de prueba para verificar chips',
+              'Otra advertencia',
+            ],
+          ),
+        ]),
+      ),
+    );
+
+    expect(
+      find.text('Advertencia larga de prueba para verificar chips'),
+      findsOneWidget,
+    );
+    expect(find.text('Otra advertencia'), findsOneWidget);
+    expect(find.byType(Chip), findsWidgets);
   });
 
   test('el canal de integración descarta las marcas antes de armar la tabla', () {

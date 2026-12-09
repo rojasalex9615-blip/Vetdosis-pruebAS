@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import '../domain/anesthesia_record.dart';
+import '../domain/geriatric_anesthesia_catalog.dart';
+import 'geriatric_anesthesia_review.dart';
 
 /// Local working draft. No automatic drug recommendations or clinical targets.
 class AnesthesiaScreen extends StatefulWidget {
   const AnesthesiaScreen({super.key, this.openTool, this.saveRecord,
-    this.patientName, this.species, this.weight, this.initialRecord, this.readOnly = false});
+    this.patientName, this.species, this.weight, this.initialRecord,
+    this.geriatricCatalog, this.readOnly = false});
   final bool readOnly;
 
   final AnesthesiaRecord? initialRecord;
+  final GeriatricAnesthesiaCatalog? geriatricCatalog;
 
   final Future<void> Function(AnesthesiaRecord record)? saveRecord;
   final String? patientName, species, weight;
@@ -38,10 +42,16 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
     'Evaluación preanestésica': [
       'Paciente / identificación', 'Especie', 'Peso (kg)',
       'Antecedentes y exploración', 'Ayuno', 'Clasificación ASA (criterio MVZ)',
+      'Fragilidad (escala y resultado registrado por MVZ)',
+      'Comorbilidades y función basal',
     ],
     'Plan anestésico y analgesia': [
       'Procedimiento', 'Premedicación', 'Inducción', 'Mantenimiento',
       'Analgesia', 'Reversión y contingencias',
+      'Plan por etapas — preanestesia',
+      'Plan por etapas — transanestesia',
+      'Plan por etapas — recuperación',
+      'Criterios de reevaluación y contingencias acordados',
     ],
     'Equipamiento y vía aérea': [
       'Circuito anestésico', 'Comprobación de fugas', 'Fuente de oxígeno',
@@ -64,6 +74,23 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
       'Hora de fin', 'Estado de consciencia', 'Ventilación y oxigenación',
       'Dolor y analgesia', 'Incidencias', 'Criterios de alta del MVZ',
     ],
+    'Revisión geriátrica (solo referencia)': [],
+  };
+  static const fieldGuidance = <String, String>{
+    'Clasificación ASA (criterio MVZ)':
+        'Captura la clase y el criterio del MVZ; no se calcula automáticamente.',
+    'Fragilidad (escala y resultado registrado por MVZ)':
+        'Registra la escala usada y el resultado clínico. No se asigna una puntuación automática.',
+    'Comorbilidades y función basal':
+        'Incluye enfermedades concurrentes, tratamiento y función basal relevante.',
+    'Plan por etapas — preanestesia':
+        'Evaluación, preparación, optimización y criterios de proceder o posponer.',
+    'Plan por etapas — transanestesia':
+        'Objetivos, responsables, monitorización y contingencias según criterio clínico.',
+    'Plan por etapas — recuperación':
+        'Vigilancia, analgesia, criterios de reevaluación y alta definidos por el MVZ.',
+    'Criterios de reevaluación y contingencias acordados':
+        'Documenta cuándo reevaluar y qué hacer; no se generan recomendaciones automáticas.',
   };
   final controllers = <String, TextEditingController>{};
   int selected = 0;
@@ -162,6 +189,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Anestesia y analgesia')),
       body: ListView(
+        key: const ValueKey('anesthesia-screen-list'),
         padding: const EdgeInsets.all(16),
         children: [
           Text(widget.readOnly ? 'Consulta de registro histórico.' : widget.saveRecord == null
@@ -197,18 +225,24 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
                   ),
               ],
             ),
-          for (final field in sections[title]!)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: TextField(
-                controller: controllers[field],
-                readOnly: widget.readOnly || saving || widget.patientName != null &&
-                    (field == 'Paciente / identificación' || field == 'Especie'),
-                decoration: InputDecoration(labelText: field,
-                    border: const OutlineInputBorder()),
-                maxLines: 2,
+          if (title == 'Revisión geriátrica (solo referencia)')
+            GeriatricAnesthesiaReview(catalog: widget.geriatricCatalog)
+          else
+            for (final field in sections[title]!)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: TextField(
+                  controller: controllers[field],
+                  readOnly: widget.readOnly || saving || widget.patientName != null &&
+                      (field == 'Paciente / identificación' || field == 'Especie'),
+                  decoration: InputDecoration(
+                    labelText: field,
+                    helperText: fieldGuidance[field],
+                    border: const OutlineInputBorder(),
+                  ),
+                  maxLines: 2,
+                ),
               ),
-            ),
           if (title == 'Monitorización') ...[
             DropdownButton<String>(value: chartField, isExpanded: true,
               items: [for (final field in sections['Monitorización']!.where((field) => field != 'Observaciones y hora de medición'))

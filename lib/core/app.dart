@@ -61,6 +61,7 @@ import '../modules/identity/presentation/identity_panel.dart';
 import '../modules/dashboard/presentation/alert_preferences_panel.dart';
 import 'widgets/workspace_panel.dart';
 import '../modules/dashboard/presentation/dashboard_screen.dart';
+import '../modules/dashboard/presentation/dashboard_preferences_screen.dart';
 import '../modules/dashboard/presentation/dashboard_view_model.dart';
 import '../modules/core/domain/navigation_access.dart';
 import '../modules/core/domain/module_access.dart';
@@ -129,6 +130,9 @@ import '../modules/auth/presentation/auth_screen.dart';
 import '../modules/auth/domain/personal_profile_repository.dart';
 import '../modules/auth/presentation/birthday_banner.dart';
 import '../vet_ui/vet_icons.dart';
+import '../modules/search/data/clinic_search_source.dart';
+import '../modules/search/domain/universal_search.dart';
+import '../modules/search/presentation/universal_search_screen.dart';
 
 /// Linea de un control de seleccion en estilo neumorfico.
 ///
@@ -1016,6 +1020,87 @@ class CoreShell extends StatelessWidget {
   };
   bool allowed(String page) =>
       serverAllowed(page) && (experience?.visible(page) ?? true) && areaPageVisible(page);
+  Future<void> openUniversalSearch(BuildContext context) async {
+    final session = auth;
+    final member = session?.active;
+    if (session == null || member == null) return;
+    final revision = session.accessRevision;
+    final clinic = member.clinicId;
+    final offline = session.offline;
+    final area = selectedBranch;
+    bool current() {
+      final active = session.active;
+      if (!context.mounted ||
+          session.repository.userId != member.userId ||
+          active?.userId != member.userId ||
+          active?.clinicId != clinic ||
+          active?.role != member.role ||
+          session.accessRevision != revision ||
+          session.offline != offline ||
+          selectedBranch != area) {
+        return false;
+      }
+      // The toolbar is built by a Builder below CoreShell, not by its element.
+      final shell = context.findAncestorWidgetOfExactType<CoreShell>();
+      return shell != null &&
+          identical(shell.auth, session) &&
+          shell.moduleAccess == moduleAccess &&
+          shell.experience?.revision == experience?.revision &&
+          shell.selectedBranch == area;
+    }
+    final canPatients = patients != null && allowed('Pacientes');
+    final canAgenda = operations != null && allowed('Agenda');
+    final canInventory = inventory != null && allowed('Inventario');
+    final scopes = <SearchScope>[
+      if (canPatients && !offline) ...[
+        SearchScope.patients,
+        SearchScope.owners,
+      ],
+      if (canAgenda && !offline) SearchScope.appointments,
+      if (canInventory && !offline) SearchScope.inventory,
+      if (allowed('Vademécum')) SearchScope.catalog,
+      SearchScope.destinations,
+    ];
+    final unavailable = <SearchScope>{
+      if (canPatients && offline) ...[
+        SearchScope.patients,
+        SearchScope.owners,
+      ],
+      if (canAgenda && offline) SearchScope.appointments,
+      if (canInventory && offline) SearchScope.inventory,
+    };
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UniversalSearchScreen(
+          scopes: scopes,
+          unavailable: unavailable,
+          offline: offline,
+          sessionChanges: Listenable.merge([session, model]),
+          isSessionCurrent: current,
+          load: (scope) async {
+            if (!current()) return const <SearchHit>[];
+            final hits = await clinicSearchHits(
+              scope,
+              clinic: clinic,
+              patients: patients,
+              operations: operations,
+              inventory: inventory,
+              allowed: (page) => current() && allowed(page),
+            );
+            if (!current()) return const <SearchHit>[];
+            return hits;
+          },
+          onOpen: (hit) {
+            final route = hit.route ?? (hit.patientId != null ? 'Pacientes' : null);
+            if (!current() || route == null || !allowed(route)) return;
+            model.navigate(route, patientId: hit.patientId);
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> openCalculationActions(BuildContext context) async {
     final member = auth?.active;
     if (member == null) return;
@@ -1208,8 +1293,12 @@ class CoreShell extends StatelessWidget {
   bool get showsNoticesAction =>
       auth?.active != null && allowed('Anuncios y avisos');
 
+  bool get showsSearchAction => auth?.active != null;
+
   int get barActions =>
-      (showsAccountAction ? 1 : 0) + (showsNoticesAction ? 1 : 0);
+      (showsSearchAction ? 1 : 0) +
+      (showsAccountAction ? 1 : 0) +
+      (showsNoticesAction ? 1 : 0);
 
   static bool _neu(BuildContext context) =>
       Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true;
@@ -1323,6 +1412,12 @@ class CoreShell extends StatelessWidget {
                 clinic: auth?.active?.clinicName,
               ),
         actions: [
+          if (showsSearchAction)
+            IconButton(
+              tooltip: 'Buscar en la clínica',
+              icon: const Icon(VetIcons.search),
+              onPressed: () => openUniversalSearch(context),
+            ),
           if (showsAccountAction)
             IconButton(
               tooltip: 'Mi cuenta y clínicas',
@@ -1802,7 +1897,7 @@ class CoreShell extends StatelessWidget {
                             : PatientsScreen(
                                 ai: ai,
                                 key: ValueKey(
-                                  '${auth!.active!.userId}:${auth!.active!.clinicId}:${auth!.active!.role.name}',
+                                  '${auth!.active!.userId}:${auth!.active!.clinicId}:${auth!.active!.role.name}:${model.activityPatientId ?? ''}',
                                 ),
                                 onOpenDoseCalculations: doseStores == null
                                     ? null
@@ -2223,6 +2318,34 @@ class CoreShell extends StatelessWidget {
     ),
   );
 
+  String get dashboardAreaId => selectedBranch.areaId ?? 'shared';
+
+  bool get canCustomizeDashboard =>
+      auth?.active != null &&
+      auth?.active?.role != ClinicRole.revisor &&
+      (selectedBranch == ClinicalBranch.small ||
+          selectedBranch == ClinicalBranch.management) &&
+      allowed('Inicio') &&
+      dashboardHomeModules.any((module) => allowed(module.route));
+
+  Future<void> openDashboardPreferences(BuildContext context) async {
+    final member = auth?.active;
+    if (member == null || !canCustomizeDashboard) return;
+    final area = dashboardAreaId;
+    final eligible = dashboardHomeModules
+        .where((module) => allowed(module.route))
+        .toList(growable: false);
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DashboardPreferencesScreen(
+          member: member,
+          areaId: area,
+          eligibleModules: eligible,
+        ),
+      ),
+    );
+  }
+
   List<Widget> home(BuildContext context) => [
     if (auth?.active?.role == ClinicRole.revisor)
       ListTile(
@@ -2257,7 +2380,9 @@ class CoreShell extends StatelessWidget {
           auth?.offline,
           moduleAccess,
           experience?.revision,
+          dashboardAreaId,
         )),
+        areaId: dashboardAreaId,
         model: DashboardViewModel(
           member: auth?.active,
           operations: operations,
@@ -2494,6 +2619,18 @@ class CoreShell extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 20),
+      if (canCustomizeDashboard) ...[
+        VetCard(
+          child: ListTile(
+            leading: const Icon(Icons.dashboard_customize_outlined),
+            title: const Text('Mi dashboard'),
+            subtitle: const Text('Ordena tus accesos de Inicio y favoritos.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => openDashboardPreferences(context),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
       VetCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
