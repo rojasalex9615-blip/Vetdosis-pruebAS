@@ -22,6 +22,67 @@ Future<String?> requestAiDraft(BuildContext context, {
   )),
 )));
 
+/// Inyectable para que la pantalla de Caja pueda probarse sin abrir el chat.
+typedef OperationalDraftLoader =
+    Future<PreparedOperationalPayment?> Function(
+      BuildContext context, {
+      required AiRepository repository,
+      required ClinicMembership member,
+      required String title,
+      required String request,
+    });
+
+/// Runs the payment reference through the server-side operational cycle: the
+/// model proposes a typed draft, the gateway returns a confirmation bound to
+/// actor/clinic/operation/payload/expiry, and only an explicit selection of
+/// that draft is returned for review. Nothing is written here.
+Future<PreparedOperationalPayment?> requestOperationalPaymentDraft(
+  BuildContext context, {
+  required AiRepository repository,
+  required ClinicMembership member,
+  required String title,
+  required String request,
+}) async {
+  if (repository is! OperationalAiGateway) {
+    throw const FormatException(
+      'El ciclo operativo no está disponible en este entorno.',
+    );
+  }
+  final prompt = AiOperationalTools.paymentPrompt(request);
+  Map<String, dynamic>? operational;
+  String? operation;
+  final selected = await Navigator.push<String>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: AiScreen(
+            repository: repository,
+            member: member,
+            initialDraft: prompt,
+            draftTitle: title,
+            returnDraft: true,
+            operational: true,
+            onOperational: (result, op) {
+              operational = result;
+              operation = op;
+            },
+          ),
+        ),
+      ),
+    ),
+  );
+  if (selected == null || operational == null || operation == null) return null;
+  return PreparedOperationalPayment.parse(
+    response: operational!,
+    actorId: member.userId,
+    clinicId: member.clinicId,
+    operationId: operation!,
+  );
+}
+
 Future<String?> requestAiDraftWithPatientRecord(
   BuildContext context, {
   required AiRepository repository,

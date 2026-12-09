@@ -22,11 +22,13 @@ class PaymentsScreen extends StatefulWidget {
     required this.member,
     this.identity,
     this.ai,
+    this.operationalDraft,
   });
   final InventoryRepository repository;
   final ClinicMembership member;
   final IdentityRepository? identity;
   final AiRepository? ai;
+  final OperationalDraftLoader? operationalDraft;
   @override
   State<PaymentsScreen> createState() => _PaymentsScreenState();
 }
@@ -39,6 +41,9 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   bool get busy => model.busy;
   String? get error => model.error;
   bool get admin => widget.member.role == ClinicRole.admin;
+  OperationalAiGateway? get operationalGateway => widget.ai is OperationalAiGateway
+      ? widget.ai as OperationalAiGateway
+      : null;
   List<Map<String, dynamic>> rows(String key) => model.rows(key);
   @override
   void initState() {
@@ -70,6 +75,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   Future<void> report({
     Map<String, dynamic> initial = const {},
     bool aiAssisted = false,
+    PreparedOperationalPayment? prepared,
   }) async {
     if (!model.canReport) return;
     final ok = await Navigator.push<bool>(
@@ -145,12 +151,6 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             final payload = Map<String, dynamic>.from(
               jsonDecode(jsonEncode(d)) as Map,
             );
-            final confirmation = PaymentDraftConfirmation(
-              clinicId: widget.member.clinicId,
-              actorId: widget.member.userId,
-              operationId: op,
-              payload: payload,
-            );
             final confirmed = await showDialog<bool>(
               context: context,
               builder: (dialogContext) => AlertDialog(
@@ -183,6 +183,43 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             if (confirmed != true) {
               throw const FormatException('Registro cancelado; no se guardó.');
             }
+            if (prepared != null) {
+              try {
+                await model.load();
+                if (!model.canReport) {
+                  throw StateError('explicit_permission_required');
+                }
+                final gateway = operationalGateway;
+                if (gateway == null) {
+                  throw StateError('operational_gateway_required');
+                }
+                final result = await confirmOperationalPayment(
+                  gateway: gateway,
+                  prepared: prepared,
+                  reviewedPayload: payload,
+                  clinicId: widget.member.clinicId,
+                  explicitlyConfirmed: confirmed == true,
+                );
+                if (result['status'] != 'committed') {
+                  throw FormatException(
+                    result['status'] == 'pending'
+                        ? 'El servidor aún no confirma el registro. Revisa el estado antes de reintentar.'
+                        : 'No se pudo confirmar la referencia con el servidor.',
+                  );
+                }
+              } catch (e) {
+                throw FormatException(
+                  e is FormatException ? e.message : paymentError(e),
+                );
+              }
+              return;
+            }
+            final confirmation = PaymentDraftConfirmation(
+              clinicId: widget.member.clinicId,
+              actorId: widget.member.userId,
+              operationId: op,
+              payload: payload,
+            );
             try {
               await model.load();
               if (!model.canReport ||
@@ -245,6 +282,23 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         ),
       );
       if (!mounted || request == null) return;
+      if (operationalGateway != null) {
+        final loader = widget.operationalDraft ?? requestOperationalPaymentDraft;
+        final prepared = await loader(
+          context,
+          repository: assistant,
+          member: widget.member,
+          title: 'Borrador de referencia de pago',
+          request: request,
+        );
+        if (!mounted || prepared == null) return;
+        await report(
+          initial: prepared.draft.toMap(),
+          aiAssisted: true,
+          prepared: prepared,
+        );
+        return;
+      }
       final prompt = AiOperationalTools.paymentPrompt(request);
       final output = await requestAiDraft(
         context,

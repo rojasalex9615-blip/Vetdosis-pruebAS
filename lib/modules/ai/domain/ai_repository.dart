@@ -45,6 +45,30 @@ abstract interface class AiRepository {
   );
 }
 
+/// Server-side operational cycle for the payment reference. `prepare` sends
+/// with `operational: true` and returns the typed draft plus the confirmation
+/// bound to actor, clinic, operation, payload and expiry; `commit` re-authorizes
+/// and writes `pay_report` once per operation. Neither path captures a charge.
+abstract interface class OperationalAiGateway {
+  Future<Map<String, dynamic>> prepareOperationalPayment({
+    required String chat,
+    required String connection,
+    required String model,
+    required String message,
+    required String operation,
+    required bool personal,
+    required bool team,
+  });
+
+  Future<Map<String, dynamic>> commitOperationalPayment({
+    required String clinic,
+    required String operation,
+    required Map<String, dynamic> confirmation,
+    required Map<String, dynamic> payload,
+    required bool confirmed,
+  });
+}
+
 abstract interface class StarterAiRepository {
   Future<Map<String, dynamic>> starterStatus(String clinic);
   Future<String> starterHelp(String clinic, String topic, String operation);
