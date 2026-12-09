@@ -26,6 +26,7 @@ class _DictationFieldState extends State<DictationField>
     with WidgetsBindingObserver {
   late final VoiceDictation voice = widget.voice ?? DeviceVoiceDictation();
   bool listening = false, stopping = false, consenting = false;
+  bool stopUnconfirmed = false;
   int generation = 0;
   String? error;
   String pending = '';
@@ -48,34 +49,44 @@ class _DictationFieldState extends State<DictationField>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
       if (consenting) generation++;
-      if (listening) stop();
+      if (listening || stopUnconfirmed) stop();
     }
   }
 
   Future<void> stop() async {
-    if (stopping) return;
+    if (stopping || (!listening && !stopUnconfirmed)) return;
     final request = ++generation;
     setState(() {
       listening = false;
       stopping = true;
+      stopUnconfirmed = true;
     });
     try {
       await voice.stop();
+      if (mounted && request == generation) {
+        setState(() {
+          stopping = false;
+          stopUnconfirmed = false;
+          if (error == 'No se pudo confirmar la detención del micrófono.') {
+            error = null;
+          }
+        });
+        widget.onListening?.call(false);
+      }
     } catch (_) {
       if (mounted && request == generation) {
-        setState(() => error = 'No se pudo confirmar la detención del micrófono.');
-      }
-    } finally {
-      if (mounted && request == generation) {
-        setState(() => stopping = false);
-        widget.onListening?.call(false);
+        setState(() {
+          stopping = false;
+          error = 'No se pudo confirmar la detención del micrófono.';
+        });
+        // Keep the parent blocked until a subsequent stop succeeds.
       }
     }
   }
 
   Future<void> toggle() async {
     if (stopping || consenting) return;
-    if (listening) {
+    if (listening || stopUnconfirmed) {
       await stop();
       return;
     }
@@ -145,7 +156,7 @@ class _DictationFieldState extends State<DictationField>
   }
 
   void incorporate() {
-    if (listening || stopping || pending.trim().isEmpty) return;
+    if (listening || stopping || stopUnconfirmed || pending.trim().isEmpty) return;
     final value = [widget.controller.text.trimRight(), pending.trim()]
         .where((e) => e.isNotEmpty).join('\n');
     if (value.length > widget.maxLength) {
@@ -174,10 +185,13 @@ class _DictationFieldState extends State<DictationField>
       Align(
         alignment: Alignment.centerLeft,
         child: OutlinedButton.icon(
-          onPressed: stopping || consenting || (!listening && pending.isNotEmpty)
+          onPressed: stopping || consenting ||
+                  (!listening && !stopUnconfirmed && pending.isNotEmpty)
               ? null : toggle,
-          icon: Icon(listening ? VetIcons.stop : VetIcons.mic),
-          label: Text(listening ? 'Detener dictado' : 'Dictar texto'),
+          icon: Icon(listening || stopUnconfirmed ? VetIcons.stop : VetIcons.mic),
+          label: Text(stopUnconfirmed
+              ? 'Reintentar detención'
+              : listening ? 'Detener dictado' : 'Dictar texto'),
         ),
       ),
       if (pending.isNotEmpty) ...[
@@ -185,11 +199,11 @@ class _DictationFieldState extends State<DictationField>
         SelectableText(pending),
         Wrap(spacing: 8, children: [
           TextButton(
-            onPressed: listening || stopping ? null : () => setState(() => pending = ''),
+            onPressed: listening || stopping || stopUnconfirmed ? null : () => setState(() => pending = ''),
             child: const Text('Descartar transcripción'),
           ),
           FilledButton(
-            onPressed: listening || stopping ? null : incorporate,
+            onPressed: listening || stopping || stopUnconfirmed ? null : incorporate,
             child: const Text('Incorporar transcripción'),
           ),
         ]),
