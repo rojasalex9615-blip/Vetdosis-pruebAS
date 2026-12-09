@@ -353,15 +353,25 @@ void main() {
       );
       await tester.tap(find.text('Dictar texto'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Autorizar micrófono'));
+      await tester.pumpAndSettle();
       voice.emit!('Texto');
       voice.emit!('Texto completo');
       await tester.pump();
-      expect(controller.text, 'Nota original\nTexto completo');
+      expect(controller.text, 'Nota original');
+      expect(find.text('Texto completo'), findsOneWidget);
+      expect(find.text('Texto'), findsNothing);
       await tester.tap(find.text('Detener dictado'));
       await tester.pumpAndSettle();
       voice.emit!('Texto tardío');
-      expect(controller.text, 'Nota original\nTexto completo');
+      await tester.pump();
+      expect(find.text('Texto tardío'), findsNothing);
+      expect(controller.text, 'Nota original');
       expect(voice.stopped, isTrue);
+      await tester.ensureVisible(find.text('Incorporar transcripción'));
+      await tester.tap(find.text('Incorporar transcripción'));
+      await tester.pumpAndSettle();
+      expect(controller.text, 'Nota original\nTexto completo');
       await tester.pumpWidget(const SizedBox());
       controller.dispose();
     },
