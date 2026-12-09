@@ -26,6 +26,8 @@ class AiScreen extends StatefulWidget {
     this.canManageWorkspace = false,
     this.configurationOnly = false,
     this.preferredProvider,
+    this.operational = false,
+    this.onOperational,
   });
   final AiRepository repository;
   final ClinicMembership member;
@@ -35,6 +37,13 @@ class AiScreen extends StatefulWidget {
   final bool canManageWorkspace;
   final bool configurationOnly;
   final String? preferredProvider;
+
+  /// Sends with `operational: true` and hands the typed draft plus its
+  /// server-bound confirmation to [onOperational]. Only used by the payment
+  /// reference flow; the normal chat keeps the plain text path.
+  final bool operational;
+  final void Function(Map<String, dynamic> result, String operation)?
+      onOperational;
   @override
   State<AiScreen> createState() => _AiScreenState();
 }
@@ -514,15 +523,36 @@ class _AiScreenState extends State<AiScreen> {
     setState(() => sending = true);
     try {
       await run(() async {
-        await widget.repository.send(
-          vm.selected!,
-          connection!,
-          model!,
-          composer.text.trim(),
-          operation,
-          personal,
-          team,
-        );
+        final current = operation;
+        if (widget.operational) {
+          final repository = widget.repository;
+          if (repository is! OperationalAiGateway) {
+            throw const FormatException(
+              'El ciclo operativo no está disponible en este entorno.',
+            );
+          }
+          final gateway = repository as OperationalAiGateway;
+          final result = await gateway.prepareOperationalPayment(
+            chat: vm.selected!,
+            connection: connection!,
+            model: model!,
+            message: composer.text.trim(),
+            operation: current,
+            personal: personal,
+            team: team,
+          );
+          widget.onOperational?.call(result, current);
+        } else {
+          await widget.repository.send(
+            vm.selected!,
+            connection!,
+            model!,
+            composer.text.trim(),
+            current,
+            personal,
+            team,
+          );
+        }
         composer.clear();
         consent = false;
         operation = newOperationId();

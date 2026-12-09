@@ -1,7 +1,9 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/ai_repository.dart';
+import '../domain/operational_tools.dart';
 
-class SupabaseAiRepository implements AiRepository, StarterAiRepository {
+class SupabaseAiRepository
+    implements AiRepository, StarterAiRepository, OperationalAiGateway {
   SupabaseAiRepository(this.client);
   final SupabaseClient client;
   Future<dynamic> gateway(Map<String, dynamic> body) async {
@@ -168,5 +170,62 @@ class SupabaseAiRepository implements AiRepository, StarterAiRepository {
       'personal': personal,
       'team': team,
     });
+  }
+
+  @override
+  Future<Map<String, dynamic>> prepareOperationalPayment({
+    required String chat,
+    required String connection,
+    required String model,
+    required String message,
+    required String operation,
+    required bool personal,
+    required bool team,
+  }) async {
+    final data = await gateway({
+      'action': 'send',
+      'chat': chat,
+      'connection': connection,
+      'model': model,
+      'message': message,
+      'operation': operation,
+      'personal': personal,
+      'team': team,
+      'operational': true,
+    });
+    final operational = data is Map ? data['operational'] : null;
+    if (operational is! Map) {
+      throw const FormatException(
+        'La IA no devolvió un borrador operativo. Revisa el proveedor e inténtalo de nuevo.',
+      );
+    }
+    return Map<String, dynamic>.from(operational);
+  }
+
+  @override
+  Future<Map<String, dynamic>> commitOperationalPayment({
+    required String clinic,
+    required String operation,
+    required Map<String, dynamic> confirmation,
+    required Map<String, dynamic> payload,
+    required bool confirmed,
+  }) async {
+    final response = await client.functions.invoke(
+      'ai-gateway',
+      body: {
+        'action': 'operational_commit',
+        'clinic': clinic,
+        'operation': operation,
+        'confirmation': confirmation,
+        'payload': payload,
+        'confirmed': confirmed,
+      },
+    );
+    final data = response.data;
+    if (response.status == 200 && data is Map && data['error'] == null) {
+      return Map<String, dynamic>.from(data);
+    }
+    final code = data is Map ? '${data['error'] ?? ''}' : '';
+    throw FormatException(operationalCommitMessage(code));
   }
 }
