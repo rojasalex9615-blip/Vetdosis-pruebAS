@@ -44,6 +44,11 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
   bool recovering = true;
   bool localReady = false;
   bool localWriteSucceeded = false;
+  bool localWriteFailed = false;
+  static const syncedStatus =
+      'Sincronizado con el expediente. No quedan eventos pendientes locales.';
+  static const cleanupFailureStatus =
+      'Confirmado en el expediente. No se pudo actualizar el borrador local; al reabrir podría aparecer de nuevo como pendiente.';
   String localStatus = '';
   final localStatusUpdates = ValueNotifier<String>('');
   int clockMicroseconds = 0;
@@ -150,20 +155,33 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
           )
           .toList(),
     };
-    updateLocalStatus('Guardado local pendiente');
+    final confirmedCleanup = drafts.isEmpty && confirmed.isNotEmpty;
+    updateLocalStatus(
+      confirmedCleanup
+          ? 'Confirmado en el expediente. Actualizando el borrador local…'
+          : 'Guardado local pendiente',
+    );
     persistence = persistence.then((_) async {
       try {
         await store.save(scope, snapshot);
         localWriteSucceeded = true;
-        if (mounted) {
-          setState(() => updateLocalStatus('Borrador cifrado guardado'));
-        }
-      } catch (_) {
-        localWriteSucceeded = false;
+        localWriteFailed = false;
         if (mounted) {
           setState(
             () => updateLocalStatus(
-              'Error de guardado local. Conserva esta pantalla y reintenta.',
+              confirmedCleanup ? syncedStatus : 'Borrador cifrado guardado',
+            ),
+          );
+        }
+      } catch (_) {
+        localWriteSucceeded = false;
+        localWriteFailed = true;
+        if (mounted) {
+          setState(
+            () => updateLocalStatus(
+              confirmedCleanup
+                  ? cleanupFailureStatus
+                  : 'Error de guardado local. Conserva esta pantalla y reintenta.',
             ),
           );
         }
@@ -203,10 +221,14 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
           persist();
         });
       }
+      // The last confirmed event enqueues local cleanup. Keep that write's
+      // status from replacing the final remote confirmation after this returns.
+      await persistence;
       if (mounted) {
+        final cleanupFailed = widget.draftStore != null && !localWriteSucceeded;
         setState(
           () => updateLocalStatus(
-            'Sincronizado con el expediente. No quedan eventos pendientes locales.',
+            cleanupFailed ? cleanupFailureStatus : syncedStatus,
           ),
         );
       }
@@ -367,7 +389,7 @@ class _EmergencyWorkspaceState extends State<EmergencyWorkspace> {
         children: [
           if (recovering) const LinearProgressIndicator(),
           if (localStatus.isNotEmpty) Text(localStatus),
-          if (localStatus.startsWith('Error'))
+          if (localWriteFailed)
             TextButton(
               onPressed: persist,
               child: const Text('Reintentar guardado local'),
