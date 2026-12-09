@@ -6,6 +6,15 @@ Auditoría de solo lectura contra `857a9849a4798894bf7d52e79619771a21f1e0c9` (`2
 
 Esta entrega diseña el contrato y sus pruebas; no añade ejecución de herramientas, código de aplicación, SQL, despliegues, cambios de permisos, cargos ni APK. Los archivos bajo `supabase/proposed/` son propuestas; los de `supabase/adaptations/` son scripts de adaptación, no prueba de que se hayan aplicado. La inspección del repositorio no verifica el esquema remoto. No se consultó ni modificó Supabase.
 
+## Estado de integración (2026-12-09)
+
+La revisión de GPT-6 en el PR #237 (comentarios 7566863692 y 7567008169) comprobó que el ciclo de herramientas **no está conectado** al gateway real. Esta entrega se acota a lo siguiente:
+
+- **Flujo real hoy:** `PaymentsScreen.prepareWithAi()` envía un prompt de texto y analiza la respuesta con `parsePaymentPrefill()`; la lectura clínica se hace en cliente con `PatientRepository` y consentimiento; `SandboxPaymentGateway` es una simulación en memoria.
+- **No conectado:** `supabase/functions/ai-gateway/index.ts` no pasa `tools` a `providerRequest`, no llama `providerToolCalls` ni despacha llamadas. `operationalProviderTools()` y `providerToolCalls()` son un **contrato probado**, no una ruta operativa.
+- **No implementado:** autorización server-side de `patient.record.read`, confirmación server-side de un solo uso y cobros reales. La idempotencia de `pay_report` evita duplicados, no sustituye la autorización/confirmación del servidor.
+- **Siguiente paso:** conectar el ciclo completo en `ai-gateway/index.ts` y `ai_prepare`/SQL con pruebas de integración (denegación, payload alterado, revocación, repetición/timeout), o mantener este PR como extracción de borradores JSON.
+
 ## Hallazgos
 
 - `providerRequest` acepta mensajes de texto y genera cuerpos de conversación para cada proveedor; no define `tools`, `tool_choice` ni un ejecutor de llamadas. `ai-gateway` limita las acciones a configuración/modelos/envío de chat, convierte la respuesta del proveedor en texto y guarda el resultado (`supabase/functions/_shared/ai_providers.mjs:3-65,124-134`; `supabase/functions/ai-gateway/index.ts:148-266`).
@@ -97,7 +106,7 @@ Los nombres de las pruebas nuevas son categorías de aceptación, no archivos ya
 
 ## Contrato para UX08 (precarga contextual)
 
-UX08 debe **reutilizar** este registro cerrado en vez de crear una segunda implementación. Puntos de enganche ya disponibles:
+UX08 debe **reutilizar** este registro cerrado en vez de crear una segunda implementación. El registro es una capa de validación en cliente: el gateway aún no despacha herramientas, así que UX08 no debe asumir ejecución server-side hasta que se conecte el ciclo. Puntos de enganche ya disponibles:
 
 - `AiOperationalTools.registry` (`lib/modules/ai/domain/operational_tools.dart`): catálogo cerrado; una herramienta nueva se declara aquí y en `operationalTools` de `supabase/functions/_shared/ai_providers.mjs`, nunca por nombre libre del modelo.
 - `AiOperationalTools.readPatientRecord(...)`: lectura acotada por clínica y rol clínico; el `patient_id` lo fija la persona en la UI, no el modelo.
