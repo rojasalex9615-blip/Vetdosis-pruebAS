@@ -108,6 +108,19 @@ class InventoryFake implements InventoryRepository {
   Future<String> photoUrl(String path) async => '';
 }
 
+/// Frontera externa simulada del proveedor de IA. Solo devuelve texto y no
+/// tiene repositorio, pasarela ni red, así que no puede ejecutar cobros.
+class MockProvider {
+  MockProvider(this._reply);
+  final String Function(String prompt) _reply;
+  final List<String> prompts = [];
+
+  Future<String> complete(String prompt) async {
+    prompts.add(prompt);
+    return _reply(prompt);
+  }
+}
+
 const paymentJson = '''
 {
   "direction": "ingreso",
@@ -393,5 +406,176 @@ void main() {
       ),
       throwsFormatException,
     );
+  });
+
+  group('End-to-end mock: borrador JSON a pay_report sin cobro', () {
+    const providerDraft = '''
+{
+  "direction": "ingreso",
+  "method": "transferencia",
+  "amount": "1250.50",
+  "provider": "Banco sintético",
+  "external_reference": "ref-e2e",
+  "occurred_at": "2026-12-05T16:30:00-06:00",
+  "notes": "Borrador simulado por el proveedor"
+}
+''';
+
+    test('prompt -> proveedor -> prefill -> confirmación -> pay_report', () async {
+      final provider = MockProvider((_) => providerDraft);
+      final repository = InventoryFake();
+      final gateway = SandboxPaymentGateway();
+      final prompt = AiOperationalTools.paymentPrompt(
+        'Cobro de consulta por transferencia de 1250.50 MXN, referencia ref-e2e',
+      );
+      final output = await provider.complete(prompt);
+      final prefill = AiOperationalTools.parsePaymentPrefill(
+        tool: 'payment.reference.prefill',
+        output: output,
+      );
+      final payload = prefill.toMap();
+      const operationId = 'operation-e2e';
+      final confirmation = PaymentDraftConfirmation(
+        clinicId: 'clinic-a',
+        actorId: 'user-a',
+        operationId: operationId,
+        payload: payload,
+      );
+      await executeConfirmedPaymentReference(
+        repository: repository,
+        confirmation: confirmation,
+        clinicId: 'clinic-a',
+        actorId: 'user-a',
+        operationId: operationId,
+        payload: payload,
+        explicitlyConfirmed: true,
+      );
+      expect(provider.prompts, hasLength(1));
+      expect(provider.prompts.single, contains('no ejecutes cobros'));
+      expect(repository.writes, hasLength(1));
+      expect(repository.writes.single.command, 'pay_report');
+      expect(repository.writes.single.args['p_operation'], operationId);
+      expect(
+        (repository.writes.single.args['p_data'] as Map)['amount'],
+        '1250.50',
+      );
+      // Única escritura: la referencia pendiente. Ninguna ruta de cobro.
+      expect(repository.writes.every((w) => w.command == 'pay_report'), isTrue);
+
+      // La pasarela es un sandbox aislado: no toca el repositorio ni cobra.
+      final sandbox = await gateway.authorize(
+        operationId: operationId,
+        amountCents: 125050,
+        confirm: () async => true,
+      );
+      expect(sandbox.status, 'sandbox_approved');
+      expect(repository.writes, hasLength(1));
+    });
+
+    test('un borrador alterado tras la confirmación no escribe', () async {
+      final repository = InventoryFake();
+      final payload = AiOperationalTools.parsePaymentPrefill(
+        tool: 'payment.reference.prefill',
+        output: providerDraft,
+      ).toMap();
+      final confirmation = PaymentDraftConfirmation(
+        clinicId: 'clinic-a',
+        actorId: 'user-a',
+        operationId: 'operation-e2e',
+        payload: payload,
+      );
+      await expectLater(
+        executeConfirmedPaymentReference(
+          repository: repository,
+          confirmation: confirmation,
+          clinicId: 'clinic-a',
+          actorId: 'user-a',
+          operationId: 'operation-e2e',
+          payload: {...payload, 'amount': '1.00'},
+          explicitlyConfirmed: true,
+        ),
+        throwsStateError,
+      );
+      expect(repository.writes, isEmpty);
+    });
+
+    test('sin confirmación explícita no escribe aunque el payload coincida', () async {
+      final repository = InventoryFake();
+      final payload = AiOperationalTools.parsePaymentPrefill(
+        tool: 'payment.reference.prefill',
+        output: providerDraft,
+      ).toMap();
+      final confirmation = PaymentDraftConfirmation(
+        clinicId: 'clinic-a',
+        actorId: 'user-a',
+        operationId: 'operation-e2e',
+        payload: payload,
+      );
+      await expectLater(
+        executeConfirmedPaymentReference(
+          repository: repository,
+          confirmation: confirmation,
+          clinicId: 'clinic-a',
+          actorId: 'user-a',
+          operationId: 'operation-e2e',
+          payload: payload,
+          explicitlyConfirmed: false,
+        ),
+        throwsStateError,
+      );
+      expect(repository.writes, isEmpty);
+    });
+
+    test('el proveedor no recibe datos de tarjeta y un campo extra se rechaza', () async {
+      final provider = MockProvider((_) => providerDraft);
+      expect(
+        () => AiOperationalTools.paymentPrompt(
+          'Cobro con tarjeta 4242 4242 4242 4242 y CVV 123',
+        ),
+        throwsFormatException,
+      );
+      expect(provider.prompts, isEmpty);
+      expect(
+        () => AiOperationalTools.parsePaymentPrefill(
+          tool: 'payment.reference.prefill',
+          output: providerDraft.replaceFirst(
+            '"notes": "Borrador simulado por el proveedor"',
+            '"sale_id": "venta-inventada", "notes": ""',
+          ),
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('el reintento reutiliza la misma operación para la idempotencia del servidor', () async {
+      final repository = InventoryFake();
+      final payload = AiOperationalTools.parsePaymentPrefill(
+        tool: 'payment.reference.prefill',
+        output: providerDraft,
+      ).toMap();
+      final confirmation = PaymentDraftConfirmation(
+        clinicId: 'clinic-a',
+        actorId: 'user-a',
+        operationId: 'operation-e2e',
+        payload: payload,
+      );
+      for (var attempt = 0; attempt < 2; attempt++) {
+        await executeConfirmedPaymentReference(
+          repository: repository,
+          confirmation: confirmation,
+          clinicId: 'clinic-a',
+          actorId: 'user-a',
+          operationId: 'operation-e2e',
+          payload: payload,
+          explicitlyConfirmed: true,
+        );
+      }
+      expect(repository.writes, hasLength(2));
+      expect(
+        repository.writes.map((w) => w.args['p_operation']),
+        everyElement('operation-e2e'),
+      );
+      expect(repository.writes.every((w) => w.command == 'pay_report'), isTrue);
+    });
   });
 }

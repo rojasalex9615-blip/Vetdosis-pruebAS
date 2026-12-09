@@ -117,6 +117,11 @@ export function providerRequest(provider, key, model, messages, tools = []) {
   };
 }
 
+// CONTRATO NO CONECTADO: `ai-gateway/index.ts` todavía no pasa `tools` a
+// `providerRequest` ni despacha con `providerToolCalls`. Estas funciones fijan
+// el esquema cerrado y la validación para cuando se conecte el ciclo en
+// servidor; hoy la IA solo produce borradores JSON en cliente. Ver
+// docs/ai-operational-tools-design.md (Estado de integración).
 const operationalTools = Object.freeze({
   patient_record_read: Object.freeze({
     logicalName: "patient.record.read",
