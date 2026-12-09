@@ -11,6 +11,9 @@ select set_config('test.pay_txn',:'txn',true);
 select public.pay_report(:'clinic',jsonb_build_object('sale_id',:'sale','direction','ingreso','method','efectivo','amount','100.00','provider','Caja ficticia','external_reference','TEST-REFERENCE-1','occurred_at',now()),repeat('d3',24));
 do $$begin
  if (public.pay_dashboard(current_setting('test.pay_clinic')::uuid)->'transactions'->0->>'state')<>'pendiente_revision' then raise exception 'reference automatically confirms payment';end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000081',true);
+ if (select count(*) from public.audit_log where clinic_id=current_setting('test.pay_clinic')::uuid and action='payment_reported' and entity_id=current_setting('test.pay_txn'))<>1 then raise exception 'payment report audit missing or duplicated';end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000082',true);
  begin perform public.pay_reconcile(current_setting('test.pay_txn')::uuid,'verificada','0','Conciliación ficticia',repeat('d4',24));raise exception 'reception validated payment';exception when others then if sqlerrm<>'admin_required' then raise;end if;end;
  begin perform public.pay_report(current_setting('test.pay_clinic')::uuid,jsonb_build_object('direction','ingreso','method','tarjeta','amount','10','provider','Ficticio','external_reference','CARD-TEST','occurred_at',now(),'card_number','1234'),repeat('d5',24));raise exception 'raw card data accepted';exception when others then if sqlerrm<>'unsupported_payment_fields' then raise;end if;end;
  begin perform public.pay_report(current_setting('test.pay_clinic')::uuid,jsonb_build_object('direction','ingreso','method','efectivo','amount','10','provider','Caja ficticia','external_reference','TEST-REFERENCE-1','occurred_at',now()),repeat('d6',24));raise exception 'duplicate reference';exception when unique_violation then null;end;
