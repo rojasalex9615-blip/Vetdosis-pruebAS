@@ -25,9 +25,12 @@ class DictationField extends StatefulWidget {
 class _DictationFieldState extends State<DictationField>
     with WidgetsBindingObserver {
   late final VoiceDictation voice = widget.voice ?? DeviceVoiceDictation();
-  bool listening = false;
+  bool listening = false, stopping = false, consenting = false;
+  bool stopUnconfirmed = false;
   int generation = 0;
   String? error;
+  String pending = '';
+
   @override
   void initState() {
     super.initState();
@@ -38,79 +41,134 @@ class _DictationFieldState extends State<DictationField>
   void dispose() {
     generation++;
     WidgetsBinding.instance.removeObserver(this);
-    voice.stop();
+    voice.stop().catchError((Object _) {});
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && listening) stop();
+    if (state != AppLifecycleState.resumed) {
+      if (consenting) generation++;
+      if (listening || stopUnconfirmed) stop();
+    }
   }
 
   Future<void> stop() async {
-    generation++;
-    await voice.stop();
-    if (mounted) {
-      setState(() => listening = false);
-      widget.onListening?.call(false);
-    }
-  }
-
-  Future<void> toggle() async {
-    if (listening) {
-      await stop();
-      return;
-    }
+    if (stopping || (!listening && !stopUnconfirmed)) return;
     final request = ++generation;
-    final original = widget.controller.text.trimRight();
     setState(() {
-      listening = true;
-      error = null;
+      listening = false;
+      stopping = true;
+      stopUnconfirmed = true;
     });
-    widget.onListening?.call(true);
     try {
-      final ready = await voice.start(
-        (text) {
-          if (!mounted || request != generation) return;
-          final value = [original, text].where((e) => e.isNotEmpty).join('\n');
-          if (value.length > widget.maxLength) {
-            setState(
-              () => error =
-                  'La transcripción supera el límite del campo. Detén el dictado y revisa el texto.',
-            );
-            return;
-          }
-          widget.controller.text = value;
-          widget.onChanged?.call();
-        },
-        (message) {
-          if (mounted && request == generation) {
-            generation++;
-            setState(() {
-              error = message;
-              listening = false;
-            });
-            widget.onListening?.call(false);
-          }
-        },
-      );
-      if (!mounted || request != generation) return;
-      if (!ready) {
+      await voice.stop();
+      if (mounted && request == generation) {
         setState(() {
-          listening = false;
-          error = 'El dictado no está disponible. Puedes escribir el texto.';
+          stopping = false;
+          stopUnconfirmed = false;
+          if (error == 'No se pudo confirmar la detención del micrófono.') {
+            error = null;
+          }
         });
         widget.onListening?.call(false);
       }
     } catch (_) {
       if (mounted && request == generation) {
         setState(() {
-          listening = false;
-          error = 'No se pudo iniciar el micrófono. Puedes escribir el texto.';
+          stopping = false;
+          error = 'No se pudo confirmar la detención del micrófono.';
         });
-        widget.onListening?.call(false);
+        // Keep the parent blocked until a subsequent stop succeeds.
       }
     }
+  }
+
+  Future<void> toggle() async {
+    if (stopping || consenting) return;
+    if (listening || stopUnconfirmed) {
+      await stop();
+      return;
+    }
+    final request = ++generation;
+    setState(() => consenting = true);
+    final allowed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Autorizar dictado'),
+        content: const Text(
+          'El reconocimiento de voz del dispositivo puede usar servicios externos. '
+          'No dictes información identificable sin autorización. '
+          'La transcripción quedará separada hasta que decidas incorporarla.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Autorizar micrófono'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    setState(() => consenting = false);
+    if (allowed != true || request != generation) return;
+    setState(() {
+      listening = true;
+      error = null;
+      pending = '';
+    });
+    widget.onListening?.call(true);
+    try {
+      final ready = await voice.start(
+        (text) {
+          if (!mounted || request != generation || !listening) return;
+          if (text.length > widget.maxLength) {
+            setState(() => error =
+                'La transcripción supera el límite del campo. Detén el dictado y revisa el texto.');
+            return;
+          }
+          setState(() => pending = text);
+        },
+        (message) {
+          if (mounted && request == generation && listening) {
+            setState(() => error = message);
+            stop();
+          }
+        },
+      );
+      if (!mounted || request != generation) return;
+      if (!ready) {
+        setState(() => error =
+            'El dictado no está disponible. Puedes escribir el texto.');
+        await stop();
+      }
+    } catch (_) {
+      if (mounted && request == generation) {
+        setState(() => error =
+            'No se pudo iniciar el micrófono. Puedes escribir el texto.');
+        await stop();
+      }
+    }
+  }
+
+  void incorporate() {
+    if (listening || stopping || stopUnconfirmed || pending.trim().isEmpty) return;
+    final value = [widget.controller.text.trimRight(), pending.trim()]
+        .where((e) => e.isNotEmpty).join('\n');
+    if (value.length > widget.maxLength) {
+      setState(() => error = 'El texto combinado supera el límite del campo.');
+      return;
+    }
+    widget.controller.text = value;
+    setState(() {
+      pending = '';
+      error = null;
+    });
+    widget.onChanged?.call();
   }
 
   @override
@@ -127,11 +185,29 @@ class _DictationFieldState extends State<DictationField>
       Align(
         alignment: Alignment.centerLeft,
         child: OutlinedButton.icon(
-          onPressed: toggle,
-          icon: Icon(listening ? VetIcons.stop : VetIcons.mic),
-          label: Text(listening ? 'Detener dictado' : 'Dictar texto'),
+          onPressed: stopping || consenting ||
+                  (!listening && !stopUnconfirmed && pending.isNotEmpty)
+              ? null : toggle,
+          icon: Icon(listening || stopUnconfirmed ? VetIcons.stop : VetIcons.mic),
+          label: Text(stopUnconfirmed
+              ? 'Reintentar detención'
+              : listening ? 'Detener dictado' : 'Dictar texto'),
         ),
       ),
+      if (pending.isNotEmpty) ...[
+        const Text('Transcripción provisional · no incorporada'),
+        SelectableText(pending),
+        Wrap(spacing: 8, children: [
+          TextButton(
+            onPressed: listening || stopping || stopUnconfirmed ? null : () => setState(() => pending = ''),
+            child: const Text('Descartar transcripción'),
+          ),
+          FilledButton(
+            onPressed: listening || stopping || stopUnconfirmed ? null : incorporate,
+            child: const Text('Incorporar transcripción'),
+          ),
+        ]),
+      ],
       if (error != null)
         Text(
           error!,
