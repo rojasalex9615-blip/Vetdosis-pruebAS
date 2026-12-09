@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../auth/domain/clinic_membership.dart';
-import '../domain/form_models.dart';
+import '../domain/form_models.dart' as fm;
 import '../domain/form_repository.dart';
 
 class FormViewModel extends ChangeNotifier {
@@ -8,6 +8,23 @@ class FormViewModel extends ChangeNotifier {
   final FormRepository repository;
   final ClinicMembership member;
   FormsAccess get access => FormsAccess(member.role);
+  /// Limpia una plantilla para reutilizarla sin arrastrar datos de paciente.
+  Map<String, dynamic> reusableTemplate(Map<String, dynamic> schema) =>
+      fm.cleanReusableTemplate(schema);
+  Map<String, dynamic> duplicateTemplate(Map<String, dynamic> schema) =>
+      fm.cleanReusableTemplate(schema);
+  Map<String, dynamic> duplicateTemplateSchema(Map<String, dynamic> schema) =>
+      fm.cleanReusableTemplate(schema);
+  Map<String, dynamic> cleanTemplate(Map<String, dynamic> schema) =>
+      fm.cleanReusableTemplate(schema);
+  Map<String, dynamic> cleanTemplateForReuse(Map<String, dynamic> schema) =>
+      fm.cleanReusableTemplate(schema);
+  Map<String, dynamic> duplicateForReuse(Map<String, dynamic> schema) =>
+      fm.cleanReusableTemplate(schema);
+  Map<String, dynamic> stripPatientIdentifiers(Map<String, dynamic> values) =>
+      fm.stripPatientIdentifiers(values);
+  Map<String, dynamic> stripValues(Map<String, dynamic> values) =>
+      fm.stripPatientIdentifiers(values);
   bool templateKnown = false, documentsKnown = false, individualKnown = false;
   Map<String, dynamic>? documentWorkspace;
   bool get individualFlow => documentWorkspace?['mode'] == 'individual_forms';
