@@ -6,6 +6,8 @@ import 'package:vetdosis_pro/modules/emergency/presentation/toxicology_screen.da
 
 class FakeVoice implements VoiceDictation {
   int starts = 0;
+  int stops = 0;
+  bool failStop = false;
   void Function(String)? emit;
   @override
   Future<bool> start(void Function(String) onText,
@@ -16,7 +18,10 @@ class FakeVoice implements VoiceDictation {
   }
 
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async {
+    stops++;
+    if (failStop) throw StateError('synthetic stop failure');
+  }
 }
 
 void main() {
@@ -45,6 +50,45 @@ void main() {
     await tester.pump();
     expect(find.text('Resultado tardío'), findsNothing);
     expect(controller.text, 'Original');
+    await tester.ensureVisible(find.text('Incorporar transcripción'));
+    await tester.tap(find.text('Incorporar transcripción'));
+    await tester.pumpAndSettle();
+    expect(controller.text, 'Original\nBorrador');
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('failed stop blocks restart and incorporation until retry succeeds',
+      (tester) async {
+    final voice = FakeVoice()..failStop = true;
+    final controller = TextEditingController(text: 'Original');
+    final listeningStates = <bool>[];
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+      child: DictationField(controller: controller, label: 'Nota', voice: voice,
+        onListening: listeningStates.add)))));
+    await tester.tap(find.text('Dictar texto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Autorizar micrófono'));
+    await tester.pumpAndSettle();
+    voice.emit!('Borrador');
+    await tester.pump();
+    await tester.tap(find.text('Detener dictado'));
+    await tester.pumpAndSettle();
+    expect(listeningStates, [true]);
+    expect(voice.starts, 1);
+    expect(find.text('Dictar texto'), findsNothing);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton,
+        'Incorporar transcripción')).onPressed, isNull);
+    voice.emit!('Tardío');
+    await tester.pump();
+    expect(find.text('Tardío'), findsNothing);
+    voice.failStop = false;
+    await tester.ensureVisible(find.text('Reintentar detención'));
+    await tester.tap(find.text('Reintentar detención'));
+    await tester.pumpAndSettle();
+    expect(voice.stops, 2);
+    expect(voice.starts, 1);
+    expect(listeningStates, [true, false]);
     await tester.ensureVisible(find.text('Incorporar transcripción'));
     await tester.tap(find.text('Incorporar transcripción'));
     await tester.pumpAndSettle();
@@ -84,11 +128,15 @@ void main() {
       await tester.enterText(field, 'Dato sintético ${i + 1}');
       await tester.pump();
     }
+    FocusManager.instance.primaryFocus?.unfocus();
     tester.testTextInput.hide();
     await tester.pumpAndSettle();
+    final formScrollable = find.descendant(of: find.byType(ListView),
+        matching: find.byType(Scrollable)).first;
+    tester.state<ScrollableState>(formScrollable).position.jumpTo(0);
+    await tester.pumpAndSettle();
     final referenceButton = find.text('Consultar referencias no validadas');
-    await tester.scrollUntilVisible(referenceButton, -200,
-        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(referenceButton);
     await tester.tap(referenceButton);
     await tester.pumpAndSettle();
     expect(find.text('Biblioteca toxicológica en revisión'), findsOneWidget);
@@ -99,6 +147,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Senecio'), findsWidgets);
     await tester.tap(find.text('Cerrar referencias'));
+    await tester.pumpAndSettle();
+    tester.state<ScrollableState>(formScrollable).position.jumpTo(0);
     await tester.pumpAndSettle();
     for (var i = 0; i < labels.length; i++) {
       final field = find.widgetWithText(TextField, labels[i]);
