@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../domain/manufacturer_catalog.dart';
 import '../domain/manufacturer_pauta.dart';
+import '../domain/pauta_dose_plan.dart';
 import '../domain/pauta_review_gate.dart';
 import 'commercial_package_dose_screen.dart';
 import 'manufacturer_pauta_section.dart';
+import 'pauta_dose_calculator_screen.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
 
@@ -222,43 +224,58 @@ class _ManufacturerProductDetail extends StatelessWidget {
               )
             else if (catalog == null)
               const Center(child: CircularProgressIndicator())
-            else if (!mostrarPautasSinRevisar())
+            else if (delProducto.isEmpty)
               const Text(
                 'Las pautas del fabricante están pendientes de revisión '
                 'clínica: esta versión no las muestra.',
               )
-            else
-              ManufacturerPautaSection(pautas: delProducto),
-            if (canCalculate && deEmpaque.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              // Con una sola pauta no hay nada que elegir. Con varias se pide
-              // la especie: elegir la primera precargaba la dosis de otra
-              // especie (FLUNIVET da 1 mL/45 kg en bovino y 2 mL/45 kg en
-              // porcino, el doble).
-              if (distintas.length == 1)
-                FilledButton.icon(
-                  icon: const Icon(VetIcons.calculator),
-                  label: const Text('Calcular según el empaque'),
-                  onPressed: () => _calcular(context, distintas.single),
-                )
-              else ...[
-                const VetNotice(
-                  text:
-                      'Este producto tiene una pauta distinta por especie. '
-                      'Elige la del animal que vas a tratar.',
-                  icon: VetIcons.alertOctagon,
-                  kind: VetBadgeKind.danger,
-                ),
-                for (final pauta in distintas)
-                  OutlinedButton.icon(
-                    icon: SpeciesIcons(species: [pauta.species]),
-                    label: Text(
-                      '${pauta.species.isEmpty ? 'Especie sin indicar' : pauta.species}'
-                      ' · ${pauta.doseAmount} ${pauta.doseUnit} ${pauta.doseReference}',
-                    ),
-                    onPressed: () => _calcular(context, pauta),
+            else ...[
+              // La acción de cálculo va antes de la ficha completa: así la
+              // elección por especie no queda enterrada bajo el texto largo.
+              if (canCalculate && deEmpaque.isNotEmpty) ...[
+                // Con una sola pauta no hay nada que elegir. Con varias se pide
+                // la especie: elegir la primera precargaba la dosis de otra
+                // especie (FLUNIVET da 1 mL/45 kg en bovino y 2 mL/45 kg en
+                // porcino, el doble).
+                if (distintas.length == 1)
+                  FilledButton.icon(
+                    icon: const Icon(VetIcons.calculator),
+                    label: const Text('Calcular según el empaque'),
+                    onPressed: () => _calcular(context, distintas.single),
+                  )
+                else ...[
+                  const VetNotice(
+                    text:
+                        'Este producto tiene una pauta distinta por especie. '
+                        'Elige la del animal que vas a tratar.',
+                    icon: VetIcons.alertOctagon,
+                    kind: VetBadgeKind.danger,
                   ),
+                  for (final pauta in distintas)
+                    OutlinedButton.icon(
+                      icon: SpeciesIcons(species: [pauta.species]),
+                      label: Text(
+                        '${pauta.species.isEmpty ? 'Especie sin indicar' : pauta.species}'
+                        ' · ${pauta.doseAmount} ${pauta.doseUnit} ${pauta.doseReference}',
+                      ),
+                      onPressed: () => _calcular(context, pauta),
+                    ),
+                ],
+                const SizedBox(height: 8),
               ],
+              ManufacturerPautaSection(
+                pautas: delProducto,
+                onCalculate: (pauta) => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PautaDoseCalculatorScreen(pauta: pauta),
+                  ),
+                ),
+                canOpenPauta: (pauta) => puedeAbrirPautaParaRevision(
+                  pauta,
+                  canCalculate: canCalculate,
+                ),
+              ),
             ],
           ],
         );

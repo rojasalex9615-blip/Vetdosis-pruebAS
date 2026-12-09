@@ -48,6 +48,27 @@ enum PautaCalculator {
   final String label;
 }
 
+/// Estado de revisión clínica de una pauta.
+///
+/// El catálogo empaquetado entra como [pending]: es una referencia de
+/// investigación. Solo la instantánea autorizada del servidor puede traer
+/// [validated]; nunca se asciende una pauta local por conveniencia.
+enum CatalogReviewStatus {
+  validated('Validada'),
+  pending('Referencia pendiente');
+
+  const CatalogReviewStatus(this.label);
+  final String label;
+
+  static CatalogReviewStatus parse(String? raw) {
+    final value = (raw ?? '').trim().toLowerCase();
+    if (value == 'validado' || value == 'validada' || value == 'validated') {
+      return validated;
+    }
+    return pending;
+  }
+}
+
 /// Referencia de dosis proporcional al peso, extraída de la pauta.
 /// Devuelve null cuando el texto no declara un único peso en kg: en ese caso
 /// la calculadora proporcional no se precarga.
@@ -114,6 +135,21 @@ class PautaWeightReference {
   }
 }
 
+const _knownPautaStates = {
+  'Pauta documentada',
+  'Identificación verificada – pauta no documentada aún',
+  'Conflicto de fuentes',
+};
+
+const _knownPautaRules = {
+  'proporcional al peso',
+  'fija por animal',
+  'bandas de peso',
+  'agua/alimento',
+  'esquema vacunal',
+  'otra',
+};
+
 class ManufacturerPauta {
   const ManufacturerPauta({
     required this.id,
@@ -152,6 +188,8 @@ class ManufacturerPauta {
     required this.state,
     required this.notes,
     required this.warnings,
+    this.reviewStatus = CatalogReviewStatus.pending,
+    this.source = 'local',
   });
 
   final String id, productName, manufacturer, productUrl, presentation;
@@ -163,6 +201,21 @@ class ManufacturerPauta {
   final String evidenceUrl, evidenceSection, consultedAt, discrepancies;
   final String state, notes;
   final List<String> warnings;
+  final CatalogReviewStatus reviewStatus;
+  final String source;
+
+  bool get isValidated => reviewStatus == CatalogReviewStatus.validated;
+
+  /// Clave estable de la variante. Incluye especie y dosis para no colapsar
+  /// dos pautas del mismo `id` que describen animales o dosis distintas.
+  String get variantKey => [
+    id,
+    productUrl,
+    species,
+    doseAmount,
+    doseUnit,
+    doseReference,
+  ].map((value) => value.trim().toLowerCase()).join('|');
 
   PautaRule get rule => PautaRule.parse(ruleText);
 
@@ -209,6 +262,76 @@ class ManufacturerPauta {
       weightReference != null &&
       calculator != null;
 
+  /// Avisos de integridad equivalentes al generador del activo.
+  ///
+  /// No son una validación clínica: marcan datos que no deben alimentar una
+  /// calculadora sin revisión.
+  List<String> integrityWarnings({bool duplicateId = false}) {
+    final out = <String>[];
+    final host = Uri.tryParse(productUrl)?.host;
+    if (host != 'www.diccionarioveterinarioplm.com') {
+      out.add('url_plm fuera del host PLM: ${host ?? 'vacío'}');
+    }
+    if (state.isNotEmpty && !_knownPautaStates.contains(state)) {
+      out.add('estado_pauta no reconocido: ${_short(state)}');
+    }
+    if (ruleText.isNotEmpty && !_knownPautaRules.contains(ruleText)) {
+      out.add('tipo_regla no reconocido: ${_short(ruleText)}');
+    }
+    if (id.isEmpty) out.add('id_pauta vacío');
+    if (duplicateId) out.add('id_pauta duplicado');
+    if (literal.trim().isEmpty) out.add('sin posologia_literal');
+    return out;
+  }
+
+  ManufacturerPauta withWarnings(Iterable<String> extra) {
+    final merged = <String>{...warnings, ...extra}.toList(growable: false);
+    if (merged.length == warnings.length) return this;
+    return ManufacturerPauta(
+      id: id,
+      productName: productName,
+      manufacturer: manufacturer,
+      productUrl: productUrl,
+      presentation: presentation,
+      registro: registro,
+      ingredients: ingredients,
+      ingredientAmount: ingredientAmount,
+      ingredientUnit: ingredientUnit,
+      ingredientBase: ingredientBase,
+      species: species,
+      stage: stage,
+      indication: indication,
+      ageWeightLimits: ageWeightLimits,
+      literal: literal,
+      route: route,
+      doseAmount: doseAmount,
+      doseUnit: doseUnit,
+      doseReference: doseReference,
+      ruleText: ruleText,
+      interval: interval,
+      duration: duration,
+      applications: applications,
+      repeatConditions: repeatConditions,
+      siteMax: siteMax,
+      weightBands: weightBands,
+      tabletSplit: tabletSplit,
+      contraindications: contraindications,
+      withdrawal: withdrawal,
+      evidenceUrl: evidenceUrl,
+      evidenceSection: evidenceSection,
+      consultedAt: consultedAt,
+      discrepancies: discrepancies,
+      state: state,
+      notes: notes,
+      warnings: List.unmodifiable(merged),
+      reviewStatus: reviewStatus,
+      source: source,
+    );
+  }
+
+  static String _short(String value) =>
+      value.length <= 60 ? value : value.substring(0, 60);
+
   /// Extrae una referencia inequívoca a kg de peso vivo.
   PautaWeightReference? get weightReference {
     if (rule != PautaRule.proportionalToWeight) return null;
@@ -222,6 +345,7 @@ class ManufacturerPauta {
   factory ManufacturerPauta.read(Map<String, dynamic> row) {
     String text(String key) => (row[key] as String?)?.trim() ?? '';
     final warnings = (row['warnings'] as List?)?.cast<String>() ?? const [];
+    final source = text('source');
     return ManufacturerPauta(
       id: text('id'),
       productName: text('product_name'),
@@ -259,6 +383,8 @@ class ManufacturerPauta {
       state: text('state'),
       notes: text('notes'),
       warnings: List.unmodifiable(warnings),
+      reviewStatus: CatalogReviewStatus.parse(row['review_status'] as String?),
+      source: source.isEmpty ? 'local' : source,
     );
   }
 }

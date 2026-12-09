@@ -4,6 +4,8 @@ import '../../../core/widgets/contrast.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
 import 'package:flutter/material.dart';
+import '../../catalog_sync/data/catalog_sync_factory.dart';
+import '../../catalog_sync/data/catalog_sync_repository.dart';
 import '../data/catalog_repository.dart';
 import '../data/personal_dose_repository.dart';
 import '../domain/catalog.dart';
@@ -11,6 +13,7 @@ import '../domain/manufacturer_pauta.dart';
 import '../domain/pauta_farmacologica.dart';
 import '../domain/pauta_review_gate.dart';
 import '../domain/tabla_dosis.dart';
+import '../domain/vademecum_catalog.dart';
 import 'tabla_dosis_screen.dart';
 import 'dose_screen.dart';
 import 'farmacologico_dose_screen.dart';
@@ -32,6 +35,10 @@ class VademecumScreen extends StatefulWidget {
     this.offline = false,
     this.pautas,
     this.farmacologico,
+    this.catalogSync,
+    this.enableCatalogSync = false,
+    this.canReadValidatedCatalog = true,
+    this.channel = const String.fromEnvironment('APP_CHANNEL'),
   });
   final CatalogRepository catalog;
   final PersonalDoseRepository? personal;
@@ -46,6 +53,13 @@ class VademecumScreen extends StatefulWidget {
   /// no depender del archivo completo.
   final FarmacologicoCatalog? farmacologico;
 
+  /// Repositorio de la instantánea autorizada. Las pruebas lo inyectan; en la
+  /// app se crea con [enableCatalogSync] y el ámbito usuario/clínica/canal.
+  final CatalogSyncRepository? catalogSync;
+  final bool enableCatalogSync;
+  final bool canReadValidatedCatalog;
+  final String channel;
+
   /// Calculadora aritmética de la dosis del empaque. La abre también el revisor
   /// para comprobar la pauta; la dosis clínica por paciente sigue en
   /// [canCalculate].
@@ -58,8 +72,10 @@ class _VademecumScreenState extends State<VademecumScreen> {
   DoseCatalog? catalog;
   ManufacturerPautaCatalog? pautas;
   FarmacologicoCatalog? farmacologico;
+  VademecumCatalog? vademecum;
   List<PersonalDoseEntry> personal = [];
   String query = '', scope = 'todos', mode = 'farmaco';
+  String reviewFilter = 'todas';
   bool busy = false;
   String? error;
   @override
@@ -100,12 +116,45 @@ class _VademecumScreenState extends State<VademecumScreen> {
           farmacoCatalog = null;
         }
       }
+      // La instantánea autorizada solo aporta pautas validadas; el activo
+      // local sigue siendo la referencia pendiente. Si falla, se conserva el
+      // catálogo inyectado y se avisa en la vista.
+      final pendingCatalog = pautaCatalog;
+      VademecumCatalog? merged;
+      if (pendingCatalog != null &&
+          widget.clinicId != null &&
+          (widget.catalogSync != null || widget.enableCatalogSync)) {
+        try {
+          final sync =
+              widget.catalogSync ??
+              await createCatalogSyncRepository(
+                userId: widget.userId ?? 'anon',
+                clinicId: widget.clinicId!,
+                channel: widget.channel,
+                offline: widget.offline,
+              );
+          merged = await VademecumCatalogLoader(
+            sync: sync,
+            pendingLoader: () async => pendingCatalog,
+          ).load(
+            clinicId: widget.clinicId!,
+            authorized: widget.canReadValidatedCatalog,
+            allowRemote: !widget.offline,
+          );
+        } catch (_) {
+          merged = null;
+        }
+      }
+      final effectivePautas = merged != null
+          ? ManufacturerPautaCatalog(merged.entries, pautaCatalog?.note ?? '')
+          : pautaCatalog;
       if (mounted) {
         setState(() {
           catalog = general;
           personal = entries;
-          pautas = pautaCatalog;
+          pautas = effectivePautas;
           farmacologico = farmacoCatalog;
+          vademecum = merged;
         });
       }
     } catch (_) {
@@ -157,7 +206,10 @@ class _VademecumScreenState extends State<VademecumScreen> {
     final canCalculateDrug = widget.canCalculate;
     final pautaList = pautasVisibles(
       pautas?.pautas ?? const <ManufacturerPauta>[],
+      canal: widget.channel,
     );
+    final visibleValidated = pautaList.where((p) => p.isValidated).length;
+    final visiblePending = pautaList.length - visibleValidated;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -191,13 +243,16 @@ class _VademecumScreenState extends State<VademecumScreen> {
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         const SizedBox(height: 12),
-        if (mostrarPautasSinRevisar() && farmacologico != null)
+        if (mostrarPautasSinRevisar(widget.channel) && farmacologico != null)
           OutlinedButton.icon(
             icon: const Icon(Icons.table_chart_outlined),
             label: const Text('Tabla acumulativa'),
             onPressed: () {
               final principios = farmacologico;
-              if (principios == null || !mostrarPautasSinRevisar()) return;
+              if (principios == null ||
+                  !mostrarPautasSinRevisar(widget.channel)) {
+                return;
+              }
               final tabla = TablaDosis.desde(
                 principios: principios,
                 marcas: pautaList,
@@ -293,6 +348,47 @@ class _VademecumScreenState extends State<VademecumScreen> {
                   : null,
             ),
         ] else ...[
+          if (vademecum != null) ...[
+            Text(
+              '$visibleValidated validada(s) · '
+              '$visiblePending referencia(s) pendiente(s)',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (!vademecum!.authorized)
+              const Text(
+                'Sin acceso al catálogo validado; solo se muestran '
+                'referencias pendientes autorizadas.',
+              )
+            else if (vademecum!.remoteError)
+              const Text(
+                'No se pudo actualizar el catálogo validado; se muestra la '
+                'última copia guardada sin confirmar la actualización.',
+              )
+            else if (vademecum!.validatedEmpty)
+              const Text(
+                'No hay pautas validadas publicadas todavía. Las referencias '
+                'pendientes se muestran abajo con su etiqueta.',
+              ),
+            if (vademecum!.supersededPending > 0)
+              Text(
+                '${vademecum!.supersededPending} referencia(s) local(es) '
+                'reemplazada(s) por una versión validada de la misma variante.',
+              ),
+            if (pautaList.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'todas', label: Text('Todas')),
+                  ButtonSegment(value: 'validadas', label: Text('Validadas')),
+                  ButtonSegment(value: 'pendientes', label: Text('Pendientes')),
+                ],
+                selected: {reviewFilter},
+                onSelectionChanged: (value) =>
+                    setState(() => reviewFilter = value.first),
+              ),
+            ],
+            const SizedBox(height: 8),
+          ],
           OutlinedButton.icon(
             icon: const Icon(VetIcons.book),
             label: const Text('Catálogo comercial y dosis del fabricante'),
@@ -302,6 +398,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
                 builder: (_) => ManufacturerCatalogScreen(
                   canCalculate:
                       widget.canCalculateManufacturer || widget.canCalculate,
+                  pautas: pautas,
                 ),
               ),
             ),
@@ -314,6 +411,11 @@ class _VademecumScreenState extends State<VademecumScreen> {
               pautas: pautaList,
               canCalculate:
                   widget.canCalculateManufacturer || widget.canCalculate,
+              reviewFilter: switch (reviewFilter) {
+                'validadas' => CatalogReviewStatus.validated,
+                'pendientes' => CatalogReviewStatus.pending,
+                _ => null,
+              },
             ),
         ],
       ],
