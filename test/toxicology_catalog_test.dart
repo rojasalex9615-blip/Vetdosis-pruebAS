@@ -61,4 +61,43 @@ void main() {
       {...row, 'automaticRecommendation': true}
     ])]), throwsFormatException);
   });
+  test('GLM staging is opt-in and retains all source identities', () async {
+    final glm = File('docs/toxicologia-glm52.json').readAsStringSync();
+    final bundled = File('assets/clinical/toxicologia-glm52.json').readAsStringSync();
+    expect(jsonDecode(bundled), jsonDecode(glm));
+    final staged = importToxicologyCatalog([glm]);
+    expect(staged.entries.length, 11);
+    expect(staged.entries.every((e) =>
+      e.clinicalReview == 'pending' && !e.automaticRecommendation), isTrue);
+    final normal = await loadToxicologyCatalog();
+    final expanded = await loadToxicologyCatalog(includeStagedGlm: true);
+    expect(normal.entries.any((e) => e.id.startsWith('glm52-')), isFalse);
+    expect(expanded.entries.length, normal.entries.length + 11);
+    expect(expanded.entries.map((e) => e.id).toSet().length, expanded.entries.length);
+    expect(expanded.search(species: 'Cabra', query: 'Senecio')
+        .map((e) => e.id), contains('glm52-senecio-caprino'));
+    expect(expanded.search(species: 'Burro', query: 'Senecio'), isEmpty);
+    expect(expanded.search(species: 'Ratón'), isEmpty);
+  });
+
+  test('normalizes exact synonyms without taxonomic broadening', () {
+    final catalog = importToxicologyCatalog([document([
+      for (final s in ['canino', 'felino', 'bovino', 'ovino', 'caprino',
+        'equino', 'porcino', 'rata', 'ave', 'roedor', 'conejo'])
+        variant(s, s),
+    ])]);
+    const positive = {
+      ' PERROS ': 'canino', 'Gatas': 'felino', 'Vacas': 'bovino',
+      'Borrego': 'ovino', 'Cabra': 'caprino', 'Yegua': 'equino',
+      'Lechón': 'porcino', 'Ratas': 'rata', 'Conejas': 'conejo',
+    };
+    for (final entry in positive.entries) {
+      expect(catalog.search(species: entry.key).single.id, entry.value);
+    }
+    for (final species in ['ratón', 'ratones', 'múrido', 'burro', 'asno',
+      'mula', 'gallina', 'loro', 'canario', 'hámster', 'cobayo',
+      'rumiante', 'oryctolagus', 'cuniculus', 'desconocido']) {
+      expect(catalog.search(species: species), isEmpty, reason: species);
+    }
+  });
 }
