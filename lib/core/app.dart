@@ -61,6 +61,7 @@ import '../modules/identity/presentation/identity_panel.dart';
 import '../modules/dashboard/presentation/alert_preferences_panel.dart';
 import 'widgets/workspace_panel.dart';
 import '../modules/dashboard/presentation/dashboard_screen.dart';
+import '../modules/dashboard/presentation/dashboard_preferences_screen.dart';
 import '../modules/dashboard/presentation/dashboard_view_model.dart';
 import '../modules/core/domain/navigation_access.dart';
 import '../modules/core/domain/module_access.dart';
@@ -2223,6 +2224,34 @@ class CoreShell extends StatelessWidget {
     ),
   );
 
+  String get dashboardAreaId => selectedBranch.areaId ?? 'shared';
+
+  bool get canCustomizeDashboard =>
+      auth?.active != null &&
+      auth?.active?.role != ClinicRole.revisor &&
+      (selectedBranch == ClinicalBranch.small ||
+          selectedBranch == ClinicalBranch.management) &&
+      allowed('Inicio') &&
+      dashboardHomeModules.any((module) => allowed(module.route));
+
+  Future<void> openDashboardPreferences(BuildContext context) async {
+    final member = auth?.active;
+    if (member == null || !canCustomizeDashboard) return;
+    final area = dashboardAreaId;
+    final eligible = dashboardHomeModules
+        .where((module) => allowed(module.route))
+        .toList(growable: false);
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DashboardPreferencesScreen(
+          member: member,
+          areaId: area,
+          eligibleModules: eligible,
+        ),
+      ),
+    );
+  }
+
   List<Widget> home(BuildContext context) => [
     if (auth?.active?.role == ClinicRole.revisor)
       ListTile(
@@ -2257,7 +2286,9 @@ class CoreShell extends StatelessWidget {
           auth?.offline,
           moduleAccess,
           experience?.revision,
+          dashboardAreaId,
         )),
+        areaId: dashboardAreaId,
         model: DashboardViewModel(
           member: auth?.active,
           operations: operations,
@@ -2494,6 +2525,18 @@ class CoreShell extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 20),
+      if (canCustomizeDashboard) ...[
+        VetCard(
+          child: ListTile(
+            leading: const Icon(Icons.dashboard_customize_outlined),
+            title: const Text('Mi dashboard'),
+            subtitle: const Text('Ordena tus accesos de Inicio y favoritos.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => openDashboardPreferences(context),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
       VetCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
