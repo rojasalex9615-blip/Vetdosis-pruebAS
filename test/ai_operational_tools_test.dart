@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vetdosis_pro/modules/ai/domain/ai_repository.dart';
 import 'package:vetdosis_pro/modules/ai/domain/operational_tools.dart';
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
 import 'package:vetdosis_pro/modules/inventory/domain/inventory_repository.dart';
@@ -106,6 +107,65 @@ class InventoryFake implements InventoryRepository {
   ) async {}
   @override
   Future<String> photoUrl(String path) async => '';
+}
+
+class OperationalGatewayFake implements OperationalAiGateway {
+  final List<Map<String, dynamic>> commits = [];
+  Map<String, dynamic> commitResult = {'status': 'committed'};
+
+  @override
+  Future<Map<String, dynamic>> prepareOperationalPayment({
+    required String chat,
+    required String connection,
+    required String model,
+    required String message,
+    required String operation,
+    required bool personal,
+    required bool team,
+  }) async => {};
+
+  @override
+  Future<Map<String, dynamic>> commitOperationalPayment({
+    required String clinic,
+    required String operation,
+    required Map<String, dynamic> confirmation,
+    required Map<String, dynamic> payload,
+    required bool confirmed,
+  }) async {
+    commits.add({
+      'clinic': clinic,
+      'operation': operation,
+      'confirmation': confirmation,
+      'payload': payload,
+      'confirmed': confirmed,
+    });
+    return commitResult;
+  }
+}
+
+Map<String, dynamic> preparedResponse({
+  String actorId = 'user-a',
+  String clinicId = 'clinic-a',
+  String operationId = '0123456789abcdef0123456789abcdef0123456789abcdef',
+  Map<String, dynamic>? payload,
+}) {
+  final draft = payload ??
+      AiOperationalTools.parsePaymentPrefill(
+        tool: 'payment.reference.prefill',
+        output: paymentJson,
+      ).toMap();
+  return {
+    'draft': draft,
+    'confirmation': {
+      'actorId': actorId,
+      'clinicId': clinicId,
+      'operationId': operationId,
+      'tool': 'payment.reference.prefill',
+      'fingerprint': operationalPayloadFingerprint(draft),
+      'issuedAt': 1800000000000,
+      'expiresAt': 1800000120000,
+    },
+  };
 }
 
 /// Frontera externa simulada del proveedor de IA. Solo devuelve texto y no
@@ -243,14 +303,14 @@ void main() {
     final confirmation = PaymentDraftConfirmation(
       clinicId: 'clinic-a',
       actorId: 'user-a',
-      operationId: 'operation-a',
+      operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
       payload: payload,
     );
     expect(
       confirmation.matches(
         clinicId: 'clinic-a',
         actorId: 'user-a',
-        operationId: 'operation-a',
+        operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
         payload: Map.fromEntries(payload.entries.toList().reversed),
       ),
       isTrue,
@@ -259,7 +319,7 @@ void main() {
       confirmation.matches(
         clinicId: 'clinic-b',
         actorId: 'user-a',
-        operationId: 'operation-a',
+        operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
         payload: payload,
       ),
       isFalse,
@@ -277,7 +337,7 @@ void main() {
       confirmation.matches(
         clinicId: 'clinic-a',
         actorId: 'user-a',
-        operationId: 'operation-a',
+        operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
         payload: {...payload, 'amount': '1250.51'},
       ),
       isFalse,
@@ -293,7 +353,7 @@ void main() {
     final confirmation = PaymentDraftConfirmation(
       clinicId: 'clinic-a',
       actorId: 'user-a',
-      operationId: 'operation-a',
+      operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
       payload: payload,
     );
     await expectLater(
@@ -302,7 +362,7 @@ void main() {
         confirmation: confirmation,
         clinicId: 'clinic-a',
         actorId: 'user-a',
-        operationId: 'operation-a',
+        operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
         payload: payload,
         explicitlyConfirmed: false,
       ),
@@ -314,7 +374,7 @@ void main() {
         confirmation: confirmation,
         clinicId: 'clinic-a',
         actorId: 'user-a',
-        operationId: 'operation-a',
+        operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
         payload: {...payload, 'amount': '0.01'},
         explicitlyConfirmed: true,
       ),
@@ -332,7 +392,7 @@ void main() {
     final confirmation = PaymentDraftConfirmation(
       clinicId: 'clinic-a',
       actorId: 'user-a',
-      operationId: 'operation-a',
+      operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
       payload: payload,
     );
     for (var attempt = 0; attempt < 2; attempt++) {
@@ -341,7 +401,7 @@ void main() {
         confirmation: confirmation,
         clinicId: 'clinic-a',
         actorId: 'user-a',
-        operationId: 'operation-a',
+        operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
         payload: payload,
         explicitlyConfirmed: true,
       );
@@ -350,7 +410,7 @@ void main() {
     expect(repository.writes.map((write) => write.command), everyElement('pay_report'));
     expect(
       repository.writes.map((write) => write.args['p_operation']),
-      everyElement('operation-a'),
+      everyElement('0123456789abcdef0123456789abcdef0123456789abcdef'),
     );
   });
 
@@ -576,6 +636,140 @@ void main() {
         everyElement('operation-e2e'),
       );
       expect(repository.writes.every((w) => w.command == 'pay_report'), isTrue);
+    });
+  });
+
+  group('server-side operational cycle', () {
+    test('fingerprint matches the gateway FNV-1a vector', () {
+      final payload = {
+        'direction': 'ingreso',
+        'method': 'transferencia',
+        'amount': '250.00',
+        'provider': 'Banco sintético',
+        'external_reference': 'referencia-sintética',
+        'occurred_at': '2026-12-05T22:30:00.000Z',
+        'notes': '',
+      };
+      expect(
+        operationalCanonicalJson(payload),
+        '{"amount":"250.00","direction":"ingreso",'
+        '"external_reference":"referencia-sintética","method":"transferencia",'
+        '"notes":"","occurred_at":"2026-12-05T22:30:00.000Z",'
+        '"provider":"Banco sintético"}',
+      );
+      expect(operationalPayloadFingerprint(payload), '7dfc429a1df14b57');
+    });
+
+    test('prepared confirmation binds actor, clinic, operation and draft', () {
+      final prepared = PreparedOperationalPayment.parse(
+        response: preparedResponse(),
+        actorId: 'user-a',
+        clinicId: 'clinic-a',
+        operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
+      );
+      expect(prepared.draft.amount, '1250.50');
+      expect(prepared.operationId, '0123456789abcdef0123456789abcdef0123456789abcdef');
+      expect(prepared.expiredAt(1800000120000), isTrue);
+
+      final tampered = preparedResponse();
+      (tampered['draft'] as Map)['amount'] = '1250.51';
+      for (final broken in [
+        preparedResponse(actorId: 'user-b'),
+        preparedResponse(clinicId: 'clinic-b'),
+        preparedResponse(operationId: 'fedcba9876543210fedcba9876543210fedcba9876543210'),
+        tampered,
+      ]) {
+        expect(
+          () => PreparedOperationalPayment.parse(
+            response: broken,
+            actorId: 'user-a',
+            clinicId: 'clinic-a',
+            operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
+          ),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => PreparedOperationalPayment.parse(
+          response: {'draft': null, 'confirmation': null},
+          actorId: 'user-a',
+          clinicId: 'clinic-a',
+          operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('commit refuses a missing confirmation or an edited draft', () async {
+      final gateway = OperationalGatewayFake();
+      final prepared = PreparedOperationalPayment.parse(
+        response: preparedResponse(),
+        actorId: 'user-a',
+        clinicId: 'clinic-a',
+        operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
+      );
+      final draft = prepared.draft.toMap();
+      await expectLater(
+        confirmOperationalPayment(
+          gateway: gateway,
+          prepared: prepared,
+          reviewedPayload: draft,
+          clinicId: 'clinic-a',
+          explicitlyConfirmed: false,
+        ),
+        throwsStateError,
+      );
+      await expectLater(
+        confirmOperationalPayment(
+          gateway: gateway,
+          prepared: prepared,
+          reviewedPayload: {...draft, 'amount': '1.00'},
+          clinicId: 'clinic-a',
+          explicitlyConfirmed: true,
+        ),
+        throwsFormatException,
+      );
+      expect(gateway.commits, isEmpty);
+    });
+
+    test('commit sends the bound draft once and returns the receipt', () async {
+      final gateway = OperationalGatewayFake();
+      final prepared = PreparedOperationalPayment.parse(
+        response: preparedResponse(),
+        actorId: 'user-a',
+        clinicId: 'clinic-a',
+        operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
+      );
+      final result = await confirmOperationalPayment(
+        gateway: gateway,
+        prepared: prepared,
+        reviewedPayload: prepared.draft.toMap(),
+        clinicId: 'clinic-a',
+        explicitlyConfirmed: true,
+      );
+      expect(result['status'], 'committed');
+      expect(gateway.commits, hasLength(1));
+      expect(gateway.commits.single['operation'], '0123456789abcdef0123456789abcdef0123456789abcdef');
+      expect(gateway.commits.single['confirmed'], isTrue);
+      expect(
+        gateway.commits.single['payload'],
+        prepared.draft.toMap(),
+      );
+    });
+
+    test('server denial codes are mapped to readable messages', () {
+      expect(
+        operationalCommitMessage('operation_id_conflict'),
+        contains('ya se usó'),
+      );
+      expect(
+        operationalCommitMessage('confirmation_expired'),
+        contains('caducó'),
+      );
+      expect(
+        operationalCommitMessage('tool_denied'),
+        contains('permiso'),
+      );
     });
   });
 }
