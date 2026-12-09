@@ -126,3 +126,65 @@ test("e2e mock: only the closed logical tool names are exposed", () => {
     /unknown_operational_tool/,
   );
 });
+
+test("e2e mock: every provider rejects an unknown tool before dispatch", () => {
+  for (const provider of providers) {
+    assert.throws(
+      () =>
+        providerToolCalls(
+          provider,
+          mockProviderResponse(provider, "payment.capture", draft),
+        ),
+      /unknown_operational_tool/,
+    );
+    assert.throws(
+      () =>
+        providerToolCalls(
+          provider,
+          mockProviderResponse(provider, "pay_report", {}),
+        ),
+      /unknown_operational_tool/,
+    );
+  }
+});
+
+test("e2e mock: every provider rejects card and extra fields before dispatch", () => {
+  for (const provider of providers) {
+    assert.throws(
+      () =>
+        providerToolCalls(
+          provider,
+          mockProviderResponse(provider, "payment_reference_prefill", {
+            ...draft,
+            cvv: "123",
+          }),
+        ),
+      /invalid_operational_tool_arguments/,
+    );
+    assert.throws(
+      () =>
+        providerToolCalls(
+          provider,
+          mockProviderResponse(provider, "payment_reference_prefill", {
+            ...draft,
+            amount: 250,
+          }),
+        ),
+      /invalid_operational_tool_arguments/,
+    );
+  }
+});
+
+test("e2e mock: no provider advertises a charge or reconcile tool", () => {
+  for (const provider of providers) {
+    assert.throws(
+      () => operationalProviderTools(provider, ["payment.capture"]),
+      /unknown_operational_tool/,
+    );
+    assert.throws(
+      () => operationalProviderTools(provider, ["pay_reconcile"]),
+      /unknown_operational_tool/,
+    );
+  }
+});
+
