@@ -29,6 +29,9 @@ flowchart LR
   entra al armazón. Sin sesión, la bienvenida pública.
 - **Salida de cualquier pantalla:** la cabecera (marca, saludo, clínica) lleva a
   cuenta; la barra inferior cambia de rama sin volver atrás.
+- **Buscador transversal:** con sesión, la cabecera lleva una lupa que abre
+  «Buscar en la clínica». Consulta solo los apartados que la cuenta ya puede
+  abrir y cada resultado entra por la ruta de siempre.
 - **Cinco ramas fijas** en la barra inferior: Inicio, Agenda, Registros,
   Cálculos y Más.
 
@@ -59,6 +62,7 @@ navegación; "sale hacia" es lo que ofrece dentro.
 | Apartado (ruta) | Widget | Entra desde | Qué ofrece / sale hacia |
 |---|---|---|---|
 | Inicio | (vista `home()`) | Barra inferior | Cuadrícula de accesos directos, buscador, avisos. Sale a cualquier apartado de un toque. |
+| Buscar en la clínica | `UniversalSearchScreen` | Cabecera (lupa), con sesión | Buscador transversal: pacientes, tutores, citas, inventario, vademécum y apartados. Cada resultado abre su apartado por la ruta de siempre; no muestra datos clínicos. |
 | Más | `SectionMenu` | Barra inferior | Grupos de arriba con buscador. Sale a cada apartado autorizado. |
 | Cálculos | `CalculationMenu` | Barra inferior | Menú clínico. Sale a Cálculo rápido, Vademécum, Operaciones de dosis, Cálculos clínicos. |
 | Producción y grandes especies | `ProductionMenu` | Grupo Producción | Menú por especie. Sale a las calculadoras de producción (por cabeza y lote, agua y alimento). |
