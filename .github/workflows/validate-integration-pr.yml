@@ -115,3 +115,15 @@ jobs:
           persist-credentials: false
       - name: Run isolated patient and appointment SQL fixtures
         run: bash supabase/tests/run_patient_appointment_integration.sh
+
+  emergency-retry-sql:
+    name: RCP retry receipts in isolated PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout integration commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify RCP retries against isolated SQL contracts
+        run: bash supabase/tests/run_emergency_retry.sh
