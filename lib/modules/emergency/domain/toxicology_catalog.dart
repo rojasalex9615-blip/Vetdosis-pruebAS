@@ -38,11 +38,35 @@ String _normalize(String value) {
 
 String _speciesKey(String value) {
   final normalized = _normalize(value);
+  // Explicit common-name equivalents only. Never expand taxonomic groups
+  // or conflate distinct species (e.g. mouse/rat or horse/donkey).
   const aliases = {
-    'perro': 'canino', 'perra': 'canino', 'canina': 'canino',
-    'gato': 'felino', 'gata': 'felino', 'felina': 'felino',
+    'perro': 'canino', 'perra': 'canino', 'perros': 'canino',
+    'perras': 'canino', 'canina': 'canino', 'caninos': 'canino',
+    'caninas': 'canino',
+    'gato': 'felino', 'gata': 'felino', 'gatos': 'felino',
+    'gatas': 'felino', 'felina': 'felino', 'felinos': 'felino',
+    'felinas': 'felino',
     'vaca': 'bovino', 'toro': 'bovino', 'bovina': 'bovino',
-    'coneja': 'conejo',
+    'vacas': 'bovino', 'toros': 'bovino', 'bovinos': 'bovino',
+    'bovinas': 'bovino', 'novillo': 'bovino', 'becerro': 'bovino',
+    'coneja': 'conejo', 'conejos': 'conejo', 'conejas': 'conejo',
+    'oveja': 'ovino', 'ovejas': 'ovino', 'borrego': 'ovino',
+    'borregos': 'ovino', 'cordero': 'ovino', 'carnero': 'ovino',
+    'ovina': 'ovino', 'ovinos': 'ovino', 'ovinas': 'ovino',
+    'cabra': 'caprino', 'cabras': 'caprino', 'chivo': 'caprino',
+    'cabrito': 'caprino', 'caprina': 'caprino', 'caprinos': 'caprino',
+    'caprinas': 'caprino',
+    'caballo': 'equino', 'caballos': 'equino', 'yegua': 'equino',
+    'yeguas': 'equino', 'potro': 'equino', 'potrillo': 'equino',
+    'equina': 'equino', 'equinos': 'equino', 'equinas': 'equino',
+    'cerdo': 'porcino', 'cerda': 'porcino', 'cerdos': 'porcino',
+    'cerdas': 'porcino', 'lechon': 'porcino', 'puerco': 'porcino',
+    'porcina': 'porcino', 'porcinos': 'porcino', 'porcinas': 'porcino',
+    'ratas': 'rata', 'ratones': 'raton',
+    'burro': 'asno', 'burra': 'asno', 'burros': 'asno',
+    'asnos': 'asno', 'mulas': 'mula',
+    'aves': 'ave', 'roedores': 'roedor',
   };
   return aliases[normalized] ?? normalized;
 }
