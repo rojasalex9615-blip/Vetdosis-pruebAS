@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import '../../auth/domain/clinic_membership.dart';
 import 'ai_repository.dart';
-import '../../inventory/domain/inventory_models.dart';
 import '../../inventory/domain/inventory_repository.dart';
 import '../../patients/domain/patient_models.dart';
 import '../../patients/domain/patient_repository.dart';
@@ -172,15 +171,23 @@ class AiOperationalTools {
         !{'efectivo', 'transferencia', 'tarjeta'}.contains(method)) {
       throw const FormatException('Movimiento o medio inválido.');
     }
-    final rawAmount = requiredText('amount', 32);
-    final amount = Money.parse(rawAmount);
-    if (amount.cents <= BigInt.zero) {
-      throw const FormatException('El importe debe ser mayor que cero.');
+    // Keep the trimmed amount exactly as the gateway normalizes it (the server
+    // only trims), so the confirmation fingerprint matches. The limit mirrors
+    // `pay_report`/`inv_money`: up to 12 integer digits and two decimals.
+    final amount = requiredText('amount', 32);
+    if (!RegExp(r'^\d{1,12}(?:\.\d{1,2})?$').hasMatch(amount) ||
+        double.parse(amount) <= 0) {
+      throw const FormatException(
+        'Importe MXN con máximo dos decimales, sin separadores de miles.',
+      );
     }
     final provider = method == 'efectivo'
         ? 'caja'
         : requiredText('provider', 120);
     final reference = optionalText(decoded, 'external_reference', 240);
+    if (method != 'efectivo' && reference.isEmpty) {
+      throw const FormatException('Revisa external_reference.');
+    }
     final occurredAt = requiredText('occurred_at', 40);
     final instant = DateTime.tryParse(occurredAt);
     if (instant == null ||
@@ -197,7 +204,7 @@ class AiOperationalTools {
     return PaymentReferencePrefill(
       direction: direction,
       method: method,
-      amount: amount.decimal,
+      amount: amount,
       provider: provider,
       externalReference: reference,
       occurredAt: instant.toUtc().toIso8601String(),
