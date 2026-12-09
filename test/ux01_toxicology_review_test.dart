@@ -66,7 +66,30 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home:
       ToxicologyScreen(species: 'Cabra', reviewChannel: 'beta')));
-    await tester.tap(find.text('Consultar referencias no validadas'));
+    const labels = [
+      'Agente sospechoso o confirmado',
+      'Producto y concentración',
+      'Vía de exposición',
+      'Cantidad estimada y unidad',
+      'Fecha y hora de exposición',
+      'Manifestaciones clínicas',
+      'Pruebas diagnósticas',
+      'Actuaciones realizadas',
+      'Respuesta y seguimiento',
+    ];
+    for (var i = 0; i < labels.length; i++) {
+      final field = find.widgetWithText(TextField, labels[i]);
+      await tester.scrollUntilVisible(field, 150,
+          scrollable: find.byType(Scrollable).first);
+      await tester.enterText(field, 'Dato sintético ${i + 1}');
+      await tester.pump();
+    }
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    final referenceButton = find.text('Consultar referencias no validadas');
+    await tester.scrollUntilVisible(referenceButton, -200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(referenceButton);
     await tester.pumpAndSettle();
     expect(find.text('Biblioteca toxicológica en revisión'), findsOneWidget);
     expect(find.text('Buscar agente o sinónimo'), findsNothing);
@@ -77,7 +100,12 @@ void main() {
     expect(find.textContaining('Senecio'), findsWidgets);
     await tester.tap(find.text('Cerrar referencias'));
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(find.byType(TextField).first)
-        .controller!.text, isEmpty);
+    for (var i = 0; i < labels.length; i++) {
+      final field = find.widgetWithText(TextField, labels[i]);
+      await tester.scrollUntilVisible(field, 150,
+          scrollable: find.byType(Scrollable).first);
+      expect(tester.widget<TextField>(field).controller!.text,
+          'Dato sintético ${i + 1}', reason: labels[i]);
+    }
   });
 }
