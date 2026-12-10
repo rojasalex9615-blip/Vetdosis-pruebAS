@@ -252,8 +252,9 @@ Future<_Registry> _loadRegistry() async {
   final manifest = jsonDecode(
     await rootBundle.loadString('$_prefix.manifest.json'),
   ) as Map<String, Object?>;
-  if (manifest['version'] != 1)
+  if (manifest['version'] != 1) {
     throw const FormatException('Versión del padrón');
+  }
   final parts = manifest['parts']! as int;
   final encoded = (await Future.wait([
     for (var part = 0; part < parts; part++)

@@ -206,12 +206,12 @@ void main() {
     // Criterio de Dot (7598909366): el chevron se ve solo mientras quedan
     // pestañas fuera de vista, no depende solo del color y desaparece en el
     // extremo final del desplazamiento; verificar claro y oscuro.
-    Finder _opacidadIndicio() => find
+    Finder opacidadIndicio() => find
         .ancestor(of: find.byIcon(VetIcons.chevronRight), matching: find.byType(AnimatedOpacity))
         .first;
 
-    double _opacidad(WidgetTester tester) =>
-        tester.widget<AnimatedOpacity>(_opacidadIndicio()).opacity;
+    double opacidad(WidgetTester tester) =>
+        tester.widget<AnimatedOpacity>(opacidadIndicio()).opacity;
 
     testWidgets('Oscuro 320 dp: visible al inicio y oculto al extremo final', (
       tester,
@@ -228,7 +228,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(_opacidad(tester), 1.0);
+      expect(opacidad(tester), 1.0);
       expect(find.byIcon(VetIcons.chevronLeft), findsNothing);
 
       // Deslizar el selector (Scrollable horizontal) hasta el extremo
@@ -242,7 +242,7 @@ void main() {
       for (var i = 0; i < 12 && !llegoAlExtremo; i++) {
         await tester.drag(selector, const Offset(-400, 0));
         await tester.pumpAndSettle();
-        llegoAlExtremo = _opacidad(tester) == 0.0;
+        llegoAlExtremo = opacidad(tester) == 0.0;
       }
       expect(
         llegoAlExtremo,
@@ -255,7 +255,7 @@ void main() {
       for (var i = 0; i < 12 && !volvioAlInicio; i++) {
         await tester.drag(selector, const Offset(400, 0));
         await tester.pumpAndSettle();
-        volvioAlInicio = _opacidad(tester) == 1.0;
+        volvioAlInicio = opacidad(tester) == 1.0;
       }
       expect(
         volvioAlInicio,
@@ -271,7 +271,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_arnes(const ExoticsDashboard(), envolver: true));
       await tester.pumpAndSettle();
-      expect(_opacidad(tester), 1.0);
+      expect(opacidad(tester), 1.0);
       _sinOverflow(tester);
     });
 
@@ -283,7 +283,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_arnes(const ExoticsDashboard(), envolver: true));
       await tester.pumpAndSettle();
-      expect(_opacidad(tester), 0.0);
+      expect(opacidad(tester), 0.0);
       _sinOverflow(tester);
     });
   });

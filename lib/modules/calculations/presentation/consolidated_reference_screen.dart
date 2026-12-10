@@ -170,7 +170,7 @@ class _ConsolidatedReferenceScreenState
         const SizedBox(height: 12),
         if (widget.parentKey == null)
           DropdownButtonFormField<String>(
-            value: section,
+            initialValue: section,
             decoration: const InputDecoration(labelText: 'Sección'),
             items: [
               for (final entry in sections.entries)
