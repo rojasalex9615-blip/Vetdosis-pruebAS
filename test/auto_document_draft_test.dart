@@ -343,7 +343,11 @@ void main() {
     final hash = draft.contentHash;
     final schemaHash = draft.schemaHash;
     final fields = schema['fields'] as List;
-    (fields.last as Map)['type'] = 'number';
+    final allergyField = fields.cast<Map>().firstWhere(
+      (field) => field['id'] == 'allergies',
+    );
+    (allergyField['options'] as List).clear();
+    allergyField['type'] = 'number';
     original.add('Penicilina');
     final submission = draft.submitForReview(mvz, patientId: _p, clinicId: _c);
     expect(submission.contentHash, hash);
