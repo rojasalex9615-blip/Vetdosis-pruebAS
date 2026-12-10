@@ -19,10 +19,15 @@ class UnsavedFormScope extends StatefulWidget {
     required this.dirty,
     required this.busy,
     required this.child,
+    this.beforeLeave,
+    this.leaveDescription,
+    this.leaveLabel,
   });
   final FormExitController controller;
   final bool dirty, busy;
   final Widget child;
+  final Future<bool> Function()? beforeLeave;
+  final String? leaveDescription, leaveLabel;
   @override
   State<UnsavedFormScope> createState() => _UnsavedFormScopeState();
 }
@@ -36,8 +41,9 @@ class _UnsavedFormScopeState extends State<UnsavedFormScope> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Cambios sin guardar'),
-        content: const Text(
-          'Si sales, perderás los cambios de este formulario.',
+        content: Text(
+          widget.leaveDescription ??
+              'Si sales, perderás los cambios de este formulario.',
         ),
         actions: [
           TextButton(
@@ -46,14 +52,23 @@ class _UnsavedFormScopeState extends State<UnsavedFormScope> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Salir sin guardar'),
+            child: Text(widget.leaveLabel ?? 'Salir sin guardar'),
           ),
         ],
       ),
     );
-    asking = false;
-    if (discard != true || !mounted || widget.busy) return;
-    setState(() => leaving = true);
+    if (discard != true || !mounted || widget.busy) {
+      asking = false;
+      return;
+    }
+    try {
+      if (widget.beforeLeave != null && !await widget.beforeLeave!()) return;
+      if (!mounted) return;
+      setState(() => leaving = true);
+    } finally {
+      asking = false;
+    }
+    if (!leaving) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.pop(context);
     });

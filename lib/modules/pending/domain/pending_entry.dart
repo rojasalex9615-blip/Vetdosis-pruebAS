@@ -22,10 +22,11 @@ class PendingEntry {
     this.patientId,
     this.caseId,
     this.episodeId,
+    this.stayId,
   });
   final String id, source, title, detail;
   final PendingState state;
-  final String? route, patientId, caseId, episodeId;
+  final String? route, patientId, caseId, episodeId, stayId;
 }
 
 class PendingSource {

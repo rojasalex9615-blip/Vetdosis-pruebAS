@@ -1,3 +1,7 @@
+import 'dart:async';
+import '../../auth/domain/clinic_membership.dart';
+import '../data/hospital_draft_store.dart';
+import 'hospital_care_draft_controller.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../core/presentation/unsaved_form_scope.dart';
@@ -14,12 +18,20 @@ class HospitalCareForm extends StatefulWidget {
     required this.reviewTypes,
     required this.save,
     this.now,
+    this.draftStore,
+    this.member,
+    this.isCurrent,
+    this.sessionChanges,
   });
 
   final HospitalStay stay;
   final HospitalCareKind kind;
   final List<HospitalReviewType> reviewTypes;
   final DateTime Function()? now;
+  final HospitalDraftStore? draftStore;
+  final ClinicMembership? member;
+  final bool Function()? isCurrent;
+  final Listenable? sessionChanges;
   final Future<bool> Function(
     String procedure,
     HospitalCareDraft draft,
@@ -33,7 +45,8 @@ class HospitalCareForm extends StatefulWidget {
   State<HospitalCareForm> createState() => _HospitalCareFormState();
 }
 
-class _HospitalCareFormState extends State<HospitalCareForm> {
+class _HospitalCareFormState extends State<HospitalCareForm>
+    with WidgetsBindingObserver {
   final exit = FormExitController();
   final food = TextEditingController();
   final portion = TextEditingController();
@@ -45,6 +58,211 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
   String? procedure, unit, error, attempted;
   String operation = newOperationId();
   bool busy = false, reviewed = false;
+  late final HospitalCareDraftController drafts;
+  late final (String, String, String, HospitalCareKind) bound;
+  bool recovering = false,
+      localReady = false,
+      hidden = false,
+      invalidated = false;
+  bool remoteConfirmed = false, legacyReview = false;
+  String? localError;
+  bool get current {
+    final owner = widget.draftStore?.member;
+    final member = widget.member ?? owner;
+    return !invalidated &&
+        (widget.isCurrent?.call() ?? true) &&
+        bound ==
+            (
+              widget.stay.id,
+              widget.stay.patientId,
+              widget.stay.clinicId,
+              widget.kind,
+            ) &&
+        (owner == null ||
+            (owner.userId == member?.userId &&
+                owner.clinicId == member?.clinicId &&
+                owner.role == member?.role &&
+                widget.stay.clinicId == owner.clinicId));
+  }
+
+  bool get locked =>
+      busy ||
+      recovering ||
+      !current ||
+      remoteConfirmed ||
+      (widget.draftStore != null && !localReady);
+
+  @override
+  void initState() {
+    super.initState();
+    bound = (
+      widget.stay.id,
+      widget.stay.patientId,
+      widget.stay.clinicId,
+      widget.kind,
+    );
+    drafts = HospitalCareDraftController(
+      store: widget.draftStore,
+      stay: widget.stay,
+      draftType: 'care-${widget.kind.name}',
+      isCurrent: () => current,
+      onError: localFailure,
+    );
+    widget.sessionChanges?.addListener(accessChanged);
+    WidgetsBinding.instance.addObserver(this);
+    if (widget.draftStore == null) {
+      localReady = true;
+    } else {
+      restore();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant HospitalCareForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sessionChanges != widget.sessionChanges) {
+      oldWidget.sessionChanges?.removeListener(accessChanged);
+      widget.sessionChanges?.addListener(accessChanged);
+    }
+    if (!current) invalidated = true;
+  }
+
+  void accessChanged() {
+    if (mounted && !current) setState(() => invalidated = true);
+  }
+
+  void localFailure() {
+    if (mounted && current) {
+      setState(
+        () => localError =
+            'No se pudo guardar el borrador cifrado. Conserva esta pantalla y reintenta antes de salir.',
+      );
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    setState(() => hidden = state != AppLifecycleState.resumed);
+    if (hidden && localReady && current) {
+      unawaited(
+        drafts.flush().catchError((Object _) {
+          localFailure();
+        }),
+      );
+    }
+  }
+
+  Future<void> restore() async {
+    if (!current || recovering) return;
+    setState(() {
+      recovering = true;
+      localError = null;
+    });
+    try {
+      final data = await drafts.load();
+      if (!mounted || !current) return;
+      if (data != null && !dirty) {
+        // Parse the complete snapshot before changing any visible field.
+        final text = <String, String>{
+          for (final key in [
+            'food',
+            'portion',
+            'device',
+            'instructions',
+            'delay',
+          ])
+            key: data[key] as String? ?? '',
+        };
+        final candidate = data['procedure'] as String?;
+        final savedUnit = data['unit'] as String?;
+        final savedMinutes = List<int>.from(data['minutes'] as List? ?? []);
+        if (savedMinutes.any((m) => m < 0 || m >= 1440)) {
+          throw const FormatException('Invalid time');
+        }
+        final savedDates = data['dates'];
+        final restoredDates = savedDates is Map
+            ? DateTimeRange(
+                start: DateTime.parse(savedDates['start'] as String),
+                end: DateTime.parse(savedDates['end'] as String),
+              )
+            : null;
+        final savedOperation = data['operation'] as String?;
+        final savedAttempt = data['attempted_fingerprint'] as String?;
+        food.text = text['food']!;
+        portion.text = text['portion']!;
+        device.text = text['device']!;
+        instructions.text = text['instructions']!;
+        delay.text = text['delay']!;
+        procedure = widget.reviewTypes.any((t) => t.id == candidate)
+            ? candidate
+            : null;
+        unit = const {'g', 'ml', 'porción'}.contains(savedUnit)
+            ? savedUnit
+            : null;
+        minutes
+          ..clear()
+          ..addAll(savedMinutes);
+        dates = restoredDates;
+        operation = savedOperation ?? operation;
+        attempted = savedAttempt;
+        remoteConfirmed = data['confirmed'] == true;
+        legacyReview = savedOperation == null || data['legacy_review'] == true;
+        reviewed = false;
+      }
+      localReady = true;
+    } catch (_) {
+      if (mounted && current) {
+        localReady = false;
+        localError =
+            'No se pudo recuperar el borrador cifrado. Reintenta antes de guardar o salir.';
+      }
+    } finally {
+      if (mounted) setState(() => recovering = false);
+    }
+  }
+
+  Map<String, Object?> snapshot() => {
+    'food': food.text,
+    'portion': portion.text,
+    'device': device.text,
+    'instructions': instructions.text,
+    'delay': delay.text,
+    'procedure': procedure,
+    'unit': unit,
+    'minutes': List<int>.of(minutes),
+    'dates': dates == null
+        ? null
+        : {
+            'start': dates!.start.toIso8601String(),
+            'end': dates!.end.toIso8601String(),
+          },
+    'operation': operation,
+    'attempted_fingerprint': attempted,
+    'attempted': attempted != null,
+    'confirmed': remoteConfirmed,
+    'legacy_review': legacyReview,
+    'savedAt': now.toUtc().toIso8601String(),
+  };
+
+  Future<bool> preserveBeforeExit() async {
+    if (!current || !localReady || busy) return false;
+    setState(() => busy = true);
+    try {
+      if (remoteConfirmed) {
+        await drafts.confirm(snapshot());
+      } else {
+        await drafts.persistNow(snapshot());
+      }
+      return current;
+    } catch (_) {
+      localFailure();
+      return false;
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   DateTime get now => widget.now?.call() ?? DateTime.now();
   bool get feeding => widget.kind == HospitalCareKind.feeding;
   bool get dirty =>
@@ -63,6 +281,9 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
 
   @override
   void dispose() {
+    widget.sessionChanges?.removeListener(accessChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    drafts.dispose();
     exit.dispose();
     for (final c in [food, portion, device, instructions, delay]) {
       c.dispose();
@@ -73,6 +294,7 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
   void changed() => setState(() {
     reviewed = false;
     error = null;
+    if (localReady) drafts.scheduleSave(snapshot);
   });
 
   List<DateTime> schedule() {
@@ -124,12 +346,21 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
   /// Changed payloads get a new operation ID. Closes on success; validation,
   /// callback errors, and a false result are shown in the form.
   Future<void> save() async {
-    if (busy) return;
+    if (busy || recovering || !current) return;
+    if (widget.draftStore != null && !localReady) {
+      setState(() => localError = 'Recupera el borrador antes de guardar.');
+      return;
+    }
     setState(() {
       busy = true;
       error = null;
     });
     try {
+      if (remoteConfirmed) {
+        await drafts.confirm(snapshot());
+        if (mounted && current) exit.close(context);
+        return;
+      }
       if (!reviewed) {
         throw const FormatException(
           'Revisa paciente, indicaciones y horarios antes de guardar.',
@@ -166,6 +397,8 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
         operation = newOperationId();
       }
       attempted = fingerprint;
+      await drafts.persistNow(snapshot());
+      if (!mounted || !current) return;
       final ok = await widget.save(
         procedure!,
         draft,
@@ -173,9 +406,21 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
         escalation,
         operation,
       );
-      if (!mounted) return;
+      if (!mounted || !current) return;
       if (ok) {
-        exit.close(context);
+        remoteConfirmed = true;
+        try {
+          await drafts.confirm(snapshot());
+        } catch (_) {
+          if (mounted && current) {
+            setState(
+              () => error =
+                  'La orden se confirmó en el servidor. Falta limpiar el borrador local; finaliza sin reenviar.',
+            );
+          }
+          return;
+        }
+        if (mounted && current) exit.close(context);
       } else {
         setState(
           () => error =
@@ -210,7 +455,7 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
     padding: const EdgeInsets.only(top: 16),
     child: TextField(
       controller: controller,
-      enabled: !busy,
+      enabled: !locked,
       maxLines: lines,
       maxLength: maxLength,
       keyboardType: number
@@ -226,6 +471,17 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
 
   @override
   Widget build(BuildContext context) {
+    if (!current || hidden) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Cuidados hospitalarios')),
+        body: const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Verifica tu sesión y vuelve a abrir el formulario desde la clínica.',
+          ),
+        ),
+      );
+    }
     List<DateTime> times = [];
     String? scheduleNotice;
     if (dates != null && minutes.isNotEmpty) {
@@ -238,12 +494,41 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
     return UnsavedFormScope(
       controller: exit,
       dirty: dirty,
-      busy: busy,
+      busy: busy || recovering,
+      beforeLeave: widget.draftStore == null ? null : preserveBeforeExit,
+      leaveDescription: widget.draftStore == null
+          ? null
+          : 'Se conservará un borrador cifrado en este dispositivo. Salir no envía la orden al servidor.',
+      leaveLabel: widget.draftStore == null
+          ? null
+          : 'Salir y conservar borrador',
       child: Scaffold(
         appBar: AppBar(title: Text(widget.kind.title)),
         body: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            if (recovering) const Text('Recuperando borrador cifrado…'),
+            if (drafts.restored && localReady)
+              const Text(
+                'Borrador local recuperado. Revisa los datos antes de guardar la orden.',
+              ),
+            if (legacyReview && !remoteConfirmed)
+              const Text(
+                'Borrador anterior sin estado de envío. Comprueba en la hoja que la orden no exista antes de guardarla.',
+              ),
+            if (attempted != null && !remoteConfirmed)
+              const Text(
+                'Guardado con confirmación incierta. Comprueba la hoja antes de reintentar; se conserva la operación original.',
+              ),
+            if (remoteConfirmed)
+              const Text('Orden confirmada. Solo falta la limpieza local.'),
+            if (localError != null) ...[
+              Text(localError!),
+              TextButton(
+                onPressed: busy || recovering ? null : restore,
+                child: const Text('Reintentar recuperación local'),
+              ),
+            ],
             Text('${widget.stay.patientName} · Jaula ${widget.stay.cageLabel}'),
             const SizedBox(height: 12),
             const Text(
@@ -260,7 +545,7 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
                 for (final type in widget.reviewTypes)
                   DropdownMenuItem(value: type.id, child: Text(type.name)),
               ],
-              onChanged: busy
+              onChanged: locked
                   ? null
                   : (value) {
                       procedure = value;
@@ -284,7 +569,7 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
                   for (final value in ['g', 'ml', 'porción'])
                     DropdownMenuItem(value: value, child: Text(value)),
                 ],
-                onChanged: busy
+                onChanged: locked
                     ? null
                     : (value) {
                         unit = value;
@@ -307,7 +592,7 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: busy ? null : chooseDates,
+              onPressed: locked ? null : chooseDates,
               icon: const Icon(VetIcons.calendar),
               label: Text(
                 dates == null
@@ -331,7 +616,7 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
               ],
             ),
             OutlinedButton.icon(
-              onPressed: busy ? null : addTime,
+              onPressed: locked ? null : addTime,
               icon: const Icon(VetIcons.clock),
               label: const Text('Añadir horario diario'),
             ),
@@ -362,11 +647,13 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
             ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'Revisé paciente, indicaciones y todos los horarios.',
+              title: Text(
+                legacyReview
+                    ? 'Revisé la hoja y comprobé que no existe esta orden, además de paciente, indicaciones y horarios.'
+                    : 'Revisé paciente, indicaciones y todos los horarios.',
               ),
               value: reviewed,
-              onChanged: busy
+              onChanged: locked
                   ? null
                   : (value) => setState(() => reviewed = value ?? false),
             ),
@@ -377,8 +664,17 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
               ),
             if (busy) const LinearProgressIndicator(),
             FilledButton(
-              onPressed: busy || widget.reviewTypes.isEmpty ? null : save,
-              child: const Text('Guardar orden de cuidados'),
+              onPressed:
+                  busy ||
+                      recovering ||
+                      (widget.reviewTypes.isEmpty && !remoteConfirmed)
+                  ? null
+                  : save,
+              child: Text(
+                remoteConfirmed
+                    ? 'Finalizar guardado confirmado'
+                    : 'Guardar orden de cuidados',
+              ),
             ),
           ],
         ),
