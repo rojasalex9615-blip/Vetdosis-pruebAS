@@ -1,22 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vetdosis_pro/modules/doses/domain/commercial_package_dose.dart';
 import 'package:vetdosis_pro/modules/doses/domain/manufacturer_pauta.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/commercial_package_dose_screen.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/vademecum_views.dart';
 
-ManufacturerPauta _packagePauta() => ManufacturerPauta.read({
-  'id': 'p1',
-  'product_name': 'PRODUCTO EMPAQUE',
+ManufacturerPauta _pauta({
+  String id = 'p1',
+  String productName = 'PRODUCTO EMPAQUE',
+  String ingredients = 'Fenbendazol',
+  String presentation = 'Frasco 100 mL',
+  String doseAmount = '1',
+  String doseUnit = 'mL',
+  String doseReference = 'por 10 kg de peso',
+}) => ManufacturerPauta.read({
+  'id': id,
+  'product_name': productName,
   'manufacturer': 'Laboratorio',
-  'product_url': 'https://example.test/p1',
-  'presentation': 'Frasco 100 mL',
+  'product_url': 'https://example.test/$id',
+  'presentation': presentation,
   'species': 'Caninos',
-  'ingredients': 'Fenbendazol',
-  'dose_amount': '1',
-  'dose_unit': 'mL',
-  'dose_reference': 'por 10 kg de peso',
+  'ingredients': ingredients,
+  'dose_amount': doseAmount,
+  'dose_unit': doseUnit,
+  'dose_reference': doseReference,
   'rule': 'proporcional al peso',
-  'literal': '1 mL por 10 kg de peso.',
+  'literal': '$doseAmount $doseUnit por 10 kg de peso.',
   'warnings': <String>[],
 });
 
@@ -30,6 +39,15 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 Finder _field(String label) => find.byWidgetPredicate(
   (w) => w is TextField && w.decoration?.labelText == label,
 );
+
+String _text(WidgetTester tester, String label) =>
+    tester.widget<TextField>(_field(label)).controller!.text;
+
+CommercialPackageUnit _unit(WidgetTester tester) => tester
+    .widget<DropdownButtonFormField<CommercialPackageUnit>>(
+      find.byType(DropdownButtonFormField<CommercialPackageUnit>),
+    )
+    .initialValue!;
 
 Future<void> _fill(WidgetTester tester, String label, String value) async {
   await tester.enterText(_field(label), value);
@@ -100,14 +118,84 @@ void main() {
       tester,
       PautaListScreen(
         title: 'PRODUCTO EMPAQUE',
-        pautas: [_packagePauta()],
+        pautas: [_pauta()],
         canCalculate: true,
         canal: 'beta',
       ),
     );
     await _tap(tester, find.textContaining('Calcular pauta específica'));
 
-    expect(find.byType(CommercialPackageDoseScreen), findsOneWidget);
+    final screen = tester.widget<CommercialPackageDoseScreen>(
+      find.byType(CommercialPackageDoseScreen),
+    );
+    expect(screen.canal, 'beta');
+    expect(find.text('Dato en revisión, no usar en pacientes'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('precarga unidad mL, cantidad, referencia e identidad', (
+    tester,
+  ) async {
+    await _pump(tester, CommercialPackageDoseScreen(initialPauta: _pauta()));
+    expect(_text(tester, 'Nombre comercial'), 'PRODUCTO EMPAQUE');
+    expect(_text(tester, 'Principio activo'), 'Fenbendazol');
+    expect(_text(tester, 'Cantidad indicada en el empaque'), '1');
+    expect(_text(tester, 'Por cada cuántos kg'), '10');
+    expect(_unit(tester), CommercialPackageUnit.ml);
+    expect(find.text('Dato en revisión, no usar en pacientes'), findsWidgets);
+    expect(find.textContaining('no declara una unidad'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('precarga tableta(s) sin asumir mL', (tester) async {
+    await _pump(
+      tester,
+      CommercialPackageDoseScreen(
+        initialPauta: _pauta(
+          id: 'p2',
+          doseUnit: 'tableta',
+          presentation: 'Caja 10 tabletas',
+        ),
+      ),
+    );
+    expect(_unit(tester), CommercialPackageUnit.tablet);
+    expect(_text(tester, 'Cantidad indicada en el empaque'), '1');
+    expect(_text(tester, 'Por cada cuántos kg'), '10');
+    expect(_text(tester, 'Nombre comercial'), 'PRODUCTO EMPAQUE');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unidad de empaque no reconocida: identidad sí, cantidad no', (
+    tester,
+  ) async {
+    final pauta = _pauta(id: 'p3', doseUnit: 'bolos');
+    expect(pauta.canCalculate, isTrue);
+    expect(pauta.calculator, PautaCalculator.package);
+    await _pump(tester, CommercialPackageDoseScreen(initialPauta: pauta));
+    expect(_text(tester, 'Nombre comercial'), 'PRODUCTO EMPAQUE');
+    expect(_text(tester, 'Cantidad indicada en el empaque'), '');
+    expect(_text(tester, 'Por cada cuántos kg'), '');
+    expect(find.textContaining('no declara una unidad'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el canal de integración no precarga la pauta', (tester) async {
+    await _pump(
+      tester,
+      CommercialPackageDoseScreen(initialPauta: _pauta(), canal: 'integration'),
+    );
+    expect(_text(tester, 'Cantidad indicada en el empaque'), '');
+    expect(find.text('Dato en revisión, no usar en pacientes'), findsNothing);
+    expect(find.textContaining('Cálculo manual'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el canal beta precarga la pauta', (tester) async {
+    await _pump(
+      tester,
+      CommercialPackageDoseScreen(initialPauta: _pauta(), canal: 'beta'),
+    );
+    expect(_text(tester, 'Cantidad indicada en el empaque'), '1');
     expect(find.text('Dato en revisión, no usar en pacientes'), findsWidgets);
     expect(tester.takeException(), isNull);
   });

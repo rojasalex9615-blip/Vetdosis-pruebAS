@@ -18,6 +18,34 @@ enum CommercialPackageUnit {
   final String label;
 }
 
+/// Unidad declarada por una pauta de fabricante → unidad de empaque de la
+/// calculadora. Reutiliza el mismo vocabulario que el normalizador de unidades
+/// del motor de pautas. Devuelve null cuando la unidad no es de empaque
+/// reconocido (masa, UI, atomización…): en ese caso la precarga no debe
+/// asumir mL ni una cantidad ambigua.
+CommercialPackageUnit? commercialPackageUnitFrom(String raw) {
+  final u = raw.trim().toLowerCase();
+  return switch (u) {
+    'ml' || 'mililitro' || 'mililitros' || 'cc' || 'ml/kg' =>
+      CommercialPackageUnit.ml,
+    'tableta' ||
+    'tabletas' ||
+    'tab' ||
+    'tabs' ||
+    'comprimido' ||
+    'comprimidos' ||
+    'comprimido(s) o fracción' => CommercialPackageUnit.tablet,
+    'cápsula' || 'cápsulas' || 'capsula' || 'capsulas' =>
+      CommercialPackageUnit.capsule,
+    'gota' || 'gotas' => CommercialPackageUnit.drops,
+    'sobre' || 'sobres' || 'g (sobre)' => CommercialPackageUnit.sachet,
+    'g' || 'g/kg' => CommercialPackageUnit.gram,
+    'mg' || 'mg/kg' => CommercialPackageUnit.milligram,
+    'ui' => CommercialPackageUnit.internationalUnits,
+    _ => null,
+  };
+}
+
 class TabletBreakdown {
   const TabletBreakdown({
     required this.exactAmount,

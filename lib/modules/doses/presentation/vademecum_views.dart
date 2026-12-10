@@ -453,7 +453,7 @@ class PautaListScreen extends StatelessWidget {
   void _openPauta(BuildContext context, ManufacturerPauta pauta) {
     final Widget screen =
         pauta.canCalculate && pauta.calculator == PautaCalculator.package
-        ? CommercialPackageDoseScreen(initialPauta: pauta)
+        ? CommercialPackageDoseScreen(initialPauta: pauta, canal: canal)
         : PautaDoseCalculatorScreen(pauta: pauta, canal: canal);
     Navigator.push<void>(context, MaterialPageRoute(builder: (_) => screen));
   }

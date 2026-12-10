@@ -31,11 +31,16 @@ class CommercialPackageDoseScreen extends StatefulWidget {
     this.initialPauta,
     this.recordedWeight,
     this.validateRecordedWeight,
+    this.canal = const String.fromEnvironment('APP_CHANNEL'),
   });
   final RecordedPatientWeight? recordedWeight;
   final Future<bool> Function(RecordedPatientWeight)? validateRecordedWeight;
   final ManufacturerProduct? initialProduct;
   final ManufacturerPauta? initialPauta;
+
+  /// Canal de distribución. Se inyecta para conservar la compuerta efectiva
+  /// (integración no precarga pautas sin revisar) sin depender de la compilación.
+  final String canal;
 
   @override
   State<CommercialPackageDoseScreen> createState() =>
@@ -57,21 +62,42 @@ class _CommercialPackageDoseScreenState
 
   ManufacturerProduct? selectedProduct;
   ManufacturerPauta? preloadedPauta;
+  bool preloadedUnitMissing = false;
   @override
   void initState() {
     super.initState();
     if (widget.initialProduct != null) selectProduct(widget.initialProduct);
     final pauta = widget.initialPauta;
-    if (pauta != null && pauta.canCalculate && mostrarPautasSinRevisar()) {
-      final ref = pauta.weightReference!;
+    if (pauta != null &&
+        pauta.canCalculate &&
+        pauta.calculator == PautaCalculator.package &&
+        mostrarPautasSinRevisar(widget.canal)) {
       preloadedPauta = pauta;
       labelWording.text = pauta.literal;
       presentation.text = pauta.presentation;
       species.text = pauta.species;
       route.text = pauta.route;
       frequency.text = pauta.interval;
-      perKg.text = ref.kg;
-      labelAmount.text = ref.amount;
+      // Identidad desde la variante exacta de la ficha, no de la primera del
+      // grupo.
+      if (product.text.trim().isEmpty && pauta.productName.trim().isNotEmpty) {
+        product.text = pauta.productName;
+      }
+      if (activeIngredient.text.trim().isEmpty &&
+          pauta.ingredients.trim().isNotEmpty) {
+        activeIngredient.text = pauta.ingredients;
+      }
+      final ref = pauta.weightReference;
+      final preloadedUnit = commercialPackageUnitFrom(pauta.doseUnit);
+      if (preloadedUnit != null && ref != null) {
+        unit = preloadedUnit;
+        perKg.text = ref.kg;
+        labelAmount.text = ref.amount;
+      } else {
+        // Sin unidad de empaque reconocida no se precarga una cantidad
+        // ambigua ni se asume mL: se pide selección explícita.
+        preloadedUnitMissing = true;
+      }
       proportionalConfirmed = false;
     }
   }
@@ -98,6 +124,7 @@ class _CommercialPackageDoseScreenState
     product.text = value?.name ?? '';
     proportionalConfirmed = false;
     preloadedPauta = null;
+    preloadedUnitMissing = false;
     tabletSplitAllowedByLabel = false;
     tabletParts = 2;
     unit = CommercialPackageUnit.ml;
@@ -347,6 +374,15 @@ class _CommercialPackageDoseScreenState
                   'Cálculo manual: sin dosis precargada del Vademécum. Escribe '
                   'el nombre comercial o el principio activo y transcribe la '
                   'posología del empaque.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+              if (preloadedUnitMissing) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'La pauta precargada no declara una unidad de empaque '
+                  'reconocida. Selecciona la unidad y escribe la cantidad del '
+                  'empaque antes de calcular; no se asume mL.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
