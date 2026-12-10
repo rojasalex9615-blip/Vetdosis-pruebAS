@@ -68,6 +68,7 @@ class _ConsolidatedReferenceScreenState
   int generation = 0;
   bool busy = false;
   bool failed = false;
+  String appliedQuery = '';
 
   @override
   void initState() {
@@ -85,7 +86,8 @@ class _ConsolidatedReferenceScreenState
     if (busy && !reset) return;
     final request = ++generation;
     final offset = reset ? 0 : items.length;
-    final query = search.text.trim();
+    if (reset) appliedQuery = search.text.trim();
+    final query = appliedQuery;
     setState(() {
       busy = true;
       failed = false;
