@@ -543,9 +543,12 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
           ),
           const SizedBox(height: 8),
           if (fuera.isEmpty)
-            const Text(
+            Text(
               'Todos los recintos con lectura están dentro de su rango.',
-              style: TextStyle(fontSize: 12, color: VetColors.success),
+              style: TextStyle(
+                fontSize: 12,
+                color: VetColors.successOn(context),
+              ),
             )
           else
             for (final d in fuera)
@@ -670,7 +673,10 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
             Text(
               '${datos.legal.length} registro(s) vigente(s), ninguno vence en '
               'los próximos 30 días.',
-              style: const TextStyle(fontSize: 12, color: VetColors.success),
+              style: TextStyle(
+                fontSize: 12,
+                color: VetColors.successOn(context),
+              ),
             )
           else
             for (final l in enRiesgo)
@@ -899,7 +905,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                             ? FontWeight.bold
                             : FontWeight.normal,
                         color: (s.diasRestantes(ahora) ?? 1) <= 0
-                            ? VetColors.success
+                            ? VetColors.successOn(context)
                             : VetColors.muted,
                       ),
                     ),
@@ -950,9 +956,12 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
             )
           else ...[
             if (avisos.isEmpty)
-              const Text(
+              Text(
                 'Ningún ejemplar baja del 5 % respecto a su peso máximo.',
-                style: TextStyle(fontSize: 12, color: VetColors.success),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: VetColors.successOn(context),
+                ),
               )
             else
               for (final a in avisos)
@@ -1045,9 +1054,12 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
           ),
           const SizedBox(height: 8),
           if (rachas.isEmpty)
-            const Text(
+            Text(
               'Ningún ejemplar acumula rechazos en su última toma.',
-              style: TextStyle(fontSize: 12, color: VetColors.success),
+              style: TextStyle(
+                fontSize: 12,
+                color: VetColors.successOn(context),
+              ),
             )
           else
             for (final r in rachas)
