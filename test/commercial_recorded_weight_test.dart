@@ -9,7 +9,7 @@ Future<void> show(
   WidgetTester t,
   Future<bool> Function(RecordedPatientWeight)? validate,
 ) async {
-  t.view.physicalSize = const Size(390, 1400);
+  t.view.physicalSize = const Size(390, 2400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.resetPhysicalSize);
   addTearDown(t.view.resetDevicePixelRatio);

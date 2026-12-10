@@ -9,6 +9,13 @@ import 'package:flutter/material.dart';
 /// dos botones de la barra dejan unos 176 dp para el titulo. Eso no se lee.
 const screenTitleMinScale = .62;
 
+// Evita partir el nombre de una sola palabra en la cabecera clínica.
+const _hospitalTitle = 'Hospitalización';
+
+TextStyle _fittedTitleStyle(TextStyle base, double scale) => scale == 1
+    ? base
+    : base.copyWith(fontSize: (base.fontSize ?? 22) * scale, height: 1.1);
+
 /// El ancho que la barra deja al titulo, con [actions] botones a la derecha.
 ///
 /// Los numeros estan medidos sobre un AppBar real con cajon, no deducidos:
@@ -40,14 +47,43 @@ double screenTitleAvailableWidth(double barWidth, int actions) =>
 }) {
   if (available <= 0) return (lines: 1, scale: 1);
   final medidor = TextPainter(
-    text: TextSpan(text: screen, style: style),
     maxLines: 1,
     textDirection: TextDirection.ltr,
     textScaler: scaler,
-  )..layout();
-  final natural = medidor.width;
+  );
+
+  double widthAt(double scale) {
+    medidor.text = TextSpan(
+      text: screen,
+      style: _fittedTitleStyle(style, scale),
+    );
+    medidor.layout();
+    return medidor.width;
+  }
+
+  final natural = widthAt(1);
+  if (natural <= available) {
+    medidor.dispose();
+    return (lines: 1, scale: 1);
+  }
+  if (screen == _hospitalTitle) {
+    // Mide también al reducir: el factor del sistema puede ser no lineal.
+    var low = screenTitleMinScale;
+    var high = 1.0;
+    if (widthAt(low) <= available) {
+      for (var i = 0; i < 12; i++) {
+        final mid = (low + high) / 2;
+        if (widthAt(mid) <= available) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+    }
+    medidor.dispose();
+    return (lines: 1, scale: low);
+  }
   medidor.dispose();
-  if (natural <= available) return (lines: 1, scale: 1);
   // En dos lineas cada una lleva aproximadamente la mitad del recorrido.
   final escalaDosLineas = (available * 2 / natural).clamp(
     screenTitleMinScale,
@@ -94,17 +130,22 @@ class ScreenTitle extends StatelessWidget {
               base,
               scaler: MediaQuery.textScalerOf(context),
             );
-            return Text(
+            final label = Text(
               screen,
               maxLines: ajuste.lines,
               overflow: TextOverflow.ellipsis,
-              style: ajuste.scale == 1
-                  ? base
-                  : base.copyWith(
-                      fontSize: (base.fontSize ?? 22) * ajuste.scale,
-                      height: 1.1,
-                    ),
+              style: _fittedTitleStyle(base, ajuste.scale),
             );
+            // Si no hay espacio ni al mínimo, el texto completo queda
+            // disponible con una pulsación larga y para el lector de pantalla.
+            return screen == _hospitalTitle &&
+                    ajuste.scale == screenTitleMinScale
+                ? Tooltip(
+                    message: screen,
+                    excludeFromSemantics: true,
+                    child: label,
+                  )
+                : label;
           },
         ),
         if (clinic != null)

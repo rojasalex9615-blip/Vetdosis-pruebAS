@@ -3,6 +3,7 @@ import '../../../core/widgets/calculator_surface.dart';
 import '../../doses/domain/quantity.dart';
 import '../data/aviculture_repository.dart';
 import '../domain/layer_reference.dart';
+import 'aviculture_labels.dart';
 
 /// Gallina de postura: plan de luz, huevos por ave y año según sistema,
 /// metas de la ponedora eficiente, curva mensual y calidad del huevo.
@@ -51,7 +52,7 @@ class _LayerReferenceScreenState extends State<LayerReferenceScreen> {
                   'fuente (S 0–53, M 53–63, L 63–73, XL ≥ 73 g). No se '
                   'aproxima.'
             : 'Peso de huevo ${grams.display()} g → clase '
-                  '${weightClass.parameter.replaceAll('peso_huevo_', '')} '
+                  '${aviClaseHuevo(weightClass.parameter)} '
                   '(${weightClass.range}).',
       );
       final air = q('air_cell');
@@ -108,19 +109,21 @@ class _LayerReferenceScreenState extends State<LayerReferenceScreen> {
                 const SizedBox(height: 12),
                 _table('Huevos por ave y año por sistema', [
                   for (final r in bySystem)
-                    '${r.system.replaceAll('_', ' ')}: ${r.range}',
+                    '${aviSistema(r.system)}: '
+                        '${aviRango(min: r.min, max: r.max, unidad: r.unit)}',
                 ]),
                 _table('Plan de luz', [
                   for (final r in catalog.lighting)
-                    '${r.parameter.replaceAll('_', ' ')}: ${r.range}'
-                        '${r.isAlert ? '' : ' · ${r.status}'}',
+                    '${aviParametro(r.parameter)}: '
+                        '${aviRango(min: r.min, max: r.max, unidad: r.unit)}'
+                        '${r.isAlert ? '' : ' · ${aviEstado(r.status)}'}',
                 ]),
                 _table('Ponedora eficiente (18–90 semanas)', [
                   for (final r in catalog.refs.where(
                     (r) => r.parameter.startsWith('parametro_eficiente'),
                   ))
-                    '${r.parameter.replaceAll('parametro_eficiente_', '').replaceAll('_', ' ')}: '
-                        '${r.range}',
+                    '${aviParametro(r.parameter)}: '
+                        '${aviRango(min: r.min, max: r.max, unidad: r.unit)}',
                 ]),
                 _table('Curva mensual (huevos/ave y peso del huevo)', [
                   for (final r in catalog.refs.where(
@@ -128,8 +131,9 @@ class _LayerReferenceScreenState extends State<LayerReferenceScreen> {
                         r.stage.startsWith('mes_') ||
                         r.stage == 'promedio_ciclo',
                   ))
-                    '${r.stage.replaceAll('_', ' ')} · '
-                        '${r.parameter.replaceAll('_', ' ')}: ${r.range}',
+                    '${aviEtapa(r.stage)} · '
+                        '${aviParametro(r.parameter)}: '
+                        '${aviRango(min: r.min, max: r.max, unidad: r.unit)}',
                 ]),
                 _table('Calidad del huevo', [
                   for (final r in catalog.refs.where(
@@ -139,8 +143,9 @@ class _LayerReferenceScreenState extends State<LayerReferenceScreen> {
                         r.stage == 'categoria_A' ||
                         r.stage == 'categoria_B',
                   ))
-                    '${r.stage.replaceAll('_', ' ')} · '
-                        '${r.parameter.replaceAll('_', ' ')}: ${r.range}',
+                    '${aviEtapa(r.stage)} · '
+                        '${aviParametro(r.parameter)}: '
+                        '${aviRango(min: r.min, max: r.max, unidad: r.unit)}',
                 ]),
                 const SizedBox(height: 12),
                 input(

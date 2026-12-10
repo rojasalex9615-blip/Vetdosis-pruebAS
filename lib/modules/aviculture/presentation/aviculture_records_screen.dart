@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../data/supabase_aviculture_records_repository.dart';
+import 'aviculture_labels.dart';
 import '../domain/aviculture_records.dart';
 import '../domain/aviculture_records_repository.dart';
 import 'aviculture_records_view_model.dart';
@@ -383,11 +384,17 @@ class _AvicultureRecordsScreenState extends State<AvicultureRecordsScreen> {
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: Text(
-            '${reference.stage} · ${reference.parameter.replaceAll('_', ' ')}',
+            '${aviEtapa(reference.stage)} · '
+            '${aviParametro(reference.parameter)}',
           ),
           subtitle: Text(
-            '${reference.system.replaceAll('_', ' ')} · ${reference.weeks} · '
-            '${reference.range}'
+            '${aviSistema(reference.system)} · ${reference.weeks} · '
+            '${aviRangoNum(
+              min: reference.min,
+              max: reference.max,
+              unidad: reference.unit,
+              respaldo: reference.range,
+            )}'
             '${reference.source.isEmpty ? '' : ' · ${reference.source}'}',
           ),
           trailing: _statusBadge(reference.status),
@@ -396,9 +403,9 @@ class _AvicultureRecordsScreenState extends State<AvicultureRecordsScreen> {
         ListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text(equipment.equipment.replaceAll('_', ' ')),
+          title: Text(aviClave(equipment.equipment)),
           subtitle: Text(
-            '${equipment.stage.replaceAll('_', ' ')} · ${equipment.range}'
+            '${aviEtapa(equipment.stage)} · ${equipment.range}'
             '${equipment.note.isEmpty ? '' : ' · ${equipment.note}'}',
           ),
           trailing: _statusBadge(equipment.status),

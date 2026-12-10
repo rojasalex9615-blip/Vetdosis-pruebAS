@@ -3,6 +3,7 @@ import '../../../core/widgets/calculator_surface.dart';
 import '../../doses/domain/quantity.dart';
 import '../data/aviculture_repository.dart';
 import '../domain/poultry_formulas.dart';
+import 'aviculture_labels.dart';
 
 /// Índices productivos de aves: engorda (conversión, ganancia) y postura
 /// (viabilidad, mortalidad, % postura, peso de huevo, consumo, IP, forma).
@@ -178,6 +179,27 @@ class _PoultryIndexScreenState extends State<PoultryIndexScreen> {
     'gdp_engorda': [('peso', 'Peso promedio (kg)'), ('dias', 'Días a venta')],
   };
 
+  /// La fórmula se muestra con los mismos nombres que las entradas que
+  /// llena el usuario (mapa `_fields`); la operación es idéntica a la del
+  /// catálogo (`formulas_avicola.v1.csv`), solo cambia cómo se escribe.
+  static const _expresionLegible = <String, String>{
+    'ic_engorda':
+        'Kg de alimento consumido / (Kg de carne vendida − '
+        'Peso del pollito (kg))',
+    'gdp_engorda': 'Peso promedio (kg) / Días a venta',
+    'viabilidad': 'Existencia actual × 100 / Existencia inicial',
+    'mortalidad_dia': 'Bajas del día × 100 / Existencia actual',
+    'mortalidad_acum': 'Bajas acumuladas × 100 / Aves alojadas',
+    'postura_pct': 'Huevos del día × 100 / Existencias',
+    'peso_huevo': 'Kg recolectados × 1000 / Huevos pesados',
+    'consumo': 'Alimento ofrecido (kg) × 1000 / Existencias',
+    'ic_postura': 'Kg de alimento / Kg de huevo',
+    'masa_huevo_ave_dia': '% postura × Peso del huevo (g) / 100',
+    'indice_productividad':
+        '(Masa de huevo acumulada / Días del periodo / Conversión) × 100',
+    'indice_forma_huevo': 'Ancho (mm) / Longitud (mm) × 100',
+  };
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Índices productivos avícolas')),
@@ -230,9 +252,18 @@ class _PoultryIndexScreenState extends State<PoultryIndexScreen> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 4),
-                        SelectableText('Fórmula: ${formula.expression}'),
-                        Text('Entradas: ${formula.inputs}'),
-                        Text('Fuente: ${formula.source} · ${formula.status}'),
+                        SelectableText(
+                          'Fórmula: '
+                          '${_expresionLegible[selected] ?? formula.expression}',
+                        ),
+                        Text(
+                          'Entradas: '
+                          '${_fields[selected]!.map((e) => e.$2).join(' · ')}',
+                        ),
+                        Text(
+                          'Fuente: ${formula.source} · '
+                          '${aviEstado(formula.status)}',
+                        ),
                         if (formula.note.isNotEmpty)
                           Text('Nota: ${formula.note}'),
                       ],

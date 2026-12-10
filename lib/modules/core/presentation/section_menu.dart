@@ -268,9 +268,11 @@ class CalculationMenu extends StatelessWidget {
         if (canDose)
           _CalculationChoice(
             icon: VetIcons.medicineBottle,
-            title: 'Dosis por marca comercial',
+            title: 'Cálculo completo',
             description:
-                'Pauta del fabricante o parámetros del empaque, con revisión y confirmación.',
+                'Formulario completo del empaque: pauta del fabricante '
+                'precargada o entrada manual con nombre comercial o principio '
+                'activo.',
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
                 builder: (_) => const CommercialPackageDoseScreen(),

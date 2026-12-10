@@ -399,6 +399,69 @@ void main() {
       a.dispose();
     },
   );
+  for (final count in [0, 1, 2]) {
+    testWidgets('Aviso de tareas por atender: $count', (tester) async {
+      final a = await alerts(FakeAlarms(supported: false));
+      final now = DateTime.now();
+      final repo = FakeHospital()
+        ..snapshot = HospitalSnapshot(
+          [stay()],
+          [
+            task(id: 'futura', due: now.add(const Duration(hours: 2))),
+            if (count >= 1)
+              task(
+                id: 'cumplida',
+                due: now.subtract(const Duration(minutes: 1)),
+              ),
+            if (count >= 2)
+              task(
+                id: 'escalada',
+                due: now.subtract(const Duration(minutes: 20)),
+              ),
+          ],
+        );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [
+                HospitalScreen(
+                  repository: repo,
+                  patients: FakePatients(),
+                  member: member(ClinicRole.auxiliar),
+                  alerts: a,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      const suffix = 'Revisa la hoja antes de administrar.';
+      if (count == 0) {
+        expect(find.textContaining(suffix), findsNothing);
+      } else {
+        final message = count == 1
+            ? '1 tarea pendiente de atención. $suffix'
+            : '$count tareas pendientes de atención. $suffix';
+        final banner = find.text(message);
+        expect(banner, findsOneWidget);
+        expect(
+          find.ancestor(
+            of: banner,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics && widget.properties.liveRegion == true,
+            ),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(repo.writes, 0);
+      await tester.pumpWidget(const SizedBox());
+      a.dispose();
+    });
+  }
   testWidgets(
     'Hoja móvil muestra quién/cuándo y tabla permite desplazamiento horizontal',
     (tester) async {

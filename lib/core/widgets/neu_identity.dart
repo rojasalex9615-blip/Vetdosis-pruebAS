@@ -15,24 +15,36 @@ const neuLilac = Color(0xFFC5A8EF);
 ///
 /// [depth] escala las dos a la vez, para hundir un control pulsado o
 /// levantar una tarjeta sin recalcular los desplazamientos.
-List<BoxShadow> neuShadows(bool dark, {double depth = 1}) => [
-  BoxShadow(
-    // La sombra iba al 50% y el brillo casi opaco, muy marcado; se bajo al
-    // 28%. En el telefono casi no se veia: las tarjetas se confundian con
-    // el fondo. Queda en medio: sombra al 50% pero de un gris azulado mas
-    // claro que el de la primera version, brillo al 90%, y un punto mas de
-    // desplazamiento con algo menos de desenfoque para que el borde de la
-    // tarjeta se lea sin llegar a recortarse.
-    color: dark ? const Color(0x80000000) : const Color(0x80A9AFC6),
-    offset: Offset(4 * depth, 4 * depth),
-    blurRadius: 12 * depth,
-  ),
-  BoxShadow(
-    color: dark ? const Color(0x47464357) : const Color(0xE6FFFFFF),
-    offset: Offset(-4 * depth, -4 * depth),
-    blurRadius: 12 * depth,
-  ),
-];
+List<BoxShadow> neuShadows(bool dark, {double depth = 1}) => dark
+    ? [
+        // En oscuro el relieve vuelve a ser leve: la sombra pesada de antes
+        // (negro al 50% y 12 px de desenfoque) hundia cada tarjeta en un
+        // halo que no existia en la referencia. Ahora la sombra queda cerca
+        // de la superficie y la luz de arriba la compensa, sin cambiar el
+        // alto ni los margenes de nada.
+        BoxShadow(
+          color: const Color(0x4D000000),
+          offset: Offset(2.5 * depth, 2.5 * depth),
+          blurRadius: 8 * depth,
+        ),
+        BoxShadow(
+          color: const Color(0x1FFFFFFF),
+          offset: Offset(-2 * depth, -2 * depth),
+          blurRadius: 7 * depth,
+        ),
+      ]
+    : [
+        BoxShadow(
+          color: const Color(0x80A9AFC6),
+          offset: Offset(4 * depth, 4 * depth),
+          blurRadius: 12 * depth,
+        ),
+        BoxShadow(
+          color: const Color(0xE6FFFFFF),
+          offset: Offset(-4 * depth, -4 * depth),
+          blurRadius: 12 * depth,
+        ),
+      ];
 
 /// Recorrido del boton principal en Neu: el aqua → violeta de «Ingresar» y
 /// «Calcular» en las referencias.

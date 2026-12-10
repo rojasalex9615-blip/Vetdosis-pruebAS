@@ -37,8 +37,8 @@ void main() {
     expect(model.screen, 'Dosis por principio activo');
     model.navigate('Inicio');
     await tester.pumpAndSettle();
-    expect(find.text('Dosis por marca comercial'), findsOneWidget);
-    await tester.tap(find.text('Dosis por marca comercial'));
+    expect(find.text('Cálculo completo'), findsOneWidget);
+    await tester.tap(find.text('Cálculo completo'));
     await tester.pumpAndSettle();
     expect(find.byType(CommercialPackageDoseScreen), findsOneWidget);
     await tester.tap(find.byType(BackButton));

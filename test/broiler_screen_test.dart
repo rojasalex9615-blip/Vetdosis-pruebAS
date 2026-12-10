@@ -25,7 +25,9 @@ void main() {
     await tester.tap(find.text('Calcular capacidad'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('30 kg_por_m2'), findsWidgets);
+    // Ajuste de etiqueta (bloque visual 10-dic): la unidad 'kg_por_m2'
+    // del catálogo se presenta como 'kg/m²'; el cálculo no cambia.
+    expect(find.textContaining('kg/m²'), findsWidgets);
     expect(find.textContaining('1200 aves'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

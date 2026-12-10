@@ -5,7 +5,7 @@ import 'package:vetdosis_pro/modules/doses/domain/manufacturer_pauta.dart';
 import 'package:vetdosis_pro/modules/doses/domain/pauta_dose_plan.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/manufacturer_catalog_screen.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/manufacturer_pauta_section.dart';
-import 'package:vetdosis_pro/modules/doses/presentation/pauta_dose_calculator_screen.dart';
+import 'package:vetdosis_pro/modules/doses/presentation/commercial_package_dose_screen.dart';
 
 ManufacturerPauta _pauta(Map<String, dynamic> extra) => ManufacturerPauta.read({
   'id': 'p1',
@@ -178,7 +178,7 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
 
-    expect(find.byType(PautaDoseCalculatorScreen), findsOneWidget);
+    expect(find.byType(CommercialPackageDoseScreen), findsOneWidget);
     expect(find.text('Dato en revisión, no usar en pacientes'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
