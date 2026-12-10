@@ -300,32 +300,55 @@ class _ProductionMenuState extends State<ProductionMenu> {
         title: 'Calculadoras rápidas',
         subtitle: 'Sin elegir especie: por cabeza y lote, agua y alimento.',
       ),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (id, label, toolIcon) in [
+      // En pantallas estrechas (320 dp) tres tiles en fila parten palabras
+      // («Medicación»). El tile compartido no cambia: aquí se reparte en
+      // 3/2/1 columnas según el ancho disponible.
+      LayoutBuilder(
+        builder: (context, constraints) {
+          const tileMinWidth = 150.0;
+          final width = constraints.maxWidth;
+          final perRow = width >= tileMinWidth * 3
+              ? 3
+              : width >= tileMinWidth * 2
+              ? 2
+              : 1;
+          const tools = [
             ('herd', 'Por cabeza y lote', VetIcons.cow),
             ('water', 'Medicación en agua', VetIcons.waves),
             ('feed', 'Medicación en alimento', VetIcons.feedBag),
-          ])
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: VetModuleTile(
-                  title: label,
-                  icon: toolIcon,
-                  accent: VetColors.turquoise,
-                  onTap: () => open(
-                    CalculationScreen(
-                      initialTool: id,
-                      tools: productionCalculationTools,
-                      title: 'Producción: $label',
-                    ),
-                  ),
+          ];
+          return Column(
+            children: [
+              for (var i = 0; i < tools.length; i += perRow)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (id, label, toolIcon) in tools.sublist(
+                      i,
+                      (i + perRow).clamp(0, tools.length),
+                    ))
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: VetModuleTile(
+                            title: label,
+                            icon: toolIcon,
+                            accent: VetColors.turquoise,
+                            onTap: () => open(
+                              CalculationScreen(
+                                initialTool: id,
+                                tools: productionCalculationTools,
+                                title: 'Producción: $label',
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     ],
     if (widget.units case final ProductionUnitRepository almacen)

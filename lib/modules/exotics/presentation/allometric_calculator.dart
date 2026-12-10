@@ -387,18 +387,18 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     VetIcons.alertTriangle,
                     size: 14,
-                    color: VetColors.warning,
+                    color: VetColors.warningOn(context),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       v.avisa!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: VetColors.warning,
+                        color: VetColors.warningOn(context),
                       ),
                     ),
                   ),

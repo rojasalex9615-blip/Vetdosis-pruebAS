@@ -2,6 +2,7 @@ import '../../../core/widgets/calculator_surface.dart';
 import 'package:flutter/material.dart';
 import '../../doses/domain/quantity.dart';
 import '../data/aviculture_repository.dart';
+import 'aviculture_labels.dart';
 import '../domain/aviculture_engine.dart';
 import 'aviculture_view_model.dart';
 
@@ -73,8 +74,11 @@ class _AvicultureScreenState extends State<AvicultureScreen> {
             p.label.replaceAll('_', ' '),
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          Text('Etapa de la fuente: ${p.fields['etapa']}'),
-          Text('Rango: ${p.min}–${p.max} ${p.unit} · ${p.fields['estado']}'),
+          Text('Etapa de la fuente: ${aviEtapa(p.fields['etapa'] ?? '')}'),
+          Text(
+            'Rango: ${p.min}–${p.max} ${aviUnidad(p.unit)} · '
+            '${aviEstado(p.fields['estado'] ?? '')}',
+          ),
           Text(
             'Referencia sin verificar',
             style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -88,7 +92,7 @@ class _AvicultureScreenState extends State<AvicultureScreen> {
             ),
           input(
             p.label,
-            'Valor de diseño (${p.unit})',
+            'Valor de diseño (${aviUnidad(p.unit)})',
             help: 'Elige expresamente; la app no selecciona el valor.',
           ),
         ],
@@ -143,6 +147,7 @@ class _AvicultureScreenState extends State<AvicultureScreen> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: stage,
                   decoration: const InputDecoration(labelText: 'Etapa'),
                   items: const [
@@ -164,6 +169,7 @@ class _AvicultureScreenState extends State<AvicultureScreen> {
                   },
                 ),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: system,
                   decoration: const InputDecoration(labelText: 'Sistema'),
                   items: const [
@@ -178,6 +184,7 @@ class _AvicultureScreenState extends State<AvicultureScreen> {
                   },
                 ),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: mode,
                   decoration: const InputDecoration(
                     labelText: 'Dirección del cálculo',
@@ -199,6 +206,7 @@ class _AvicultureScreenState extends State<AvicultureScreen> {
                 parameter(space),
                 if (mode == 'capacidad') ...[
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: dimensions,
                     decoration: const InputDecoration(
                       labelText: 'Unidad de las dimensiones',

@@ -30,7 +30,9 @@ void main() {
     await tester.tap(find.text('Clasificar'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('L_grande'), findsOneWidget);
+    // Ajuste de etiqueta (bloque visual 10-dic): la clase de peso del
+    // huevo se muestra 'L (grande)' en vez de la clave 'L_grande'.
+    expect(find.textContaining('L (grande)'), findsOneWidget);
     expect(find.textContaining('categoría B'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
