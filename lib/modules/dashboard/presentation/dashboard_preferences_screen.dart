@@ -168,8 +168,9 @@ class _DashboardPreferencesScreenState
         setState(() {
           saving = false;
           loadFailed = true;
-          message = error.toString().replaceFirst('Bad state: ', '') +
-              ' Reintenta la carga antes de volver a guardar.';
+          message =
+              '${error.toString().replaceFirst('Bad state: ', '')} '
+              'Reintenta la carga antes de volver a guardar.';
         });
       }
     }
