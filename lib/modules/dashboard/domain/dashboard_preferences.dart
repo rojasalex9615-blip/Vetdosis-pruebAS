@@ -144,10 +144,12 @@ class LocalDashboardPreferencesStore {
         'Vuelve a cargar las preferencias antes de continuar.',
       );
     }
-    if (prefs.getString(key) == value.toJson()) return;
+    // A matching in-memory value is not proof that the platform write
+    // succeeded: SharedPreferences may have changed its cache before failing.
+    // Keep the operation unsuccessful/uncertain unless setString returned true.
     throw StateError(
-      'No se guardaron los cambios del Inicio. Se recargaron las preferencias '
-      'persistidas para descartar el borrador rechazado.',
+      'No se pudo confirmar que los cambios del Inicio se guardaran. '
+      'Las preferencias se recargaron; vuelve a cargar antes de continuar.',
     );
   }
 
