@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "parts": 6,
+  "products": 9422,
+  "ingredients": 163,
+  "source_sha256": [
+    "198c7f2182ca7881d61143077e5913c3e9bcd0afd81f0c5ab86c454bc22dc874",
+    "4ffd9d720360240ddca6878b70bae9d8295f93f9ef2d11561abc5f5461c1ca5a",
+    "73b6c0a85c844e448156e9d97a1a03e139f73a25872fb436f6d78879a5772a9e"
+  ]
+}

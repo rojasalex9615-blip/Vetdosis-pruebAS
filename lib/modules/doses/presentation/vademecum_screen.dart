@@ -19,6 +19,7 @@ import 'dose_screen.dart';
 import 'farmacologico_dose_screen.dart';
 import 'farmacologico_views.dart';
 import 'personal_dose_screen.dart';
+import 'senasica_reference_screen.dart';
 import 'vademecum_views.dart';
 import '../../../vet_ui/vet_icons.dart';
 
@@ -267,6 +268,21 @@ class _VademecumScreenState extends State<VademecumScreen> {
                 ),
               );
             },
+          ),
+        if (showSenasicaReference(widget.channel))
+          OutlinedButton.icon(
+            icon: const Icon(VetIcons.book),
+            label: Text(
+              mode == 'farmaco'
+                  ? 'Principios activos del padrón SENASICA'
+                  : 'Marcas del padrón SENASICA',
+            ),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    SenasicaReferenceScreen(byIngredient: mode == 'farmaco'),
+              ),
+            ),
           ),
         if (mode == 'farmaco') ...[
           if (widget.personal != null &&
