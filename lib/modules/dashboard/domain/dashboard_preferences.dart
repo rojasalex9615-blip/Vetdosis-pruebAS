@@ -111,6 +111,12 @@ class LocalDashboardPreferencesStore {
   String _key(String scope) =>
       '$_prefix${base64Url.encode(utf8.encode(scope)).replaceAll('=', '')}';
 
+  /// Refreshes the plugin cache from platform storage before a read.
+  Future<void> reload() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+  }
+
   Future<DashboardPreferences> read({
     required String scope,
     required List<String> moduleIds,
