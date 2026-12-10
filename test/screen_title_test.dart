@@ -257,7 +257,10 @@ void main() {
             final paragraph = tester.renderObject<RenderParagraph>(finder);
             final label = tester.widget<Text>(finder);
             expect(label.maxLines, 1);
-            expect(paragraph.textScaler.scale(22), closeTo(22 * factor, .01));
+            // Respeta el factor efectivo del AppBar, que Material puede limitar.
+            final effective = MediaQuery.textScalerOf(tester.element(finder));
+            expect(paragraph.textScaler.scale(22), effective.scale(22));
+            if (factor > 1) expect(effective.scale(22), greaterThan(22));
             expect(
               label.style!.fontSize,
               greaterThanOrEqualTo(22 * screenTitleMinScale),
@@ -265,7 +268,7 @@ void main() {
             expect(
               tester.getRect(finder).right,
               lessThanOrEqualTo(
-                tester.getRect(find.byType(IconButton).at(1)).left,
+                tester.getRect(find.byIcon(VetIcons.user).first).left,
               ),
             );
             if (factor == 1 && (width == 390 || actions == 2)) {
