@@ -844,6 +844,34 @@ void main() {
         operationalCommitMessage('tool_denied'),
         contains('permiso'),
       );
+      expect(
+        operationalCommitMessage('confirmation_already_used'),
+        contains('ya se usó'),
+      );
+      expect(
+        operationalCommitMessage('confirmation_unknown'),
+        contains('no es válida'),
+      );
+      expect(
+        operationalCommitMessage('confirmation_signature_invalid'),
+        contains('no es válida'),
+      );
+      expect(
+        operationalCommitMessage('confirmation_malformed'),
+        contains('incompleta'),
+      );
+      expect(
+        operationalCommitMessage('confirmation_tool_mismatch'),
+        contains('herramienta'),
+      );
+      expect(
+        operationalCommitMessage('operational_confirmation_unavailable'),
+        contains('no puede emitir'),
+      );
+      expect(
+        operationalCommitMessage('operation_in_progress'),
+        contains('en curso'),
+      );
     });
   });
 }

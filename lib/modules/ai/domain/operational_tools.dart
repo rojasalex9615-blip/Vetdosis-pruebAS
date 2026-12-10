@@ -453,8 +453,26 @@ String operationalCommitMessage(Object error) {
   const messages = {
     'operation_id_conflict':
         'La operación ya se usó con otros datos. Vuelve a preparar la referencia.',
+    'operation_in_progress':
+        'La operación está en curso. Espera y vuelve a consultar antes de reintentar.',
     'confirmation_expired':
         'La confirmación caducó. Vuelve a preparar la referencia.',
+    'confirmation_already_used':
+        'La confirmación ya se usó. Vuelve a preparar la referencia.',
+    'confirmation_nonce_conflict':
+        'La confirmación ya se usó. Vuelve a preparar la referencia.',
+    'confirmation_unknown':
+        'La confirmación no es válida en este servidor. Vuelve a preparar la referencia.',
+    'confirmation_signature_invalid':
+        'La confirmación no es válida. Vuelve a preparar la referencia.',
+    'confirmation_malformed':
+        'La confirmación está incompleta. Vuelve a preparar la referencia.',
+    'confirmation_missing':
+        'Falta la confirmación del servidor. Vuelve a preparar la referencia.',
+    'confirmation_tool_mismatch':
+        'La confirmación pertenece a otra herramienta.',
+    'operational_confirmation_unavailable':
+        'El servidor no puede emitir confirmaciones en este momento. Revisa la configuración o registra la referencia manualmente.',
     'confirmation_required': 'Falta la confirmación explícita.',
     'confirmation_payload_mismatch':
         'Los datos cambiaron desde que se preparó el borrador.',
