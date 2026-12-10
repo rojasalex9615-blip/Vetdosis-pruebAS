@@ -31,11 +31,16 @@ class CommercialPackageDoseScreen extends StatefulWidget {
     this.initialPauta,
     this.recordedWeight,
     this.validateRecordedWeight,
+    this.canal = const String.fromEnvironment('APP_CHANNEL'),
   });
   final RecordedPatientWeight? recordedWeight;
   final Future<bool> Function(RecordedPatientWeight)? validateRecordedWeight;
   final ManufacturerProduct? initialProduct;
   final ManufacturerPauta? initialPauta;
+
+  /// Canal de distribución. Se inyecta para conservar la compuerta efectiva
+  /// (integración no precarga pautas sin revisar) sin depender de la compilación.
+  final String canal;
 
   @override
   State<CommercialPackageDoseScreen> createState() =>
@@ -45,6 +50,7 @@ class CommercialPackageDoseScreen extends StatefulWidget {
 class _CommercialPackageDoseScreenState
     extends State<CommercialPackageDoseScreen> {
   final product = TextEditingController();
+  final activeIngredient = TextEditingController();
   final presentation = TextEditingController();
   final labelWording = TextEditingController();
   final species = TextEditingController();
@@ -56,21 +62,42 @@ class _CommercialPackageDoseScreenState
 
   ManufacturerProduct? selectedProduct;
   ManufacturerPauta? preloadedPauta;
+  bool preloadedUnitMissing = false;
   @override
   void initState() {
     super.initState();
     if (widget.initialProduct != null) selectProduct(widget.initialProduct);
     final pauta = widget.initialPauta;
-    if (pauta != null && pauta.canCalculate && mostrarPautasSinRevisar()) {
-      final ref = pauta.weightReference!;
+    if (pauta != null &&
+        pauta.canCalculate &&
+        pauta.calculator == PautaCalculator.package &&
+        mostrarPautasSinRevisar(widget.canal)) {
       preloadedPauta = pauta;
       labelWording.text = pauta.literal;
       presentation.text = pauta.presentation;
       species.text = pauta.species;
       route.text = pauta.route;
       frequency.text = pauta.interval;
-      perKg.text = ref.kg;
-      labelAmount.text = ref.amount;
+      // Identidad desde la variante exacta de la ficha, no de la primera del
+      // grupo.
+      if (product.text.trim().isEmpty && pauta.productName.trim().isNotEmpty) {
+        product.text = pauta.productName;
+      }
+      if (activeIngredient.text.trim().isEmpty &&
+          pauta.ingredients.trim().isNotEmpty) {
+        activeIngredient.text = pauta.ingredients;
+      }
+      final ref = pauta.weightReference;
+      final preloadedUnit = commercialPackageUnitFrom(pauta.doseUnit);
+      if (preloadedUnit != null && ref != null) {
+        unit = preloadedUnit;
+        perKg.text = ref.kg;
+        labelAmount.text = ref.amount;
+      } else {
+        // Sin unidad de empaque reconocida no se precarga una cantidad
+        // ambigua ni se asume mL: se pide selección explícita.
+        preloadedUnitMissing = true;
+      }
       proportionalConfirmed = false;
     }
   }
@@ -82,6 +109,7 @@ class _CommercialPackageDoseScreenState
     selectedProduct = value;
     for (final c in [
       product,
+      activeIngredient,
       presentation,
       labelWording,
       species,
@@ -96,6 +124,7 @@ class _CommercialPackageDoseScreenState
     product.text = value?.name ?? '';
     proportionalConfirmed = false;
     preloadedPauta = null;
+    preloadedUnitMissing = false;
     tabletSplitAllowedByLabel = false;
     tabletParts = 2;
     unit = CommercialPackageUnit.ml;
@@ -124,6 +153,7 @@ class _CommercialPackageDoseScreenState
   int generation = 0;
   List<Object> get inputSnapshot => [
     product.text,
+    activeIngredient.text,
     presentation.text,
     labelWording.text,
     species.text,
@@ -187,6 +217,7 @@ class _CommercialPackageDoseScreenState
     generation++;
     for (final c in [
       product,
+      activeIngredient,
       presentation,
       labelWording,
       species,
@@ -231,6 +262,19 @@ class _CommercialPackageDoseScreenState
       }
     }
     try {
+      if (preloadedPauta == null &&
+          selectedProduct == null &&
+          product.text.trim().isEmpty &&
+          activeIngredient.text.trim().isEmpty) {
+        throw const FormatException(
+          'Indica el nombre comercial o el principio activo de la pauta.',
+        );
+      }
+      if (preloadedUnitMissing) {
+        throw const FormatException(
+          'Selecciona explícitamente la unidad del empaque antes de calcular.',
+        );
+      }
       if (!proportionalConfirmed) {
         throw const FormatException(
           'Confirma que el empaque indica una cantidad estrictamente '
@@ -245,7 +289,9 @@ class _CommercialPackageDoseScreenState
         );
       }
       final dose = CommercialPackageDose(
-        productName: product.text,
+        productName: product.text.trim().isNotEmpty
+            ? product.text
+            : activeIngredient.text,
         presentation: presentation.text,
         labelInstruction: labelWording.text,
         quantityOnLabel: Quantity.parse(labelAmount.text),
@@ -327,6 +373,24 @@ class _CommercialPackageDoseScreenState
                 'principio activo. Hasta cotejar cada ficha, los datos se '
                 'transcriben del empaque y no se precargan automáticamente.',
               ),
+              if (preloadedPauta == null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Cálculo manual: sin dosis precargada del Vademécum. Escribe '
+                  'el nombre comercial o el principio activo y transcribe la '
+                  'posología del empaque.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+              if (preloadedUnitMissing) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'La pauta precargada no declara una unidad de empaque '
+                  'reconocida. Selecciona la unidad y escribe la cantidad del '
+                  'empaque antes de calcular; no se asume mL.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               const SizedBox(height: 16),
               CalculatorSelectorCard(
                 id: 'manufacturer',
@@ -378,6 +442,7 @@ class _CommercialPackageDoseScreenState
                 ),
               ],
               field(product, 'Nombre comercial'),
+              field(activeIngredient, 'Principio activo'),
               field(presentation, 'Presentación / concentración del empaque'),
               field(species, 'Especie indicada'),
               if (species.text.trim().isNotEmpty)
@@ -415,8 +480,8 @@ class _CommercialPackageDoseScreenState
                 helper: 'Ejemplo: 10',
               ),
               DropdownButtonFormField<CommercialPackageUnit>(
-                key: ValueKey(unit),
-                initialValue: unit,
+                key: ValueKey((unit, preloadedUnitMissing)),
+                initialValue: preloadedUnitMissing ? null : unit,
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Unidad del empaque',
@@ -430,6 +495,7 @@ class _CommercialPackageDoseScreenState
                   if (value == null) return;
                   setState(() {
                     unit = value;
+                    preloadedUnitMissing = false;
                     result = null;
                     error = null;
                   });

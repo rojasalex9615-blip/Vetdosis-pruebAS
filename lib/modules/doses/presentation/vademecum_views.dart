@@ -438,13 +438,24 @@ class PautaListScreen extends StatelessWidget {
   /// cambiar la compilación; en producción vale `APP_CHANNEL`.
   final String canal;
 
-  ManufacturerPauta? get _packagePauta {
-    for (final pauta in pautas) {
-      if (pauta.canCalculate && pauta.calculator == PautaCalculator.package) {
-        return pauta;
-      }
-    }
-    return null;
+  /// Solo cuando hay exactamente una pauta de empaque. Con varias, el botón
+  /// general elegía la primera y podía precargar la dosis de otra especie; en
+  /// ese caso se usan los botones por pauta de abajo.
+  ManufacturerPauta? get _singlePackagePauta {
+    final candidates = pautas.where(
+      (p) => p.canCalculate && p.calculator == PautaCalculator.package,
+    );
+    return candidates.length == 1 ? candidates.single : null;
+  }
+
+  /// La pauta de empaque abre el formulario completo reutilizable con la pauta
+  /// exacta; los demás esquemas conservan el motor de planes.
+  void _openPauta(BuildContext context, ManufacturerPauta pauta) {
+    final Widget screen =
+        pauta.canCalculate && pauta.calculator == PautaCalculator.package
+        ? CommercialPackageDoseScreen(initialPauta: pauta, canal: canal)
+        : PautaDoseCalculatorScreen(pauta: pauta, canal: canal);
+    Navigator.push<void>(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   bool get _hasAgentPauta => pautas.any(
@@ -453,7 +464,7 @@ class PautaListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final packagePauta = canCalculate ? _packagePauta : null;
+    final packagePauta = canCalculate ? _singlePackagePauta : null;
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: ListView(
@@ -466,8 +477,10 @@ class PautaListScreen extends StatelessWidget {
               onPressed: () => Navigator.push<void>(
                 context,
                 MaterialPageRoute(
-                  builder: (_) =>
-                      CommercialPackageDoseScreen(initialPauta: packagePauta),
+                  builder: (_) => CommercialPackageDoseScreen(
+                    initialPauta: packagePauta,
+                    canal: canal,
+                  ),
                 ),
               ),
               icon: const Icon(VetIcons.calculator),
@@ -498,13 +511,7 @@ class PautaListScreen extends StatelessWidget {
               ),
             ))
               OutlinedButton.icon(
-                onPressed: () => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        PautaDoseCalculatorScreen(pauta: pauta, canal: canal),
-                  ),
-                ),
+                onPressed: () => _openPauta(context, pauta),
                 icon: const Icon(VetIcons.calculator),
                 label: Text('Calcular pauta específica · ${pauta.species}'),
               ),
