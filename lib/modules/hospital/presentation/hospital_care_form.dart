@@ -69,6 +69,10 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
   Future<void> _tryRestoreDraft() async {
     final data = await drafts.load();
     if (data == null || !mounted) return;
+    // No sobrescribir si el usuario ya edito mientras cargaba el borrador.
+    // El load() es asincrono (cipher + Sembast); si el usuario escribe algo
+    // antes de que complete, sus edits tienen prioridad sobre el restore.
+    if (dirty) return;
     setState(() {
       food.text = (data['food'] as String?) ?? '';
       portion.text = (data['portion'] as String?) ?? '';
