@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../auth/domain/clinic_membership.dart';
+import 'ai_repository.dart';
 import '../../inventory/domain/inventory_models.dart';
 import '../../inventory/domain/inventory_repository.dart';
 import '../../patients/domain/patient_models.dart';
@@ -204,6 +205,15 @@ class AiOperationalTools {
     );
   }
 
+  /// Reapplies the same allowlist and normalization the server uses before it
+  /// binds a confirmation, so an edited draft can be compared exactly.
+  static Map<String, dynamic> normalizePaymentPayload(
+    Map<String, dynamic> payload,
+  ) => parsePaymentPrefill(
+    tool: 'payment.reference.prefill',
+    output: jsonEncode(payload),
+  ).toMap();
+
   static String paymentPrompt(String request) {
     final text = request.trim();
     if (text.isEmpty || text.length > 2000) {
@@ -317,4 +327,142 @@ Future<void> executeConfirmedPaymentReference({
     'p_data': Map<String, dynamic>.from(payload),
     'p_operation': operationId,
   });
+}
+
+/// Deterministic JSON identical to the gateway's canonical form: object keys
+/// are sorted at every depth so a fingerprint never depends on key order.
+String operationalCanonicalJson(Object? value) {
+  Object? canonical(Object? item) {
+    if (item is Map) {
+      final keys = item.keys.cast<String>().toList()..sort();
+      return {for (final key in keys) key: canonical(item[key])};
+    }
+    if (item is List) return item.map(canonical).toList();
+    return item;
+  }
+
+  return jsonEncode(canonical(value ?? const <String, dynamic>{}));
+}
+
+/// FNV-1a 64-bit fingerprint of the canonical payload, matching
+/// `payloadFingerprint` in `supabase/functions/_shared/ai_operational_dispatch.mjs`.
+/// It is a binding, not a signature: the server still verifies it.
+String operationalPayloadFingerprint(Map<String, dynamic> payload) {
+  final bytes = utf8.encode(operationalCanonicalJson(payload));
+  var hash = BigInt.parse('cbf29ce484222325', radix: 16);
+  final prime = BigInt.parse('100000001b3', radix: 16);
+  final mask = BigInt.parse('ffffffffffffffff', radix: 16);
+  for (final byte in bytes) {
+    hash ^= BigInt.from(byte);
+    hash = (hash * prime) & mask;
+  }
+  return hash.toRadixString(16).padLeft(16, '0');
+}
+
+/// The server's answer to `send` with `operational: true`: a typed draft plus
+/// the confirmation that binds it to actor, clinic, operation and expiry.
+class PreparedOperationalPayment {
+  PreparedOperationalPayment({
+    required this.draft,
+    required Map<String, dynamic> confirmation,
+  }) : confirmation = Map.unmodifiable(confirmation);
+
+  final PaymentReferencePrefill draft;
+  final Map<String, dynamic> confirmation;
+
+  String get operationId => confirmation['operationId'] as String;
+  int get expiresAt => confirmation['expiresAt'] as int;
+  bool expiredAt(int nowMs) => nowMs >= expiresAt;
+
+  factory PreparedOperationalPayment.parse({
+    required Map<String, dynamic> response,
+    required String actorId,
+    required String clinicId,
+    required String operationId,
+  }) {
+    final rawDraft = response['draft'];
+    final rawConfirmation = response['confirmation'];
+    if (rawDraft is! Map || rawConfirmation is! Map) {
+      throw const FormatException(
+        'La IA no devolvió un borrador operativo válido.',
+      );
+    }
+    final draft = AiOperationalTools.parsePaymentPrefill(
+      tool: 'payment.reference.prefill',
+      output: jsonEncode(rawDraft),
+    );
+    final confirmation = Map<String, dynamic>.from(rawConfirmation);
+    if (confirmation['tool'] != 'payment.reference.prefill' ||
+        confirmation['actorId'] != actorId ||
+        confirmation['clinicId'] != clinicId ||
+        confirmation['operationId'] != operationId ||
+        confirmation['expiresAt'] is! int ||
+        confirmation['fingerprint'] is! String ||
+        confirmation['fingerprint'] !=
+            operationalPayloadFingerprint(draft.toMap())) {
+      throw const FormatException(
+        'La confirmación del servidor no corresponde a este borrador.',
+      );
+    }
+    return PreparedOperationalPayment(
+      draft: draft,
+      confirmation: confirmation,
+    );
+  }
+}
+
+/// Commits the reviewed draft through the gateway. The server re-authorizes
+/// and writes `pay_report` once per operation; an edited draft no longer
+/// matches the bound confirmation and is refused instead of silently downgraded.
+Future<Map<String, dynamic>> confirmOperationalPayment({
+  required OperationalAiGateway gateway,
+  required PreparedOperationalPayment prepared,
+  required Map<String, dynamic> reviewedPayload,
+  required String clinicId,
+  required bool explicitlyConfirmed,
+}) async {
+  if (!explicitlyConfirmed) throw StateError('payment_confirmation_required');
+  if (prepared.confirmation['clinicId'] != clinicId) {
+    throw StateError('payment_confirmation_mismatch');
+  }
+  final normalized = AiOperationalTools.normalizePaymentPayload(reviewedPayload);
+  if (operationalCanonicalJson(normalized) !=
+      operationalCanonicalJson(prepared.draft.toMap())) {
+    throw const FormatException(
+      'El borrador cambió. Vuelve a prepararlo con IA o regístralo manualmente.',
+    );
+  }
+  return gateway.commitOperationalPayment(
+    clinic: clinicId,
+    operation: prepared.operationId,
+    confirmation: prepared.confirmation,
+    payload: prepared.draft.toMap(),
+    confirmed: true,
+  );
+}
+
+String operationalCommitMessage(Object error) {
+  final text = error is FormatException ? error.message : error.toString();
+  const messages = {
+    'operation_id_conflict':
+        'La operación ya se usó con otros datos. Vuelve a preparar la referencia.',
+    'confirmation_expired':
+        'La confirmación caducó. Vuelve a preparar la referencia.',
+    'confirmation_required': 'Falta la confirmación explícita.',
+    'confirmation_payload_mismatch':
+        'Los datos cambiaron desde que se preparó el borrador.',
+    'confirmation_actor_mismatch': 'La confirmación pertenece a otra sesión.',
+    'confirmation_clinic_mismatch': 'La confirmación pertenece a otra clínica.',
+    'confirmation_operation_mismatch':
+        'La confirmación pertenece a otra operación.',
+    'tool_denied':
+        'No tienes permiso vigente para registrar la referencia.',
+    'beta_write_denied':
+        'La beta está en solo lectura o tu acceso cambió.',
+    'ai_unavailable_or_request_failed': 'El servicio de IA no está disponible.',
+  };
+  for (final entry in messages.entries) {
+    if (text.contains(entry.key)) return entry.value;
+  }
+  return 'No se pudo confirmar la referencia con el servidor. Revisa conexión y permisos.';
 }
