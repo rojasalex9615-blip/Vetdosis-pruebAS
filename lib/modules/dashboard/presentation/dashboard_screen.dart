@@ -138,7 +138,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (scope == null || member == null || !_preferencesReady) return;
     final eligible = _availableHomeModules;
     if (eligible.isEmpty) return;
-    await Navigator.of(context).push<bool>(
+    final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DashboardPreferencesScreen(
           member: member,
@@ -147,7 +147,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
     );
-    if (!mounted || _preferenceScope != scope) return;
+    // A null/false result means the editor was dismissed without a confirmed
+    // save. Do not reread SharedPreferences here: a failed write can leave
+    // its in-memory cache holding the unconfirmed draft.
+    if (saved != true || !mounted || _preferenceScope != scope) return;
     await _loadPersonalPreferences();
   }
 
