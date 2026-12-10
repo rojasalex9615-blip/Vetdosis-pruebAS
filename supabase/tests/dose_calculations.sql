@@ -82,6 +82,35 @@ select pg_temp.assert_true(jsonb_array_length(public.vet_dose_calculation_worksp
 select pg_temp.assert_true(not(public.vet_dose_calculation_workspace(:'clinic',:'patient')->>'can_record')::boolean,'reader cannot write');
 select pg_temp.expect_error($q$select public.record_vet_dose_calculation(current_setting('dose.clinic')::uuid,current_setting('dose.patient')::uuid,current_setting('dose.volume')::jsonb,repeat('e',48))$q$,'explicit_permission_required');
 reset role;
+-- Canonical source units and conditioned literals cannot be bypassed by
+-- calling the RPC directly. All fixtures are synthetic, never clinical data.
+reset role;
+insert into public.synthetic_dose_sources(data)
+select data || jsonb_build_object('id','SYN-UNSAFE-'||unit,'unidad_original',unit)
+from public.synthetic_dose_sources cross join
+ unnest(array['UI/kg','mmol/kg','g/kg','µg/kg','ng/kg','mg/kg (producto total)']) unit
+where data->>'id'='SYN-MASS';
+insert into public.synthetic_dose_sources(data)
+select data || jsonb_build_object('id','SYN-LIMIT','dosis_original','2–4 (máx. 20 mg/día)')
+from public.synthetic_dose_sources where data->>'id'='SYN-MASS';
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000911',false);
+do $$declare source jsonb; payload jsonb; begin
+ for source in select to_jsonb(p) from public.vetdosis_farmacologico_pautas p
+   where p.id like 'SYN-UNSAFE-%' or p.id='SYN-LIMIT' loop
+  payload=current_setting('dose.payload')::jsonb || jsonb_build_object(
+    'pauta_id',source->>'id','source_snapshot',source);
+  set local role authenticated;
+  perform pg_temp.expect_error(format(
+    'select public.record_vet_dose_calculation(%L::uuid,%L::uuid,%L::jsonb,%L)',
+    current_setting('dose.clinic'),current_setting('dose.patient'),payload::text,
+    repeat('f',48)), 'dose_source_requires_manual_review');
+  reset role;
+ end loop;
+end$$;
+reset role;
+select pg_temp.assert_true(not has_function_privilege('authenticated',
+ 'private.dose_source_allows_arithmetic(jsonb)','execute'),'helper remains private');
+
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000910',false);
 set role authenticated;
 select public.permission_revoke(:'write_grant','Synthetic revocation');

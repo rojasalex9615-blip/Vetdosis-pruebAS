@@ -1,3 +1,4 @@
+import 'pauta_farmacologica.dart';
 import 'dart:math' as math;
 
 import 'quantity.dart';
@@ -82,9 +83,24 @@ class DoseRecord {
     sourceSnapshot: sourceSnapshot,
   );
 
-  String get resumen => resultadoMl == null
-      ? resultadoMg
-      : '$resultadoMg ($resultadoMl a $concentracionMgMl mg/mL)';
+  String? get advertenciaCalculoHistorico {
+    if (sourceSnapshot.isEmpty) return null;
+    try {
+      return PautaFarmacologica.read(sourceSnapshot).motivoCalculoNoDisponible;
+    } on FormatException {
+      return 'La fuente histórica requiere revisión antes de interpretar el cálculo.';
+    }
+  }
+
+  String get resumen {
+    final warning = advertenciaCalculoHistorico;
+    if (warning != null) {
+      return 'Cálculo histórico pendiente de revisión: $warning';
+    }
+    return resultadoMl == null
+        ? resultadoMg
+        : '$resultadoMg ($resultadoMl a $concentracionMgMl mg/mL)';
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,

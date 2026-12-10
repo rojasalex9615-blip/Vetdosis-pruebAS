@@ -54,7 +54,9 @@ void main() {
 
   test('solo se calcula con rango numérico y unidad convertible', () {
     final calculables = catalog.pautas.where((p) => p.calculable);
-    expect(calculables.length, 586);
+    // The source has 586 numeric rows, but 129 explicit units/modalities are
+    // not supported by the mg/mL contract. Every literal remains available.
+    expect(calculables.length, 457);
     expect(
       calculables.every((p) => p.dosisMin != null && p.baseCalculo != null),
       true,

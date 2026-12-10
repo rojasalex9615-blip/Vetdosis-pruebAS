@@ -91,13 +91,22 @@ DoseRecord doseRecordFromRow(Map<String, dynamic> row) {
   final pauta = PautaFarmacologica.read(source);
   final peso = Quantity.parse(row['peso_kg'] as String);
   final dosis = calcularDosisFarmacologica(pauta: pauta, peso: peso);
-  if (dosis == null) {
-    throw const FormatException('Cálculo guardado no interpretable.');
+  // Preserve historical rows even when a new safety guard disallows their
+  // source. They remain read-only and visibly flagged by DoseRecord.resumen;
+  // do not recalculate an unsupported unit, or hide the whole patient history.
+  String historicalResult() {
+    final low = row['resultado_min'], high = row['resultado_max'];
+    final unit = row['resultado_unidad'];
+    if (low == null || high == null || unit is! String) {
+      return 'Resultado histórico no recalculado.';
+    }
+    return '$low–$high $unit';
   }
+
   final concentration = row['concentracion_mg_ml'] == null
       ? null
       : Quantity.parse(row['concentracion_mg_ml'] as String);
-  final volume = concentration == null || !pauta.porMasa
+  final volume = dosis == null || concentration == null || !pauta.porMasa
       ? null
       : volumenDeEmpaque(
           dosisMg: dosis.minimas,
@@ -124,7 +133,7 @@ DoseRecord doseRecordFromRow(Map<String, dynamic> row) {
     dosisLiteral: pauta.dosisTexto,
     cita: pauta.cita,
     pesoKg: row['peso_kg'] as String,
-    resultadoMg: dosis.texto,
+    resultadoMg: dosis?.texto ?? historicalResult(),
     concentracionMgMl: concentration?.display(places: 9),
     resultadoMl: volume?.texto,
   );

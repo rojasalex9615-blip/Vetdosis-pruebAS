@@ -93,7 +93,46 @@ class PautaFarmacologica {
 
   /// La calculadora solo actúa si el autor publicó un rango numérico en una
   /// unidad convertible. Que falte no impide leer la pauta.
-  bool get calculable => dosisMin != null && baseCalculo != null;
+  /// The existing persistence contract stores only canonical mg or mL.
+  /// A populated numeric column never authorizes relabeling UI, mmol, g, µg
+  /// or a conditioned regimen. Preserve the literal for manual review.
+  String? get motivoCalculoNoDisponible {
+    if (dosisMin == null ||
+        !dosisMin!.positive ||
+        (dosisMax != null &&
+            (!dosisMax!.positive || dosisMax!.compareTo(dosisMin!) < 0))) {
+      return 'Sin rango numérico válido: se consulta la pauta literal.';
+    }
+    final unit = (unidadOriginal ?? '').toLowerCase().replaceAll(
+      RegExp(r'\s+'),
+      '',
+    );
+    final expected = switch (baseCalculo) {
+      'masa' => 'mg/kg',
+      'volumen' => 'ml/kg',
+      _ => null,
+    };
+    // Empty original units are legacy typed mg/kg or mL/kg entries. An
+    // explicit incompatible unit is never overridden by that legacy default.
+    if (expected == null || (unit.isNotEmpty && unit != expected)) {
+      return 'Unidad no compatible con el contrato mg/kg o mL/kg. Se conserva la pauta literal; no se convierte a mg por suposición.';
+    }
+    var literal = dosisOriginal?.trim() ?? '';
+    final suffix = baseCalculo == 'masa' ? r'mg\s*/\s*kg' : r'ml\s*/\s*kg';
+    literal = literal
+        .replaceFirst(RegExp('\\s*$suffix\$', caseSensitive: false), '')
+        .trim();
+    if (literal.isNotEmpty &&
+        !RegExp(
+          r'^\d+(?:[.,]\d+)?\s*(?:(?:[-–—]|a)\s*\d+(?:[.,]\d+)?)?$',
+          caseSensitive: false,
+        ).hasMatch(literal)) {
+      return 'La pauta declara límites, condiciones o modalidades que este cálculo no representa. Revisa el texto original.';
+    }
+    return null;
+  }
+
+  bool get calculable => motivoCalculoNoDisponible == null;
   bool get porMasa => baseCalculo == 'masa';
   bool get porVolumen => baseCalculo == 'volumen';
 

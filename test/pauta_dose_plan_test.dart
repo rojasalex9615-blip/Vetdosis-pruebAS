@@ -270,7 +270,7 @@ void main() {
   });
 
   test(
-    'las bandas incluyen los límites cuando la ficha dice o más/o menos',
+    'las bandas mantienen límites inclusivos sin resolver dosis contradictorias',
     () {
       final plan = PautaDosePlan.from(
         _pauta(
@@ -281,8 +281,18 @@ void main() {
               '10 kg o menos: 5 g; 10 a 20 kg: 10 g; 20 kg o más: 15 g',
         ),
       );
-      expect(plan.calculate(weightKg: Quantity.parse('10')).value, '5 g');
-      expect(plan.calculate(weightKg: Quantity.parse('20')).value, '10 g');
+      expect(plan.bands.first.contains(Quantity.parse('10')), isTrue);
+      expect(plan.bands[1].contains(Quantity.parse('10')), isTrue);
+      expect(
+        () => plan.calculate(weightKg: Quantity.parse('10')),
+        throwsFormatException,
+      );
+      expect(
+        () => plan.calculate(weightKg: Quantity.parse('20')),
+        throwsFormatException,
+      );
+      expect(plan.calculate(weightKg: Quantity.parse('9')).value, '5 g');
+      expect(plan.calculate(weightKg: Quantity.parse('15')).value, '10 g');
       expect(plan.calculate(weightKg: Quantity.parse('21')).value, '15 g');
     },
   );
@@ -316,18 +326,41 @@ void main() {
     expect(plan.calculate(animals: Quantity.parse('2')).value, '2 L');
   });
 
-  test('beta de profesores abre esquemas documentados sin validación clínica', () {
-    final fija = _pauta(
-      doseAmount: '1',
-      doseUnit: 'mL',
-      doseReference: 'por animal',
-      rule: 'fija por animal',
-    );
-    expect(puedeAbrirPautaParaRevision(fija, canCalculate: true, canal: 'beta'), isTrue);
-    expect(puedeAbrirPautaParaRevision(fija, canCalculate: true, canal: 'integration'), isFalse);
-    expect(puedeAbrirPautaParaRevision(fija, canCalculate: true, canal: 'integracion'), isFalse);
-    expect(puedeAbrirPautaParaRevision(fija, canCalculate: false, canal: 'beta'), isFalse);
-  });
+  test(
+    'beta de profesores abre esquemas documentados sin validación clínica',
+    () {
+      final fija = _pauta(
+        doseAmount: '1',
+        doseUnit: 'mL',
+        doseReference: 'por animal',
+        rule: 'fija por animal',
+      );
+      expect(
+        puedeAbrirPautaParaRevision(fija, canCalculate: true, canal: 'beta'),
+        isTrue,
+      );
+      expect(
+        puedeAbrirPautaParaRevision(
+          fija,
+          canCalculate: true,
+          canal: 'integration',
+        ),
+        isFalse,
+      );
+      expect(
+        puedeAbrirPautaParaRevision(
+          fija,
+          canCalculate: true,
+          canal: 'integracion',
+        ),
+        isFalse,
+      );
+      expect(
+        puedeAbrirPautaParaRevision(fija, canCalculate: false, canal: 'beta'),
+        isFalse,
+      );
+    },
+  );
 
   test('beta no inventa cantidades de una pauta con errores de integridad', () {
     final dudosa = _pauta(
@@ -337,7 +370,10 @@ void main() {
       rule: 'fija por animal',
       warnings: ['referencia ambigua'],
     );
-    expect(puedeAbrirPautaParaRevision(dudosa, canCalculate: true, canal: 'beta'), isFalse);
+    expect(
+      puedeAbrirPautaParaRevision(dudosa, canCalculate: true, canal: 'beta'),
+      isFalse,
+    );
   });
 
   test('el número de individuos acepta enteros escritos como decimal', () {

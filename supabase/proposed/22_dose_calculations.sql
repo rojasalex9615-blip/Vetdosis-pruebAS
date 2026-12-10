@@ -60,6 +60,29 @@ revoke all on function private.dose_species_key(text) from public,anon,authentic
 -- These are intentional authenticated RPC endpoints. Direct table access is
 -- revoked. Every call revalidates clinic, patient and explicit grants; creation
 -- serializes with permission/membership changes and professional revocation.
+-- Pure eligibility check for the existing mg/mL persistence contract.
+-- Units and conditional literals remain documentary; do not infer a conversion
+-- or choose a maximum/alternative that the structured payload does not encode.
+create or replace function private.dose_source_allows_arithmetic(source jsonb)
+returns boolean language sql immutable security invoker set search_path='' as $$
+ select coalesce(
+   source->>'base_calculo' in ('masa','volumen')
+   and source->>'dosis_min' is not null
+   and (
+     nullif(btrim(source->>'unidad_original'),'') is null
+     or regexp_replace(lower(source->>'unidad_original'),'[[:space:]]','','g') =
+       case source->>'base_calculo' when 'masa' then 'mg/kg' else 'ml/kg' end
+   )
+   and (
+     nullif(btrim(source->>'dosis_original'),'') is null
+     or btrim(regexp_replace(btrim(source->>'dosis_original'),
+       '[[:space:]]*'||case source->>'base_calculo' when 'masa' then 'mg' else 'ml' end||
+       '[[:space:]]*/[[:space:]]*kg$','','i')) ~*
+       '^[0-9]+([.,][0-9]+)?[[:space:]]*((-|–|—|a)[[:space:]]*[0-9]+([.,][0-9]+)?)?$'
+   ),false);
+$$;
+revoke all on function private.dose_source_allows_arithmetic(jsonb) from public,anon,authenticated;
+
 create function public.record_vet_dose_calculation(
  p_clinic_id uuid,p_patient_id uuid,p_calculation jsonb,p_operation_id text
 ) returns jsonb
@@ -104,6 +127,8 @@ begin
   raise exception 'dose_source_changed';end if;
  if coalesce(source->>'base_calculo','') not in ('masa','volumen') or source->>'dosis_min' is null then
   raise exception 'dose_not_calculable';end if;
+ if not private.dose_source_allows_arithmetic(source) then
+  raise exception 'dose_source_requires_manual_review';end if;
  species=p_calculation->>'selected_species';
  if species is null or not coalesce(source->'especies' ? species,false) then raise exception 'dose_species_required';end if;
  select p.species into patient_species from public.vet_patients p where p.id=p_patient_id and p.clinic_id=p_clinic_id;
