@@ -64,9 +64,32 @@ no se escribe en ramas de otros responsables ni se fusiona la candidata.
 - 21 pruebas focales/regresión pasaron antes de la búsqueda por contexto:
   fuentes, caducidad/aislamiento, navegación desde cajón, respuestas tardías,
   suspensión/reanudación, RCP, recuperación cifrada, sincronización y buscador.
-- Evidencia final de análisis y suite: se completa al terminar la ejecución.
+- Suite general sobre el código funcional `239759f59f87b6a5923b0b5dde3f901f8eebec4d`:
+  **1828 aprobadas / 1 omitida / 0 fallos**, 10 min 40 s. La prueba de búsqueda
+  añadida durante esa ejecución se valida además en la corrida focal final.
+- Análisis final de módulo, enganche y cinco archivos de pruebas: sin incidencias.
+- Ajuste posterior: aviso explícito de que hospitalización se revisa en su apartado,
+  con comprobación focal adicional. No modifica guardado ni sincronización.
+- Corrida focal final: **22 aprobadas / 0 fallos**, 23 s. Incluye búsqueda de
+  paciente/caso (sin recargar ni alterar la fuente), aviso hospitalario, apertura
+  desde el cajón y las regresiones RCP/sincronización/cifrado/buscador.
+- `git diff --check`: limpio. Logs locales: `/workspace/work/full-tests.log`,
+  `/workspace/work/final-focused-tests.log`, `/workspace/work/analyze-final.log`.
 - Falta prueba nativa/dispositivo y revisión independiente. Un test de Flutter no
   acredita la recuperación Android Keystore en un teléfono ni validación clínica.
 
 Siguiente: revisión del enganche por coordinación y CodeRabbit; adapter hospital
 cuando se estabilice #250. No cerrar #31/#202 automáticamente.
+
+## Conciliación y entrega remota
+
+La rama está publicada. Crear PR está bloqueado por GitHub: GraphQL devuelve
+`Something went wrong while executing your query` y REST devuelve HTTP 500 con
+cuerpo vacío; también falló la herramienta conectada. Se verificó permiso push/admin,
+comparación remota correcta (12 archivos, un commit funcional) y ausencia de PR.
+No se presenta el push como integración ni revisión aprobada.
+
+Durante esta ejecución otra sesión recibió UX02 (#31, 7593632453). La novedad
+posterior 7594138201 aclara que Ale le indicó pausar UX02 porque se ejecuta en
+otro chat. Esta entrega continúa; sus cambios locales incompletos se conservan,
+no se integran dos centros. La otra rama anunciada no estaba publicada al cotejo.

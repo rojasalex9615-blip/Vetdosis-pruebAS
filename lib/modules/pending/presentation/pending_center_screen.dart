@@ -178,7 +178,7 @@ class _PendingCenterScreenState extends State<PendingCenterScreen>
             ),
             const SizedBox(height: 8),
             const Text(
-              'Vista de las fuentes disponibles. Los borradores locales pertenecen a este dispositivo; no equivalen a registros confirmados. Otros borradores se consultan en su apartado de origen.',
+              'Vista de las fuentes disponibles. Los borradores locales pertenecen a este dispositivo; no equivalen a registros confirmados. Los borradores de hospitalización se revisan desde Hospitalización. Otros borradores se consultan en su apartado de origen.',
             ),
             const SizedBox(height: 12),
             TextField(

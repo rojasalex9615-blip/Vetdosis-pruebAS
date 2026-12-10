@@ -46,6 +46,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Borrador sintético'), findsOneWidget);
       expect(
+        find.textContaining(
+          'Los borradores de hospitalización se revisan desde Hospitalización.',
+        ),
+        findsOneWidget,
+      );
+      expect(
         find.textContaining('No se pudo consultar: Equipo'),
         findsOneWidget,
       );
