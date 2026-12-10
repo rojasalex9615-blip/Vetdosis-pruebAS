@@ -6,8 +6,11 @@ import '../domain/patient_contacts.dart';
 import '../../ai/domain/ai_repository.dart';
 import '../domain/patient_timeline.dart';
 import 'patient_contact_panel.dart';
+import 'patient_chronology_screen.dart';
 import 'contact_actions.dart';
+
 import 'dart:async';
+
 import '../domain/patient_activity.dart';
 import '../application/patient_activity_model.dart';
 import '../domain/clinical_record_fields.dart';
@@ -16,8 +19,10 @@ import 'preventive_screen.dart';
 import '../domain/preventive_repository.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import 'patient_catalog.dart';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../auth/domain/clinic_membership.dart';
 import '../../core/domain/plan_errors.dart';
 import '../domain/patient_models.dart';
@@ -635,6 +640,24 @@ class _PatientsScreenState extends State<PatientsScreen>
               Text(
                 'Historial clínico',
                 style: Theme.of(context).textTheme.titleLarge,
+              ),
+              OutlinedButton.icon(
+                onPressed: model.busy
+                    ? null
+                    : () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PatientChronologyScreen(
+                            patient: patient,
+                            events: model.events,
+                            activity: snapshot,
+                            canOpenActivity: widget.canOpenActivity,
+                            onOpenActivity: widget.onOpenActivity,
+                          ),
+                        ),
+                      ),
+                icon: const Icon(VetIcons.calendar),
+                label: const Text('Ver cronología del paciente'),
               ),
               const SizedBox(height: 12),
               TextField(
