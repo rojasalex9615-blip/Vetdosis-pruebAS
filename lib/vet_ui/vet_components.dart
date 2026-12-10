@@ -168,8 +168,7 @@ class VetStatusBadge extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final color = switch (kind) {
       VetBadgeKind.information => Theme.of(context).colorScheme.primary,
-      VetBadgeKind.success =>
-        dark ? const Color(0xFF7DE1B8) : VetColors.success,
+      VetBadgeKind.success => dark ? VetColors.darkSuccess : VetColors.success,
       VetBadgeKind.warning =>
         dark ? const Color(0xFFFFD580) : VetColors.warning,
       VetBadgeKind.danger => Theme.of(context).colorScheme.error,
@@ -1074,7 +1073,9 @@ class VetPlanCard extends StatelessWidget {
 
 Color _badgeColor(ThemeData theme, VetBadgeKind kind) => switch (kind) {
   VetBadgeKind.information => theme.colorScheme.primary,
-  VetBadgeKind.success => VetColors.success,
+  VetBadgeKind.success => theme.brightness == Brightness.dark
+      ? VetColors.darkSuccess
+      : VetColors.success,
   VetBadgeKind.warning => VetColors.warning,
   VetBadgeKind.danger => theme.colorScheme.error,
   VetBadgeKind.unverified => theme.colorScheme.onSurfaceVariant,
