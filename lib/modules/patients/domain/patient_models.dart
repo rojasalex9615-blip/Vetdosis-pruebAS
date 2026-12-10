@@ -306,3 +306,55 @@ class SoapTemplate {
     'plan': 'Plan indicado por el MVZ, seguimiento y revisión.',
   };
 }
+
+/// Edad legible a partir de la fecha de nacimiento (AAAA-MM-DD).
+///
+/// Devuelve null si no hay fecha o no es válida: no se inventa una edad.
+String? patientAgeLabel(String? birthDate, {DateTime? today}) {
+  if (birthDate == null || birthDate.trim().isEmpty) return null;
+  final raw = birthDate.trim();
+  final birth = DateTime.tryParse(raw);
+  if (birth == null || birth.toIso8601String().substring(0, 10) != raw) {
+    return null;
+  }
+  final now = today ?? DateTime.now();
+  if (birth.isAfter(now)) return null;
+  var months =
+      (now.year - birth.year) * 12 +
+      (now.month - birth.month) -
+      (now.day < birth.day ? 1 : 0);
+  if (months < 0) months = 0;
+  if (months >= 12) {
+    final years = months ~/ 12;
+    return years == 1 ? '1 año' : '$years años';
+  }
+  if (months >= 1) return months == 1 ? '1 mes' : '$months meses';
+  final days = now.difference(birth).inDays;
+  if (days <= 0) return '0 días';
+  return days == 1 ? '1 día' : '$days días';
+}
+
+double? _weightKg(Object? value) {
+  final text = '${value ?? ''}'.trim().replaceAll(',', '.');
+  if (!RegExp(r'^\d+(?:\.\d+)?$').hasMatch(text)) return null;
+  final kg = double.tryParse(text);
+  return kg != null && kg.isFinite && kg > 0 ? kg : null;
+}
+
+/// Último peso registrado y su fecha, a partir de los eventos ya cargados.
+///
+/// Devuelve null si no hay un peso válido: no se inventa un dato.
+({double kg, DateTime on})? lastRecordedWeight(Iterable<PatientEvent> events) {
+  ({double kg, DateTime on})? best;
+  for (final event in events) {
+    if (event.kind != EventKind.weight) continue;
+    final kg = _weightKg(event.data['kg']);
+    final raw = event.data['date'];
+    if (kg == null || raw is! String) continue;
+    final day = DateTime.tryParse(raw);
+    if (day == null || day.toIso8601String().substring(0, 10) != raw) continue;
+    if (best == null || day.isAfter(best.on)) best = (kg: kg, on: day);
+  }
+  return best;
+}
+

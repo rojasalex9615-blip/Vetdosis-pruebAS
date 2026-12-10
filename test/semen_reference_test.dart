@@ -253,7 +253,9 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const MaterialApp(home: SemenReferenceScreen()),
+      const MaterialApp(
+        home: SemenReferenceScreen(initialSpeciesId: 'cerdo'),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('30'), findsWidgets);
@@ -270,4 +272,68 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Equinos abre con el caballo y no con el cerdo', (tester) async {
+    tester.view.physicalSize = const Size(1200, 6000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SemenReferenceScreen(initialSpeciesId: 'caballo'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Evaluación seminal · Caballo'), findsOneWidget);
+    expect(find.text('Caballo'), findsWidgets);
+    expect(find.text('Cerdo'), findsNothing);
+    expect(find.text('Protocolo (cerdo)'), findsNothing);
+    // Caballo: 50 ml × 200 ×10⁶ × 75 % × 60 % progresivos / 0,5 ×10⁹ = 9 dosis.
+    expect(find.text('9'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('La entrada genérica pide especie y no calcula', (tester) async {
+    tester.view.physicalSize = const Size(1200, 6000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(home: SemenReferenceScreen()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Elige la especie'), findsWidgets);
+    expect(
+      find.textContaining('Mientras no haya una especie válida no se calcula'),
+      findsOneWidget,
+    );
+    expect(find.text('Resultado'), findsNothing);
+    expect(find.text('Cerdo'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('semen-especie')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cerdo').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Resultado'), findsOneWidget);
+    expect(find.text('Protocolo (cerdo)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('Sin desbordamiento en ${mode.name} a ancho estrecho', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 8000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.light(),
+          darkTheme: ThemeData.dark(),
+          themeMode: mode,
+          home: const SemenReferenceScreen(initialSpeciesId: 'caballo'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

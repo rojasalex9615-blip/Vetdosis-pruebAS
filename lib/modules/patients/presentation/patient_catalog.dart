@@ -1,6 +1,7 @@
 import '../../../core/widgets/neu_header_card.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/workspace_panel.dart';
+import '../../../vet_ui/vet_format.dart';
 import '../domain/patient_models.dart';
 import '../../../vet_ui/vet_icons.dart';
 
@@ -25,72 +26,158 @@ class PatientCatalogTile extends StatelessWidget {
     required this.patient,
     required this.selected,
     this.ownerName,
+    this.lastWeightKg,
+    this.lastWeightOn,
     this.onTap,
   });
   final VetPatient patient;
   final bool selected;
   final String? ownerName;
+
+  /// Último peso y su fecha, solo si ya se cargaron para este paciente.
+  final double? lastWeightKg;
+  final DateTime? lastWeightOn;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => NeuHeaderCard(
-    title: patient.name,
-    icon: VetIcons.paw,
-    color: const Color(0xFF61C7BA),
-    onTap: onTap,
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      selected: selected,
-      leading: Icon(
-        VetIcons.paw,
-        color: selected ? Theme.of(context).colorScheme.primary : null,
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            [
-              patient.species,
-              if (patient.breed.isNotEmpty) patient.breed,
-            ].join(' · '),
-          ),
-          if (ownerName != null && ownerName!.isNotEmpty)
-            Text(
-              ownerName!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-        ],
-      ),
-      trailing: Icon(selected ? VetIcons.checkCircle : VetIcons.chevronRight),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final age = patientAgeLabel(patient.birthDate);
+    final weight = lastWeightKg;
+    final weightOn = lastWeightOn;
+    final hasWeight = weight != null && weightOn != null;
+    return NeuHeaderCard(
+      title: patient.name,
+      icon: VetIcons.paw,
+      color: const Color(0xFF61C7BA),
       onTap: onTap,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        selected: selected,
+        leading: Icon(
+          VetIcons.paw,
+          color: selected ? theme.colorScheme.primary : null,
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              [
+                patient.species,
+                if (patient.breed.isNotEmpty) patient.breed,
+              ].join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (age != null || hasWeight)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (age != null)
+                      _meta(context, VetIcons.calendar, 'Edad: $age'),
+                    if (hasWeight)
+                      _meta(
+                        context,
+                        VetIcons.scale,
+                        'Último peso: ${_kgLabel(weight)} · '
+                            '${VetFormat.date(weightOn)}',
+                      ),
+                  ],
+                ),
+              ),
+            if (ownerName != null && ownerName!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  ownerName!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        trailing: Icon(selected ? VetIcons.checkCircle : VetIcons.chevronRight),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+Widget _meta(BuildContext context, IconData icon, String text) => Row(
+  children: [
+    Icon(
+      icon,
+      size: 16,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
     ),
-  );
+    const SizedBox(width: 6),
+    Expanded(
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ),
+  ],
+);
+
+String _kgLabel(double kg) {
+  final trimmed = kg.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  return '${trimmed.isEmpty ? '0' : trimmed} kg';
 }
 
 class PatientIdentity extends StatelessWidget {
-  const PatientIdentity({super.key, required this.patient});
+  const PatientIdentity({
+    super.key,
+    required this.patient,
+    this.lastWeightKg,
+    this.lastWeightOn,
+  });
   final VetPatient patient;
+  final double? lastWeightKg;
+  final DateTime? lastWeightOn;
   @override
-  Widget build(BuildContext context) => WorkspacePanel(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Expediente abierto'),
-          const SizedBox(height: 8),
-          Text(
-            '${patient.name} · ${patient.species}',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          if (patient.breed.isNotEmpty) Text(patient.breed),
-          Text(
-            '${patient.sex} · Nacimiento: ${patient.birthDate ?? 'Pendiente'}',
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final age = patientAgeLabel(patient.birthDate);
+    final weight = lastWeightKg;
+    final weightOn = lastWeightOn;
+    return WorkspacePanel(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Expediente abierto'),
+            const SizedBox(height: 8),
+            Text(
+              '${patient.name} · ${patient.species}',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            if (patient.breed.isNotEmpty) Text(patient.breed),
+            Text(
+              [
+                patient.sex,
+                'Nacimiento: ${patient.birthDate ?? 'Pendiente'}',
+                if (age != null) 'Edad: $age',
+              ].join(' · '),
+            ),
+            if (weight != null && weightOn != null)
+              Text(
+                'Último peso: ${_kgLabel(weight)} · '
+                '${VetFormat.date(weightOn)}',
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
