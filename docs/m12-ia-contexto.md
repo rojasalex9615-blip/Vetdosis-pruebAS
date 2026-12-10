@@ -14,6 +14,8 @@ El servidor vuelve a revisar los permisos al guardar la respuesta: si cambió la
 
 Las claves se cifran en servidor con AES-GCM y vínculo al proveedor y propietario/clínica. La app no recibe el secreto guardado. `AI_KEY_ENCRYPTION_SECRET` debe ser base64 de 32 bytes; `SUPABASE_SERVICE_ROLE_KEY` y secretos de Stripe viven exclusivamente en Edge Functions. No hay fallback a texto plano. La rotación de la clave maestra y una consola de operador global siguen pendientes.
 
+`OPERATIONAL_CONFIRMATION_SECRET` (mínimo 32 caracteres, solo servidor) firma las confirmaciones del ciclo operativo del pago. Sin él, `ai-gateway` falla cerrado y no emite ni acepta confirmaciones (`operational_confirmation_unavailable`).
+
 `ai-gateway` valida la identidad con Supabase, usa destinos fijos de los proveedores admitidos, limita contexto y salida y reclama cada solicitud una sola vez. Hay cuotas diarias independientes del borrado de chats y recuperación de solicitudes atascadas después de dos minutos. No ejecuta acciones clínicas, emite recetas ni modifica cálculos. Las respuestas se muestran como IA sin verificar; las referencias clínicas y los motores de cálculo conservan sus reglas originales.
 
 ## Instalación y pruebas

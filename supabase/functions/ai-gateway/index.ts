@@ -11,7 +11,22 @@ import {
   providerNames,
   providerRequest,
   providerText,
+  providerToolCalls,
 } from "../_shared/ai_providers.mjs";
+import {
+  commitOperationalDraft,
+  createOperationalConfirmationStore,
+  createOperationalReceiptStore,
+  dispatchOperationalTool,
+} from "../_shared/ai_operational_dispatch.mjs";
+const operationalReceipts = createOperationalReceiptStore();
+const operationalConfirmations = createOperationalConfirmationStore();
+const operationalTools = ["payment.reference.prefill"];
+// Server-only key for the HMAC of the operational confirmation. Without it the
+// gateway fails closed: it cannot issue or verify a non-forgeable confirmation.
+const operationalConfirmationSecret =
+  Deno.env.get("OPERATIONAL_CONFIRMATION_SECRET") ?? "";
+const operationalConfirmationReady = operationalConfirmationSecret.length >= 32;
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -145,7 +160,59 @@ Deno.serve(async (req) => {
       }
       return reply({ models });
     }
+    if (input.action === "operational_commit") {
+      if (
+        typeof input.clinic !== "string" || !input.clinic ||
+        typeof input.operation !== "string" ||
+        !/^[a-f0-9]{48}$/.test(input.operation)
+      ) return reply({ error: "invalid_commit_request" }, 400);
+      if (!operationalConfirmationReady) {
+        return reply({ error: "operational_confirmation_unavailable" }, 503);
+      }
+      if (!await betaAccess(user, true, input.clinic)) {
+        return reply({ error: "beta_write_denied" }, 403);
+      }
+      try {
+        const result: any = await commitOperationalDraft({
+          confirmation: input.confirmation,
+          tool: "payment.reference.prefill",
+          payload: input.payload,
+          actorId: actor,
+          clinicId: input.clinic,
+          operationId: input.operation,
+          explicitlyConfirmed: input.confirmed === true,
+          authorize: () => betaAccess(user, true, input.clinic),
+          receipts: operationalReceipts,
+          confirmations: operationalConfirmations,
+          confirmationSecret: operationalConfirmationSecret,
+          commit: async ({ payload, clinicId, operationId }: any) => {
+            const { data, error } = await user.rpc("pay_report", {
+              p_clinic: clinicId,
+              p_data: payload,
+              p_operation: operationId,
+            });
+            if (error) throw new Error(error.message);
+            return data;
+          },
+        });
+        return reply(result);
+      } catch (error) {
+        const code = error instanceof Error ? error.message : "operational_commit_denied";
+        const status = code === "operation_id_conflict" ||
+            code === "confirmation_already_used" ||
+            code === "confirmation_nonce_conflict" ||
+            code === "operation_in_progress"
+          ? 409
+          : code === "confirmation_expired"
+          ? 410
+          : 403;
+        return reply({ error: code }, status);
+      }
+    }
     if (input.action !== "send") return reply({ error: "invalid_action" }, 400);
+    if (input.operational === true && !operationalConfirmationReady) {
+      return reply({ error: "operational_confirmation_unavailable" }, 503);
+    }
     const { data: r, error: prepareError } = await user.rpc("ai_prepare", {
       p_chat: input.chat,
       p_connection: input.connection,
@@ -191,11 +258,13 @@ Deno.serve(async (req) => {
       aes,
       label(k.provider, k.scope, k.owner_id ?? k.clinic_id),
     );
+    const operational = input.operational === true;
     const request = providerRequest(
       k.provider,
       plaintext,
       input.model,
       buildMessages(snapshot),
+      operational ? operationalTools : [],
     );
     const headers = new Headers();
     for (const [name, value] of Object.entries(request.headers)) {
@@ -212,7 +281,35 @@ Deno.serve(async (req) => {
       redirect: "error",
     });
     if (!response.ok) throw new Error("provider_request_failed");
-    const output = providerText(k.provider, await response.json());
+    const data = await response.json();
+    let output: string;
+    let operationalResult: any = null;
+    if (operational) {
+      const calls = providerToolCalls(k.provider, data);
+      if (calls.length) {
+        const effect: any = await dispatchOperationalTool({
+          call: calls[0],
+          actorId: actor,
+          clinicId: r.clinic_id,
+          operationId: input.operation,
+          authorize: () => betaAccess(user, true, r.clinic_id),
+          confirmations: operationalConfirmations,
+          confirmationSecret: operationalConfirmationSecret,
+        });
+        if (effect.kind !== "draft") {
+          throw new Error("unexpected_operational_effect");
+        }
+        operationalResult = {
+          draft: effect.draft,
+          confirmation: effect.confirmation,
+        };
+        output = JSON.stringify(effect.draft);
+      } else {
+        output = providerText(k.provider, data);
+      }
+    } else {
+      output = providerText(k.provider, data);
+    }
     const { data: currentCredential, error: credentialError } = await server.rpc(
       "ai_key_get_server",
       { p_user: actor, p_connection: r.connection_id ?? input.connection },
@@ -263,7 +360,11 @@ Deno.serve(async (req) => {
       p_chat: input.chat,
     });
     if (readError) return reply({ error: "chat_access_lost" }, 403);
-    return reply({ request: r.id, state: "done" });
+    return reply({
+      request: r.id,
+      state: "done",
+      ...(operationalResult ? { operational: operationalResult } : {}),
+    });
   } catch {
     if (claimed) {
       await server.rpc("ai_finish_server", {
