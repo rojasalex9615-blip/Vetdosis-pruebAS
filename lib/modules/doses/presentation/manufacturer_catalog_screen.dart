@@ -182,6 +182,21 @@ class _ManufacturerProductDetail extends StatelessWidget {
     );
   }
 
+  /// La pauta de empaque abre el formulario completo reutilizable con la pauta
+  /// exacta. Los demás esquemas (agente, bandas, fija, agua/alimento) usan el
+  /// motor de planes existente para no duplicarlo ni forzar una regla
+  /// proporcional que la ficha no declara.
+  void _openPauta(BuildContext context, ManufacturerPauta pauta) {
+    final Widget screen =
+        pauta.canCalculate && pauta.calculator == PautaCalculator.package
+        ? CommercialPackageDoseScreen(
+            initialProduct: product,
+            initialPauta: pauta,
+          )
+        : PautaDoseCalculatorScreen(pauta: pauta);
+    Navigator.push<void>(context, MaterialPageRoute(builder: (_) => screen));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(product.name)),
@@ -265,12 +280,7 @@ class _ManufacturerProductDetail extends StatelessWidget {
               ],
               ManufacturerPautaSection(
                 pautas: delProducto,
-                onCalculate: (pauta) => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => PautaDoseCalculatorScreen(pauta: pauta),
-                  ),
-                ),
+                onCalculate: (pauta) => _openPauta(context, pauta),
                 canOpenPauta: (pauta) => puedeAbrirPautaParaRevision(
                   pauta,
                   canCalculate: canCalculate,

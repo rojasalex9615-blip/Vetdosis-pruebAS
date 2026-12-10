@@ -45,6 +45,7 @@ class CommercialPackageDoseScreen extends StatefulWidget {
 class _CommercialPackageDoseScreenState
     extends State<CommercialPackageDoseScreen> {
   final product = TextEditingController();
+  final activeIngredient = TextEditingController();
   final presentation = TextEditingController();
   final labelWording = TextEditingController();
   final species = TextEditingController();
@@ -82,6 +83,7 @@ class _CommercialPackageDoseScreenState
     selectedProduct = value;
     for (final c in [
       product,
+      activeIngredient,
       presentation,
       labelWording,
       species,
@@ -124,6 +126,7 @@ class _CommercialPackageDoseScreenState
   int generation = 0;
   List<Object> get inputSnapshot => [
     product.text,
+    activeIngredient.text,
     presentation.text,
     labelWording.text,
     species.text,
@@ -187,6 +190,7 @@ class _CommercialPackageDoseScreenState
     generation++;
     for (final c in [
       product,
+      activeIngredient,
       presentation,
       labelWording,
       species,
@@ -231,6 +235,14 @@ class _CommercialPackageDoseScreenState
       }
     }
     try {
+      if (preloadedPauta == null &&
+          selectedProduct == null &&
+          product.text.trim().isEmpty &&
+          activeIngredient.text.trim().isEmpty) {
+        throw const FormatException(
+          'Indica el nombre comercial o el principio activo de la pauta.',
+        );
+      }
       if (!proportionalConfirmed) {
         throw const FormatException(
           'Confirma que el empaque indica una cantidad estrictamente '
@@ -245,7 +257,9 @@ class _CommercialPackageDoseScreenState
         );
       }
       final dose = CommercialPackageDose(
-        productName: product.text,
+        productName: product.text.trim().isNotEmpty
+            ? product.text
+            : activeIngredient.text,
         presentation: presentation.text,
         labelInstruction: labelWording.text,
         quantityOnLabel: Quantity.parse(labelAmount.text),
@@ -327,6 +341,15 @@ class _CommercialPackageDoseScreenState
                 'principio activo. Hasta cotejar cada ficha, los datos se '
                 'transcriben del empaque y no se precargan automáticamente.',
               ),
+              if (preloadedPauta == null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Cálculo manual: sin dosis precargada del Vademécum. Escribe '
+                  'el nombre comercial o el principio activo y transcribe la '
+                  'posología del empaque.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               const SizedBox(height: 16),
               CalculatorSelectorCard(
                 id: 'manufacturer',
@@ -378,6 +401,7 @@ class _CommercialPackageDoseScreenState
                 ),
               ],
               field(product, 'Nombre comercial'),
+              field(activeIngredient, 'Principio activo'),
               field(presentation, 'Presentación / concentración del empaque'),
               field(species, 'Especie indicada'),
               if (species.text.trim().isNotEmpty)
