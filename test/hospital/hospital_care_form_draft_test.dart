@@ -196,6 +196,42 @@ void main() {
     expect(data!['food'], 'segundo', reason: 'el primer debounce fue cancelado');
     controller.dispose();
   });
+
+  // === Test de restauracion tardia frente a edicion (QA GPT-6.2) ===
+
+  testWidgets('restauracion tardia no sobrescribe edits del usuario', (tester) async {
+    // Guardar un borrador con food viejo que NO debe sobrescribir.
+    await drafts.save('pat-1', 'stay-1', 'care-feeding', {'food': 'Comida vieja'});
+
+    // Store con load retardado: simula cipher+Sembast lento.
+    final slowLoad = _DelayedLoadHospitalDraftStore(drafts, const Duration(milliseconds: 300));
+
+    await tester.pumpWidget(MaterialApp(
+      home: HospitalCareForm(
+        stay: stay,
+        kind: HospitalCareKind.feeding,
+        reviewTypes: const [HospitalReviewType('proc-1', 'Alimentación')],
+        save: (_, _, _, _, _) async => true,
+        draftStore: slowLoad,
+        member: member,
+      ),
+    ));
+
+    // Pump inicial: el formulario se construye, _tryRestoreDraft dispara load (300ms).
+    await tester.pump();
+
+    // El usuario escribe ANTES de que load complete.
+    await tester.enterText(find.byType(TextField).at(0), 'Comida nueva');
+
+    // Avanzar el reloj para que load complete.
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // El food field debe tener lo que el usuario escribio, no el borrador.
+    final foodField = tester.widget<TextField>(find.byType(TextField).at(0));
+    expect(foodField.controller?.text, 'Comida nueva',
+        reason: 'restore tardio no debe sobrescribir lo que el usuario ya escribio');
+    expect(find.text('Comida vieja'), findsNothing);
+  });
 }
 
 /// Cipher sincrono para tests: cifra con JSON (sin AES-GCM real).
@@ -220,5 +256,19 @@ class _DelayedHospitalDraftStore extends HospitalDraftStore {
       String patientId, String stayId, String draftType, Map<String, Object?> data) async {
     await Future.delayed(saveDelay);
     await super.save(patientId, stayId, draftType, data);
+  }
+}
+
+/// Store con load retardado para simular restore tardio frente a edicion.
+class _DelayedLoadHospitalDraftStore extends HospitalDraftStore {
+  _DelayedLoadHospitalDraftStore(super.inner, super.member, this.loadDelay);
+
+  final Duration loadDelay;
+
+  @override
+  Future<Map<String, Object?>?> load(
+      String patientId, String stayId, String draftType) async {
+    await Future.delayed(loadDelay);
+    return await super.load(patientId, stayId, draftType);
   }
 }
