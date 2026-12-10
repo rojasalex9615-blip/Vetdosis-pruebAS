@@ -14,7 +14,13 @@ import '../../production/domain/semen_reference.dart';
 ///
 /// Cálculo de sesión: no guarda registros de granja ni consulta Supabase.
 class SemenReferenceScreen extends StatefulWidget {
-  const SemenReferenceScreen({super.key});
+  const SemenReferenceScreen({super.key, this.initialSpeciesId});
+
+  /// Especie de origen, cuando la pantalla se abre desde un apartado concreto
+  /// (por ejemplo «caballo» desde Equinos). Null en la entrada genérica: se
+  /// pide elegir la especie y no se calcula hasta tener un perfil válido.
+  final String? initialSpeciesId;
+
   @override
   State<SemenReferenceScreen> createState() => _SemenReferenceScreenState();
 }
@@ -22,7 +28,8 @@ class SemenReferenceScreen extends StatefulWidget {
 class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
   final inputs = <String, TextEditingController>{};
 
-  SemenSpeciesProfile profile = semenSpeciesProfiles.first;
+  /// Perfil activo. Null mientras no se elige una especie válida.
+  SemenSpeciesProfile? profile;
   bool fromCount = false;
   SemenChamber chamber = SemenChamber.smallSquares;
   int doseTypeIndex = 0;
@@ -35,7 +42,15 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
   @override
   void initState() {
     super.initState();
-    _applyProfile(profile);
+    final id = widget.initialSpeciesId;
+    if (id != null) {
+      try {
+        _applyProfile(semenSpeciesProfile(id));
+      } on FormatException {
+        // Especie desconocida: se queda en la entrada genérica, sin calcular.
+        profile = null;
+      }
+    }
   }
 
   @override
@@ -98,24 +113,24 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
     _compute();
   }
 
-  SemenThresholds _readThresholds() => SemenThresholds(
-    motilityMin: _decimal('t_mot', fallback: profile.thresholds.motilityMin),
-    morphologyMin: profile.showMorphology
-        ? _decimal('t_mor', fallback: profile.thresholds.morphologyMin ?? 0)
+  SemenThresholds _readThresholds(SemenSpeciesProfile p) => SemenThresholds(
+    motilityMin: _decimal('t_mot', fallback: p.thresholds.motilityMin),
+    morphologyMin: p.showMorphology
+        ? _decimal('t_mor', fallback: p.thresholds.morphologyMin ?? 0)
         : null,
-    progressiveMin: profile.showProgressive
-        ? _decimal('t_prog', fallback: profile.thresholds.progressiveMin ?? 0)
+    progressiveMin: p.showProgressive
+        ? _decimal('t_prog', fallback: p.thresholds.progressiveMin ?? 0)
         : null,
-    vslMin: profile.showKinetics
-        ? _decimal('t_vsl', fallback: profile.thresholds.vslMin ?? 0)
+    vslMin: p.showKinetics
+        ? _decimal('t_vsl', fallback: p.thresholds.vslMin ?? 0)
         : null,
-    strMin: profile.showKinetics
-        ? _decimal('t_str', fallback: profile.thresholds.strMin ?? 0)
+    strMin: p.showKinetics
+        ? _decimal('t_str', fallback: p.thresholds.strMin ?? 0)
         : null,
-    volumeMinMl: _decimal('t_vol', fallback: profile.thresholds.volumeMinMl),
+    volumeMinMl: _decimal('t_vol', fallback: p.thresholds.volumeMinMl),
     totalSpermMinBillion: _decimal(
       't_tot',
-      fallback: profile.thresholds.totalSpermMinBillion,
+      fallback: p.thresholds.totalSpermMinBillion,
     ),
   );
 
@@ -124,6 +139,8 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
   void _compute() {
     result = null;
     usedConcentration = null;
+    final p = profile;
+    if (p == null) return;
     try {
       final concentration = fromCount
           ? SemenConcentration.fromCount(
@@ -132,34 +149,34 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
               chamber: chamber,
             ).millionsPerMl
           : SemenConcentration.direct(
-              _decimal('conc', fallback: profile.exampleConcentration),
+              _decimal('conc', fallback: p.exampleConcentration),
             ).millionsPerMl;
       usedConcentration = concentration;
-      final doses = profile.doseTypes;
+      final doses = p.doseTypes;
       result = SemenEvaluation(
-        profile: profile,
-        volumeMl: _decimal('vol', fallback: profile.exampleVolumeMl),
+        profile: p,
+        volumeMl: _decimal('vol', fallback: p.exampleVolumeMl),
         concentrationMillionsPerMl: concentration,
-        motilityPercent: _decimal('mot', fallback: profile.exampleMotility),
-        morphologyPercent: profile.showMorphology
-            ? _decimal('mor', fallback: profile.exampleMorphology ?? 0)
+        motilityPercent: _decimal('mot', fallback: p.exampleMotility),
+        morphologyPercent: p.showMorphology
+            ? _decimal('mor', fallback: p.exampleMorphology ?? 0)
             : null,
-        progressivePercent: profile.showProgressive
-            ? _decimal('prog', fallback: profile.exampleProgressive ?? 0)
+        progressivePercent: p.showProgressive
+            ? _decimal('prog', fallback: p.exampleProgressive ?? 0)
             : null,
-        spermPerDoseBillion: profile.assessesDoses
+        spermPerDoseBillion: p.assessesDoses
             ? doses[doseTypeIndex].spermPerDoseBillion
             : null,
-        doseVolumeMl: profile.showDoseVolume
-            ? _decimal('vd', fallback: profile.exampleDoseVolumeMl ?? 80)
+        doseVolumeMl: p.showDoseVolume
+            ? _decimal('vd', fallback: p.exampleDoseVolumeMl ?? 80)
             : null,
-        doseVolumeRange: profile.assessesDoses
+        doseVolumeRange: p.assessesDoses
             ? doses[doseTypeIndex].volumeRange
             : null,
         lossPercent: _decimal('perd', fallback: 0),
-        shelfLifeDays: profile.showDiluent ? diluent.days : null,
-        collectedOn: profile.showDiluent ? collectedOn : null,
-        thresholds: _readThresholds(),
+        shelfLifeDays: p.showDiluent ? diluent.days : null,
+        collectedOn: p.showDiluent ? collectedOn : null,
+        thresholds: _readThresholds(p),
       );
     } on FormatException {
       // Mientras se escribe un dato incompleto no hay resultado; no se
@@ -182,39 +199,50 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Evaluación seminal')),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-      child: CalculatorSurface(
-        id: 'semen',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _speciesCard(),
-            const SizedBox(height: 12),
-            _macroCard(),
-            const SizedBox(height: 12),
-            _concentrationCard(),
-            const SizedBox(height: 12),
-            _qualityCard(),
-            if (profile.assessesDoses) ...[
-              const SizedBox(height: 12),
-              _doseCard(),
-            ],
-            const SizedBox(height: 12),
-            _thresholdsCard(),
-            const SizedBox(height: 12),
-            _resultCard(),
-            if (profile.id == 'cerdo') ...[
-              const SizedBox(height: 12),
-              _protocolCard(),
-            ],
-          ],
+  Widget build(BuildContext context) {
+    final p = profile;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          p == null ? 'Evaluación seminal' : 'Evaluación seminal · ${p.label}',
         ),
       ),
-    ),
-  );
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+        child: CalculatorSurface(
+          id: 'semen',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _speciesCard(),
+              if (p == null)
+                const SizedBox(height: 12)
+              else ...[
+                const SizedBox(height: 12),
+                _macroCard(p),
+                const SizedBox(height: 12),
+                _concentrationCard(),
+                const SizedBox(height: 12),
+                _qualityCard(p),
+                if (p.assessesDoses) ...[
+                  const SizedBox(height: 12),
+                  _doseCard(p),
+                ],
+                const SizedBox(height: 12),
+                _thresholdsCard(p),
+                const SizedBox(height: 12),
+                _resultCard(),
+                if (p.id == 'cerdo') ...[
+                  const SizedBox(height: 12),
+                  _protocolCard(),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _card(String title, List<Widget> children) => VetCard(
     child: Column(
@@ -268,26 +296,43 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
     ),
   );
 
-  Widget _speciesCard() => _card('', [
-    DropdownButtonFormField<String>(
-      key: const ValueKey('semen-especie'),
-      initialValue: profile.id,
-      decoration: const InputDecoration(labelText: 'Especie'),
-      items: [
-        for (final p in semenSpeciesProfiles)
-          DropdownMenuItem(value: p.id, child: Text(p.label)),
-      ],
-      onChanged: (id) {
-        if (id == null) return;
-        setState(() => _applyProfile(semenSpeciesProfile(id)));
-      },
-    ),
-    const SizedBox(height: 8),
-    Text(profile.source, style: Theme.of(context).textTheme.bodySmall),
-  ]);
+  Widget _speciesCard() {
+    final current = profile;
+    return _card('', [
+      DropdownButtonFormField<String>(
+        key: const ValueKey('semen-especie'),
+        initialValue: current?.id,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Especie'),
+        hint: const Text('Elige la especie'),
+        items: [
+          for (final p in semenSpeciesProfiles)
+            DropdownMenuItem(
+              value: p.id,
+              child: Text(p.label, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (id) {
+          if (id == null) return;
+          setState(() => _applyProfile(semenSpeciesProfile(id)));
+        },
+      ),
+      const SizedBox(height: 8),
+      if (current == null)
+        const VetNotice(
+          text:
+              'Elige la especie para cargar sus valores de referencia. '
+              'Mientras no haya una especie válida no se calcula nada.',
+          icon: Icons.rule_outlined,
+          kind: VetBadgeKind.warning,
+        )
+      else
+        Text(current.source, style: Theme.of(context).textTheme.bodySmall),
+    ]);
+  }
 
-  Widget _macroCard() => _card('1. Macroscópico', [
-    _field('vol', profile.volumeLabel),
+  Widget _macroCard(SemenSpeciesProfile p) => _card('1. Macroscópico', [
+    _field('vol', p.volumeLabel),
     _field(
       'aspecto',
       'Color / olor / aspecto',
@@ -327,6 +372,7 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
       DropdownButtonFormField<SemenChamber>(
         key: const ValueKey('semen-area'),
         initialValue: chamber,
+        isExpanded: true,
         decoration: const InputDecoration(labelText: 'Área contada'),
         items: [
           for (final c in SemenChamber.values)
@@ -351,11 +397,11 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
       _row('Concentración usada', '${_fmt(usedConcentration!)} ×10⁶/ml'),
   ]);
 
-  Widget _qualityCard() => _card('3. Calidad', [
-    _field('mot', profile.motilityLabel),
-    if (profile.showMorphology) _field('mor', 'Morfología normal (%)'),
-    if (profile.showProgressive) _field('prog', 'Motilidad progresiva (%)'),
-    if (profile.showKinetics) ...[
+  Widget _qualityCard(SemenSpeciesProfile p) => _card('3. Calidad', [
+    _field('mot', p.motilityLabel),
+    if (p.showMorphology) _field('mor', 'Morfología normal (%)'),
+    if (p.showProgressive) _field('prog', 'Motilidad progresiva (%)'),
+    if (p.showKinetics) ...[
       _field('vsl', 'VSL (µm/s)'),
       _field('str', 'STR, rectitud (%)'),
     ],
@@ -367,14 +413,18 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
       ),
   ]);
 
-  Widget _doseCard() => _card('4. Dosis', [
+  Widget _doseCard(SemenSpeciesProfile p) => _card('4. Dosis', [
     DropdownButtonFormField<int>(
-      key: ValueKey('semen-tipo-${profile.id}'),
+      key: ValueKey('semen-tipo-${p.id}'),
       initialValue: doseTypeIndex,
+      isExpanded: true,
       decoration: const InputDecoration(labelText: 'Tipo de dosis'),
       items: [
-        for (final (i, t) in profile.doseTypes.indexed)
-          DropdownMenuItem(value: i, child: Text(t.label)),
+        for (final (i, t) in p.doseTypes.indexed)
+          DropdownMenuItem(
+            value: i,
+            child: Text(t.label, overflow: TextOverflow.ellipsis),
+          ),
       ],
       onChanged: (value) {
         if (value == null) return;
@@ -382,10 +432,10 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
         recalc();
       },
     ),
-    if (profile.showDoseVolume) ...[
+    if (p.showDoseVolume) ...[
       Builder(
         builder: (context) {
-          final range = profile.doseTypes[doseTypeIndex].volumeRange;
+          final range = p.doseTypes[doseTypeIndex].volumeRange;
           return _field(
             'vd',
             'Volumen por dosis (ml)',
@@ -397,11 +447,12 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
       ),
     ],
     _field('perd', 'Margen de pérdida (%)', fallback: 0),
-    if (profile.showDiluent) ...[
+    if (p.showDiluent) ...[
       const SizedBox(height: 6),
       DropdownButtonFormField<SemenDiluent>(
         key: const ValueKey('semen-dilu'),
         initialValue: diluent,
+        isExpanded: true,
         decoration: const InputDecoration(labelText: 'Diluyente'),
         items: [
           for (final d in SemenDiluent.values)
@@ -427,12 +478,12 @@ class _SemenReferenceScreenState extends State<SemenReferenceScreen> {
     ],
   ]);
 
-  Widget _thresholdsCard() => _card('Umbrales editables', [
+  Widget _thresholdsCard(SemenSpeciesProfile p) => _card('Umbrales editables', [
     _field('t_mot', 'Motilidad mín. (%)'),
-    if (profile.showMorphology)
+    if (p.showMorphology)
       _field('t_mor', 'Morfología normal mín. (%)'),
-    if (profile.showProgressive) _field('t_prog', 'Progresiva mín. (%)'),
-    if (profile.showKinetics) ...[
+    if (p.showProgressive) _field('t_prog', 'Progresiva mín. (%)'),
+    if (p.showKinetics) ...[
       _field('t_vsl', 'VSL mín. (µm/s)'),
       _field('t_str', 'STR mín. (%)'),
     ],
