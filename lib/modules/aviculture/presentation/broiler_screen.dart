@@ -3,6 +3,7 @@ import '../../../core/widgets/calculator_surface.dart';
 import '../../doses/domain/quantity.dart';
 import '../data/aviculture_repository.dart';
 import '../domain/broiler_reference.dart';
+import 'aviculture_labels.dart';
 
 /// Pollo de engorda: capacidad geométrica y por carga de lote, además de las
 /// referencias de clase (densidad, cama, aire, temperatura, dietas).
@@ -52,15 +53,18 @@ class _BroilerScreenState extends State<BroilerScreen> {
         final lo = row.minQuantity!;
         final hi = row.maxQuantity!;
         lines.add(
-          'Densidad de la fuente (${row.range}): capacidad entre '
-          '${broilerCapacity(area, lo)} y ${broilerCapacity(area, hi)} aves '
-          'para ${area.display()} m².',
+          'Densidad de la fuente (${aviEtapa(row.stage)}: '
+          '${aviRango(min: row.min, max: row.max, unidad: row.unit)}): '
+          'capacidad entre ${broilerCapacity(area, lo)} y '
+          '${broilerCapacity(area, hi)} aves para ${area.display()} m².',
         );
       }
       final load = catalog.maxDensityByVentilation(ventilation)!;
       final weight = q('weight');
       lines.add(
-        'Carga máxima (${load.range}) a ${weight.display()} kg/ave: '
+        'Carga máxima (${aviSistema(load.system)}: '
+        '${aviRango(min: load.min, max: load.max, unidad: load.unit)}) '
+        'a ${weight.display()} kg/ave: '
         '${broilerBirdsByLoad(area, load.minQuantity!, weight)} aves. '
         'Si la densidad por edad da más, manda el límite de carga.',
       );
@@ -121,7 +125,10 @@ class _BroilerScreenState extends State<BroilerScreen> {
                     for (final d in densities)
                       DropdownMenuItem<String?>(
                         value: d.stage,
-                        child: Text('${d.stage} · ${d.range}'),
+                        child: Text(
+                          '${aviEtapa(d.stage)} · '
+                          '${aviRango(min: d.min, max: d.max, unidad: d.unit)}',
+                        ),
                       ),
                   ],
                   onChanged: (v) => setState(() {
@@ -139,7 +146,10 @@ class _BroilerScreenState extends State<BroilerScreen> {
                     for (final v in ventilationRows)
                       DropdownMenuItem(
                         value: v.system,
-                        child: Text('${v.system} · ${v.range}'),
+                        child: Text(
+                          '${aviSistema(v.system)} · '
+                          '${aviRango(min: v.min, max: v.max, unidad: v.unit)}',
+                        ),
                       ),
                   ],
                   onChanged: (v) => setState(() {
@@ -177,7 +187,9 @@ class _BroilerScreenState extends State<BroilerScreen> {
                   for (final r in catalog.refs.where(
                     (r) => r.parameter.contains('temperatura'),
                   ))
-                    '${r.stage}: ${r.range} · ${r.status}',
+                    '${aviEtapa(r.stage)}: '
+                        '${aviRango(min: r.min, max: r.max, unidad: r.unit)} · '
+                        '${aviEstado(r.status)}',
                 ]),
                 _table('Calidad del aire', [
                   for (final r in catalog.refs.where(
@@ -185,14 +197,15 @@ class _BroilerScreenState extends State<BroilerScreen> {
                         r.parameter.contains('calidad_aire') ||
                         r.parameter.contains('humedad'),
                   ))
-                    '${r.parameter.replaceAll('_', ' ')}: ${r.range}',
+                    '${aviParametro(r.parameter)}: '
+                        '${aviRango(min: r.min, max: r.max, unidad: r.unit)}',
                 ]),
                 _table('Cama y preparación', [
                   for (final r in catalog.refs.where(
                     (r) => r.stage == 'preparacion_caseta',
                   ))
-                    '${r.system}: ${r.parameter.replaceAll('_', ' ')} · '
-                        '${r.range}',
+                    '${aviSistema(r.system)} · ${aviParametro(r.parameter)}: '
+                        '${aviRango(min: r.min, max: r.max, unidad: r.unit)}',
                 ]),
                 _table('Dieta y calendario', [
                   for (final r in catalog.refs.where(
@@ -201,8 +214,8 @@ class _BroilerScreenState extends State<BroilerScreen> {
                         r.stage == 'calendario' ||
                         r.parameter.startsWith('etapa_dias'),
                   ))
-                    '${r.stage}: ${r.parameter.replaceAll('_', ' ')} · '
-                        '${r.range}',
+                    '${aviEtapa(r.stage)} · ${aviParametro(r.parameter)}: '
+                        '${aviRango(min: r.min, max: r.max, unidad: r.unit)}',
                 ]),
                 const Text(
                   'Todos los valores quedan sin verificar y no se '

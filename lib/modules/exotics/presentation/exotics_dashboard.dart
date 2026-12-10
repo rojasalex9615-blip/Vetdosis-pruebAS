@@ -52,16 +52,35 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
   String _busqueda = '';
   final TextEditingController _buscador = TextEditingController();
 
+  /// Desplazamiento del selector de especies: controla si el indicio de
+  /// deslizamiento se muestra (solo cuando quedan pestañas fuera de vista).
+  final ScrollController _selectorScroll = ScrollController();
+  final ValueNotifier<bool> _quedanPestanasDerecha = ValueNotifier<bool>(
+    false,
+  );
+
+  void _actualizarIndicio() {
+    final posicion = _selectorScroll.hasClients
+        ? _selectorScroll.position
+        : null;
+    _quedanPestanasDerecha.value =
+        posicion != null &&
+        posicion.maxScrollExtent - posicion.pixels > 0.5;
+  }
+
   @override
   void initState() {
     super.initState();
     _taxon = widget.initialTaxon;
+    _selectorScroll.addListener(_actualizarIndicio);
     _cargar();
   }
 
   @override
   void dispose() {
     _buscador.dispose();
+    _selectorScroll.dispose();
+    _quedanPestanasDerecha.dispose();
     super.dispose();
   }
 
@@ -358,32 +377,93 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
   }
 
   Widget _selectorDeGrupo() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    // Las pestañas de especies se deslizan horizontalmente; sin un indicio
+    // visual no se descubren en pantallas estrechas. El indicio aparece solo
+    // mientras quedan pestañas fuera de vista a la derecha y desaparece al
+    // llegar al extremo. No cambia la interacción ni captura toques.
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (_) {
+        _actualizarIndicio();
+        return false;
+      },
+      child: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              selected: _taxon == null,
-              onSelected: (s) {
-                if (s) setState(() => _taxon = null);
-              },
-              label: const Text('Todos'),
-            ),
-          ),
-          for (final t in ExoticTaxon.values)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                selected: _taxon == t,
-                onSelected: (s) {
-                  if (s) setState(() => _taxon = t);
-                },
-                label: Text(t.label),
+          ClipRect(
+            child: SingleChildScrollView(
+              controller: _selectorScroll,
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              child: Row(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      selected: _taxon == null,
+                      onSelected: (s) {
+                        if (s) setState(() => _taxon = null);
+                      },
+                      label: const Text('Todos'),
+                    ),
+                  ),
+                  for (final t in ExoticTaxon.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        selected: _taxon == t,
+                        onSelected: (s) {
+                          if (s) setState(() => _taxon = t);
+                        },
+                        label: Text(t.label),
+                      ),
+                    ),
+                ],
               ),
             ),
+          ),
+          // Indicio de deslizamiento: velo en el borde derecho + chevron,
+          // visible solo si quedan pestañas fuera de vista.
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: 36,
+            child: IgnorePointer(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _quedanPestanasDerecha,
+                builder: (context, quedan, _) => AnimatedOpacity(
+                  opacity: quedan ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 150),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              colors: [
+                                Theme.of(
+                                  context,
+                                ).colorScheme.surface.withValues(alpha: 0),
+                                Theme.of(context).colorScheme.surface
+                                    .withValues(alpha: oscuro ? 0.9 : 0.85),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        VetIcons.chevronRight,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -522,7 +602,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
               Icon(
                 VetIcons.thermometer,
                 size: 20,
-                color: fuera.isEmpty ? VetColors.turquoise : VetColors.danger,
+                color: fuera.isEmpty ? VetColors.turquoise : VetColors.dangerOn(context),
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -543,9 +623,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
           ),
           const SizedBox(height: 8),
           if (fuera.isEmpty)
-            const Text(
+            Text(
               'Todos los recintos con lectura están dentro de su rango.',
-              style: TextStyle(fontSize: 12, color: VetColors.success),
+              style: TextStyle(fontSize: 12, color: VetColors.successOn(context)),
             )
           else
             for (final d in fuera)
@@ -554,10 +634,10 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       VetIcons.alertOctagon,
                       size: 18,
-                      color: VetColors.danger,
+                      color: VetColors.dangerOn(context),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -573,9 +653,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                           ),
                           Text(
                             d.texto,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: VetColors.danger,
+                              color: VetColors.dangerOn(context),
                             ),
                           ),
                         ],
@@ -649,7 +729,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                 size: 20,
                 color: enRiesgo.isEmpty
                     ? VetColors.turquoise
-                    : VetColors.warning,
+                    : VetColors.warningOn(context),
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -662,7 +742,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
           ),
           const SizedBox(height: 8),
           if (datos.legal.isEmpty)
-            const Text(
+            Text(
               'Ningún ejemplar tiene registro legal capturado.',
               style: TextStyle(fontSize: 12, color: VetColors.muted),
             )
@@ -670,7 +750,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
             Text(
               '${datos.legal.length} registro(s) vigente(s), ninguno vence en '
               'los próximos 30 días.',
-              style: const TextStyle(fontSize: 12, color: VetColors.success),
+              style: TextStyle(fontSize: 12, color: VetColors.successOn(context)),
             )
           else
             for (final l in enRiesgo)
@@ -685,8 +765,8 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                           : VetIcons.alertTriangle,
                       size: 18,
                       color: l.vencido(ahora)
-                          ? VetColors.danger
-                          : VetColors.warning,
+                          ? VetColors.dangerOn(context)
+                          : VetColors.warningOn(context),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -706,8 +786,8 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: l.vencido(ahora)
-                            ? VetColors.danger
-                            : VetColors.warning,
+                            ? VetColors.dangerOn(context)
+                            : VetColors.warningOn(context),
                       ),
                     ),
                   ],
@@ -718,15 +798,15 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(VetIcons.tagPaw, size: 16, color: VetColors.warning),
+                Icon(VetIcons.tagPaw, size: 16, color: VetColors.warningOn(context)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     '${sinMarcaje.length} ejemplar(es) sin microchip ni anillo '
                     'registrado.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: VetColors.warning,
+                      color: VetColors.warningOn(context),
                     ),
                   ),
                 ),
@@ -802,7 +882,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: (c.diasParaEclosion(ahora) ?? 99) < 0
-                              ? VetColors.warning
+                              ? VetColors.warningOn(context)
                               : VetColors.turquoise,
                         ),
                       ),
@@ -899,7 +979,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                             ? FontWeight.bold
                             : FontWeight.normal,
                         color: (s.diasRestantes(ahora) ?? 1) <= 0
-                            ? VetColors.success
+                            ? VetColors.successOn(context)
                             : VetColors.muted,
                       ),
                     ),
@@ -950,9 +1030,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
             )
           else ...[
             if (avisos.isEmpty)
-              const Text(
+              Text(
                 'Ningún ejemplar baja del 5 % respecto a su peso máximo.',
-                style: TextStyle(fontSize: 12, color: VetColors.success),
+                style: TextStyle(fontSize: 12, color: VetColors.successOn(context)),
               )
             else
               for (final a in avisos)
@@ -967,8 +1047,8 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                             : VetIcons.alertTriangle,
                         size: 18,
                         color: a.esCritica
-                            ? VetColors.danger
-                            : VetColors.warning,
+                            ? VetColors.dangerOn(context)
+                            : VetColors.warningOn(context),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -985,8 +1065,8 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: a.esCritica
-                              ? VetColors.danger
-                              : VetColors.warning,
+                              ? VetColors.dangerOn(context)
+                              : VetColors.warningOn(context),
                         ),
                       ),
                     ],
@@ -1032,7 +1112,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
               Icon(
                 VetIcons.bowlPaw,
                 size: 20,
-                color: rachas.isEmpty ? VetColors.turquoise : VetColors.warning,
+                color: rachas.isEmpty ? VetColors.turquoise : VetColors.warningOn(context),
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -1045,9 +1125,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
           ),
           const SizedBox(height: 8),
           if (rachas.isEmpty)
-            const Text(
+            Text(
               'Ningún ejemplar acumula rechazos en su última toma.',
-              style: TextStyle(fontSize: 12, color: VetColors.success),
+              style: TextStyle(fontSize: 12, color: VetColors.successOn(context)),
             )
           else
             for (final r in rachas)
@@ -1064,8 +1144,8 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                           : VetIcons.alertTriangle,
                       size: 18,
                       color: r.rechazos >= 3
-                          ? VetColors.danger
-                          : VetColors.warning,
+                          ? VetColors.dangerOn(context)
+                          : VetColors.warningOn(context),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -1081,8 +1161,8 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: r.rechazos >= 3
-                            ? VetColors.danger
-                            : VetColors.warning,
+                            ? VetColors.dangerOn(context)
+                            : VetColors.warningOn(context),
                       ),
                     ),
                   ],
@@ -1150,7 +1230,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                     Icon(
                       e.urgente ? VetIcons.alertTriangle : VetIcons.dot,
                       size: e.urgente ? 16 : 14,
-                      color: e.urgente ? VetColors.warning : VetColors.muted,
+                      color: e.urgente ? VetColors.warningOn(context) : VetColors.muted,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -1158,7 +1238,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                         '${e.quien} · ${e.que}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: e.urgente ? VetColors.warning : null,
+                          color: e.urgente ? VetColors.warningOn(context) : null,
                         ),
                       ),
                     ),
