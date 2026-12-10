@@ -42,9 +42,11 @@ abstract final class VetColors {
 
   // Los mismos semánticos, aclarados para el lienzo oscuro (#201F25): los de
   // arriba estan medidos sobre blanco y como texto sobre la superficie oscura
-  // se quedaban entre 2.2:1 y 3.4:1, por debajo del minimo legible. No cambian
-  // el tono, solo la luminosidad, para que el estado se siga leyendo igual.
-  static const darkSuccess = Color(0xFF7DE1B8);
+  // se quedaban entre 2.2:1 y 3.4:1, por debajo del minimo legible. El exito
+  // pasa a un turquesa apagado: el verde menta anterior se leia como verde
+  // pasto fluorescente y competia con el acento de la app. Sigue siendo el
+  // color de exito y no toca avisos ni peligro.
+  static const darkSuccess = Color(0xFF83CFC4);
   static const darkWarning = Color(0xFFFFD580);
   static const darkDanger = Color(0xFFFFA79C);
 

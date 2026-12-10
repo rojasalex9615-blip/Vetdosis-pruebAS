@@ -159,7 +159,7 @@ double _neuElevation(Set<WidgetState> states) =>
 
 /// Sombra del relieve, en el mismo tono que usan las tarjetas.
 Color _neuShadow(bool dark) =>
-    dark ? const Color(0x59000000) : const Color(0x47B8BDCE);
+    dark ? const Color(0x33000000) : const Color(0x47B8BDCE);
 
 /// Los cinco temas del selector de Ajustes, con nombre y semilla.
 ///
@@ -451,9 +451,11 @@ class VetDosisApp extends StatelessWidget {
           ? CardThemeData(
               color: neuRaised(dark, background),
               surfaceTintColor: Colors.transparent,
-              elevation: 3,
+              // En oscuro la sombra baja: la placa ya se separa del lienzo
+              // por su tono y una elevacion alta la hundia en un halo negro.
+              elevation: dark ? 1 : 3,
               shadowColor: dark
-                  ? const Color(0x99000000)
+                  ? const Color(0x4D000000)
                   : const Color(0x73A9B0C4),
               margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
               shape: RoundedRectangleBorder(
@@ -1559,12 +1561,22 @@ class CoreShell extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: bottomNavigation(context),
+      // El rayo flota sobre la esquina inferior derecha. En estas pantallas
+      // esa esquina es contenido que se lee o se pulsa (el resultado de Caja,
+      // las acciones del Escáner y las citas de las fichas de Exóticos), asi
+      // que ahi se retira: el acceso sigue en el menu y en el resto de
+      // pantallas. Es una sola regla, no un parche por pantalla.
       floatingActionButton:
           auth?.active != null &&
               (allowed('Cálculo rápido') || allowed('Operaciones de dosis') || inventory != null && auth?.offline == false && allowed('Escanear producto')) &&
-              model.screen != 'Escanear etiqueta para dosis'
-              && model.screen != 'Consulta rápida de dosis'
-              && model.screen != 'Dosis por principio activo'
+              !const {
+                'Escanear etiqueta para dosis',
+                'Consulta rápida de dosis',
+                'Dosis por principio activo',
+                'Caja',
+                'Escanear producto',
+                'Exóticos',
+              }.contains(model.screen)
           ? AccentGlow(
               color: VetColors.violet,
               radius: 16,
