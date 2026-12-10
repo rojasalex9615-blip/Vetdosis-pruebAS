@@ -96,6 +96,8 @@ import '../modules/forms/clinical/clinical_screen.dart';
 import '../modules/forms/domain/form_repository.dart';
 import '../modules/forms/presentation/forms_screen.dart';
 import '../modules/hospital/domain/hospital_repository.dart';
+import '../modules/hospital/data/hospital_draft_store.dart';
+import '../modules/offline/data/clinical_draft_store.dart';
 import '../modules/hospital/domain/hospital_history.dart';
 import '../modules/hospital/application/hospital_alerts.dart';
 import '../modules/hospital/application/hospital_push_service.dart';
@@ -268,6 +270,7 @@ class VetDosisApp extends StatelessWidget {
     this.patients,
     this.hospital,
     this.hospitalAlerts,
+    this.clinicalDraftStore,
     this.hospitalPushService,
     this.forms,
     this.identity,
@@ -311,6 +314,7 @@ class VetDosisApp extends StatelessWidget {
   final PatientRepository? patients;
   final HospitalRepository? hospital;
   final HospitalAlerts? hospitalAlerts;
+  final ClinicalDraftStore? clinicalDraftStore;
   final HospitalPushService? hospitalPushService;
   final FormRepository? forms;
   final IdentityRepository? identity;
@@ -709,6 +713,7 @@ class VetDosisApp extends StatelessWidget {
               patients: patients,
               hospital: hospital,
               hospitalAlerts: hospitalAlerts,
+              clinicalDraftStore: clinicalDraftStore,
               hospitalPushService: hospitalPushService,
               forms: forms,
               identity: identity,
@@ -746,6 +751,7 @@ class CoreShell extends StatelessWidget {
     this.patients,
     this.hospital,
     this.hospitalAlerts,
+    this.clinicalDraftStore,
     this.hospitalPushService,
     this.forms,
     this.identity,
@@ -791,6 +797,7 @@ class CoreShell extends StatelessWidget {
   final PatientRepository? patients;
   final HospitalRepository? hospital;
   final HospitalAlerts? hospitalAlerts;
+  final ClinicalDraftStore? clinicalDraftStore;
   final HospitalPushService? hospitalPushService;
   final FormRepository? forms;
   final IdentityRepository? identity;
@@ -2267,6 +2274,9 @@ class CoreShell extends StatelessWidget {
       patients: patients!,
       member: auth!.active!,
       alerts: hospitalAlerts!,
+      draftStore: clinicalDraftStore == null
+          ? null
+          : HospitalDraftStore(clinicalDraftStore!, auth!.active!),
       pushService: hospitalPushService,
       clinical: clinical,
       contextIsCurrent: hospitalWeightContext,
