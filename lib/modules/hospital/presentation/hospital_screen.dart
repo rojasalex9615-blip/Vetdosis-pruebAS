@@ -12,6 +12,7 @@ import '../../auth/domain/clinic_membership.dart';
 import '../../patients/domain/patient_repository.dart';
 import '../application/hospital_alerts.dart';
 import '../application/hospital_push_service.dart';
+import '../data/hospital_draft_store.dart';
 import '../domain/hospital_models.dart';
 import '../domain/hospital_care.dart';
 import 'hospital_care_form.dart';
@@ -32,6 +33,7 @@ class HospitalScreen extends StatefulWidget {
     required this.patients,
     required this.member,
     required this.alerts,
+    this.draftStore,
     this.pushService,
     this.onRecordMedication,
     this.clinical,
@@ -47,6 +49,7 @@ class HospitalScreen extends StatefulWidget {
   final PatientRepository patients;
   final ClinicMembership member;
   final HospitalAlerts alerts;
+  final HospitalDraftStore? draftStore;
   final HospitalPushService? pushService;
   final ClinicalRepository? clinical;
   final HospitalWeightCalculation? onCalculateWeight;
@@ -74,7 +77,12 @@ class _HospitalScreenState extends State<HospitalScreen> {
   @override
   void initState() {
     super.initState();
-    model = HospitalViewModel(widget.repository, widget.member, widget.alerts);
+    model = HospitalViewModel(
+      widget.repository,
+      widget.member,
+      widget.alerts,
+      draftStore: widget.draftStore,
+    );
     model.start();
   }
 
@@ -216,6 +224,8 @@ class _HospitalScreenState extends State<HospitalScreen> {
           stay: stay,
           kind: kind,
           reviewTypes: List.of(model.snapshot.reviewTypes),
+          draftStore: model.draftStore,
+          member: widget.member,
           save: (procedure, draft, times, delay, operation) => model
               .scheduleCare(stay, procedure, draft, times, delay, operation),
         ),
