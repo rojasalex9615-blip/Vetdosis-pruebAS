@@ -295,6 +295,43 @@ void main() {
     }
   });
 
+  test('Payment prefill preserves the amount form the gateway fingerprints', () {
+    for (final amount in ['500', '500.5', '0500.50']) {
+      final draft = AiOperationalTools.parsePaymentPrefill(
+        tool: 'payment.reference.prefill',
+        output: paymentJson.replaceFirst(
+          '"amount": "1250.50"',
+          '"amount": "$amount"',
+        ),
+      );
+      expect(draft.amount, amount);
+    }
+  });
+
+  test('Payment prefill requires a reference unless the method is cash', () {
+    expect(
+      () => AiOperationalTools.parsePaymentPrefill(
+        tool: 'payment.reference.prefill',
+        output: paymentJson.replaceFirst(
+          '"external_reference": "ref-synthetic"',
+          '"external_reference": ""',
+        ),
+      ),
+      throwsFormatException,
+    );
+    final cash = AiOperationalTools.parsePaymentPrefill(
+      tool: 'payment.reference.prefill',
+      output: paymentJson
+          .replaceFirst('"method": "transferencia"', '"method": "efectivo"')
+          .replaceFirst(
+            '"external_reference": "ref-synthetic"',
+            '"external_reference": ""',
+          ),
+    );
+    expect(cash.provider, 'caja');
+    expect(cash.externalReference, '');
+  });
+
   test('Confirmation is bound to actor, clinic, operation and exact payload', () {
     final payload = AiOperationalTools.parsePaymentPrefill(
       tool: 'payment.reference.prefill',
@@ -660,6 +697,43 @@ void main() {
       expect(operationalPayloadFingerprint(payload), '7dfc429a1df14b57');
     });
 
+    test('prepared draft accepts the gateway amount form and keeps it', () {
+      for (final amount in ['500', '500.5', '0500.50']) {
+        final draft = {
+          'direction': 'ingreso',
+          'method': 'transferencia',
+          'amount': amount,
+          'provider': 'Banco sintético',
+          'external_reference': 'ref-synthetic',
+          'occurred_at': '2026-12-05T22:30:00.000Z',
+          'notes': '',
+        };
+        final prepared = PreparedOperationalPayment.parse(
+          response: {
+            'draft': draft,
+            'confirmation': {
+              'actorId': 'user-a',
+              'clinicId': 'clinic-a',
+              'operationId':
+                  '0123456789abcdef0123456789abcdef0123456789abcdef',
+              'tool': 'payment.reference.prefill',
+              'fingerprint': operationalPayloadFingerprint(draft),
+              'issuedAt': 1800000000000,
+              'expiresAt': 1800000120000,
+            },
+          },
+          actorId: 'user-a',
+          clinicId: 'clinic-a',
+          operationId: '0123456789abcdef0123456789abcdef0123456789abcdef',
+        );
+        expect(prepared.draft.amount, amount);
+        expect(
+          AiOperationalTools.normalizePaymentPayload(draft)['amount'],
+          amount,
+        );
+      }
+    });
+
     test('prepared confirmation binds actor, clinic, operation and draft', () {
       final prepared = PreparedOperationalPayment.parse(
         response: preparedResponse(),
@@ -769,6 +843,34 @@ void main() {
       expect(
         operationalCommitMessage('tool_denied'),
         contains('permiso'),
+      );
+      expect(
+        operationalCommitMessage('confirmation_already_used'),
+        contains('ya se usó'),
+      );
+      expect(
+        operationalCommitMessage('confirmation_unknown'),
+        contains('no es válida'),
+      );
+      expect(
+        operationalCommitMessage('confirmation_signature_invalid'),
+        contains('no es válida'),
+      );
+      expect(
+        operationalCommitMessage('confirmation_malformed'),
+        contains('incompleta'),
+      );
+      expect(
+        operationalCommitMessage('confirmation_tool_mismatch'),
+        contains('herramienta'),
+      );
+      expect(
+        operationalCommitMessage('operational_confirmation_unavailable'),
+        contains('no puede emitir'),
+      );
+      expect(
+        operationalCommitMessage('operation_in_progress'),
+        contains('en curso'),
       );
     });
   });

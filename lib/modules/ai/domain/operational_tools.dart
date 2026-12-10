@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import '../../auth/domain/clinic_membership.dart';
 import 'ai_repository.dart';
-import '../../inventory/domain/inventory_models.dart';
 import '../../inventory/domain/inventory_repository.dart';
 import '../../patients/domain/patient_models.dart';
 import '../../patients/domain/patient_repository.dart';
@@ -172,15 +171,23 @@ class AiOperationalTools {
         !{'efectivo', 'transferencia', 'tarjeta'}.contains(method)) {
       throw const FormatException('Movimiento o medio inválido.');
     }
-    final rawAmount = requiredText('amount', 32);
-    final amount = Money.parse(rawAmount);
-    if (amount.cents <= BigInt.zero) {
-      throw const FormatException('El importe debe ser mayor que cero.');
+    // Keep the trimmed amount exactly as the gateway normalizes it (the server
+    // only trims), so the confirmation fingerprint matches. The limit mirrors
+    // `pay_report`/`inv_money`: up to 12 integer digits and two decimals.
+    final amount = requiredText('amount', 32);
+    if (!RegExp(r'^\d{1,12}(?:\.\d{1,2})?$').hasMatch(amount) ||
+        double.parse(amount) <= 0) {
+      throw const FormatException(
+        'Importe MXN con máximo dos decimales, sin separadores de miles.',
+      );
     }
     final provider = method == 'efectivo'
         ? 'caja'
         : requiredText('provider', 120);
     final reference = optionalText(decoded, 'external_reference', 240);
+    if (method != 'efectivo' && reference.isEmpty) {
+      throw const FormatException('Revisa external_reference.');
+    }
     final occurredAt = requiredText('occurred_at', 40);
     final instant = DateTime.tryParse(occurredAt);
     if (instant == null ||
@@ -197,7 +204,7 @@ class AiOperationalTools {
     return PaymentReferencePrefill(
       direction: direction,
       method: method,
-      amount: amount.decimal,
+      amount: amount,
       provider: provider,
       externalReference: reference,
       occurredAt: instant.toUtc().toIso8601String(),
@@ -446,8 +453,26 @@ String operationalCommitMessage(Object error) {
   const messages = {
     'operation_id_conflict':
         'La operación ya se usó con otros datos. Vuelve a preparar la referencia.',
+    'operation_in_progress':
+        'La operación está en curso. Espera y vuelve a consultar antes de reintentar.',
     'confirmation_expired':
         'La confirmación caducó. Vuelve a preparar la referencia.',
+    'confirmation_already_used':
+        'La confirmación ya se usó. Vuelve a preparar la referencia.',
+    'confirmation_nonce_conflict':
+        'La confirmación ya se usó. Vuelve a preparar la referencia.',
+    'confirmation_unknown':
+        'La confirmación no es válida en este servidor. Vuelve a preparar la referencia.',
+    'confirmation_signature_invalid':
+        'La confirmación no es válida. Vuelve a preparar la referencia.',
+    'confirmation_malformed':
+        'La confirmación está incompleta. Vuelve a preparar la referencia.',
+    'confirmation_missing':
+        'Falta la confirmación del servidor. Vuelve a preparar la referencia.',
+    'confirmation_tool_mismatch':
+        'La confirmación pertenece a otra herramienta.',
+    'operational_confirmation_unavailable':
+        'El servidor no puede emitir confirmaciones en este momento. Revisa la configuración o registra la referencia manualmente.',
     'confirmation_required': 'Falta la confirmación explícita.',
     'confirmation_payload_mismatch':
         'Los datos cambiaron desde que se preparó el borrador.',
