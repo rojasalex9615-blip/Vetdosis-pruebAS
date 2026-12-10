@@ -1,3 +1,4 @@
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
@@ -136,26 +137,16 @@ class _TestKey implements SecretKey {
   final List<int> _bytes;
   _TestKey() : _bytes = List.filled(32, 7);
   @override
-  List<int> extractBytes() => _bytes;
-  @override
   Future<List<int>> extract() async => _bytes;
 }
 
 class _TestCipher extends AndroidClinicalCipher {
   final ClinicalCipher _real;
-  _TestCipher(this._real) : super(const _StubKey());
+  _TestCipher(this._real);
   @override
   Future<String> seal(Map<String, Object?> payload, List<String> scope) =>
       _real.seal(payload, scope);
   @override
   Future<Map<String, Object?>> open(String envelope, List<String> scope) =>
       _real.open(envelope, scope);
-}
-
-class _StubKey implements SecretKey {
-  const _StubKey();
-  @override
-  List<int> extractBytes() => [];
-  @override
-  Future<List<int>> extract() async => [];
 }
