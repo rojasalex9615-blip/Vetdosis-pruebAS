@@ -29,6 +29,11 @@ flowchart LR
   entra al armazón. Sin sesión, la bienvenida pública.
 - **Salida de cualquier pantalla:** la cabecera (marca, saludo, clínica) lleva a
   cuenta; la barra inferior cambia de rama sin volver atrás.
+- **Centro de pendientes:** con sesión, se abre desde el menú lateral. Reúne
+  la cola existente, RCP local, cuidados hospitalarios cifrados, RPBI/protocolos
+  y tareas autorizadas, con filtros
+  por estado/apartado y búsqueda por contexto. Solo consulta; cada continuación
+  abre el apartado de origen. Los errores de consulta se muestran por fuente.
 - **Buscador transversal:** con sesión, la cabecera lleva una lupa que abre
   «Buscar en la clínica». Consulta solo los apartados que la cuenta ya puede
   abrir y cada resultado entra por la ruta de siempre.

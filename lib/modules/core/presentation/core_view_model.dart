@@ -28,6 +28,7 @@ class CoreViewModel extends ChangeNotifier {
   ClinicalBranch branch = ClinicalBranch.small;
   String screen = 'Inicio';
   String? activityPatientId;
+  String? activityStayId;
   String? activityInstructions;
   String? saveError;
   ThemeMode get themeMode => switch (settings.brightness) {
@@ -45,6 +46,7 @@ class CoreViewModel extends ChangeNotifier {
   /// un toque, así que no se pierde nada.
   void selectBranch(ClinicalBranch value) {
     activityPatientId = null;
+    activityStayId = null;
     activityInstructions = null;
     branch = value;
     screen = switch (value) {
@@ -56,8 +58,14 @@ class CoreViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void navigate(String value, {String? patientId, String? instructions}) {
+  void navigate(
+    String value, {
+    String? patientId,
+    String? instructions,
+    String? stayId,
+  }) {
     activityPatientId = patientId;
+    activityStayId = stayId;
     activityInstructions = instructions;
     screen = value;
     notifyListeners();

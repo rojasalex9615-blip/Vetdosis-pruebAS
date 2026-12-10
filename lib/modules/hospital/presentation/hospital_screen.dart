@@ -1,4 +1,5 @@
 import '../../../core/widgets/app_heading_scope.dart';
+import '../data/hospital_draft_store.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/neu_header_card.dart';
@@ -42,11 +43,15 @@ class HospitalScreen extends StatefulWidget {
     this.contextIsCurrent,
     this.sessionChanges,
     this.initialPatientId,
+    this.initialStayId,
+    this.draftStore,
     this.initialInstructions,
     this.monitoringEnabled = false,
   });
-  final String? initialPatientId;
+  final String? initialPatientId, initialStayId;
+  final HospitalDraftStore? draftStore;
   final String? initialInstructions;
+
   /// Enable only after the proposed monitoring RPC has been installed.
   final bool monitoringEnabled;
   final HospitalRepository repository;
@@ -73,8 +78,9 @@ class _HospitalScreenState extends State<HospitalScreen> {
   bool table = false;
   Iterable<HospitalStay> get visibleStays => model.snapshot.stays.where(
     (s) =>
-        widget.initialPatientId == null ||
-        s.patientId == widget.initialPatientId,
+        (widget.initialPatientId == null ||
+            s.patientId == widget.initialPatientId) &&
+        (widget.initialStayId == null || s.id == widget.initialStayId),
   );
 
   Future<void> openMonitoring(HospitalStay stay) async {
@@ -92,11 +98,10 @@ class _HospitalScreenState extends State<HospitalScreen> {
           stay: stay,
           member: widget.member,
           loadRows: () => monitoring.rows(widget.member, stay),
-          append: (payload, operationId) => monitoring.append(
-            widget.member, stay, payload, operationId,
-          ),
-          contextIsCurrent: () => mounted &&
-              (widget.contextIsCurrent?.call(widget.member) ?? true),
+          append: (payload, operationId) =>
+              monitoring.append(widget.member, stay, payload, operationId),
+          contextIsCurrent: () =>
+              mounted && (widget.contextIsCurrent?.call(widget.member) ?? true),
           canWrite: model.snapshot.permissions?['hospital.report'] == true,
         ),
       ),
@@ -241,6 +246,11 @@ class _HospitalScreenState extends State<HospitalScreen> {
   }
 
   Future<void> scheduleCare(HospitalStay stay, HospitalCareKind kind) async {
+    bool current() =>
+        mounted &&
+        !model.disposed &&
+        (widget.contextIsCurrent?.call(widget.member) ?? true);
+    if (!current() || !model.canScheduleCare) return;
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -248,8 +258,20 @@ class _HospitalScreenState extends State<HospitalScreen> {
           stay: stay,
           kind: kind,
           reviewTypes: List.of(model.snapshot.reviewTypes),
-          save: (procedure, draft, times, delay, operation) => model
-              .scheduleCare(stay, procedure, draft, times, delay, operation),
+          draftStore: widget.draftStore,
+          member: widget.member,
+          isCurrent: current,
+          sessionChanges: widget.sessionChanges,
+          save: (procedure, draft, times, delay, operation) => current()
+              ? model.scheduleCare(
+                  stay,
+                  procedure,
+                  draft,
+                  times,
+                  delay,
+                  operation,
+                )
+              : Future.value(false),
         ),
       ),
     );
@@ -854,7 +876,9 @@ class _HospitalScreenState extends State<HospitalScreen> {
                                     widget.sessionChanges ?? widget.alerts,
                                 isCurrent: () =>
                                     mounted &&
-                                    (widget.contextIsCurrent?.call(widget.member) ??
+                                    (widget.contextIsCurrent?.call(
+                                          widget.member,
+                                        ) ??
                                         true),
                               ),
                             ),
@@ -903,6 +927,12 @@ class _HospitalScreenState extends State<HospitalScreen> {
               model.alarmError!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
+          if (widget.initialStayId != null &&
+              !model.busy &&
+              visibleStays.isEmpty)
+            const Text(
+              'La estancia del borrador no aparece en la hoja disponible. Revisa su estado y tus permisos antes de continuar.',
+            ),
           const SizedBox(height: 16),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -919,20 +949,26 @@ class _HospitalScreenState extends State<HospitalScreen> {
                     if (date != null && mounted) setState(() => day = date);
                   },
                   icon: const Icon(VetIcons.calendar, size: 18),
-                  label: Text('Fecha: ${day.toIso8601String().substring(0, 10)}'),
+                  label: Text(
+                    'Fecha: ${day.toIso8601String().substring(0, 10)}',
+                  ),
                 ),
                 const SizedBox(width: 8),
-                glowChip(ChoiceChip(
-                  label: const Text('Fichas por jaula'),
-                  selected: !table,
-                  onSelected: (_) => setState(() => table = false),
-                )),
+                glowChip(
+                  ChoiceChip(
+                    label: const Text('Fichas por jaula'),
+                    selected: !table,
+                    onSelected: (_) => setState(() => table = false),
+                  ),
+                ),
                 const SizedBox(width: 8),
-                glowChip(ChoiceChip(
-                  label: const Text('Paciente × hora'),
-                  selected: table,
-                  onSelected: (_) => setState(() => table = true),
-                )),
+                glowChip(
+                  ChoiceChip(
+                    label: const Text('Paciente × hora'),
+                    selected: table,
+                    onSelected: (_) => setState(() => table = true),
+                  ),
+                ),
               ],
             ),
           ),
