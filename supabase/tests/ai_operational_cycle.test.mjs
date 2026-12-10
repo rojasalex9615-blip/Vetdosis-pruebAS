@@ -97,6 +97,28 @@ test("prepare is denied before producing a draft", async () => {
   await assert.rejects(prepare({ authorize: deny }), /tool_denied/);
 });
 
+test("an async confirmation store is awaited on issue and consume", async () => {
+  const issued = [];
+  const consumed = [];
+  const asyncStore = {
+    async issue(confirmation) {
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      issued.push(confirmation.nonce);
+      return confirmation;
+    },
+    async consume(confirmation) {
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      consumed.push(confirmation.nonce);
+      return true;
+    },
+  };
+  const { effect } = await prepare({ confirmations: asyncStore });
+  assert.equal(issued.length, 1);
+  const result = await commit(effect, asyncStore);
+  assert.equal(result.status, "committed");
+  assert.deepEqual(consumed, issued);
+});
+
 test("prepare refuses to issue a confirmation without a server secret", async () => {
   await assert.rejects(
     prepare({ confirmationSecret: "short" }),

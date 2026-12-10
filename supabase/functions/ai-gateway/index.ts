@@ -27,6 +27,38 @@ const operationalTools = ["payment.reference.prefill"];
 const operationalConfirmationSecret =
   Deno.env.get("OPERATIONAL_CONFIRMATION_SECRET") ?? "";
 const operationalConfirmationReady = operationalConfirmationSecret.length >= 32;
+// `database` persists nonces in private.vet_operational_confirmations (19B);
+// `memory` keeps the sandbox store. Production should set `database`.
+const operationalConfirmationMode =
+  (Deno.env.get("OPERATIONAL_CONFIRMATION_STORE") ?? "memory").toLowerCase();
+const databaseConfirmationStore = (user: any) => ({
+  async issue(confirmation: any) {
+    const { error } = await user.rpc("operational_confirmation_issue", {
+      p_nonce: confirmation.nonce,
+      p_clinic: confirmation.clinicId,
+      p_operation: confirmation.operationId,
+      p_tool: confirmation.tool,
+      p_fingerprint: confirmation.fingerprint,
+      p_payload_hash: confirmation.payloadHash,
+      p_issued_at: new Date(confirmation.issuedAt).toISOString(),
+      p_expires_at: new Date(confirmation.expiresAt).toISOString(),
+    });
+    if (error) throw new Error(error.message || "confirmation_store_error");
+    return confirmation;
+  },
+  async consume(confirmation: any) {
+    const { error } = await user.rpc("operational_confirmation_consume", {
+      p_nonce: confirmation.nonce,
+      p_clinic: confirmation.clinicId,
+      p_operation: confirmation.operationId,
+      p_tool: confirmation.tool,
+      p_fingerprint: confirmation.fingerprint,
+      p_payload_hash: confirmation.payloadHash,
+    });
+    if (error) throw new Error(error.message || "confirmation_store_error");
+    return true;
+  },
+});
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -70,6 +102,9 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     { auth: { persistSession: false } },
   );
+  const operationalConfirmationStore = operationalConfirmationMode === "database"
+    ? databaseConfirmationStore(user)
+    : operationalConfirmations;
   let claimed: string | null = null;
   try {
     const body = await req.text();
@@ -183,7 +218,7 @@ Deno.serve(async (req) => {
           explicitlyConfirmed: input.confirmed === true,
           authorize: () => betaAccess(user, true, input.clinic),
           receipts: operationalReceipts,
-          confirmations: operationalConfirmations,
+          confirmations: operationalConfirmationStore,
           confirmationSecret: operationalConfirmationSecret,
           commit: async ({ payload, clinicId, operationId }: any) => {
             const { data, error } = await user.rpc("pay_report", {
@@ -293,7 +328,7 @@ Deno.serve(async (req) => {
           clinicId: r.clinic_id,
           operationId: input.operation,
           authorize: () => betaAccess(user, true, r.clinic_id),
-          confirmations: operationalConfirmations,
+          confirmations: operationalConfirmationStore,
           confirmationSecret: operationalConfirmationSecret,
         });
         if (effect.kind !== "draft") {
