@@ -370,9 +370,13 @@ class _CommercialPackageDoseScreenState
               const Text(
                 'La pauta pertenece a la formulación y presentación específica '
                 'del laboratorio. No se sustituye por la dosis general del '
-                'principio activo. Hasta cotejar cada ficha, los datos se '
-                'transcriben del empaque y no se precargan automáticamente.',
+                'principio activo.',
               ),
+              if (preloadedPauta != null)
+                const Text(
+                  'Pauta precargada para revisión. Coteja todos los datos con '
+                  'el empaque original antes de calcular.',
+                ),
               if (preloadedPauta == null) ...[
                 const SizedBox(height: 8),
                 Text(

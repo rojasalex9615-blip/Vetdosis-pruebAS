@@ -1639,6 +1639,7 @@ class CoreShell extends StatelessWidget {
                 'Caja',
                 'Escanear producto',
                 'Exóticos',
+                'Dashboard Exóticos',
               }.contains(model.screen)
           ? AccentGlow(
               color: VetColors.violet,

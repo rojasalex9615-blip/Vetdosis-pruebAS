@@ -30,7 +30,12 @@ void main() {
     await t.pumpWidget(VetDosisApp(model: core, auth: auth));
     await t.pumpAndSettle();
 
-    for (final screen in ['Caja', 'Escanear producto', 'Exóticos']) {
+    for (final screen in [
+      'Caja',
+      'Escanear producto',
+      'Exóticos',
+      'Dashboard Exóticos',
+    ]) {
       core.navigate(screen);
       await t.pumpAndSettle();
       expect(
