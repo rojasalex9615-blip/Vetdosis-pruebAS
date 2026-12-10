@@ -155,6 +155,7 @@ export function validatePaymentPrefill(payload) {
 
 const noncePattern = /^[a-f0-9]{48}$/;
 const signaturePattern = /^[a-f0-9]{64}$/;
+const payloadHashPattern = /^[a-f0-9]{64}$/;
 const minimumSecretLength = 32;
 const encoder = new TextEncoder();
 
@@ -189,6 +190,20 @@ async function hmacHex(secret, message) {
   ).join("");
 }
 
+// SHA-256 of the canonical payload. The HMAC binds this digest instead of
+// relying only on the 64-bit FNV-1a fingerprint, so a collision in the
+// non-cryptographic fingerprint cannot substitute another payload.
+async function payloadHashHex(payload) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    encoder.encode(canonicalJson(payload)),
+  );
+  return Array.from(
+    new Uint8Array(digest),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
 function signaturesMatch(left, right) {
   if (
     typeof left !== "string" || typeof right !== "string" ||
@@ -207,6 +222,7 @@ const confirmationBinding = (confirmation) => ({
   operationId: confirmation.operationId,
   tool: confirmation.tool,
   fingerprint: confirmation.fingerprint,
+  payloadHash: confirmation.payloadHash,
   nonce: confirmation.nonce,
   issuedAt: confirmation.issuedAt,
   expiresAt: confirmation.expiresAt,
@@ -246,6 +262,7 @@ export async function createOperationalConfirmation({
     operationId,
     tool,
     fingerprint: payloadFingerprint(payload),
+    payloadHash: await payloadHashHex(payload),
     nonce,
     issuedAt: now,
     expiresAt: now + ttlMs,
@@ -288,7 +305,10 @@ export async function verifyOperationalConfirmation({
   if (confirmation.fingerprint !== payloadFingerprint(payload)) {
     throw new Error("confirmation_payload_mismatch");
   }
+  const expectedPayloadHash = await payloadHashHex(payload);
   if (
+    typeof confirmation.payloadHash !== "string" ||
+    !payloadHashPattern.test(confirmation.payloadHash) ||
     typeof confirmation.nonce !== "string" ||
     !noncePattern.test(confirmation.nonce) ||
     typeof confirmation.issuedAt !== "number" ||
@@ -296,6 +316,9 @@ export async function verifyOperationalConfirmation({
     !signaturePattern.test(confirmation.signature)
   ) {
     throw new Error("confirmation_malformed");
+  }
+  if (confirmation.payloadHash !== expectedPayloadHash) {
+    throw new Error("confirmation_payload_mismatch");
   }
   const expected = await hmacHex(
     secret,

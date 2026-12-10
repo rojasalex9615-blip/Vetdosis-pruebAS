@@ -282,6 +282,40 @@ test("a tampered signed field invalidates the signature", async () => {
   );
 });
 
+test("the confirmation binds a SHA-256 payload hash", async () => {
+  const { effect, confirmations } = await prepare();
+  assert.match(effect.confirmation.payloadHash, /^[a-f0-9]{64}$/);
+  const tampered = { ...effect.confirmation, payloadHash: "0".repeat(64) };
+  await assert.rejects(
+    commit({ draft: effect.draft, confirmation: tampered }, confirmations),
+    /confirmation_payload_mismatch|confirmation_signature_invalid/,
+  );
+  const missing = { ...effect.confirmation, payloadHash: undefined };
+  await assert.rejects(
+    commit({ draft: effect.draft, confirmation: missing }, confirmations),
+    /confirmation_malformed/,
+  );
+});
+
+test("a valid signature for another payload is rejected", async () => {
+  const { effect, confirmations } = await prepare();
+  const otherDraft = { ...effect.draft, amount: "999.00" };
+  const otherConfirmation = await createOperationalConfirmation({
+    actorId: actor,
+    clinicId: clinic,
+    operationId: operation,
+    tool: "payment.reference.prefill",
+    payload: otherDraft,
+    secret,
+    now,
+  });
+  confirmations.issue(otherConfirmation, now);
+  await assert.rejects(
+    commit({ draft: effect.draft, confirmation: otherConfirmation }, confirmations),
+    /confirmation_payload_mismatch|confirmation_signature_invalid/,
+  );
+});
+
 test("a confirmation that the server never issued is rejected", async () => {
   const { effect } = await prepare();
   await assert.rejects(
