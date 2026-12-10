@@ -94,7 +94,9 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
   void dispose() {
     drafts.dispose();
     exit.dispose();
-    for (final c in [food, portion, device, instructions, delay]) c.dispose();
+    for (final c in [food, portion, device, instructions, delay]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -145,22 +147,29 @@ class _HospitalCareFormState extends State<HospitalCareForm> {
     setState(() { busy = true; error = null; });
     try {
       if (!reviewed) throw const FormatException('Revisa paciente, indicaciones y horarios antes de guardar.');
-      if (!widget.reviewTypes.any((t) => t.id == procedure))
+      if (!widget.reviewTypes.any((t) => t.id == procedure)) {
         throw const FormatException('Selecciona el tipo de procedimiento configurado por la clínica.');
+      }
       final draft = HospitalCareDraft(kind: widget.kind, food: food.text,
         portion: portion.text, unit: unit ?? '', device: device.text, instructions: instructions.text);
       final times = schedule();
       final escalation = int.tryParse(delay.text.trim());
-      if (escalation == null || escalation < 1 || escalation > 120)
+      if (escalation == null || escalation < 1 || escalation > 120) {
         throw const FormatException('Indica entre 1 y 120 minutos para el aviso de retraso.');
+      }
       final fingerprint = jsonEncode([procedure, draft.label, draft.details,
         times.map((t) => t.toIso8601String()).toList(), escalation]);
       if (attempted != null && attempted != fingerprint) operation = newOperationId();
       attempted = fingerprint;
       final ok = await widget.save(procedure!, draft, times, escalation, operation);
       if (!mounted) return;
-      if (ok) { await drafts.clear(); exit.close(context); }
-      else setState(() => error = 'No se pudo guardar. Actualiza la hoja y revisa si la orden ya aparece antes de repetirla.');
+      if (ok) {
+        await drafts.clear();
+        if (!mounted) return;
+        exit.close(context);
+      } else {
+        setState(() => error = 'No se pudo guardar. Actualiza la hoja y revisa si la orden ya aparece antes de repetirla.');
+      }
     } on FormatException catch (e) { if (mounted) setState(() => error = e.message.toString());
     } catch (_) { if (mounted) setState(() => error = 'No se pudo confirmar el guardado. Actualiza la hoja antes de repetirlo.');
     } finally { if (mounted) setState(() => busy = false); }
