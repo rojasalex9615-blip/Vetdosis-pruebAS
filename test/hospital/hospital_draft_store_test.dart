@@ -1,3 +1,4 @@
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
@@ -12,13 +13,14 @@ void main() {
     userId: 'user-test',
     clinicId: 'clinic-test',
     role: ClinicRole.admin,
-    displayName: 'Test',
     clinicName: 'Clinica Test',
   );
 
   setUp(() async {
-    final db = await databaseFactoryMemory.createDatabase();
-    final cipher = ClinicalCipher(_TestKey());
+    final db = await databaseFactoryMemory.openDatabase(
+      'draft-test-${DateTime.now().microsecondsSinceEpoch}',
+    );
+    final cipher = ClinicalCipher(SecretKey(List.filled(32, 7)));
     final store = ClinicalDraftStore(db, cipher: _TestCipher(cipher));
     drafts = HospitalDraftStore(store, member);
   });
@@ -76,32 +78,13 @@ void main() {
   });
 }
 
-class _TestKey implements SecretKey {
-  final List<int> _bytes;
-  _TestKey() : _bytes = List.filled(32, 7);
-  @override
-  List<int> extractBytes() => _bytes;
-  @override
-  Future<List<int>> extract() async => _bytes;
-}
-
 class _TestCipher extends AndroidClinicalCipher {
   final ClinicalCipher _real;
-  _TestCipher(this._real) : super(const _StubKey());
-
+  _TestCipher(this._real);
   @override
   Future<String> seal(Map<String, Object?> payload, List<String> scope) =>
       _real.seal(payload, scope);
-
   @override
-  Future<Map<String, Object?>> open(String envelope, List<String> scope) =>
+  Future<Map<String, Object?>?> open(String envelope, List<String> scope) =>
       _real.open(envelope, scope);
-}
-
-class _StubKey implements SecretKey {
-  const _StubKey();
-  @override
-  List<int> extractBytes() => [];
-  @override
-  Future<List<int>> extract() async => [];
 }

@@ -17,7 +17,6 @@ void main() {
     userId: 'user-test',
     clinicId: 'clinic-test',
     role: ClinicRole.admin,
-    displayName: 'Test',
     clinicName: 'Clinica Test',
   );
   final stay = HospitalStay(
@@ -32,8 +31,10 @@ void main() {
   );
 
   setUp(() async {
-    final db = await databaseFactoryMemory.createDatabase();
-    final cipher = ClinicalCipher(_TestKey());
+    final db = await databaseFactoryMemory.openDatabase(
+      'test-${DateTime.now().microsecondsSinceEpoch}',
+    );
+    final cipher = ClinicalCipher(SecretKey(List.filled(32, 7)));
     final store = ClinicalDraftStore(db, cipher: _TestCipher(cipher));
     drafts = HospitalDraftStore(store, member);
   });
@@ -100,7 +101,7 @@ void main() {
   });
 
   testWidgets('limpia el borrador tras guardar exitosamente', (tester) async {
-    await drafts.save('pat-1', 'stay-1', 'care-checks', {
+    await drafts.save('pat-1', 'stay-1', 'care-catheterReview', {
       'device': 'Catéter',
       'instructions': 'Revisar permeabilidad',
       'procedure': 'proc-2',
@@ -110,8 +111,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: HospitalCareForm(
         stay: stay,
-        kind: HospitalCareKind.checks,
-        reviewTypes: const [HospitalReviewType('proc-2', 'Revisión')],
+        kind: HospitalCareKind.catheterReview,
+        reviewTypes: const [HospitalReviewType('proc-2', 'Revisión de catéter')],
         save: (_, __, ___, ____, _____) async => true,
         draftStore: drafts,
         member: member,
@@ -128,16 +129,9 @@ void main() {
     await tester.tap(saveButton);
     await tester.pumpAndSettle(const Duration(seconds: 3));
 
-    final remaining = await drafts.load('pat-1', 'stay-1', 'care-checks');
+    final remaining = await drafts.load('pat-1', 'stay-1', 'care-catheterReview');
     expect(remaining, isNull);
   });
-}
-
-class _TestKey implements SecretKey {
-  final List<int> _bytes;
-  _TestKey() : _bytes = List.filled(32, 7);
-  @override
-  Future<List<int>> extract() async => _bytes;
 }
 
 class _TestCipher extends AndroidClinicalCipher {
