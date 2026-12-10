@@ -86,4 +86,23 @@ void main() {
     expect(tile.onTap, isNull);
     expect(opened, isFalse);
   });
+
+  testWidgets('abre detalle del evento sin cambiar de paciente', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PatientChronologyScreen(
+          patient: patient,
+          events: [event],
+          activity: activity,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Consulta SOAP'));
+    await tester.pumpAndSettle();
+    expect(find.text('Motivo: Control'), findsOneWidget);
+    expect(find.text('Registrado por: u1'), findsOneWidget);
+    expect(find.textContaining('Otro paciente'), findsNothing);
+  });
 }

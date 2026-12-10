@@ -12,8 +12,8 @@ class PatientChronologyEntry {
   final String? day;
 
   DateTime get date => event == null
-      ? (DateTime.tryParse('${day!}T${activity!.localTime}') ??
-            DateTime.parse(day!))
+      ? (DateTime.tryParse('${day!}T${activity!.localTime}Z') ??
+            DateTime.parse('${day!}T00:00:00Z'))
       : eventClinicalDate(event!);
 
   String get source =>

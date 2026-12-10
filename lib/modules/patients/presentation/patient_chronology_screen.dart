@@ -48,32 +48,82 @@ class PatientChronologyScreen extends StatelessWidget {
               padding: EdgeInsets.only(top: 20),
               child: Text('Sin registros disponibles para este paciente.'),
             ),
-          for (final entry in entries)
-            Card(
-              child: ListTile(
-                title: Text(
-                  entry.event?.kind.label ?? entry.activity!.kind.label,
-                ),
-                subtitle: Text(
-                  '${entry.date.day}/${entry.date.month}/${entry.date.year} · '
-                  '${entry.source}'
-                  '${entry.event == null || eventReason(entry.event!).isEmpty ? '' : ' · ${eventReason(entry.event!)}'}'
-                  '${entry.activity == null ? '' : ' · ${entry.activity!.detail}'}',
-                ),
-                onTap:
-                    entry.activity == null ||
-                        onOpenActivity == null ||
-                        canOpenActivity?.call(entry.activity!.destination) !=
-                            true
-                    ? null
-                    : () => onOpenActivity!(
-                        entry.activity!.destination,
-                        patient.id,
-                      ),
-              ),
-            ),
+          for (final entry in entries) Card(child: _entryTile(entry)),
         ],
       ),
     );
+  }
+
+  Widget _entryTile(PatientChronologyEntry entry) {
+    final date = '${entry.date.day}/${entry.date.month}/${entry.date.year}';
+    final event = entry.event;
+    if (event != null) {
+      final recordedDate =
+          event.kind == EventKind.preventive &&
+          event.data['preventive_version'] == 1 &&
+          event.data['date_precision'] != 'exact';
+      return ExpansionTile(
+        title: Text(
+          event.data['record_type'] == 'clinical_history'
+              ? 'Historia clínica'
+              : event.kind.label,
+        ),
+        subtitle: Text(
+          '$date · ${entry.source}'
+          '${recordedDate ? ' · fecha de registro' : ''}'
+          '${eventReason(event).isEmpty ? '' : ' · ${eventReason(event)}'}',
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final field in _visibleFields(event))
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('${field.$1}: ${field.$2}'),
+            ),
+          const SizedBox(height: 6),
+          Text('Registrado por: ${event.createdBy}'),
+          if (event.formDocumentId != null || event.clinicalCaseId != null)
+            const Text(
+              'Documento vinculado: consulta el caso clínico del expediente.',
+            ),
+        ],
+      );
+    }
+    final row = entry.activity!;
+    return ListTile(
+      title: Text(row.kind.label),
+      subtitle: Text(
+        '$date · ${entry.source} · ${row.detail}'
+        '${row.responsible.isEmpty ? '' : ' · ${row.responsible}'}',
+      ),
+      onTap:
+          onOpenActivity == null ||
+              canOpenActivity?.call(row.destination) != true
+          ? null
+          : () => onOpenActivity!(row.destination, patient.id),
+    );
+  }
+
+  List<(String, String)> _visibleFields(PatientEvent event) {
+    const labels = <String, String>{
+      'reason': 'Motivo',
+      'subjective': 'Subjetivo',
+      'objective': 'Objetivo',
+      'assessment': 'Valoración',
+      'plan': 'Plan',
+      'kg': 'Peso (kg)',
+      'substance': 'Sustancia',
+      'reaction': 'Reacción',
+      'type': 'Tipo',
+      'product': 'Producto',
+      'procedure': 'Procedimiento',
+      'notes': 'Notas',
+    };
+    return [
+      for (final field in labels.entries)
+        if ('${event.data[field.key] ?? ''}'.trim().isNotEmpty)
+          (field.value, '${event.data[field.key]}'),
+    ];
   }
 }
