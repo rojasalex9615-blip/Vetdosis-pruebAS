@@ -8,6 +8,7 @@ import '../../doses/domain/pauta_farmacologica.dart';
 import '../../doses/presentation/farmacologico_views.dart';
 import '../../doses/presentation/vademecum_views.dart';
 import '../data/reference_library_repository.dart';
+import 'consolidated_reference_screen.dart';
 
 /// Pantalla completa de la biblioteca: la envoltura del panel.
 class ReferenceLibraryScreen extends StatelessWidget {
@@ -398,6 +399,29 @@ class _ReferenceLibraryPanelState extends State<ReferenceLibraryPanel> {
           ),
         ),
         const SizedBox(height: 10),
+        if (widget.repository is ConsolidatedReferenceRepository)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OutlinedButton.icon(
+              icon: const Icon(VetIcons.book),
+              label: const Text('Consultar catálogo documental beta'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ConsolidatedReferenceScreen(
+                    repository: widget.repository as ConsolidatedReferenceRepository,
+                    clinicId: widget.clinicId,
+                    initialSection: switch (section) {
+                      'fisiologia' => 'physiology',
+                      'laboratorio' => 'laboratory',
+                      'farmacologia' => 'ingredients',
+                      _ => 'products',
+                    },
+                    initialSearch: searchController.text.trim(),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (widget.showSections) ...[
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
