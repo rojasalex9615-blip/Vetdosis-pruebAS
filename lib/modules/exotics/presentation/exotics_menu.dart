@@ -672,17 +672,17 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         VetIcons.alertTriangle,
                         size: 15,
-                        color: VetColors.warning,
+                        color: VetColors.warningOn(context),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           f.advertencia,
                           style: textTheme.bodySmall?.copyWith(
-                            color: VetColors.warning,
+                            color: VetColors.warningOn(context),
                           ),
                         ),
                       ),

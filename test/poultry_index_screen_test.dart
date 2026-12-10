@@ -14,8 +14,11 @@ void main() {
       if (find.byType(TextField).evaluate().isNotEmpty) break;
     }
     expect(find.text('Índices productivos avícolas'), findsOneWidget);
-    expect(find.textContaining('existencia_actual*100'), findsOneWidget);
-    expect(find.textContaining('sin_verificar'), findsWidgets);
+    // Ajuste de etiqueta (bloque visual 10-dic): la fórmula y el estado se
+    // muestran legibles ('Existencia actual × 100 / Existencia inicial',
+    // 'Sin verificar'); la operación del índice no cambia.
+    expect(find.textContaining('Existencia actual × 100 /'), findsOneWidget);
+    expect(find.textContaining('Sin verificar'), findsWidgets);
 
     // Viabilidad: 980/1000 = 98 %.
     await tester.enterText(find.byType(TextField).at(0), '980');
