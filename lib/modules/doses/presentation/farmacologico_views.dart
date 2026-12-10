@@ -372,9 +372,7 @@ class _PautaCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  pauta.dosisMin == null
-                      ? 'Sin rango numérico: se lee, no se calcula.'
-                      : 'Unidad no convertible al peso: se lee, no se calcula.',
+                  pauta.motivoCalculoNoDisponible!,
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontStyle: FontStyle.italic,
                   ),

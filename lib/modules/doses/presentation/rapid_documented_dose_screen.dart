@@ -132,7 +132,9 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
           if (query.trim().isNotEmpty && matches.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text('No hay pautas documentadas para esta búsqueda y especie.'),
+              child: Text(
+                'No hay pautas documentadas para esta búsqueda y especie.',
+              ),
             ),
           for (final item in drug == null ? matches : const <PrincipioActivo>[])
             ListTile(
@@ -176,7 +178,10 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
         ],
         if (pauta != null) ...[
           const SizedBox(height: 12),
-          Text('Fuente: ${pauta!.cita}', style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            'Fuente: ${pauta!.cita}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: weight,
@@ -186,9 +191,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
           ),
           const SizedBox(height: 12),
           if (!pauta!.calculable)
-            const Text(
-              'La unidad de esta pauta no permite calcular una dosis por peso. Consulta la fuente original.',
-            )
+            Text(pauta!.motivoCalculoNoDisponible!)
           else if (result != null)
             Card(
               child: Padding(
@@ -246,7 +249,11 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                         await Clipboard.setData(ClipboardData(text: text));
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Cálculo copiado con su fuente y advertencias.')),
+                            const SnackBar(
+                              content: Text(
+                                'Cálculo copiado con su fuente y advertencias.',
+                              ),
+                            ),
                           );
                         }
                       },
