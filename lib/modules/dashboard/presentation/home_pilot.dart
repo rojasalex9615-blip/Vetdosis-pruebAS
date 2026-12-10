@@ -207,6 +207,7 @@ class HomeModuleGrid extends StatelessWidget {
     required this.actions,
     required this.onNavigate,
     this.details = const {},
+    this.favorites = const {},
   });
   final List<(String, String)> actions;
 
@@ -215,6 +216,9 @@ class HomeModuleGrid extends StatelessWidget {
   /// Solo se pinta la de los modulos que traen una: un dato consultado
   /// («12 activos») o una pista de para que sirve. Nunca una cifra inventada.
   final Map<String, String> details;
+
+  /// Rutas marcadas como favoritas por el usuario. Esto es solo presentación.
+  final Set<String> favorites;
   final ValueChanged<String> onNavigate;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -252,11 +256,27 @@ class HomeModuleGrid extends StatelessWidget {
                             size: 48,
                           ),
                           const SizedBox(height: 12),
-                          Text(
-                            actions[i].$1,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.labelLarge
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  actions[i].$1,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.labelLarge
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                              if (favorites.contains(actions[i].$2)) ...[
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.star_rounded,
+                                  size: 16,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  semanticLabel: 'Favorito',
+                                ),
+                              ],
+                            ],
                           ),
                           if (details[actions[i].$2] != null)
                             Padding(
