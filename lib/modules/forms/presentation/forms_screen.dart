@@ -111,6 +111,25 @@ class _FormsScreenState extends State<FormsScreen> {
     if (mounted) await model.load();
   }
 
+  /// Duplica una plantilla limpiando identificadores/datos de paciente para
+  /// reutilizarla sin arrastrar datos de otro paciente.
+  Future<void> reuseTemplate(FormTemplateVersion version) async {
+    final cleaned = FormTemplateVersion(
+      version.id,
+      version.templateId,
+      version.version,
+      cleanReusableTemplate(version.schema),
+      version.clinicId,
+      version.responsibleId,
+      version.baseVersionId,
+      false,
+      reason: '',
+      createdBy: version.createdBy,
+      createdAt: version.createdAt,
+    );
+    await editor(cleaned);
+  }
+
   void message(String text) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -376,6 +395,16 @@ class _FormsScreenState extends State<FormsScreen> {
                                 ? 'Crear copia / formato propio'
                                 : 'Editar en nueva versión',
                           ),
+                        ),
+                      if (model.canEditTemplates &&
+                          (model.templateKnown ||
+                              widget.member.role == ClinicRole.admin ||
+                              version.responsibleId == widget.member.userId))
+                        TextButton(
+                          onPressed: model.busy
+                              ? null
+                              : () => reuseTemplate(version),
+                          child: const Text('Duplicar para reutilizar (sin datos de paciente)'),
                         ),
                       if (model.canEditTemplates &&
                           version.clinicId != null &&
