@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/doses/domain/manufacturer_pauta.dart';
+import 'package:vetdosis_pro/modules/doses/presentation/commercial_package_dose_screen.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/pauta_dose_calculator_screen.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/vademecum_views.dart';
 
@@ -139,7 +140,7 @@ void main() {
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(find.byType(PautaDoseCalculatorScreen), findsOneWidget);
+    expect(find.byType(CommercialPackageDoseScreen), findsOneWidget);
     expect(find.text('Dato en revisión, no usar en pacientes'), findsOneWidget);
   });
 
