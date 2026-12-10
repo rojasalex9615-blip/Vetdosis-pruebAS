@@ -83,11 +83,14 @@ cuando se estabilice #250. No cerrar #31/#202 automáticamente.
 
 ## Conciliación y entrega remota
 
-La rama está publicada. Crear PR está bloqueado por GitHub: GraphQL devuelve
-`Something went wrong while executing your query` y REST devuelve HTTP 500 con
-cuerpo vacío; también falló la herramienta conectada. Se verificó permiso push/admin,
-comparación remota correcta (12 archivos, un commit funcional) y ausencia de PR.
-No se presenta el push como integración ni revisión aprobada.
+La rama está publicada y el **PR borrador #253** ya existe:
+https://github.com/rojasalex9615-blip/Vetdosis-pruebAS/pull/253
+
+Los primeros intentos fallaron: GraphQL devolvió `Something went wrong while
+executing your query`, REST HTTP 500 con cuerpo vacío y la herramienta conectada
+un error interno. Después GitHub se recuperó y permitió crear #253. Se verificaron
+el PR y la rama remota. No se presenta el borrador como integración ni revisión
+aprobada. CI debe consultarse en #253; los resultados anteriores son locales.
 
 Durante esta ejecución otra sesión recibió UX02 (#31, 7593632453). La novedad
 posterior 7594138201 aclara que Ale le indicó pausar UX02 porque se ejecuta en
