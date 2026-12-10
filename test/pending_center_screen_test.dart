@@ -40,6 +40,7 @@ void main() {
             onOpen: opened.add,
             verifyAccess: () async => const Duration(hours: 1),
             clinicName: 'Clínica sintética',
+            unavailableSources: const ['Hospitalización local'],
           ),
         ),
       );
@@ -47,7 +48,7 @@ void main() {
       expect(find.text('Borrador sintético'), findsOneWidget);
       expect(
         find.textContaining(
-          'Los borradores de hospitalización se revisan desde Hospitalización.',
+          'No se consulta en esta sesión: Hospitalización local.',
         ),
         findsOneWidget,
       );

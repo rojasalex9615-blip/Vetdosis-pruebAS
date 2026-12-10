@@ -15,6 +15,7 @@ class PendingCenterScreen extends StatefulWidget {
     required this.onOpen,
     required this.verifyAccess,
     required this.clinicName,
+    this.unavailableSources = const [],
   });
   final List<PendingSource> sources;
   final bool Function() isCurrent;
@@ -22,6 +23,7 @@ class PendingCenterScreen extends StatefulWidget {
   final Future<Duration> Function() verifyAccess;
   final ValueChanged<PendingEntry> onOpen;
   final String clinicName;
+  final List<String> unavailableSources;
   @override
   State<PendingCenterScreen> createState() => _PendingCenterScreenState();
 }
@@ -153,6 +155,7 @@ class _PendingCenterScreenState extends State<PendingCenterScreen>
                     entry.patientId,
                     entry.caseId,
                     entry.episodeId,
+                    entry.stayId,
                   ]
                   .whereType<String>()
                   .join(' ')
@@ -178,9 +181,13 @@ class _PendingCenterScreenState extends State<PendingCenterScreen>
             ),
             const SizedBox(height: 8),
             const Text(
-              'Vista de las fuentes disponibles. Los borradores locales pertenecen a este dispositivo; no equivalen a registros confirmados. Los borradores de hospitalización se revisan desde Hospitalización. Otros borradores se consultan en su apartado de origen.',
+              'Vista de las fuentes disponibles. Los borradores locales pertenecen a este dispositivo; no equivalen a registros confirmados. Otros borradores se consultan en su apartado de origen.',
             ),
             const SizedBox(height: 12),
+            for (final source in widget.unavailableSources)
+              Text(
+                'No se consulta en esta sesión: $source. Puede haber borradores en su apartado de origen.',
+              ),
             TextField(
               decoration: const InputDecoration(
                 labelText: 'Buscar pendiente',
@@ -251,6 +258,7 @@ class _PendingCenterScreenState extends State<PendingCenterScreen>
                       if (row.caseId != null) Text('Caso: ${row.caseId}'),
                       if (row.episodeId != null)
                         Text('Episodio: ${row.episodeId}'),
+                      if (row.stayId != null) Text('Estancia: ${row.stayId}'),
                       if (row.route != null)
                         TextButton.icon(
                           icon: const Icon(VetIcons.chevronRight),

@@ -1,3 +1,4 @@
+import '../../hospital/data/hospital_draft_store.dart';
 import '../../clinic_registers/clinic_register_repository.dart';
 import '../../offline/data/clinical_draft_store.dart';
 import '../../offline/domain/offline_models.dart';
@@ -13,6 +14,7 @@ List<PendingSource> pendingSources({
   required bool Function(String) allowed,
   SyncStore? sync,
   ClinicalDraftStore? drafts,
+  HospitalDraftStore? hospitalDrafts,
   OperationsRepository? operations,
   bool offline = false,
   bool clinicalAccess = false,
@@ -100,6 +102,39 @@ List<PendingSource> pendingSources({
             ),
           ];
         }),
+  if (hospitalDrafts != null && clinicalAccess && allowed('Hospitalización'))
+    PendingSource('Hospitalización local', () async {
+      // Defense in depth: a scoped store supplied by another account is rejected.
+      if (hospitalDrafts.member.userId != scope.userId ||
+          hospitalDrafts.member.clinicId != scope.clinicId) {
+        throw StateError('Hospital draft scope mismatch');
+      }
+      return [
+        for (final row in await hospitalDrafts.pending())
+          PendingEntry(
+            id: 'hospital:${row['patient_id']}:${row['stay_id']}:${row['draft_type']}',
+            source: 'Hospitalización local',
+            title: switch (row['draft_type']) {
+              'care-feeding' => 'Borrador de alimentación',
+              'care-catheterReview' => 'Borrador de revisión de catéter',
+              'care-equipmentChange' => 'Borrador de cambio de equipo',
+              'discharge' => 'Borrador de alta',
+              'weight' => 'Borrador de peso',
+              _ => 'Borrador de cuidados hospitalarios',
+            },
+            state: (row['data'] as Map)['attempted'] == true
+                ? PendingState.uncertain
+                : (row['data'] as Map)['operation'] == null
+                ? PendingState.blocked
+                : PendingState.local,
+            detail:
+                'Borrador cifrado de esta estancia. Revisa la hoja y los datos en Hospitalización antes de enviar; abrirlo no genera una orden.',
+            route: 'Hospitalización',
+            patientId: row['patient_id'] as String,
+            stayId: row['stay_id'] as String,
+          ),
+      ];
+    }),
   if (operations != null && allowed('Pendientes del equipo'))
     PendingSource('Tareas del equipo', () async {
       if (offline) throw const NetworkUnavailable();

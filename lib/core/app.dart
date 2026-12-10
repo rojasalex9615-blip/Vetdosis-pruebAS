@@ -1,3 +1,4 @@
+import '../modules/hospital/data/hospital_draft_store.dart';
 import '../modules/pending/data/pending_access.dart';
 import '../modules/pending/data/pending_sources.dart';
 import '../modules/pending/presentation/pending_center_screen.dart';
@@ -1043,11 +1044,17 @@ class CoreShell extends StatelessWidget {
     await Navigator.push<void>(context, MaterialPageRoute(builder: (pageContext) =>
       PendingCenterScreen(
         clinicName: member.displayName,
+        unavailableSources: [
+          if (allowed('Hospitalización') && (clinicRegisterDrafts == null || hospital == null))
+            'Hospitalización local',
+        ],
         sources: pendingSources(
           scope: SyncScope(member.userId, member.clinicId),
           allowed: (route) => current() && allowed(route),
           sync: session.syncStore,
           drafts: clinicRegisterDrafts,
+          hospitalDrafts: clinicRegisterDrafts != null && hospital != null
+              ? HospitalDraftStore(clinicRegisterDrafts!, member) : null,
           operations: operations,
           offline: session.offline,
           clinicalAccess: [ClinicRole.admin, ClinicRole.mvz, ClinicRole.auxiliar].contains(member.role),
@@ -1061,13 +1068,19 @@ class CoreShell extends StatelessWidget {
           if (!current() || route == null || !allowed(route)) return;
           // RCP opens the existing patient workspace; the case/episode remains
           // visible in the center for explicit selection, never guessed here.
+          if (route == 'Hospitalización' && offline) {
+            ScaffoldMessenger.of(pageContext).showSnackBar(const SnackBar(
+              content: Text('El borrador se conserva en este dispositivo. Reconecta para comprobar la estancia y continuar en Hospitalización.'),
+            ));
+            return;
+          }
           if (route == emergencyPendingRoute && offline) {
             Navigator.pushReplacement<void, void>(pageContext, MaterialPageRoute(
               builder: (_) => ResuscitationRecoveryScreen(auth: session, store: clinicRegisterDrafts),
             ));
           } else {
             Navigator.pop(pageContext);
-            model.navigate(route, patientId: entry.patientId);
+            model.navigate(route, patientId: entry.patientId, stayId: entry.stayId);
           }
         },
       ),
@@ -1566,8 +1579,8 @@ class CoreShell extends StatelessWidget {
                   leading: const Icon(VetIcons.inbox),
                   title: const Text('Centro de pendientes'),
                   onTap: () {
-                    Navigator.pop(pendingContext);
-                    openPendingCenter(pendingContext);
+                    Scaffold.of(pendingContext).closeDrawer();
+                    openPendingCenter(context);
                   },
                 )),
               const Padding(
@@ -2583,6 +2596,8 @@ class CoreShell extends StatelessWidget {
       ),
       initialPatientId: model.activityPatientId,
       initialInstructions: model.activityInstructions,
+      initialStayId: model.activityStayId,
+      draftStore: clinicRegisterDrafts == null ? null : HospitalDraftStore(clinicRegisterDrafts!, auth!.active!),
       monitoringEnabled: const bool.fromEnvironment(
         'HOSPITAL_MONITORING_ENABLED',
         defaultValue: false,
