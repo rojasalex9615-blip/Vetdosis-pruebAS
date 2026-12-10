@@ -5,6 +5,7 @@ import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
 import 'package:vetdosis_pro/modules/forms/domain/form_models.dart';
 import 'package:vetdosis_pro/modules/forms/domain/form_repository.dart';
 import 'package:vetdosis_pro/modules/forms/presentation/form_view_model.dart';
+import 'package:vetdosis_pro/modules/forms/presentation/forms_screen.dart';
 import 'package:vetdosis_pro/modules/patients/domain/patient_models.dart';
 import 'package:vetdosis_pro/modules/patients/domain/patient_repository.dart';
 import 'forms_test.dart' show FakeForms, schema;
@@ -180,10 +181,14 @@ void main() {
       };
     await tester.pumpWidget(
       MaterialApp(
-        home: FormsScreen(
-          repository: repo,
-          patients: _FakePatients(),
-          member: reusableMember,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: FormsScreen(
+              repository: repo,
+              patients: _FakePatients(),
+              member: reusableMember,
+            ),
+          ),
         ),
       ),
     );
@@ -250,7 +255,3 @@ class _FakePatients implements PatientRepository {
     String operationId,
   ) async {}
 }
-```
-
-Wait, I need to check the PatientRepository interface. Let me check.<|end|><|start|> assistants to=code_search<|channel|>analysis <|constrain|>xml<|message|><rfl:parameter name="pattern">
-abstract.*PatientRepository|class PatientRepository
