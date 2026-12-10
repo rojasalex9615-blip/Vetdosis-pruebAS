@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/core/widgets/screen_title.dart';
 import 'package:vetdosis_pro/vet_ui/vet_icons.dart';
@@ -201,6 +202,82 @@ void main() {
           isFalse,
           reason: '«$titulo» se corta con el texto al ${escala}x',
         );
+      }
+    }
+  });
+
+  testWidgets('Hospitalización no se parte con dos o tres acciones', (
+    tester,
+  ) async {
+    const title = 'Hospitalización';
+    const family = 'HospitalTitleTest';
+    await tester.runAsync(() async {
+      final font = FontLoader(family)
+        ..addFont(rootBundle.load('assets/fonts/PlusJakartaSans-800.ttf'));
+      await font.load();
+    });
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final brightness in Brightness.values) {
+      for (final width in [320.0, 390.0]) {
+        tester.view.physicalSize = Size(width, 844);
+        for (final actions in [2, 3]) {
+          for (final factor in [1.0, 1.6]) {
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: ThemeData(brightness: brightness, fontFamily: family),
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(factor)),
+                  child: child!,
+                ),
+                home: Scaffold(
+                  drawer: const Drawer(),
+                  appBar: AppBar(
+                    toolbarHeight: 100,
+                    title: const ScreenTitle(
+                      screen: title,
+                      clinic: 'Clínica QA',
+                    ),
+                    actions: [
+                      for (var i = 0; i < actions; i++)
+                        IconButton(
+                          icon: const Icon(VetIcons.user),
+                          onPressed: () {},
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+            await tester.pump();
+            final finder = find.text(title);
+            final paragraph = tester.renderObject<RenderParagraph>(finder);
+            final label = tester.widget<Text>(finder);
+            expect(label.maxLines, 1);
+            expect(paragraph.textScaler.scale(22), closeTo(22 * factor, .01));
+            expect(
+              label.style!.fontSize,
+              greaterThanOrEqualTo(22 * screenTitleMinScale),
+            );
+            expect(
+              tester.getRect(finder).right,
+              lessThanOrEqualTo(
+                tester.getRect(find.byType(IconButton).at(1)).left,
+              ),
+            );
+            if (factor == 1 && (width == 390 || actions == 2)) {
+              expect(paragraph.didExceedMaxLines, isFalse);
+            }
+            if (paragraph.didExceedMaxLines) {
+              expect(find.byTooltip(title), findsOneWidget);
+              expect(paragraph.text.toPlainText(), title);
+            }
+            expect(tester.takeException(), isNull);
+          }
+        }
       }
     }
   });

@@ -732,7 +732,9 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    '$waiting tareas pendientes con horario cumplido. Revisa la hoja antes de administrar.',
+                    waiting == 1
+                        ? '1 tarea pendiente de atención. Revisa la hoja antes de administrar.'
+                        : '$waiting tareas pendientes de atención. Revisa la hoja antes de administrar.',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
                       fontWeight: FontWeight.bold,
