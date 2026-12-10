@@ -86,6 +86,7 @@ import 'modules/core/data/settings_repository.dart';
 import 'modules/core/presentation/core_view_model.dart';
 import 'modules/offline/data/local_database.dart';
 import 'modules/offline/data/local_store.dart';
+import 'modules/offline/data/clinical_draft_store.dart';
 import 'modules/offline/application/sync_engine.dart';
 import 'modules/offline/application/membership_sync_authority.dart';
 import 'modules/offline/domain/offline_models.dart';
@@ -120,6 +121,7 @@ Future<void> main() async {
   DoseStoreFactory? doseStores;
   PatientRepository? patients;
   HospitalRepository? hospital;
+  ClinicalDraftStore? clinicalDraftStore;
   FormRepository? forms;
   IdentityRepository? identity;
   ClinicalRepository? clinical;
@@ -198,6 +200,9 @@ Future<void> main() async {
     aviculture = SupabaseAvicultureRecordsRepository(Supabase.instance.client);
     poultryFarms = SupabasePoultryFarmRepository(Supabase.instance.client);
     final localStore = LocalStore(await openOfflineDatabase());
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      clinicalDraftStore = ClinicalDraftStore(localStore.database);
+    }
     // Las unidades de produccion viven en la misma base local que el resto del
     // modo sin conexion: no hace falta otro archivo para ellas.
     productionUnits = LocalProductionUnitStore(localStore.database);
@@ -282,6 +287,7 @@ Future<void> main() async {
       doseStores: doseStores,
       patients: patients,
       hospital: hospital,
+      clinicalDraftStore: clinicalDraftStore,
       hospitalPushService: pushService,
       forms: forms,
       identity: identity,
