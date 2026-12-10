@@ -5,12 +5,16 @@
 // real Supabase and no payment provider: `authorize`, `readPatientRecord` and
 // `commit` are injected. The only committable effect is the observational
 // payment reference; there is no capture, reconcile or charge path.
+//
+// The confirmation is server-issued (HMAC + single-use nonce), so these tests
+// also cover client fabrication, replay, concurrency and scope changes.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   canonicalJson,
   commitOperationalDraft,
   createOperationalConfirmation,
+  createOperationalConfirmationStore,
   createOperationalReceiptStore,
   dispatchOperationalTool,
   operationalToolRegistry,
@@ -24,6 +28,8 @@ const actor = "actor-synthetic";
 const clinic = "clinic-synthetic";
 const operation = "0123456789abcdef0123456789abcdef0123456789abcdef";
 const now = 1_800_000_000_000;
+const secret = "synthetic-confirmation-secret-0123456789abcdef";
+const otherSecret = "another-confirmation-secret-fedcba9876543210";
 const draft = Object.freeze({
   direction: "ingreso",
   method: "transferencia",
@@ -36,19 +42,25 @@ const draft = Object.freeze({
 const allow = async () => true;
 const deny = async () => false;
 
-async function prepare(overrides = {}) {
-  return dispatchOperationalTool({
+async function prepare({
+  confirmations = createOperationalConfirmationStore(),
+  ...overrides
+} = {}) {
+  const effect = await dispatchOperationalTool({
     call: { name: "payment.reference.prefill", arguments: draft },
     actorId: actor,
     clinicId: clinic,
     operationId: operation,
     authorize: allow,
+    confirmations,
+    confirmationSecret: secret,
     now,
     ...overrides,
   });
+  return { effect, confirmations };
 }
 
-function commit(effect, overrides = {}) {
+function commit(effect, confirmations, overrides = {}) {
   return commitOperationalDraft({
     confirmation: effect.confirmation,
     tool: "payment.reference.prefill",
@@ -59,14 +71,16 @@ function commit(effect, overrides = {}) {
     explicitlyConfirmed: true,
     authorize: allow,
     receipts: createOperationalReceiptStore(),
+    confirmations,
+    confirmationSecret: secret,
     commit: async () => "receipt-1",
     now,
     ...overrides,
   });
 }
 
-test("prepare returns a typed draft and confirmation without writing", async () => {
-  const effect = await prepare();
+test("prepare returns a typed draft and a signed confirmation without writing", async () => {
+  const { effect } = await prepare();
   assert.equal(effect.kind, "draft");
   assert.equal(effect.draft.provider, "Banco sintético");
   assert.equal(effect.draft.occurred_at, "2026-12-05T22:30:00.000Z");
@@ -74,10 +88,26 @@ test("prepare returns a typed draft and confirmation without writing", async () 
   assert.equal(effect.confirmation.clinicId, clinic);
   assert.equal(effect.confirmation.tool, "payment.reference.prefill");
   assert.equal(effect.confirmation.fingerprint, payloadFingerprint(effect.draft));
+  assert.match(effect.confirmation.nonce, /^[a-f0-9]{48}$/);
+  assert.match(effect.confirmation.signature, /^[a-f0-9]{64}$/);
+  assert.notEqual(effect.confirmation.signature, "0".repeat(64));
 });
 
 test("prepare is denied before producing a draft", async () => {
   await assert.rejects(prepare({ authorize: deny }), /tool_denied/);
+});
+
+test("prepare refuses to issue a confirmation without a server secret", async () => {
+  await assert.rejects(
+    prepare({ confirmationSecret: "short" }),
+    /confirmation_secret_required/,
+  );
+});
+
+test("every prepare gets a fresh nonce", async () => {
+  const { effect: first, confirmations } = await prepare();
+  const { effect: second } = await prepare({ confirmations });
+  assert.notEqual(first.confirmation.nonce, second.confirmation.nonce);
 });
 
 test("unknown and charge tools are rejected before dispatch", async () => {
@@ -96,6 +126,8 @@ test("unknown and charge tools are rejected before dispatch", async () => {
         clinicId: clinic,
         operationId: operation,
         authorize: allow,
+        confirmations: createOperationalConfirmationStore(),
+        confirmationSecret: secret,
         now,
       }),
       /unknown_operational_tool/,
@@ -132,65 +164,259 @@ test("provider adapters reject unknown tools and tampered fields before dispatch
 });
 
 test("commit requires an explicit human confirmation", async () => {
-  const effect = await prepare();
+  const { effect, confirmations } = await prepare();
   await assert.rejects(
-    commit(effect, { explicitlyConfirmed: false }),
+    commit(effect, confirmations, { explicitlyConfirmed: false }),
     /confirmation_required/,
   );
   await assert.rejects(
-    commit(effect, { explicitlyConfirmed: undefined }),
+    commit(effect, confirmations, { explicitlyConfirmed: undefined }),
     /confirmation_required/,
   );
 });
 
-test("commit rejects an altered payload", async () => {
-  const effect = await prepare();
+test("confirmed:true alone is not a confirmation", async () => {
+  const { effect, confirmations } = await prepare();
   await assert.rejects(
-    commit(effect, { payload: { ...effect.draft, amount: "999.00" } }),
+    commit(effect, confirmations, { confirmation: null }),
+    /confirmation_missing/,
+  );
+});
+
+test("commit rejects an altered payload", async () => {
+  const { effect, confirmations } = await prepare();
+  await assert.rejects(
+    commit(effect, confirmations, { payload: { ...effect.draft, amount: "999.00" } }),
     /confirmation_payload_mismatch/,
   );
 });
 
 test("commit rejects a confirmation from another actor, clinic or operation", async () => {
-  const effect = await prepare();
+  const { effect, confirmations } = await prepare();
   await assert.rejects(
-    commit(effect, { actorId: "other-actor" }),
+    commit(effect, confirmations, { actorId: "other-actor" }),
     /confirmation_actor_mismatch/,
   );
   await assert.rejects(
-    commit(effect, { clinicId: "other-clinic" }),
+    commit(effect, confirmations, { clinicId: "other-clinic" }),
     /confirmation_clinic_mismatch/,
   );
   await assert.rejects(
-    commit(effect, { operationId: "fedcba9876543210fedcba9876543210fedcba9876543210" }),
+    commit(effect, confirmations, {
+      operationId: "fedcba9876543210fedcba9876543210fedcba9876543210",
+    }),
     /confirmation_operation_mismatch/,
   );
 });
 
-test("commit rejects an expired confirmation", async () => {
-  const effect = await prepare({ ttlMs: 1000 });
+test("commit rejects a confirmation issued for another actor with a valid signature", async () => {
+  const confirmations = createOperationalConfirmationStore();
+  const confirmation = await createOperationalConfirmation({
+    actorId: "other-actor",
+    clinicId: clinic,
+    operationId: operation,
+    tool: "payment.reference.prefill",
+    payload: draft,
+    secret,
+    now,
+  });
+  confirmations.issue(confirmation, now);
   await assert.rejects(
-    commit(effect, { now: now + 1001 }),
+    commit({ draft, confirmation }, confirmations),
+    /confirmation_actor_mismatch/,
+  );
+});
+
+test("commit rejects an expired confirmation", async () => {
+  const { effect, confirmations } = await prepare({ ttlMs: 1000 });
+  await assert.rejects(
+    commit(effect, confirmations, { now: now + 1001 }),
     /confirmation_expired/,
   );
 });
 
 test("commit denies when authorization is revoked after prepare", async () => {
-  const effect = await prepare();
+  const { effect, confirmations } = await prepare();
   const authorize = async ({ phase }) => phase === "prepare";
-  await assert.rejects(commit(effect, { authorize }), /tool_denied/);
+  await assert.rejects(commit(effect, confirmations, { authorize }), /tool_denied/);
 });
 
-test("repeating the same operation returns the original receipt once", async () => {
-  const effect = await prepare();
+test("a confirmation fabricated by the client is rejected", async () => {
+  const { effect, confirmations } = await prepare();
+  const forged = { ...effect.confirmation, signature: "0".repeat(64) };
+  await assert.rejects(
+    commit({ draft: effect.draft, confirmation: forged }, confirmations),
+    /confirmation_signature_invalid/,
+  );
+  const unsigned = { ...effect.confirmation, signature: undefined };
+  await assert.rejects(
+    commit({ draft: effect.draft, confirmation: unsigned }, confirmations),
+    /confirmation_malformed/,
+  );
+});
+
+test("a confirmation signed with another secret is rejected", async () => {
+  const { effect, confirmations } = await prepare();
+  const forged = await createOperationalConfirmation({
+    actorId: actor,
+    clinicId: clinic,
+    operationId: operation,
+    tool: "payment.reference.prefill",
+    payload: effect.draft,
+    secret: otherSecret,
+    now,
+    nonce: effect.confirmation.nonce,
+  });
+  await assert.rejects(
+    commit({ draft: effect.draft, confirmation: forged }, confirmations),
+    /confirmation_signature_invalid/,
+  );
+});
+
+test("a tampered signed field invalidates the signature", async () => {
+  const { effect, confirmations } = await prepare();
+  const tampered = { ...effect.confirmation, expiresAt: now + 10_000_000 };
+  await assert.rejects(
+    commit({ draft: effect.draft, confirmation: tampered }, confirmations),
+    /confirmation_signature_invalid/,
+  );
+});
+
+test("a confirmation that the server never issued is rejected", async () => {
+  const { effect } = await prepare();
+  await assert.rejects(
+    commit(effect, createOperationalConfirmationStore()),
+    /confirmation_unknown/,
+  );
+});
+
+test("a nonce cannot be replayed after a failed commit", async () => {
+  const { effect, confirmations } = await prepare();
+  const failing = async () => {
+    throw new Error("rpc_failed");
+  };
+  await assert.rejects(
+    commit(effect, confirmations, { commit: failing }),
+    /rpc_failed/,
+  );
+  await assert.rejects(
+    commit(effect, confirmations, { receipts: createOperationalReceiptStore() }),
+    /confirmation_already_used/,
+  );
+});
+
+test("a replayed confirmation returns the original receipt without a second write", async () => {
+  const { effect, confirmations } = await prepare();
   const receipts = createOperationalReceiptStore();
   let calls = 0;
   const commitFn = async () => {
     calls++;
     return "receipt-1";
   };
-  const first = await commit(effect, { receipts, commit: commitFn });
-  const second = await commit(effect, { receipts, commit: commitFn });
+  const first = await commit(effect, confirmations, { receipts, commit: commitFn });
+  const replay = await commit(effect, confirmations, { receipts, commit: commitFn });
+  assert.equal(first.status, "committed");
+  assert.equal(replay.status, "committed");
+  assert.equal(replay.result, "receipt-1");
+  assert.equal(calls, 1);
+});
+
+test("concurrent commits with one confirmation produce a single effect", async () => {
+  const { effect, confirmations } = await prepare();
+  const receipts = createOperationalReceiptStore();
+  let calls = 0;
+  const commitFn = async () => {
+    calls++;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return "receipt-1";
+  };
+  const results = await Promise.allSettled([
+    commit(effect, confirmations, { receipts, commit: commitFn }),
+    commit(effect, confirmations, { receipts, commit: commitFn }),
+  ]);
+  const committed = results.filter(
+    (result) => result.status === "fulfilled" && result.value.status === "committed",
+  );
+  assert.ok(committed.length >= 1);
+  for (const result of results) {
+    if (result.status === "rejected") {
+      assert.match(
+        result.reason.message,
+        /confirmation_already_used|operation_in_progress/,
+      );
+    }
+  }
+  assert.equal(calls, 1);
+});
+
+test("concurrent commits consume the nonce atomically", async () => {
+  const { effect, confirmations } = await prepare();
+  let calls = 0;
+  const commitFn = async () => {
+    calls++;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return "receipt-1";
+  };
+  // Independent idempotency ledgers: the nonce registry is the only shared
+  // state, so this isolates the atomic consume.
+  const results = await Promise.allSettled([
+    commit(effect, confirmations, {
+      receipts: createOperationalReceiptStore(),
+      commit: commitFn,
+    }),
+    commit(effect, confirmations, {
+      receipts: createOperationalReceiptStore(),
+      commit: commitFn,
+    }),
+  ]);
+  const fulfilled = results.filter((result) => result.status === "fulfilled");
+  const rejected = results.filter((result) => result.status === "rejected");
+  assert.equal(fulfilled.length, 1);
+  assert.equal(rejected.length, 1);
+  assert.match(rejected[0].reason.message, /confirmation_already_used/);
+  assert.equal(calls, 1);
+});
+
+test("the confirmation store refuses a nonce bound to another payload", async () => {
+  const confirmations = createOperationalConfirmationStore();
+  const { effect } = await prepare({ confirmations });
+  assert.throws(
+    () =>
+      confirmations.consume(
+        { ...effect.confirmation, fingerprint: "deadbeefdeadbeef" },
+        now,
+      ),
+    /confirmation_payload_mismatch/,
+  );
+  assert.equal(confirmations.consume(effect.confirmation, now), true);
+  assert.throws(
+    () => confirmations.consume(effect.confirmation, now),
+    /confirmation_already_used/,
+  );
+});
+
+test("the confirmation store expires and prunes issued nonces", async () => {
+  const confirmations = createOperationalConfirmationStore();
+  const { effect } = await prepare({ confirmations, ttlMs: 1000 });
+  assert.equal(confirmations.size, 1);
+  confirmations.prune(now + 1001);
+  assert.equal(confirmations.size, 0);
+  assert.throws(
+    () => confirmations.consume(effect.confirmation, now + 1001),
+    /confirmation_unknown/,
+  );
+});
+
+test("repeating the same operation returns the original receipt once", async () => {
+  const { effect, confirmations } = await prepare();
+  const receipts = createOperationalReceiptStore();
+  let calls = 0;
+  const commitFn = async () => {
+    calls++;
+    return "receipt-1";
+  };
+  const first = await commit(effect, confirmations, { receipts, commit: commitFn });
+  const second = await commit(effect, confirmations, { receipts, commit: commitFn });
   assert.equal(first.status, "committed");
   assert.equal(first.result, "receipt-1");
   assert.equal(second.status, "committed");
@@ -199,26 +425,29 @@ test("repeating the same operation returns the original receipt once", async () 
 });
 
 test("the same operation with a different payload is rejected", async () => {
-  const effect = await prepare();
+  const confirmations = createOperationalConfirmationStore();
+  const { effect } = await prepare({ confirmations });
   const receipts = createOperationalReceiptStore();
-  await commit(effect, { receipts });
+  await commit(effect, confirmations, { receipts });
   const altered = validatePaymentPrefill({ ...draft, amount: "300.00" });
-  const confirmation = createOperationalConfirmation({
+  const confirmation = await createOperationalConfirmation({
     actorId: actor,
     clinicId: clinic,
     operationId: operation,
     tool: "payment.reference.prefill",
     payload: altered,
+    secret,
     now,
   });
+  confirmations.issue(confirmation, now);
   await assert.rejects(
-    commit(effect, { receipts, confirmation, payload: altered }),
+    commit(effect, confirmations, { receipts, confirmation, payload: altered }),
     /operation_id_conflict/,
   );
 });
 
 test("a commit timeout is pending, not duplicated, until the receipt resolves", async () => {
-  const effect = await prepare();
+  const { effect, confirmations } = await prepare();
   const receipts = createOperationalReceiptStore();
   let calls = 0;
   const timeout = async () => {
@@ -227,8 +456,8 @@ test("a commit timeout is pending, not duplicated, until the receipt resolves", 
     error.code = "commit_timeout";
     throw error;
   };
-  const first = await commit(effect, { receipts, commit: timeout });
-  const second = await commit(effect, { receipts, commit: timeout });
+  const first = await commit(effect, confirmations, { receipts, commit: timeout });
+  const second = await commit(effect, confirmations, { receipts, commit: timeout });
   assert.equal(first.status, "pending");
   assert.equal(second.status, "pending");
   assert.equal(calls, 1);
@@ -239,7 +468,7 @@ test("a commit timeout is pending, not duplicated, until the receipt resolves", 
     payloadFingerprint(effect.draft),
     "receipt-late",
   );
-  const third = await commit(effect, { receipts, commit: timeout });
+  const third = await commit(effect, confirmations, { receipts, commit: timeout });
   assert.equal(third.status, "committed");
   assert.equal(third.result, "receipt-late");
   assert.equal(calls, 1);
@@ -265,6 +494,8 @@ test("only the payment prefill tool is committable", async () => {
         explicitlyConfirmed: true,
         authorize: allow,
         receipts: createOperationalReceiptStore(),
+        confirmations: createOperationalConfirmationStore(),
+        confirmationSecret: secret,
         commit: async () => "receipt",
         now,
       }),
@@ -362,8 +593,21 @@ test("payload fingerprints are independent of key order", () => {
 });
 
 test("verification accepts the exact issued confirmation", async () => {
-  const effect = await prepare();
+  const { effect } = await prepare();
   assert.equal(
+    await verifyOperationalConfirmation({
+      confirmation: effect.confirmation,
+      actorId: actor,
+      clinicId: clinic,
+      operationId: operation,
+      tool: "payment.reference.prefill",
+      payload: effect.draft,
+      secret,
+      now,
+    }),
+    true,
+  );
+  await assert.rejects(
     verifyOperationalConfirmation({
       confirmation: effect.confirmation,
       actorId: actor,
@@ -371,8 +615,9 @@ test("verification accepts the exact issued confirmation", async () => {
       operationId: operation,
       tool: "payment.reference.prefill",
       payload: effect.draft,
+      secret: "short",
       now,
     }),
-    true,
+    /confirmation_secret_required/,
   );
 });

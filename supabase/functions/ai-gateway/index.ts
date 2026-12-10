@@ -15,11 +15,18 @@ import {
 } from "../_shared/ai_providers.mjs";
 import {
   commitOperationalDraft,
+  createOperationalConfirmationStore,
   createOperationalReceiptStore,
   dispatchOperationalTool,
 } from "../_shared/ai_operational_dispatch.mjs";
 const operationalReceipts = createOperationalReceiptStore();
+const operationalConfirmations = createOperationalConfirmationStore();
 const operationalTools = ["payment.reference.prefill"];
+// Server-only key for the HMAC of the operational confirmation. Without it the
+// gateway fails closed: it cannot issue or verify a non-forgeable confirmation.
+const operationalConfirmationSecret =
+  Deno.env.get("OPERATIONAL_CONFIRMATION_SECRET") ?? "";
+const operationalConfirmationReady = operationalConfirmationSecret.length >= 32;
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -159,6 +166,9 @@ Deno.serve(async (req) => {
         typeof input.operation !== "string" ||
         !/^[a-f0-9]{48}$/.test(input.operation)
       ) return reply({ error: "invalid_commit_request" }, 400);
+      if (!operationalConfirmationReady) {
+        return reply({ error: "operational_confirmation_unavailable" }, 503);
+      }
       if (!await betaAccess(user, true, input.clinic)) {
         return reply({ error: "beta_write_denied" }, 403);
       }
@@ -173,6 +183,8 @@ Deno.serve(async (req) => {
           explicitlyConfirmed: input.confirmed === true,
           authorize: () => betaAccess(user, true, input.clinic),
           receipts: operationalReceipts,
+          confirmations: operationalConfirmations,
+          confirmationSecret: operationalConfirmationSecret,
           commit: async ({ payload, clinicId, operationId }: any) => {
             const { data, error } = await user.rpc("pay_report", {
               p_clinic: clinicId,
@@ -186,7 +198,10 @@ Deno.serve(async (req) => {
         return reply(result);
       } catch (error) {
         const code = error instanceof Error ? error.message : "operational_commit_denied";
-        const status = code === "operation_id_conflict"
+        const status = code === "operation_id_conflict" ||
+            code === "confirmation_already_used" ||
+            code === "confirmation_nonce_conflict" ||
+            code === "operation_in_progress"
           ? 409
           : code === "confirmation_expired"
           ? 410
@@ -195,6 +210,9 @@ Deno.serve(async (req) => {
       }
     }
     if (input.action !== "send") return reply({ error: "invalid_action" }, 400);
+    if (input.operational === true && !operationalConfirmationReady) {
+      return reply({ error: "operational_confirmation_unavailable" }, 503);
+    }
     const { data: r, error: prepareError } = await user.rpc("ai_prepare", {
       p_chat: input.chat,
       p_connection: input.connection,
@@ -275,6 +293,8 @@ Deno.serve(async (req) => {
           clinicId: r.clinic_id,
           operationId: input.operation,
           authorize: () => betaAccess(user, true, r.clinic_id),
+          confirmations: operationalConfirmations,
+          confirmationSecret: operationalConfirmationSecret,
         });
         if (effect.kind !== "draft") {
           throw new Error("unexpected_operational_effect");
