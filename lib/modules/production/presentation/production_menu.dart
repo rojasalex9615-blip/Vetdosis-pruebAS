@@ -613,7 +613,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
         screen(
           'semen',
           'Evaluación seminal por especie',
-          const SemenReferenceScreen(),
+          const SemenReferenceScreen(initialSpeciesId: 'caballo'),
         );
       }
     }

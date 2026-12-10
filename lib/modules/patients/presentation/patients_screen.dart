@@ -234,6 +234,7 @@ class _PatientsScreenState extends State<PatientsScreen>
     listenable: Listenable.merge([model, ?activity]),
     builder: (context, _) {
       final patient = model.selected;
+      final selectedWeight = lastRecordedWeight(model.events);
       final snapshot = activity?.snapshot;
       final selectedActivity =
           snapshot != null &&
@@ -432,6 +433,8 @@ class _PatientsScreenState extends State<PatientsScreen>
                   .where((o) => o.id == p.ownerId)
                   .firstOrNull
                   ?.name,
+              lastWeightKg: patient?.id == p.id ? selectedWeight?.kg : null,
+              lastWeightOn: patient?.id == p.id ? selectedWeight?.on : null,
               onTap: model.busy
                   ? null
                   : () {
@@ -470,7 +473,11 @@ class _PatientsScreenState extends State<PatientsScreen>
           ],
           if (patient != null) ...[
             const Divider(height: 32),
-            PatientIdentity(patient: patient),
+            PatientIdentity(
+              patient: patient,
+              lastWeightKg: selectedWeight?.kg,
+              lastWeightOn: selectedWeight?.on,
+            ),
             if (model.access.clinical && !model.busy && model.error == null)
               for (final allergy in model.events.where(
                 (e) => e.kind == EventKind.allergy,
