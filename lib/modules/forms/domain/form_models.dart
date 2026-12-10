@@ -346,6 +346,43 @@ class ReviewedPdf {
 /// arrastrarse al reutilizar una plantilla o documento para otro paciente.
 const reusableTemplateProtectedFields = protectedFieldIds;
 
+bool _isProtectedIdentifierKey(String key) {
+  if (protectedFieldIds.contains(key)) return true;
+  final k = key.toLowerCase();
+  return k.contains('patient') ||
+      k.contains('owner') ||
+      k.contains('mvz') ||
+      k.contains('signer') ||
+      k.contains('signature') ||
+      k.contains('privacy');
+}
+
+void _removeProtectedKeys(Map<String, dynamic> map) {
+  for (final key in List<String>.from(map.keys)) {
+    final value = map[key];
+    if (_isProtectedIdentifierKey(key)) {
+      map.remove(key);
+    } else if (value is Map) {
+      map[key] = _cleanedNestedMap(value);
+    } else if (value is List) {
+      map[key] = value.map((item) {
+        if (item is Map) {
+          final cleaned = Map<String, dynamic>.from(item);
+          _removeProtectedKeys(cleaned);
+          return cleaned;
+        }
+        return item;
+      }).toList();
+    }
+  }
+}
+
+Map<String, dynamic> _cleanedNestedMap(dynamic value) {
+  final cleaned = Map<String, dynamic>.from(value as Map);
+  _removeProtectedKeys(cleaned);
+  return cleaned;
+}
+
 /// Deep-copia [schema] y elimina identificadores/datos de paciente, tutor y
 /// profesional (campos protegidos y valores por defecto), para que la plantilla
 /// pueda reutilizarse sin arrastrar datos de otro paciente.
@@ -368,6 +405,22 @@ Map<String, dynamic> cleanReusableTemplate(Map<String, dynamic> schema) {
     ]) {
       copy.remove(key);
     }
+    _removeProtectedKeys(copy);
+    final fields = copy['fields'];
+    if (fields is List) {
+      final cleaned = <Map<String, dynamic>>[];
+      for (final raw in fields) {
+        if (raw is! Map) continue;
+        final field = Map<String, dynamic>.from(raw);
+        // Ningún campo arrastra valores por defecto al reutilizar la plantilla.
+        field.remove('value');
+        field.remove('default');
+        field.remove('defaultValue');
+        field.remove('initial');
+        cleaned.add(field);
+      }
+      copy['fields'] = cleaned;
+    }
     return copy;
   }
   final copy = jsonDecode(jsonEncode(schema)) as Map<String, dynamic>;
@@ -384,18 +437,18 @@ Map<String, dynamic> cleanReusableTemplate(Map<String, dynamic> schema) {
   ]) {
     copy.remove(key);
   }
+  _removeProtectedKeys(copy);
   final fields = copy['fields'];
   if (fields is List) {
     final cleaned = <Map<String, dynamic>>[];
     for (final raw in fields) {
       if (raw is! Map) continue;
       final field = Map<String, dynamic>.from(raw);
-      if (protectedFieldIds.contains(field['id'])) {
-        field.remove('value');
-        field.remove('default');
-        field.remove('defaultValue');
-        field.remove('initial');
-      }
+      // Ningún campo arrastra valores por defecto al reutilizar la plantilla.
+      field.remove('value');
+      field.remove('default');
+      field.remove('defaultValue');
+      field.remove('initial');
       cleaned.add(field);
     }
     copy['fields'] = cleaned;
@@ -453,12 +506,11 @@ Map<String, dynamic> removePatientIdentifiers(Map<String, dynamic> schema) =>
 Map<String, dynamic> reusableFormTemplate(Map<String, dynamic> schema) =>
     cleanReusableTemplate(schema);
 
-/// Elimina las claves que identifican paciente/tutor/profesional de [values].
+/// Elimina las claves que identifican paciente/tutor/profesional de [values],
+/// incluyendo claves anidadas, para que no se arrastren al reutilizar.
 Map<String, dynamic> stripPatientIdentifiers(Map<String, dynamic> values) {
-  final copy = Map<String, dynamic>.from(values);
-  for (final key in protectedFieldIds) {
-    copy.remove(key);
-  }
+  final copy = jsonDecode(jsonEncode(values)) as Map<String, dynamic>;
+  _removeProtectedKeys(copy);
   return copy;
 }
 
