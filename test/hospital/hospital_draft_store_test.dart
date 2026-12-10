@@ -85,6 +85,6 @@ class _TestCipher extends AndroidClinicalCipher {
   Future<String> seal(Map<String, Object?> payload, List<String> scope) =>
       _real.seal(payload, scope);
   @override
-  Future<Map<String, Object?>?> open(String envelope, List<String> scope) =>
+  Future<Map<String, Object?>> open(String envelope, List<String> scope) =>
       _real.open(envelope, scope);
 }
