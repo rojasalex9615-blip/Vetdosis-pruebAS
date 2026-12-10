@@ -1,3 +1,7 @@
+import '../modules/pending/data/pending_access.dart';
+import '../modules/pending/data/pending_sources.dart';
+import '../modules/pending/presentation/pending_center_screen.dart';
+import '../modules/offline/domain/offline_models.dart' show SyncScope;
 import '../modules/offline/data/clinical_draft_store.dart';
 import '../modules/clinic_registers/clinic_register_repository.dart';
 import '../modules/clinic_registers/clinic_register_screen.dart';
@@ -1020,6 +1024,56 @@ class CoreShell extends StatelessWidget {
   };
   bool allowed(String page) =>
       serverAllowed(page) && (experience?.visible(page) ?? true) && areaPageVisible(page);
+  Future<void> openPendingCenter(BuildContext context) async {
+    final session = auth;
+    final member = session?.active;
+    if (session == null || member == null) return;
+    final access = PendingAccess(session);
+    final area = selectedBranch;
+    final offline = session.offline;
+    bool current() {
+      if (!context.mounted) return false;
+      final shell = context.findAncestorWidgetOfExactType<CoreShell>();
+      return access.current && session.offline == offline && selectedBranch == area &&
+          shell != null && identical(shell.auth, session) &&
+          shell.moduleAccess == moduleAccess &&
+          shell.experience?.revision == experience?.revision &&
+          shell.selectedBranch == area;
+    }
+    await Navigator.push<void>(context, MaterialPageRoute(builder: (pageContext) =>
+      PendingCenterScreen(
+        clinicName: member.displayName,
+        sources: pendingSources(
+          scope: SyncScope(member.userId, member.clinicId),
+          allowed: (route) => current() && allowed(route),
+          sync: session.syncStore,
+          drafts: clinicRegisterDrafts,
+          operations: operations,
+          offline: session.offline,
+          clinicalAccess: [ClinicRole.admin, ClinicRole.mvz, ClinicRole.auxiliar].contains(member.role),
+          clinicRegistersAvailable: clinicRegisters != null && !member.isPersonal,
+        ),
+        isCurrent: current,
+        sessionChanges: Listenable.merge([session, model]),
+        verifyAccess: access.verify,
+        onOpen: (entry) {
+          final route = entry.route;
+          if (!current() || route == null || !allowed(route)) return;
+          // RCP opens the existing patient workspace; the case/episode remains
+          // visible in the center for explicit selection, never guessed here.
+          if (route == emergencyPendingRoute && offline) {
+            Navigator.pushReplacement<void, void>(pageContext, MaterialPageRoute(
+              builder: (_) => ResuscitationRecoveryScreen(auth: session, store: clinicRegisterDrafts),
+            ));
+          } else {
+            Navigator.pop(pageContext);
+            model.navigate(route, patientId: entry.patientId);
+          }
+        },
+      ),
+    ));
+  }
+
   Future<void> openUniversalSearch(BuildContext context) async {
     final session = auth;
     final member = session?.active;
@@ -1507,6 +1561,15 @@ class CoreShell extends StatelessWidget {
                 ),
                 const Divider(),
               ],
+              if (auth?.active != null)
+                Builder(builder: (pendingContext) => ListTile(
+                  leading: const Icon(VetIcons.inbox),
+                  title: const Text('Centro de pendientes'),
+                  onTap: () {
+                    Navigator.pop(pendingContext);
+                    openPendingCenter(pendingContext);
+                  },
+                )),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Text('Área de trabajo'),
