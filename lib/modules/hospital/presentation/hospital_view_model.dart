@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../../auth/domain/clinic_membership.dart';
+import '../data/hospital_draft_store.dart';
 import '../domain/hospital_models.dart';
 import '../domain/hospital_care.dart';
 import '../domain/hospital_repository.dart';
@@ -12,6 +13,7 @@ class HospitalViewModel extends ChangeNotifier {
     this.member,
     this.alerts, {
     DateTime Function()? now,
+    this.draftStore,
   }) : now = now ?? DateTime.now,
        access = HospitalAccess(member.role) {
     alerts.addListener(changed);
@@ -21,6 +23,9 @@ class HospitalViewModel extends ChangeNotifier {
   final HospitalAlerts alerts;
   final HospitalAccess access;
   final DateTime Function() now;
+  /// Almacen cifrado de borradores para formularios de hospitalizacion.
+  /// Null si no esta configurado (formularios funcionan sin recuperacion).
+  final HospitalDraftStore? draftStore;
   String get scope => '${member.userId}:${member.clinicId}:${member.role.name}';
   bool dutyRoutingKnown = false;
   HospitalSnapshot snapshot = const HospitalSnapshot([], []);
