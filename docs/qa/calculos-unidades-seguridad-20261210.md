@@ -2,6 +2,8 @@
 
 Encargo transmitido por Ale desde 6.2: Cálculos, unidades, navegación y seguridad
 de las pautas. Base exacta: #256 `77622d01c32daac02c13d76231459afe38777163`.
+PR borrador: https://github.com/rojasalex9615-blip/Vetdosis-pruebAS/pull/260
+
 Rama propia: `audit/calculos-unidades-seguridad-20261210`. No se edita #256,
 #258 ni otras ramas. La conexión hospitalaria es una entrega separada: #253
 `5a1a266985d7de1848ed04d233e811db5e4a11ad`, con 1849 pruebas / 1 omitida.
@@ -90,7 +92,15 @@ de haber inspeccionado todas las pantallas físicamente ni validado cada pauta.
   aislado con red desactivada. Incluye instalación, actualización 22B, RPC directo
   rechazado para seis unidades y un máximo, recibos, dos cuentas, contexto y
   revocación de permisos. El helper no es ejecutable por authenticated.
-- Análisis final y suite completa: resultados pendientes de registrar.
+- Suite completa del código funcional `66e0189fdc398acdaad0cd4cf3f363b1aca4db2f`:
+  **1897 aprobadas / 1 omitida / 0 fallos**, 9 min 37 s. La omitida depende de
+  TZ America/New_York. Incluye la regresión adicional de historial inseguro.
+- Análisis final de nueve archivos de implementación y cinco de pruebas:
+  **sin incidencias**. `git diff --check` limpio.
+- En GitHub, sobre `66e0189`, ocho checks de contratos/SQL/upgrade terminaron
+  success; Octopus neutral. El workflow Flutter/analyze/suite/APK debug sintética
+  seguía IN_PROGRESS al cierre de este informe. No se declara CI final verde
+  ni APK con backend real o distribuida. Los cambios posteriores son de informe.
 
 Logs locales: `/workspace/work/calculos-before.log`,
 `/workspace/work/calculos-widget-before.log`, `/workspace/work/pharma-before.log`,
