@@ -492,7 +492,7 @@ export async function dispatchOperationalTool({
     now,
     ttlMs,
   });
-  confirmations.issue(confirmation, now);
+  await confirmations.issue(confirmation, now);
   return { kind: "draft", draft, confirmation };
 }
 
@@ -556,7 +556,7 @@ export async function commitOperationalDraft({
   if (existing) return existing;
   // Single-use nonce: consumed before the first write. A retry that finds a
   // completed receipt above is idempotent; any other reuse is refused.
-  confirmations.consume(confirmation, now);
+  await confirmations.consume(confirmation, now);
   receipts.begin(actorId, clinicId, operationId, fingerprint);
   try {
     const result = await commit({

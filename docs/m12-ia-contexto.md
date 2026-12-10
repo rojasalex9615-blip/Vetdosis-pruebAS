@@ -16,6 +16,8 @@ Las claves se cifran en servidor con AES-GCM y vínculo al proveedor y propietar
 
 `OPERATIONAL_CONFIRMATION_SECRET` (mínimo 32 caracteres, solo servidor) firma las confirmaciones del ciclo operativo del pago. Sin él, `ai-gateway` falla cerrado y no emite ni acepta confirmaciones (`operational_confirmation_unavailable`).
 
+`OPERATIONAL_CONFIRMATION_STORE=database` persiste los nonces en `private.vet_operational_confirmations` (migración propuesta 19B); el modo por defecto `memory` es solo para sandbox. En producción, aplicar 19B, configurar `database` y programar la limpieza de filas caducadas.
+
 `ai-gateway` valida la identidad con Supabase, usa destinos fijos de los proveedores admitidos, limita contexto y salida y reclama cada solicitud una sola vez. Hay cuotas diarias independientes del borrado de chats y recuperación de solicitudes atascadas después de dos minutos. No ejecuta acciones clínicas, emite recetas ni modifica cálculos. Las respuestas se muestran como IA sin verificar; las referencias clínicas y los motores de cálculo conservan sus reglas originales.
 
 ## Instalación y pruebas
