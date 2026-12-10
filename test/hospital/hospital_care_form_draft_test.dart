@@ -45,7 +45,7 @@ void main() {
         stay: stay,
         kind: HospitalCareKind.feeding,
         reviewTypes: const [HospitalReviewType('proc-1', 'Alimentación')],
-        save: (_, __, ___, ____, _____) async => true,
+        save: (_, _, _, _, _) async => true,
         draftStore: drafts,
         member: member,
       ),
