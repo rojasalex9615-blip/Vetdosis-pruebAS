@@ -104,9 +104,30 @@ class AutoDocumentDraft {
     for (final e in trace.entries) e.key: e.value.source,
   };
 
-  /// Huella estable del contenido; cambia si cualquier valor cambia.
-  String get contentHash =>
-      sha256.convert(utf8.encode(_canon(values))).toString();
+  /// Identidad del esquema congelado, independiente del orden de sus claves.
+  String get schemaHash =>
+      sha256.convert(utf8.encode(_canon(schema))).toString();
+
+  /// Huella del borrador, no una firma ni una validación del servidor.
+  String get contentHash => sha256
+      .convert(
+        utf8.encode(
+          _canon({
+            'schemaHash': schemaHash,
+            'patientId': patientId,
+            'clinicId': clinicId,
+            'values': values,
+            'trace': {
+              for (final e in trace.entries)
+                e.key: {
+                  'status': e.value.status.name,
+                  'source': e.value.source,
+                },
+            },
+          }),
+        ),
+      )
+      .toString();
 
   static Map<String, dynamic> _copySchema(Map<String, dynamic> schema) =>
       _freeze(jsonDecode(jsonEncode(schema))) as Map<String, dynamic>;
@@ -266,6 +287,7 @@ class AutoDocumentDraft {
       values,
       trace,
       contentHash,
+      schemaHash,
       patientId,
       clinicId,
     );
@@ -277,10 +299,11 @@ class AutoDocumentSubmission {
     this.values,
     this.trace,
     this.contentHash,
+    this.schemaHash,
     this.patientId,
     this.clinicId,
   );
   final Map<String, Object?> values;
   final Map<String, ReviewEntry> trace;
-  final String contentHash, patientId, clinicId;
+  final String contentHash, schemaHash, patientId, clinicId;
 }

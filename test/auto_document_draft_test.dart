@@ -16,7 +16,7 @@ Map<String, dynamic> _field(
   'label': id,
   'required': false,
   'locked': locked,
-  if (options != null) 'options': options,
+  'options': ?options,
 };
 
 Map<String, dynamic> _schema() => {
@@ -173,6 +173,7 @@ void main() {
     expect(submission.trace['notes']!.source, 'Hospitalización');
     expect(submission.trace['notes']!.status, ReviewStatus.confirmed);
     expect(submission.contentHash, draft.contentHash);
+    expect(submission.schemaHash, draft.schemaHash);
     expect(submission.patientId, _p);
     expect(submission.clinicId, _c);
   });
@@ -297,6 +298,60 @@ void main() {
     expect(
       () => draft.submitForReview(mvz, patientId: _p, clinicId: 'clinica-2'),
       throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('la huella distingue esquema, contexto y procedencia', () {
+    final draft = _draft([_s('weight', '12.5')]);
+    final otherSchema = _schema()..['title'] = 'Otra plantilla';
+    final other = AutoDocumentDraft.build(
+      otherSchema,
+      [_s('weight', '12.5')],
+      patientId: _p,
+      clinicId: _c,
+    );
+    expect(other.schemaHash, isNot(draft.schemaHash));
+    expect(other.contentHash, isNot(draft.contentHash));
+    final otherPatient = AutoDocumentDraft.build(
+      _schema(),
+      [_s('weight', '12.5', patient: 'paciente-2')],
+      patientId: 'paciente-2',
+      clinicId: _c,
+    );
+    expect(otherPatient.contentHash, isNot(draft.contentHash));
+    final otherClinic = AutoDocumentDraft.build(
+      _schema(),
+      [_s('weight', '12.5', clinic: 'clinica-2')],
+      patientId: _p,
+      clinicId: 'clinica-2',
+    );
+    expect(otherClinic.contentHash, isNot(draft.contentHash));
+    final otherSource = _draft([_s('weight', '12.5', source: 'Otra fuente')]);
+    expect(otherSource.contentHash, isNot(draft.contentHash));
+    expect(draft.confirm('weight').contentHash, isNot(draft.contentHash));
+  });
+
+  test('la entrega conserva el esquema y los valores congelados', () {
+    final schema = _schema();
+    final original = ['Látex'];
+    final draft = AutoDocumentDraft.build(
+      schema,
+      [_s('allergies', original)],
+      patientId: _p,
+      clinicId: _c,
+    ).confirm('allergies');
+    final hash = draft.contentHash;
+    final schemaHash = draft.schemaHash;
+    final fields = schema['fields'] as List;
+    (fields.last as Map)['type'] = 'number';
+    original.add('Penicilina');
+    final submission = draft.submitForReview(mvz, patientId: _p, clinicId: _c);
+    expect(submission.contentHash, hash);
+    expect(submission.schemaHash, schemaHash);
+    expect(submission.values['allergies'], ['Látex']);
+    expect(
+      () => (submission.values['allergies'] as List).add('Penicilina'),
+      throwsUnsupportedError,
     );
   });
 
