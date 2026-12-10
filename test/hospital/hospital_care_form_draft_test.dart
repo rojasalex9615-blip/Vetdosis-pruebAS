@@ -114,6 +114,88 @@ void main() {
     expect(data, isNull);
     expect(controller.restored, false);
   });
+
+  // === Tests de concurrencia (QA de GPT-6.2, PR #250) ===
+
+  test('dispose dispara save pendiente en lugar de perderlo', () async {
+    final controller = HospitalCareDraftController(
+      store: drafts,
+      stay: stay,
+      draftType: 'care-feeding',
+    );
+    controller.scheduleSave(() => {'food': 'Croquetas frescas'});
+    // No esperamos los 2s del debounce: el usuario cierra antes.
+    controller.dispose();
+    // dispose() es sincrono pero el save queda en vuelo (fire-and-forget).
+    // Damos tiempo a que complete.
+    await Future.delayed(const Duration(milliseconds: 200));
+    final data = await drafts.load('pat-1', 'stay-1', 'care-feeding');
+    expect(data, isNotNull, reason: 'dispose debio disparar el save pendiente');
+    expect(data!['food'], 'Croquetas frescas');
+  });
+
+  test('dispose sin debounce pendiente no falla y no guarda nada', () async {
+    final controller = HospitalCareDraftController(
+      store: drafts,
+      stay: stay,
+      draftType: 'care-feeding',
+    );
+    controller.dispose();
+    final data = await drafts.load('pat-1', 'stay-1', 'care-feeding');
+    expect(data, isNull);
+  });
+
+  test('clear espera save en vuelo; no recrea borrador tras envio', () async {
+    // Store con save lento para forzar la carrera: el save tarda 300ms,
+    // asi que cuando clear() se llama justo despues de que el timer
+    // dispara, el save sigue en vuelo.
+    final slowStore = _DelayedHospitalDraftStore(
+      drafts, const Duration(milliseconds: 300));
+    final controller = HospitalCareDraftController(
+      store: slowStore,
+      stay: stay,
+      draftType: 'care-feeding',
+    );
+    controller.scheduleSave(() => {'food': 'Croquetas'});
+    // Esperamos a que el timer de 2s dispare el save (que tardara 300ms).
+    await Future.delayed(const Duration(seconds: 2, milliseconds: 50));
+    // En este punto el save esta en vuelo (le quedan ~250ms).
+    // Llamamos clear() sin esperar a que el save termine por si solo.
+    await controller.clear();
+    // clear() debe haber esperado al save en vuelo antes de remove().
+    // Si no lo esperara, el save completaria despues del remove y
+    // recrearia el borrador fantasma.
+    final data = await drafts.load('pat-1', 'stay-1', 'care-feeding');
+    expect(data, isNull, reason: 'clear debio esperar el save en vuelo antes de eliminar');
+  });
+
+  test('clear sin save en vuelo elimina normalmente', () async {
+    await drafts.save('pat-1', 'stay-1', 'care-feeding', {'food': 'x'});
+    final controller = HospitalCareDraftController(
+      store: drafts,
+      stay: stay,
+      draftType: 'care-feeding',
+    );
+    await controller.clear();
+    expect(await drafts.load('pat-1', 'stay-1', 'care-feeding'), isNull);
+  });
+
+  test('scheduleSave reemplaza debounce anterior sin disparar save doble', () async {
+    final controller = HospitalCareDraftController(
+      store: drafts,
+      stay: stay,
+      draftType: 'care-feeding',
+    );
+    // Programa dos saves seguidos: solo el ultimo debe ejecutarse.
+    controller.scheduleSave(() => {'food': 'primero'});
+    controller.scheduleSave(() => {'food': 'segundo'});
+    // Esperamos a que el debounce del segundo dispare.
+    await Future.delayed(const Duration(seconds: 2, milliseconds: 200));
+    final data = await drafts.load('pat-1', 'stay-1', 'care-feeding');
+    expect(data, isNotNull);
+    expect(data!['food'], 'segundo', reason: 'el primer debounce fue cancelado');
+    controller.dispose();
+  });
 }
 
 /// Cipher sincrono para tests: cifra con JSON (sin AES-GCM real).
@@ -125,4 +207,18 @@ class _SyncCipher extends AndroidClinicalCipher {
   @override
   Future<Map<String, Object?>> open(String envelope, List<String> scope) async =>
       Map<String, Object?>.from(jsonDecode(envelope) as Map);
+}
+
+/// Store con save retardado para forzar carreras save/clear observables.
+class _DelayedHospitalDraftStore extends HospitalDraftStore {
+  _DelayedHospitalDraftStore(super.inner, super.member, this.saveDelay);
+
+  final Duration saveDelay;
+
+  @override
+  Future<void> save(
+      String patientId, String stayId, String draftType, Map<String, Object?> data) async {
+    await Future.delayed(saveDelay);
+    await super.save(patientId, stayId, draftType, data);
+  }
 }
