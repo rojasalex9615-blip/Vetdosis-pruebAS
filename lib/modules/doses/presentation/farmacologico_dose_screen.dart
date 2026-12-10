@@ -551,12 +551,9 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
               onChanged: (_) => setState(() => _guardado = null),
             ),
             if (!_pauta!.calculable)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: Text(
-                  'Esta pauta no se calcula automáticamente: su unidad no se '
-                  'convierte al peso del paciente (mg/m², gotas). Se consulta.',
-                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_pauta!.motivoCalculoNoDisponible!),
               )
             else if (peso != null) ...[
               const SizedBox(height: 12),

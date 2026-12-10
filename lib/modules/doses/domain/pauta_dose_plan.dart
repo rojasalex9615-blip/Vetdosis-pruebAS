@@ -170,17 +170,25 @@ class PautaDosePlan {
         if (weightKg == null || !weightKg.positive) {
           throw const FormatException('Indica un peso mayor que cero.');
         }
-        PautaDoseBand? band;
-        for (final candidate in bands) {
-          if (candidate.contains(weightKg)) {
-            band = candidate;
-            break;
-          }
-        }
-        if (band == null) {
+        final matching = bands
+            .where((band) => band.contains(weightKg))
+            .toList();
+        if (matching.isEmpty) {
           throw const FormatException(
             'El peso no cae en ninguna banda documentada. Revisa la tabla y '
             'no inventes una dosis intermedia.',
+          );
+        }
+        final band = matching.first;
+        // Tables may repeat the same row in their literal and structured text.
+        // Equivalent quantities are safe to display; conflicting rows are not
+        // resolved by their order, including shared inclusive boundaries.
+        if (matching
+            .skip(1)
+            .any((other) => !_sameAmount(band.amount, other.amount))) {
+          throw const FormatException(
+            'El peso coincide con bandas que declaran dosis diferentes. '
+            'Revisa la tabla y la categoría; no se elige una dosis automáticamente.',
           );
         }
         return PautaDoseResult(
@@ -256,6 +264,16 @@ class PautaDosePlan {
           'transcríbela en la calculadora de empaque.',
         );
     }
+  }
+
+  static bool _sameAmount(PautaDoseAmount first, PautaDoseAmount second) {
+    if (first.unit.trim().toLowerCase() != second.unit.trim().toLowerCase() ||
+        first.low == null ||
+        second.low == null) {
+      return false;
+    }
+    return first.low!.compareTo(second.low!) == 0 &&
+        (first.high ?? first.low!).compareTo(second.high ?? second.low!) == 0;
   }
 
   static PautaDosePlan from(ManufacturerPauta pauta, {String? canal}) {
@@ -489,7 +507,7 @@ class PautaDosePlan {
     final amount = _amount(pauta.doseAmount, pauta.doseUnit);
     if (amount == null || amount.low == null) return null;
     final per = _waterFeedPer(reference, label);
-    if (per == null) return null;
+    if (per == null || !per.positive) return null;
     return (amount: amount, label: label, per: per);
   }
 
@@ -526,6 +544,12 @@ class PautaDosePlan {
   /// "1.5" como decimales.
   static String _normalizeDenominator(String raw) {
     var text = raw.replaceAll(RegExp(r'\s+'), '');
+    // A leading zero denotes a decimal fraction, not thousands grouping.
+    // In particular, 0,125 L is 125 mL, never 125 L.
+    if (RegExp(r'^0[.,]\d+$').hasMatch(text)) {
+      return text.replaceAll(',', '.');
+    }
+
     if (RegExp(r'^\d{1,3}(?:[.,]\d{3})+$').hasMatch(text)) {
       return text.replaceAll(RegExp(r'[.,]'), '');
     }
@@ -837,7 +861,6 @@ class PautaDosePlan {
         '${_rangeText(lowMl, highMl, 'mL')}';
   }
 }
-
 
 /// La beta de profesores permite revisar todos los esquemas aritméticos
 /// documentados. No cambia permisos clínicos ni el estado de la fuente.

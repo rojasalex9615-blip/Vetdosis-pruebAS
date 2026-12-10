@@ -163,7 +163,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
         case DoseMathMode.perAnimal:
           final each = _positive('dosePerAnimal', 'Cantidad por individuo');
           final animals = _positive('animalCount', 'Número de individuos');
-          if (animals.d != BigInt.one) {
+          if (animals.n % animals.d != BigInt.zero) {
             throw const FormatException(
               'El número de individuos debe ser entero.',
             );

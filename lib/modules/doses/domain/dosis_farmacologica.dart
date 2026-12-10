@@ -40,7 +40,7 @@ DosisCalculada? calcularDosisFarmacologica({
   final maximas = (pauta.dosisMax ?? pauta.dosisMin!) * peso;
   return DosisCalculada(
     minimas: minimas,
-    maximas: maximas.compareTo(minimas) < 0 ? minimas : maximas,
+    maximas: maximas,
     unidad: pauta.porMasa ? 'mg' : 'mL',
   );
 }
