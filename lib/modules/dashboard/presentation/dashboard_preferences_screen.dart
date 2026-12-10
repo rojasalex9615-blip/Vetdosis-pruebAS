@@ -74,6 +74,9 @@ class _DashboardPreferencesScreenState
 
   Future<void> _load() async {
     try {
+      // Force the plugin cache to reconcile with platform storage before
+      // presenting saved values, especially after an uncertain write.
+      await store.reload();
       final next = await store.read(
         scope: scope,
         moduleIds: dashboardHomeModules.map((module) => module.id).toList(),
@@ -164,7 +167,9 @@ class _DashboardPreferencesScreenState
       if (mounted) {
         setState(() {
           saving = false;
-          message = error.toString().replaceFirst('Bad state: ', '');
+          loadFailed = true;
+          message = error.toString().replaceFirst('Bad state: ', '') +
+              ' Reintenta la carga antes de volver a guardar.';
         });
       }
     }
