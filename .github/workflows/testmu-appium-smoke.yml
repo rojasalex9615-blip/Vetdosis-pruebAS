@@ -1,0 +1,57 @@
+name: VetDosis Appium LambdaTest smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      hold_seconds:
+        description: "How long to keep the real-device session alive (60–900 seconds)"
+        required: true
+        default: "360"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vetdosis-lambdatest-appium-smoke
+  cancel-in-progress: false
+
+jobs:
+  appium-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out runner code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Appium client
+        run: python -m pip install --upgrade "Appium-Python-Client==4.5.1"
+
+      - name: Validate requested session duration
+        env:
+          HOLD_SECONDS: ${{ inputs.hold_seconds }}
+        run: |
+          python - <<'PY'
+          import os
+          value = int(os.environ["HOLD_SECONDS"])
+          if not 60 <= value <= 900:
+              raise SystemExit("hold_seconds must be between 60 and 900")
+          PY
+
+      - name: Create and monitor LambdaTest Appium session
+        env:
+          LAMBDATEST_USERNAME: ${{ secrets.LAMBDATEST_USERNAME }}
+          LAMBDATEST_ACCESS_KEY: ${{ secrets.LAMBDATEST_ACCESS_KEY }}
+          LAMBDATEST_APP_ID: ${{ vars.LAMBDATEST_APP_ID || 'lt://APP1016040991796968159803974' }}
+          LAMBDATEST_DEVICE_NAME: "Pixel 8"
+          LAMBDATEST_PLATFORM_VERSION: "14"
+          SESSION_HOLD_SECONDS: ${{ inputs.hold_seconds }}
+        run: |
+          test -n "$LAMBDATEST_USERNAME" || (echo "::error::Missing repository secret LAMBDATEST_USERNAME"; exit 1)
+          test -n "$LAMBDATEST_ACCESS_KEY" || (echo "::error::Missing repository secret LAMBDATEST_ACCESS_KEY"; exit 1)
+          python scripts/qa/testmu_appium_smoke.py
