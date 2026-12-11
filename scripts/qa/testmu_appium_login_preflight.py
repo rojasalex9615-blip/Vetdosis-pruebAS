@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Login-only preflight for the VetDosis beta on a real LambdaTest device.
 
-Never prints or writes QA credentials. Saves only screenshots and a redacted
-result summary. This is a gate before any patient or clinical test data is made.
+Never prints or writes QA credentials. Saves only a redacted result summary. This is a gate before any patient or clinical test data is made.
 """
 from __future__ import annotations
 
@@ -48,14 +47,6 @@ SIGNED_IN_MARKERS = (
 )
 
 
-def save_screenshot(driver: webdriver.Remote, name: str) -> str:
-    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-    path = ARTIFACT_DIR / name
-    if not driver.get_screenshot_as_file(str(path)):
-        raise RuntimeError("screenshot_capture_failed")
-    return str(path)
-
-
 def classify_screen(source: str) -> tuple[str, str | None]:
     for category, marker in ERROR_MARKERS.items():
         if marker.casefold() in source.casefold():
@@ -83,14 +74,17 @@ def main() -> int:
         "idleTimeout": 300,
         "newCommandTimeout": 120,
         "w3c": True,
-        "video": True,
+        "video": False,
+        "visual": False,
+        "lambdaMaskCommands": ["setValues", "setCookies", "getCookies"],
+        "maskAccessKey": True,
         "network": False,
-        "devicelog": True,
+        "devicelog": False,
         "appiumVersion": "2.2.1",
     }
     options = UiAutomator2Options()
     options.set_capability("appium:automationName", "UiAutomator2")
-    options.set_capability("appium:skipLogcatCapture", False)
+    options.set_capability("appium:skipLogcatCapture", True)
     options.set_capability("lt:options", lt_options)
 
     driver = None
@@ -101,7 +95,6 @@ def main() -> int:
         "expected_package": EXPECTED_PACKAGE,
         "outcome": "not_started",
         "diagnostic_category": None,
-        "screenshots": [],
     }
     try:
         driver = webdriver.Remote(command_executor=ENDPOINT, options=options)
@@ -110,7 +103,6 @@ def main() -> int:
         if package != EXPECTED_PACKAGE:
             raise RuntimeError("unexpected_app_package")
 
-        result["screenshots"].append(save_screenshot(driver, "00-login-screen.png"))
         fields = driver.find_elements(AppiumBy.CLASS_NAME, "android.widget.EditText")
         if len(fields) < 2:
             raise RuntimeError("login_fields_not_found")
@@ -141,7 +133,6 @@ def main() -> int:
                 result["diagnostic_category"] = category
                 break
 
-        result["screenshots"].append(save_screenshot(driver, "01-after-login.png"))
         if result["outcome"] == "not_started":
             result["outcome"] = "unresolved"
         if result["outcome"] == "unresolved":
