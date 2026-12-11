@@ -1,0 +1,108 @@
+name: Signed TestMu candidate 8b12b62
+on:
+  push:
+    branches: [qa/testmu-build-20261211]
+    paths: [.github/workflows/testmu-candidate.yml]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      SOURCE_SHA: 8b12b62c5a79b5c9c182a02f71680359a6a95f6e
+      ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8b12b62c5a79b5c9c182a02f71680359a6a95f6e
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Configure the Pruebas backend
+        env:
+          PUBLIC_KEY: ${{ vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          key=os.environ['PUBLIC_KEY'].strip()
+          assert key.startswith('sb_publishable_'), 'Missing Pruebas publishable key'
+          Path('supabase/config.test.local.json').write_text(json.dumps({'SUPABASE_URL':'https://wtrelwtztkddfktrfdpb.supabase.co','SUPABASE_PUBLISHABLE_KEY':key,'SUPABASE_EXISTING_SCHEMA':True,'SUPABASE_GOOGLE_ENABLED':False}))
+          assert Path('android/app/src/beta/google-services.json').is_file()
+          assert not Path('android/app/google-services.json').exists()
+          PY
+      - name: Prepare the usual beta certificate and monotonic version
+        env:
+          ANDROID_BETA_KEYSTORE_BASE64: ${{ secrets.ANDROID_BETA_KEYSTORE_BASE64 }}
+          ANDROID_BETA_STORE_PASSWORD: ${{ secrets.ANDROID_BETA_STORE_PASSWORD }}
+          ANDROID_BETA_KEY_ALIAS: ${{ secrets.ANDROID_BETA_KEY_ALIAS }}
+          ANDROID_BETA_KEY_PASSWORD: ${{ secrets.ANDROID_BETA_KEY_PASSWORD }}
+        run: python3 scripts/android/prepare_ci.py
+      - name: Check certificate before compilation
+        env:
+          ANDROID_BETA_STORE_PASSWORD: ${{ secrets.ANDROID_BETA_STORE_PASSWORD }}
+          ANDROID_BETA_KEY_ALIAS: ${{ secrets.ANDROID_BETA_KEY_ALIAS }}
+        run: python3 scripts/android/check_keystore.py
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: flutter analyze
+      - name: Complete Flutter suite (must pass)
+        run: flutter test --timeout 5m > /tmp/testmu-tests.txt 2>&1
+      - name: Build one ARM64 beta release APK
+        env:
+          ANDROID_BETA_STORE_PASSWORD: ${{ secrets.ANDROID_BETA_STORE_PASSWORD }}
+          ANDROID_BETA_KEY_ALIAS: ${{ secrets.ANDROID_BETA_KEY_ALIAS }}
+          ANDROID_BETA_KEY_PASSWORD: ${{ secrets.ANDROID_BETA_KEY_PASSWORD }}
+        run: flutter build apk --release --flavor beta --target-platform android-arm64 --build-number "$BETA_VERSION_CODE" --dart-define=APP_CHANNEL=beta --dart-define=BETA_BUILD="$BETA_VERSION_CODE" --dart-define-from-file=supabase/config.test.local.json
+      - name: Verify binary identity and record exact source
+        run: |
+          python3 - <<'PY'
+          import json,os,sys,subprocess
+          from pathlib import Path
+          sys.path.insert(0,'scripts/android')
+          from verify_apk import inspect_apk,stable_apksigner
+          apk=Path('build/app/outputs/flutter-apk/app-beta-release.apk')
+          signer=stable_apksigner(os.environ['ANDROID_HOME'])
+          entry=inspect_apk(apk,int(os.environ['BETA_VERSION_CODE']),os.environ['ANDROID_BETA_CERT_SHA256'],signer.parent/'aapt',signer)
+          sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert sha==os.environ['SOURCE_SHA']
+          report={'channel':'beta','supabase_project':'wtrelwtztkddfktrfdpb','commit':sha,'run_id':os.environ['GITHUB_RUN_ID'],'version_name':'0.1.0','abi':'arm64-v8a','mode':'release','firebase_configuration':'committed beta flavor configuration','native_qa_status':'pending; compilation and signature verification do not certify native flows','apks':[entry]}
+          (apk.parent/'BUILD-INFO.json').write_text(json.dumps(report,indent=2))
+          (apk.parent/'SHA256SUMS.txt').write_text(f"{entry['sha256']}  {entry['file']}\n")
+          PY
+      - name: Register only this verified candidate in the existing Pruebas beta registry
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          python3 scripts/supabase/publish_beta_build.py
+      - name: Publish separate QA prerelease (does not replace beta-apk)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os,subprocess
+          from pathlib import Path
+          notes='QA candidate only. Native end-to-end results are pending.\n\nSource: '+os.environ['SOURCE_SHA']+'\nVersion code: '+os.environ['BETA_VERSION_CODE']+'\nBackend: Supabase Pruebas.\nIncludes visual candidate #256, hospital drafts #253 and unit safety changes #260.\nNo PR merge or production deployment. Signature verification only confirms binary identity, version, certificate and allowBackup=false.\n'
+          Path('/tmp/testmu-release-notes.md').write_text(notes)
+          subprocess.run(['gh','release','create','qa-testmu-'+os.environ['BETA_VERSION_CODE'],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['SOURCE_SHA'],'--prerelease','--title','VetDosis Pruebas QA '+os.environ['BETA_VERSION_CODE'],'--notes-file','/tmp/testmu-release-notes.md','build/app/outputs/flutter-apk/app-beta-release.apk','build/app/outputs/flutter-apk/BUILD-INFO.json','build/app/outputs/flutter-apk/SHA256SUMS.txt'],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: testmu-candidate-8b12b62
+          path: |
+            build/app/outputs/flutter-apk/app-beta-release.apk
+            build/app/outputs/flutter-apk/BUILD-INFO.json
+            build/app/outputs/flutter-apk/SHA256SUMS.txt
+            /tmp/testmu-tests.txt
+          if-no-files-found: error
+          retention-days: 14
