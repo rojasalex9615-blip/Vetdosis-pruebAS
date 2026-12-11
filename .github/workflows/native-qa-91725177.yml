@@ -1,4 +1,4 @@
-name: Native QA APK frozen 91725177
+name: Native QA APK candidate with hospital drafts
 on:
   push:
     branches: [qa/native-apk-91725177-20261211]
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 91725177589498e96c1a045c82af28dbf4ee3782
+          ref: 66aa83682982dcf14ab9d86d7e13f5714f9d1a69
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -38,21 +38,27 @@ jobs:
           PY
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
+      - name: Analyze candidate
+        run: flutter analyze
+      - name: Record complete test results (known stale copy assertion)
+        continue-on-error: true
+        run: flutter test --timeout 5m > /tmp/native-qa-tests.txt 2>&1
       - name: Build one native QA debug APK (not release certification)
-        run: flutter build apk --debug --flavor beta --target-platform android-x64 --build-number 26121101 --dart-define=APP_CHANNEL=beta --dart-define=BETA_BUILD=26121101 --dart-define-from-file=supabase/config.test.local.json
+        run: flutter build apk --debug --flavor beta --target-platform android-x64 --build-number 26121102 --dart-define=APP_CHANNEL=beta --dart-define=BETA_BUILD=26121102 --dart-define-from-file=supabase/config.test.local.json
       - name: Record exact identity
         run: |
           python3 - <<'PY'
           import json,hashlib,subprocess
           from pathlib import Path
           apk=Path('build/app/outputs/flutter-apk/app-beta-debug.apk')
-          Path('build/app/outputs/flutter-apk/BUILD-INFO.json').write_text(json.dumps({'source_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'version_name':'0.1.0','version_code':26121101,'abi':'x86_64','flavor':'beta','mode':'debug','backend':'Pruebas','firebase':'synthetic compile-only; push not testable','apk_sha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'suite_note':'Known full-suite failure at source SHA: stale commercial preload copy assertion; this build does not certify tests.'},indent=2))
+          Path('build/app/outputs/flutter-apk/BUILD-INFO.json').write_text(json.dumps({'source_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'version_name':'0.1.0','version_code':26121102,'abi':'x86_64','flavor':'beta','mode':'debug','backend':'Pruebas','firebase':'synthetic compile-only; push not testable','apk_sha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'suite_note':'Known full-suite failure at source SHA: stale commercial preload copy assertion; this build does not certify tests.'},indent=2))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: vetdosis-native-qa-91725177-x64
+          name: vetdosis-native-qa-hospital-x64
           path: |
             build/app/outputs/flutter-apk/app-beta-debug.apk
             build/app/outputs/flutter-apk/BUILD-INFO.json
+            /tmp/native-qa-tests.txt
           retention-days: 14
           if-no-files-found: error
