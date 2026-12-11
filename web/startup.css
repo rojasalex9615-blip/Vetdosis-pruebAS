@@ -1,0 +1,56 @@
+.vetdosis-startup {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 1rem;
+  background: #f5f8f8;
+  color: #223338;
+  font: 1rem/1.5 system-ui, sans-serif;
+  text-align: center;
+}
+
+.vetdosis-startup h1 {
+  margin: .5rem 0;
+  font-size: 1.5rem;
+}
+
+.vetdosis-startup p {
+  max-inline-size: 32ch;
+  margin: .5rem auto;
+}
+
+.vetdosis-startup p:empty {
+  display: none;
+}
+
+.vetdosis-startup button {
+  min-block-size: 44px;
+  margin-block-start: .5rem;
+  padding: .5rem 1rem;
+  border: 0;
+  border-radius: .5rem;
+  background: #17655e;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vetdosis-startup button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .vetdosis-startup {
+    background: #24252a;
+    color: #f0f4f4;
+  }
+
+  .vetdosis-startup button {
+    background: #8bd3c5;
+    color: #162e29;
+  }
+}
