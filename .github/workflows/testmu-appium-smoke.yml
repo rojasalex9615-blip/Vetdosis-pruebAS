@@ -23,8 +23,6 @@ jobs:
     steps:
       - name: Check out runner code
         uses: actions/checkout@v4
-        with:
-          ref: qa/appium-runner-20261211
 
       - name: Set up Python
         uses: actions/setup-python@v5
