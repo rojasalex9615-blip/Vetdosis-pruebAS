@@ -1,0 +1,58 @@
+name: Native QA APK frozen 91725177
+on:
+  push:
+    branches: [qa/native-apk-91725177-20261211]
+    paths: [.github/workflows/native-qa-91725177.yml]
+permissions:
+  contents: read
+jobs:
+  native-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 91725177589498e96c1a045c82af28dbf4ee3782
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Configure Pruebas and compile-only Firebase
+        env:
+          PUBLIC_KEY: ${{ vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          key=os.environ['PUBLIC_KEY'].strip()
+          if not key.startswith('sb_publishable_'):
+              raise SystemExit('Missing Pruebas publishable key')
+          Path('supabase/config.test.local.json').write_text(json.dumps({'SUPABASE_URL':'https://wtrelwtztkddfktrfdpb.supabase.co','SUPABASE_PUBLISHABLE_KEY':key,'SUPABASE_EXISTING_SCHEMA':True,'SUPABASE_GOOGLE_ENABLED':False}))
+          Path('android/app/google-services.json').write_text(json.dumps({'project_info':{'project_number':'000000000000','project_id':'vetdosis-integration-only','storage_bucket':'vetdosis-integration-only.invalid'},'client':[{'client_info':{'mobilesdk_app_id':'1:000000000000:android:0000000000000000','android_client_info':{'package_name':'io.github.alexcore123r.vetdosis.beta'}},'api_key':[{'current_key':'BUILD_ONLY_NOT_A_REAL_KEY'}]}],'configuration_version':'1'}))
+          PY
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - name: Build one native QA debug APK (not release certification)
+        run: flutter build apk --debug --flavor beta --target-platform android-x64 --build-number 26121101 --dart-define=APP_CHANNEL=beta --dart-define=BETA_BUILD=26121101 --dart-define-from-file=supabase/config.test.local.json
+      - name: Record exact identity
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,subprocess
+          from pathlib import Path
+          apk=Path('build/app/outputs/flutter-apk/app-beta-debug.apk')
+          Path('build/app/outputs/flutter-apk/BUILD-INFO.json').write_text(json.dumps({'source_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'version_name':'0.1.0','version_code':26121101,'abi':'x86_64','flavor':'beta','mode':'debug','backend':'Pruebas','firebase':'synthetic compile-only; push not testable','apk_sha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'suite_note':'Known full-suite failure at source SHA: stale commercial preload copy assertion; this build does not certify tests.'},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vetdosis-native-qa-91725177-x64
+          path: |
+            build/app/outputs/flutter-apk/app-beta-debug.apk
+            build/app/outputs/flutter-apk/BUILD-INFO.json
+          retention-days: 14
+          if-no-files-found: error
