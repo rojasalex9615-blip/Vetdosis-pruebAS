@@ -18,3 +18,10 @@ abstract interface class PatientRepository {
     String operationId,
   );
 }
+
+/// Narrow, read-only access for the calculation picker, under existing RLS.
+abstract interface class PatientWeightReader {
+  Future<List<VetPatient>> weightPatients(String clinicId);
+  Future<VetPatient?> weightPatient(String clinicId, String patientId);
+  Future<List<PatientEvent>> weights(String clinicId, String patientId);
+}

@@ -113,6 +113,8 @@ import '../modules/hospital/application/hospital_push_service.dart';
 import '../modules/hospital/presentation/hospital_screen.dart';
 import '../modules/aviculture/domain/aviculture_records_repository.dart';
 import '../modules/patients/domain/patient_repository.dart';
+import '../modules/patients/domain/registry_dose_weight.dart';
+import '../modules/doses/presentation/registry_dose_weight_picker.dart';
 import '../modules/patients/domain/recorded_weight.dart';
 import '../modules/patients/presentation/patients_screen.dart';
 
@@ -924,6 +926,109 @@ class CoreShell extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  bool get canChooseRegistryDosePatient =>
+      patients is PatientWeightReader &&
+      auth?.signedIn == true &&
+      auth?.offline == false &&
+      const [ClinicRole.admin, ClinicRole.mvz].contains(auth?.active?.role) &&
+      serverAllowed('Pacientes') &&
+      serverAllowed('Cálculo rápido');
+
+  bool registryDoseSession(ClinicMembership member) =>
+      canChooseRegistryDosePatient &&
+      auth?.repository.userId == member.userId &&
+      auth?.active?.userId == member.userId &&
+      auth?.active?.clinicId == member.clinicId &&
+      auth?.active?.role == member.role;
+
+  HospitalCalculationAccess registryDoseAccess(ClinicMembership member) =>
+      HospitalCalculationAccess(
+        auth: auth!,
+        member: member,
+        initialAccess: moduleAccess,
+        repository: moduleAccessRepository,
+        requiredPage: 'Pacientes',
+      );
+
+  Future<RegistryDoseWeight?> chooseRegistryDoseWeight(BuildContext context) async {
+    final member = auth?.active;
+    final reader = patients;
+    if (member == null || reader is! PatientWeightReader ||
+        !registryDoseSession(member)) {
+      return null;
+    }
+    final source = reader as PatientWeightReader;
+    final access = registryDoseAccess(member);
+    bool current() => registryDoseSession(member) && access.current;
+    Future<bool> check() async => current() && await access.revalidate() && current();
+    try {
+      if (!await check() || !context.mounted) return null;
+      final weight = await Navigator.push<RegistryDoseWeight>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => RegistryDoseWeightPicker(
+            current: current,
+            session: access,
+            loadPatients: () async {
+              if (!await check()) throw StateError('scope_changed');
+              final rows = await source.weightPatients(member.clinicId);
+              if (!current() || rows.any((p) => p.clinicId != member.clinicId)) {
+                throw StateError('scope_changed');
+              }
+              return rows;
+            },
+            loadWeight: (patient) async {
+              if (patient.clinicId != member.clinicId || !await check()) {
+                throw StateError('scope_changed');
+              }
+              final rows = await source.weights(member.clinicId, patient.id);
+              if (!current()) throw StateError('scope_changed');
+              return RegistryDoseWeight.latest(patient, rows, today: DateTime.now());
+            },
+          ),
+        ),
+      );
+      return current() ? weight : null;
+    } finally {
+      access.dispose();
+    }
+  }
+
+  Future<bool> validateRegistryDoseWeight(RegistryDoseWeight weight) async {
+    final member = auth?.active;
+    final reader = patients;
+    if (member == null || reader is! PatientWeightReader ||
+        weight.patient.clinicId != member.clinicId ||
+        !registryDoseSession(member)) {
+      return false;
+    }
+    final access = registryDoseAccess(member);
+    try {
+      if (!await access.revalidate() || !registryDoseSession(member)) {
+      return false;
+    }
+      final source = reader as PatientWeightReader;
+      final patient = await source.weightPatient(member.clinicId, weight.patient.id);
+      if (patient == null ||
+          patient.clinicId != member.clinicId ||
+          patient.id != weight.patient.id ||
+          !registryDoseSession(member) ||
+          !access.current) {
+        return false;
+      }
+      final rows = await source.weights(member.clinicId, patient.id);
+      if (!registryDoseSession(member) || !access.current) {
+        return false;
+      }
+      final latest = RegistryDoseWeight.latest(patient, rows, today: DateTime.now());
+      return latest != null && weight.sameMeasurement(latest);
+    } catch (_) {
+      return false;
+    } finally {
+      access.dispose();
+    }
   }
 
   /// Opens the calculator after rechecking session, module access, and weight.
@@ -1911,11 +2016,16 @@ class CoreShell extends StatelessWidget {
                             '${auth?.active?.userId}:${auth?.active?.clinicId}',
                           ),
                           quick: true,
+                          canReadCommercial: allowed('Vademécum'),
                           personalRepository: personalDoses,
                           clinicId: auth?.active?.clinicId,
                           userId: auth?.active?.userId,
                           admin: auth?.active?.role == ClinicRole.admin,
                           offline: auth?.offline ?? false,
+                          onChooseRegistryWeight: canChooseRegistryDosePatient
+                              ? () => chooseRegistryDoseWeight(context)
+                              : null,
+                          validateRegistryWeight: validateRegistryDoseWeight,
                           onChoosePatient: canChooseDosePatient
                               ? () => chooseDosePatient(context)
                               : null,
