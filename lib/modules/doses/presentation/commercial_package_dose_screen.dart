@@ -5,6 +5,9 @@ import '../../patients/domain/recorded_weight.dart';
 import '../domain/manufacturer_catalog.dart';
 import 'manufacturer_catalog_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../domain/catalog.dart' show normalizeDoseSearch;
+import 'dose_label_scanner_screen.dart' show DoseLabelReader, readDoseLabelOnDevice;
 
 import '../domain/commercial_package_dose.dart';
 import '../domain/manufacturer_pauta.dart';
@@ -31,12 +34,18 @@ class CommercialPackageDoseScreen extends StatefulWidget {
     this.initialPauta,
     this.recordedWeight,
     this.validateRecordedWeight,
+    this.catalog,
+    this.pautas,
+    this.labelReader,
     this.canal = const String.fromEnvironment('APP_CHANNEL'),
   });
   final RecordedPatientWeight? recordedWeight;
   final Future<bool> Function(RecordedPatientWeight)? validateRecordedWeight;
   final ManufacturerProduct? initialProduct;
   final ManufacturerPauta? initialPauta;
+  final ManufacturerCatalog? catalog;
+  final ManufacturerPautaCatalog? pautas;
+  final DoseLabelReader? labelReader;
 
   /// Canal de distribución. Se inyecta para conservar la compuerta efectiva
   /// (integración no precarga pautas sin revisar) sin depender de la compilación.
@@ -60,6 +69,22 @@ class _CommercialPackageDoseScreenState
   final labelAmount = TextEditingController();
   final perKg = TextEditingController();
 
+  final productSearch = TextEditingController();
+  late final Future<ManufacturerCatalog> catalogLoading = widget.catalog == null
+      ? ManufacturerCatalog.load()
+      : Future.value(widget.catalog!);
+  late final Future<ManufacturerPautaCatalog> pautaLoading = widget.pautas == null
+      ? ManufacturerPautaCatalog.load()
+      : Future.value(widget.pautas!);
+  String recognizedLabel = '';
+  String? scanError;
+  bool scanning = false;
+  bool get supportsScanner =>
+      widget.labelReader != null ||
+      (!kIsWeb &&
+          const <TargetPlatform>{TargetPlatform.android, TargetPlatform.iOS}
+              .contains(defaultTargetPlatform));
+
   ManufacturerProduct? selectedProduct;
   ManufacturerPauta? preloadedPauta;
   bool preloadedUnitMissing = false;
@@ -67,7 +92,10 @@ class _CommercialPackageDoseScreenState
   void initState() {
     super.initState();
     if (widget.initialProduct != null) selectProduct(widget.initialProduct);
-    final pauta = widget.initialPauta;
+    preloadPauta(widget.initialPauta);
+  }
+
+  void preloadPauta(ManufacturerPauta? pauta) {
     if (pauta != null &&
         pauta.canCalculate &&
         pauta.calculator == PautaCalculator.package &&
@@ -132,16 +160,171 @@ class _CommercialPackageDoseScreenState
     error = null;
   }
 
-  Future<void> chooseProduct() async {
-    final next = await Navigator.push<ManufacturerProduct>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const ManufacturerCatalogScreen(selectOnly: true),
-      ),
-    );
-    if (!mounted || next == null) return;
-    setState(() => selectProduct(next));
+  Future<void> scanLabel() async {
+    if (scanning || !supportsScanner) return;
+    setState(() {
+      scanning = true;
+      scanError = null;
+    });
+    final revision = generation;
+    try {
+      final source = await showModalBottomSheet<ImageSource>(
+        context: context,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(VetIcons.camera),
+                title: const Text('Tomar foto de etiqueta'),
+                onTap: () => Navigator.pop(context, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(VetIcons.image),
+                title: const Text('Elegir imagen'),
+                onTap: () => Navigator.pop(context, ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (!mounted || source == null || revision != generation) return;
+      final text = await (widget.labelReader ?? readDoseLabelOnDevice)(source);
+      if (!mounted || text == null || revision != generation) return;
+      setState(() {
+        recognizedLabel = text.trim();
+        productSearch.clear();
+        if (recognizedLabel.isEmpty) {
+          scanError = 'No se encontró texto legible. Busca manualmente.';
+        }
+      });
+    } catch (_) {
+      if (mounted && revision == generation) {
+        setState(() => scanError = 'No se pudo leer la etiqueta. Busca manualmente.');
+      }
+    } finally {
+      if (mounted) setState(() => scanning = false);
+    }
   }
+
+  Widget productPicker() {
+    final query = productSearch.text.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: productSearch,
+          decoration: InputDecoration(
+            labelText: 'Buscar producto, fabricante o ingrediente',
+            prefixIcon: const Icon(VetIcons.search),
+            suffixIcon: IconButton(
+              tooltip: 'Escanear etiqueta',
+              onPressed: scanning || !supportsScanner ? null : scanLabel,
+              icon: const Icon(VetIcons.camera),
+            ),
+            border: const OutlineInputBorder(),
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        if (scanning) const LinearProgressIndicator(),
+        if (scanError != null) Text(scanError!),
+        if (recognizedLabel.isNotEmpty) ...[
+          const Text('Texto reconocido (sin verificar). No se han completado dosis ni unidades.'),
+          ExpansionTile(
+            title: const Text('Revisar lectura de etiqueta'),
+            children: [SelectableText(recognizedLabel)],
+          ),
+          TextButton(
+            onPressed: () => setState(() => recognizedLabel = ''),
+            child: const Text('Descartar lectura'),
+          ),
+        ],
+        if (query.isNotEmpty || (recognizedLabel.isNotEmpty && selectedProduct == null))
+          FutureBuilder<ManufacturerCatalog>(
+            future: catalogLoading,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Text('Catálogo no disponible. Continúa manualmente.');
+              }
+              final catalog = snapshot.data;
+              if (catalog == null) return const Text('Buscando en el catálogo…');
+              final label = ' ${normalizeDoseSearch(recognizedLabel)} ';
+              final matches = query.isNotEmpty
+                  ? catalog.search(query)
+                  : catalog.products.where((p) {
+                      final name = normalizeDoseSearch(p.name).trim();
+                      return name.length >= 4 && label.contains(' $name ');
+                    }).toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('${matches.length} coincidencias · elige la ficha exacta'),
+                  for (final item in matches.take(12))
+                    ListTile(
+                      title: Text(item.name),
+                      subtitle: Text('${item.manufacturer} · ${item.form}'),
+                      onTap: () => setState(() {
+                        selectProduct(item);
+                        productSearch.clear();
+                      }),
+                    ),
+                  if (matches.length > 12)
+                    const Text('Afina la búsqueda para ver otras coincidencias.'),
+                ],
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget sourcePicker(ManufacturerProduct selected) =>
+      FutureBuilder<ManufacturerPautaCatalog>(
+        future: pautaLoading,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Text('No se pudieron abrir las pautas; puedes transcribir el empaque.');
+          }
+          final catalog = snapshot.data;
+          if (catalog == null) return const Text('Cargando pautas…');
+          final choices = pautasVisibles(
+            catalog.forProduct(selected.sourceUrl),
+            canal: widget.canal,
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Fuentes y pautas de esta ficha'),
+              if (choices.isEmpty)
+                const Text('Sin pauta visible. Consulta la etiqueta original.'),
+              for (final pauta in choices)
+                ExpansionTile(
+                  title: Text('${pauta.species} · ${pauta.presentation}'),
+                  subtitle: Text('${pauta.reviewStatus.label} · ${pauta.id}'),
+                  children: [
+                    SelectableText(pauta.literal),
+                    SelectableText('Fuente: ${pauta.evidenceUrl}'),
+                    if (pauta.evidenceSection.isNotEmpty)
+                      Text(pauta.evidenceSection),
+                    if (pauta.canCalculate &&
+                        pauta.calculator == PautaCalculator.package &&
+                        mostrarPautasSinRevisar(widget.canal) &&
+                        widget.recordedWeight == null)
+                      OutlinedButton(
+                        onPressed: () => setState(() {
+                          selectProduct(selected);
+                          preloadPauta(pauta);
+                        }),
+                        child: const Text('Elegir esta pauta del empaque'),
+                      )
+                    else
+                      const Text('Solo consulta en este flujo. No se precarga.'),
+                  ],
+                ),
+            ],
+          );
+        },
+      );
 
   CommercialPackageUnit unit = CommercialPackageUnit.ml;
   bool proportionalConfirmed = false;
@@ -216,6 +399,7 @@ class _CommercialPackageDoseScreenState
   void dispose() {
     generation++;
     for (final c in [
+      productSearch,
       product,
       activeIngredient,
       presentation,
@@ -403,16 +587,14 @@ class _CommercialPackageDoseScreenState
               CalculatorSelectorCard(
                 id: 'manufacturer',
                 title: 'Producto del fabricante',
-                child: OutlinedButton.icon(
-                  onPressed: chooseProduct,
-                  icon: const Icon(VetIcons.search),
-                  label: const Text(
-                    'Elegir producto del catálogo de fabricantes',
-                  ),
-                ),
+                child: productPicker(),
               ),
               if (selectedProduct != null) ...[
-                ManufacturerEvidence(product: selectedProduct!),
+                sourcePicker(selectedProduct!),
+                ExpansionTile(
+                  title: const Text('Detalles y fuentes del producto'),
+                  children: [ManufacturerEvidence(product: selectedProduct!)],
+                ),
                 if (preloadedPauta case final pauta?) ...[
                   const SizedBox(height: 8),
                   Card(
@@ -443,7 +625,11 @@ class _CommercialPackageDoseScreenState
                   'La forma farmacéutica del índice no indica por sí sola la concentración ni la presentación.',
                 ),
                 TextButton(
-                  onPressed: () => setState(() => selectProduct(null)),
+                  onPressed: () => setState(() {
+                    selectProduct(null);
+                    productSearch.clear();
+                    recognizedLabel = '';
+                  }),
                   child: const Text(
                     'Usar entrada manual sin ficha seleccionada',
                   ),
