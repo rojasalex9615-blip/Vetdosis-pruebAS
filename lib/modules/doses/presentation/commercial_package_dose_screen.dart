@@ -346,7 +346,11 @@ class _CommercialPackageDoseScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Vademécum comercial')),
+      appBar: AppBar(
+        title: Text(
+          preloadedPauta == null ? 'Cálculo completo' : 'Pauta del empaque',
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
         child: CalculatorSurface(

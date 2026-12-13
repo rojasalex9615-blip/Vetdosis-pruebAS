@@ -241,25 +241,32 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
         VetCard(
           child: Column(
             children: [
-              const Icon(VetIcons.cloudOff, size: 28, color: VetColors.muted),
+              Icon(
+                VetIcons.cloudOff,
+                size: 28,
+                color: VetColors.mutedOn(context),
+              ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'No se pudieron leer los datos de producción',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Revisa la conexión. Esto no significa que la granja esté '
                 'vacía: no se alcanzó el servidor.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: VetColors.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: VetColors.mutedOn(context),
+                ),
               ),
               const SizedBox(height: 8),
               TextButton.icon(
                 onPressed: _cargarGranja,
                 icon: const Icon(VetIcons.refresh, size: 16),
-                label: const Text('Reintentar'),
+                label: Text('Reintentar'),
               ),
             ],
           ),
@@ -372,7 +379,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
           Icon(
             especieSinCatalogo ? VetIcons.info : VetIcons.barn,
             size: 30,
-            color: VetColors.muted.withValues(alpha: .8),
+            color: VetColors.mutedOn(context).withValues(alpha: .8),
           ),
           const SizedBox(height: 10),
           Text(
@@ -392,7 +399,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                       'mostramos cifras de ejemplo para que nada se confunda '
                       'con datos de tu granja.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
         ],
       ),
@@ -409,9 +416,12 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Cabezas en inventario',
-                  style: TextStyle(fontSize: 12, color: VetColors.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: VetColors.mutedOn(context),
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -431,9 +441,12 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Lotes activos',
-                  style: TextStyle(fontSize: 12, color: VetColors.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: VetColors.mutedOn(context),
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -495,9 +508,9 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                           const SizedBox(height: 2),
                           Text(
                             '${b.proposito} · ${b.diasEnEtapa(ahora)} días',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: VetColors.muted,
+                              color: VetColors.mutedOn(context),
                             ),
                           ),
                         ],
@@ -578,9 +591,9 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                           ),
                           Text(
                             _nombreDeLote(granja, e.loteId),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: VetColors.muted,
+                              color: VetColors.mutedOn(context),
                             ),
                           ),
                         ],
@@ -668,7 +681,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                             size: 16,
                             color: _selectedSpecies == sp
                                 ? VetColors.ink
-                                : VetColors.muted,
+                                : VetColors.mutedOn(context),
                           ),
                           const SizedBox(width: 6),
                           Flexible(child: Text(sp)),
@@ -1015,7 +1028,10 @@ class ProductionToolTile extends StatelessWidget {
                 ),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 12, color: VetColors.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: VetColors.mutedOn(context),
+                  ),
                 ),
               ],
             ),
@@ -1280,7 +1296,7 @@ class ProductionCalculatorModalState extends State<ProductionCalculatorModal> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cerrar'),
+          child: Text('Cerrar'),
         ),
       ],
     );
@@ -1372,7 +1388,7 @@ class MassMedicationModalState extends State<MassMedicationModal> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Dosificación Masiva Pecuaria'),
+      title: Text('Dosificación Masiva Pecuaria'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1466,7 +1482,7 @@ class MassMedicationModalState extends State<MassMedicationModal> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cerrar'),
+          child: Text('Cerrar'),
         ),
       ],
     );

@@ -91,6 +91,11 @@ from public.synthetic_dose_sources cross join
  unnest(array['UI/kg','mmol/kg','g/kg','µg/kg','ng/kg','mg/kg (producto total)']) unit
 where data->>'id'='SYN-MASS';
 insert into public.synthetic_dose_sources(data)
+select data || jsonb_build_object('id','SYN-UNSAFE-MISSING-'||n,'unidad_original',unit)
+from public.synthetic_dose_sources cross join
+ (values (1,null::text),(2,''::text),(3,'   '::text)) missing(n,unit)
+where data->>'id'='SYN-MASS';
+insert into public.synthetic_dose_sources(data)
 select data || jsonb_build_object('id','SYN-LIMIT','dosis_original','2–4 (máx. 20 mg/día)')
 from public.synthetic_dose_sources where data->>'id'='SYN-MASS';
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000911',false);

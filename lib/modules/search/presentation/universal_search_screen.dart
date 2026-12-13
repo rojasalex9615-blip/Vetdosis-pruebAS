@@ -31,6 +31,7 @@ class UniversalSearchScreen extends StatefulWidget {
     this.offline = false,
     this.sessionChanges,
     this.isSessionCurrent,
+    this.onRestart,
     this.debounce = const Duration(milliseconds: 250),
   });
 
@@ -41,6 +42,7 @@ class UniversalSearchScreen extends StatefulWidget {
   final bool offline;
   final Listenable? sessionChanges;
   final bool Function()? isSessionCurrent;
+  final VoidCallback? onRestart;
   final Duration debounce;
 
   @override
@@ -58,7 +60,8 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
   String query = '';
   bool _invalidated = false;
 
-  bool get _current => !_invalidated && (widget.isSessionCurrent?.call() ?? true);
+  bool get _current =>
+      !_invalidated && (widget.isSessionCurrent?.call() ?? true);
 
   void _sessionChanged() {
     if (!mounted || _invalidated || _current) return;
@@ -168,10 +171,25 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
     if (!_current) {
       return Scaffold(
         appBar: AppBar(title: const Text('Buscar en la clínica')),
-        body: const Center(
+        body: Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('El acceso cambió. Cierra y vuelve a abrir el buscador.'),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'El acceso cambió. Consulta de nuevo con tus permisos vigentes.',
+                ),
+                if (widget.onRestart != null) ...[
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: widget.onRestart,
+                    icon: const Icon(VetIcons.refresh),
+                    label: const Text('Reabrir búsqueda'),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       );
@@ -311,10 +329,7 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
                           ),
                         ),
                       for (final entry in _errors.entries)
-                        _Note(
-                          icon: VetIcons.searchOff,
-                          text: entry.value,
-                        ),
+                        _Note(icon: VetIcons.searchOff, text: entry.value),
                       const SizedBox(height: 16),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -448,11 +463,7 @@ class _HitTile extends StatelessWidget {
       title: Text(hit.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: hit.subtitle == null || hit.subtitle!.trim().isEmpty
           ? null
-          : Text(
-              hit.subtitle!,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+          : Text(hit.subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: const Icon(VetIcons.chevronRight),
       onTap: onTap,
     );
@@ -475,9 +486,7 @@ class _Note extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 8),
-          Expanded(
-            child: Text(text, style: theme.textTheme.bodyMedium),
-          ),
+          Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
         ],
       ),
     );

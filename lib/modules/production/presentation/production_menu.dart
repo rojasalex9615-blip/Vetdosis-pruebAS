@@ -116,6 +116,13 @@ class _ProductionMenuState extends State<ProductionMenu> {
     species = widget.initialSpecies;
   }
 
+  void _changeView(VoidCallback change) {
+    setState(change);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, alignment: 0);
+    });
+  }
+
   bool allowed(String page) =>
       navigationAllowed(page, widget.member, widget.access);
 
@@ -152,7 +159,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
   }
 
   void _openDashboard() {
-    setState(() {
+    _changeView(() {
       _dashboardSpecies = species ?? _dashboardSpecies;
       species = null;
       activity = null;
@@ -196,13 +203,13 @@ class _ProductionMenuState extends State<ProductionMenu> {
               ],
               selected: {_viewMode},
               onSelectionChanged: (val) =>
-                  setState(() => _viewMode = val.first),
+                  _changeView(() => _viewMode = val.first),
             ),
           ),
         ),
         if (_viewMode == 1)
           ProductionDashboard(
-            onOpenTools: (chosen) => setState(() {
+            onOpenTools: (chosen) => _changeView(() {
               species = chosen;
               activity = null;
               _viewMode = 0;
@@ -289,7 +296,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
             label: 'Abrir Dashboard Pecuario Completo',
             icon: VetIcons.arrowForward,
             style: VetActionStyle.primary,
-            onPressed: () => setState(() => _viewMode = 1),
+            onPressed: () => _changeView(() => _viewMode = 1),
           ),
         ],
       ),
@@ -383,7 +390,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
           name: entry.key,
           summary: entry.value.join(' · '),
           badges: _speciesBadges(entry.key),
-          onTap: () => setState(() {
+          onTap: () => _changeView(() {
             species = entry.key;
             activity = null;
           }),
@@ -760,17 +767,17 @@ class _ProductionMenuState extends State<ProductionMenu> {
       area: ProductionArea.references,
     );
     return [
-      Row(
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
         children: [
-          Expanded(
-            child: TextButton.icon(
-              onPressed: () => setState(() {
-                species = null;
-                activity = null;
-              }),
-              icon: const Icon(VetIcons.arrowBack),
-              label: const Text('Volver a especies'),
-            ),
+          TextButton.icon(
+            onPressed: () => _changeView(() {
+              species = null;
+              activity = null;
+            }),
+            icon: const Icon(VetIcons.arrowBack),
+            label: const Text('Volver a especies'),
           ),
           TextButton(
             onPressed: _openDashboard,
@@ -782,11 +789,33 @@ class _ProductionMenuState extends State<ProductionMenu> {
       if (widget.referenceLibrary != null && widget.member != null)
         for (final section in ['fisiologia', 'laboratorio'])
           OutlinedButton.icon(
-            icon: Icon(section == 'fisiologia' ? VetIcons.heartPulse : VetIcons.flask),
-            label: Text(section == 'fisiologia' ? 'Constantes y fisiología' : 'Referencias de laboratorio'),
-            onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
-              builder: (_) => ReferenceLibraryScreen(repository: widget.referenceLibrary!, clinicId: widget.member!.clinicId, initialSection: section, initialSearch: switch (chosen) { 'Porcinos' => 'porcin', 'Bovinos' => 'bovin', 'Equinos' => 'equin', 'Ovinos' => 'ovin', 'Caprinos' => 'caprin', 'Aves' => 'aves', 'Peces' => 'acuicultura', _ => chosen }),
-            )),
+            icon: Icon(
+              section == 'fisiologia' ? VetIcons.heartPulse : VetIcons.flask,
+            ),
+            label: Text(
+              section == 'fisiologia'
+                  ? 'Constantes y fisiología'
+                  : 'Referencias de laboratorio',
+            ),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => ReferenceLibraryScreen(
+                  repository: widget.referenceLibrary!,
+                  clinicId: widget.member!.clinicId,
+                  initialSection: section,
+                  initialSearch: switch (chosen) {
+                    'Porcinos' => 'porcin',
+                    'Bovinos' => 'bovin',
+                    'Equinos' => 'equin',
+                    'Ovinos' => 'ovin',
+                    'Caprinos' => 'caprin',
+                    'Aves' => 'aves',
+                    'Peces' => 'acuicultura',
+                    _ => chosen,
+                  },
+                ),
+              ),
+            ),
           ),
 
       const SizedBox(height: 12),
@@ -799,7 +828,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
               child: ChoiceChip(
                 label: Text(a),
                 selected: a == current,
-                onSelected: (_) => setState(() => activity = a),
+                onSelected: (_) => _changeView(() => activity = a),
               ),
             ),
         ],

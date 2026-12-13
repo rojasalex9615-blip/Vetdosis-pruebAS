@@ -11,6 +11,7 @@ abstract final class VetColors {
   static const darkHighlight = Color(0xFF2E2D35);
   static const darkBorder = Color(0xFF34333B);
   static const darkOutline = Color(0xFF39383F);
+
   /// Casi negro de la familia; el negro puro desentona con el tema.
   static const darkInk = Color(0xFF1A1920);
   static const surface = Color(0xFFF7F9FC);
@@ -52,6 +53,10 @@ abstract final class VetColors {
 
   static bool _dark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
+
+  /// Secondary copy must remain readable on the active canvas.
+  static Color mutedOn(BuildContext context) =>
+      _dark(context) ? const Color(0xFFB8C2D1) : muted;
 
   /// Semantico de exito legible en el modo activo.
   static Color successOn(BuildContext context) =>

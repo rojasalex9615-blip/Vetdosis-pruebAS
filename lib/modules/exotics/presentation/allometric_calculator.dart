@@ -134,10 +134,10 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
             ],
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'Escala la dosis por energía metabólica, no por peso: la regla de '
             'tres sobredosifica a los pequeños.',
-            style: TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
           const SizedBox(height: 14),
 
@@ -213,10 +213,10 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
           ],
 
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'El escalamiento metabólico orienta la dosis de partida; no '
             'sustituye la dosis publicada para la especie cuando existe.',
-            style: TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
         ],
       ),
@@ -262,7 +262,7 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
       final c = opciones.first;
       return Text(
         'K = ${c.k.toStringAsFixed(0)} kcal/día · ${c.detalle}',
-        style: const TextStyle(fontSize: 12, color: VetColors.muted),
+        style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
       );
     }
     return DropdownButtonFormField<MetabolicConstant>(
@@ -317,9 +317,9 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Dosis para el ejemplar',
-            style: TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
           const SizedBox(height: 2),
           Text(
@@ -329,7 +329,7 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
           Text(
             'equivale a ${r.dosisDestinoMgKg(pesoDestinoKg).toStringAsFixed(2)} '
             'mg/kg en esta especie',
-            style: const TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
           const SizedBox(height: 10),
           _linea(
@@ -343,9 +343,9 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
           _linea('Por kcal basal', '${_mg(r.mgPorKcal)} mg'),
           if (v != null) ...[
             const Divider(height: 18),
-            const Text(
+            Text(
               'Volumen a cargar',
-              style: TextStyle(fontSize: 12, color: VetColors.muted),
+              style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
             ),
             const SizedBox(height: 2),
             Text(
@@ -355,13 +355,16 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
             const SizedBox(height: 2),
             Text(
               v.jeringaSugerida,
-              style: const TextStyle(fontSize: 12, color: VetColors.muted),
+              style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
             ),
             if (v.receta.isNotEmpty) ...[
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Para prepararlo, en pasos de 1 + 9:',
-                style: TextStyle(fontSize: 12, color: VetColors.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: VetColors.mutedOn(context),
+                ),
               ),
               const SizedBox(height: 2),
               for (var i = 0; i < v.receta.length; i++)
@@ -422,7 +425,7 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Mantenimiento hídrico diario',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
           ),
@@ -435,14 +438,14 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
             const SizedBox(height: 2),
             Text(
               '${tasa.rango} · ${tasa.nota}',
-              style: const TextStyle(fontSize: 12, color: VetColors.muted),
+              style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
             ),
           ],
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Se muestra el rango completo a propósito: elegir el punto exacto '
             'es decisión clínica, no del cálculo.',
-            style: TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
         ],
       ),
@@ -457,7 +460,7 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
         Expanded(
           child: Text(
             k,
-            style: const TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
         ),
         const SizedBox(width: 8),

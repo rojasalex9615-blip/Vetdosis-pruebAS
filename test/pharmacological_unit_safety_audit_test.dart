@@ -61,17 +61,44 @@ void main() {
       },
     );
   }
-  test('explicit simple mg/kg and legacy typed mass remain supported', () {
-    for (final pauta in [row(), row(unit: null, literal: null)]) {
-      expect(
-        calcularDosisFarmacologica(
-          pauta: pauta,
-          peso: Quantity.parse('10'),
-        )!.texto,
-        '20–40 mg',
-      );
-    }
+  test('explicit simple mg/kg remains supported', () {
+    expect(
+      calcularDosisFarmacologica(
+        pauta: row(),
+        peso: Quantity.parse('10'),
+      )!.texto,
+      '20–40 mg',
+    );
   });
+  for (final unit in [null, '', '   ']) {
+    test('missing unit $unit never authorizes a legacy calculation', () {
+      final pauta = row(unit: unit, literal: null);
+      expect(pauta.calculable, false);
+      expect(
+        pauta.motivoCalculoNoDisponible,
+        contains('Unidad no documentada'),
+      );
+      expect(
+        calcularDosisFarmacologica(pauta: pauta, peso: Quantity.parse('2')),
+        isNull,
+      );
+      expect(pauta.dosisTexto, '2–4');
+    });
+  }
+  test(
+    'real D178 from the tested APK is blocked without rewriting the source',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final catalog = await FarmacologicoCatalog.load();
+      final pauta = catalog.pautas.firstWhere((p) => p.id == 'D178');
+      expect(pauta.unidadOriginal, isNull);
+      expect(pauta.dosisTexto, '5–10');
+      expect(
+        calcularDosisFarmacologica(pauta: pauta, peso: Quantity.parse('2')),
+        isNull,
+      );
+    },
+  );
   test(
     'simple mL/kg remains volume; contradictory base/unit does not calculate',
     () {
