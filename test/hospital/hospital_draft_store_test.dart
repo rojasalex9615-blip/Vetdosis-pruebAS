@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sembast/sembast_io.dart' show databaseFactoryIo;
 import 'package:sembast/sembast_memory.dart';
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
 import 'package:vetdosis_pro/modules/offline/data/clinical_cipher.dart';
@@ -39,6 +42,40 @@ void main() {
     expect(loaded!['procedure'], 'Fluidoterapia');
     expect(loaded['notes'], 'Bolo 10 mL/kg');
     expect(loaded['medication'], 'Lactato Ringer');
+  });
+
+  test('recupera cuidados al reabrir el archivo local', () async {
+    final directory = await Directory.systemTemp.createTemp('vetdosis-care-');
+    addTearDown(() async {
+      await directory.delete(recursive: true);
+    });
+    final filename = '${directory.path}/drafts.db';
+    final key = SecretKey(List.filled(32, 7));
+
+    HospitalDraftStore scopedDrafts(Database db) => HospitalDraftStore(
+      ClinicalDraftStore(db, cipher: _TestCipher(ClinicalCipher(key))),
+      member,
+    );
+
+    final first = await databaseFactoryIo.openDatabase(filename);
+    try {
+      await scopedDrafts(first).save('pat-test', 'stay-test', 'care', {
+        'notes': 'Borrador ficticio sin enviar',
+      });
+    } finally {
+      await first.close();
+    }
+
+    final reopened = await databaseFactoryIo.openDatabase(filename);
+    try {
+      final drafts = scopedDrafts(reopened);
+      expect(await drafts.load('pat-test', 'stay-test', 'care'), {
+        'notes': 'Borrador ficticio sin enviar',
+      });
+      expect(await drafts.load('pat-other', 'stay-test', 'care'), isNull);
+    } finally {
+      await reopened.close();
+    }
   });
 
   test('load retorna null si no hay borrador', () async {
