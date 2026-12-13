@@ -2,6 +2,7 @@ import 'ai_labels.dart';
 import 'package:flutter/material.dart';
 import '../../patients/presentation/patient_view_model.dart'
     show newOperationId;
+import '../../../vet_ui/vet_components.dart';
 import '../domain/ai_repository.dart';
 
 const starterTopics = <String, String>{
@@ -139,7 +140,8 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
   @override
   Widget build(BuildContext context) {
     final ready = data?['enabled'] == true;
-    return Card(
+    return VetCard(
+      padding: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

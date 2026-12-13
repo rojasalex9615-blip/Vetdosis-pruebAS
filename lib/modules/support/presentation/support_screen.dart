@@ -11,6 +11,7 @@ import 'support_operator_screen.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 enum SupportMode { chat, form }
 
@@ -193,147 +194,202 @@ class _SupportScreenState extends State<SupportScreen> {
           ),
         if (vm.busy || working) const LinearProgressIndicator(),
         if (vm.error != null) Text(vm.error!),
-        TextButton(
-          onPressed: working ? null : () => vm.load(ticket: ticket),
-          child: const Text('Actualizar seguimiento'),
-        ),
-        DropdownButtonFormField<String>(
-          initialValue: category,
-          decoration: const InputDecoration(labelText: 'Tipo de solicitud'),
-          items: const [
-            DropdownMenuItem(value: 'error', child: Text('Problema o error')),
-            DropdownMenuItem(value: 'payment', child: Text('Planes y pagos')),
-            DropdownMenuItem(
-              value: 'question',
-              child: Text('Contacto y dudas'),
-            ),
-            DropdownMenuItem(value: 'suggestion', child: Text('Sugerencia')),
-          ],
-          onChanged: working
-              ? null
-              : (v) => setState(() {
-                  category = v!;
-                  operation = newOperationId();
-                }),
-        ),
-        TextField(
-          controller: title,
-          enabled: !working,
-          onChanged: (_) => operation = newOperationId(),
-          maxLength: 150,
-          decoration: const InputDecoration(labelText: 'Título'),
-        ),
-        TextField(
-          controller: body,
-          enabled: !working,
-          onChanged: (_) => operation = newOperationId(),
-          maxLength: 12000,
-          minLines: 3,
-          maxLines: 8,
-          decoration: const InputDecoration(
-            labelText: 'Qué pasó, qué esperabas y pasos para reproducirlo',
+        const SizedBox(height: 12),
+        VetSectionCard(
+          title: 'Nuevo reporte',
+          icon: VetIcons.alertTriangle,
+          accentColor: VetColors.turquoise,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: category,
+                decoration: const InputDecoration(
+                  labelText: 'Tipo de solicitud',
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'error',
+                    child: Text('Problema o error'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'payment',
+                    child: Text('Planes y pagos'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'question',
+                    child: Text('Contacto y dudas'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'suggestion',
+                    child: Text('Sugerencia'),
+                  ),
+                ],
+                onChanged: working
+                    ? null
+                    : (v) => setState(() {
+                        category = v!;
+                        operation = newOperationId();
+                      }),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: title,
+                enabled: !working,
+                onChanged: (_) => operation = newOperationId(),
+                maxLength: 150,
+                decoration: const InputDecoration(labelText: 'Título'),
+              ),
+              TextField(
+                controller: body,
+                enabled: !working,
+                onChanged: (_) => operation = newOperationId(),
+                maxLength: 12000,
+                minLines: 3,
+                maxLines: 8,
+                decoration: const InputDecoration(
+                  labelText: 'Qué pasó, qué esperabas y pasos para reproducirlo',
+                ),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: accepted,
+                onChanged: (v) => setState(() => accepted = v ?? false),
+                title: const Text(
+                  'Revisé el contenido y autorizo compartir este reporte y sus adjuntos con soporte.',
+                ),
+              ),
+              FilledButton(
+                onPressed: working || !accepted ? null : () => run(create),
+                child: const Text('Enviar a soporte humano'),
+              ),
+              if (widget.onAi != null)
+                TextButton(
+                  onPressed: working
+                      ? null
+                      : () => run(
+                          () => widget.onAi!(
+                            'Ayúdame con un problema de uso de VetDosis Pro. No des recomendaciones clínicas ni solicites claves. Propón pasos reversibles y redacta un reporte; no afirmes haberlo enviado.\nTítulo: ${title.text}\nDescripción: ${body.text}',
+                          ),
+                        ),
+                  child: const Text(
+                    'Preparar consulta con IA (revisar antes de enviar)',
+                  ),
+                ),
+              const VetNote(
+                text:
+                    'La IA usa tu conexión y cuota; sus respuestas no sustituyen al soporte. Los adjuntos no se envían a la IA. Puedes enviar el reporte directamente sin usarla.',
+                icon: VetIcons.info,
+              ),
+            ],
           ),
         ),
-        CheckboxListTile(
-          value: accepted,
-          onChanged: (v) => setState(() => accepted = v ?? false),
-          title: const Text(
-            'Revisé el contenido y autorizo compartir este reporte y sus adjuntos con soporte.',
+        const SizedBox(height: 12),
+        VetSectionCard(
+          title: 'Mis reportes',
+          icon: VetIcons.inbox,
+          accentColor: VetColors.lavender,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextButton(
+                onPressed: working ? null : () => vm.load(ticket: ticket),
+                child: const Text('Actualizar seguimiento'),
+              ),
+              if (vm.tickets.isEmpty)
+                const Text('Aún no has registrado reportes.')
+              else
+                for (final t in vm.tickets)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(t['title'] as String),
+                    subtitle: Text(
+                      '${status(t['status'] as String)} · ${VetFormat.dateTimeFromIso(t['updated_at'])}',
+                    ),
+                    onTap: working
+                        ? null
+                        : () {
+                            reply.clear();
+                            replyOperation = newOperationId();
+                            vm.load(ticket: t['id'] as String);
+                          },
+                  ),
+            ],
           ),
         ),
-        FilledButton(
-          onPressed: working || !accepted ? null : () => run(create),
-          child: const Text('Enviar a soporte humano'),
-        ),
-        if (widget.onAi != null)
-          TextButton(
-            onPressed: working
-                ? null
-                : () => run(
-                    () => widget.onAi!(
-                      'Ayúdame con un problema de uso de VetDosis Pro. No des recomendaciones clínicas ni solicites claves. Propón pasos reversibles y redacta un reporte; no afirmes haberlo enviado.\nTítulo: ${title.text}\nDescripción: ${body.text}',
+        if (vm.detail != null) ...[
+          const SizedBox(height: 12),
+          VetSectionCard(
+            title: 'Conversación',
+            icon: VetIcons.chat,
+            accentColor: VetColors.mint,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  vm.detail!['ticket']['title'] as String,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text(vm.detail!['ticket']['body'] as String),
+                for (final m in vm.detail!['messages'] as List)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(m['body'] as String),
+                    subtitle: Text(
+                      '${m['sender'] == 'human' ? 'Soporte humano' : 'Tú'} · ${VetFormat.dateTimeFromIso(m['created_at'])}',
                     ),
                   ),
-            child: const Text(
-              'Preparar consulta con IA (revisar antes de enviar)',
+                for (final a in vm.detail!['attachments'] as List)
+                  TextButton(
+                    onPressed: working
+                        ? null
+                        : () => run(() async {
+                            final uri = await widget.repository.download(
+                              ticket!,
+                              a['path'] as String,
+                            );
+                            if (!await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            )) {
+                              throw StateError('open');
+                            }
+                          }),
+                    child: Text(a['name'] as String),
+                  ),
+                TextButton(
+                  onPressed: working ? null : () => run(attach),
+                  child: const Text(
+                    'Adjuntar archivo o imagen · máximo 5 MiB',
+                  ),
+                ),
+                TextField(
+                  controller: reply,
+                  enabled: !working,
+                  onChanged: (_) => replyOperation = newOperationId(),
+                  maxLength: 12000,
+                  decoration: const InputDecoration(
+                    labelText: 'Agregar información al reporte',
+                  ),
+                ),
+                FilledButton(
+                  onPressed: working
+                      ? null
+                      : () => run(() async {
+                          await widget.repository.message(
+                            ticket!,
+                            reply.text.trim(),
+                            replyOperation,
+                          );
+                          reply.clear();
+                          replyOperation = newOperationId();
+                          await vm.load(ticket: ticket);
+                        }),
+                  child: const Text('Enviar mensaje'),
+                ),
+              ],
             ),
-          ),
-        const VetNote(
-          text:
-              'La IA usa tu conexión y cuota; sus respuestas no sustituyen al soporte. Los adjuntos no se envían a la IA. Puedes enviar el reporte directamente sin usarla.',
-          icon: VetIcons.info,
-        ),
-        Text('Mis reportes', style: Theme.of(context).textTheme.titleLarge),
-        for (final t in vm.tickets)
-          ListTile(
-            title: Text(t['title'] as String),
-            subtitle: Text(
-              '${status(t['status'] as String)} · ${VetFormat.dateTimeFromIso(t['updated_at'])}',
-            ),
-            onTap: working
-                ? null
-                : () {
-                    reply.clear();
-                    replyOperation = newOperationId();
-                    vm.load(ticket: t['id'] as String);
-                  },
-          ),
-        if (vm.detail != null) ...[
-          const Divider(),
-          Text(vm.detail!['ticket']['title'] as String),
-          Text(vm.detail!['ticket']['body'] as String),
-          for (final m in vm.detail!['messages'] as List)
-            ListTile(
-              title: Text(m['body'] as String),
-              subtitle: Text(
-                '${m['sender'] == 'human' ? 'Soporte humano' : 'Tú'} · ${VetFormat.dateTimeFromIso(m['created_at'])}',
-              ),
-            ),
-          for (final a in vm.detail!['attachments'] as List)
-            TextButton(
-              onPressed: working
-                  ? null
-                  : () => run(() async {
-                      final uri = await widget.repository.download(
-                        ticket!,
-                        a['path'] as String,
-                      );
-                      if (!await launchUrl(
-                        uri,
-                        mode: LaunchMode.externalApplication,
-                      )) {
-                        throw StateError('open');
-                      }
-                    }),
-              child: Text(a['name'] as String),
-            ),
-          TextButton(
-            onPressed: working ? null : () => run(attach),
-            child: const Text('Adjuntar archivo o imagen · máximo 5 × 5 MiB'),
-          ),
-          TextField(
-            controller: reply,
-            enabled: !working,
-            onChanged: (_) => replyOperation = newOperationId(),
-            maxLength: 12000,
-            decoration: const InputDecoration(
-              labelText: 'Agregar información al reporte',
-            ),
-          ),
-          FilledButton(
-            onPressed: working
-                ? null
-                : () => run(() async {
-                    await widget.repository.message(
-                      ticket!,
-                      reply.text.trim(),
-                      replyOperation,
-                    );
-                    reply.clear();
-                    replyOperation = newOperationId();
-                    await vm.load(ticket: ticket);
-                  }),
-            child: const Text('Enviar mensaje'),
           ),
         ],
       ],
