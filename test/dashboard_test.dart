@@ -10,6 +10,7 @@ import 'package:vetdosis_pro/modules/operations/domain/operations_repository.dar
 import 'package:vetdosis_pro/modules/inventory/domain/inventory_repository.dart';
 import 'package:vetdosis_pro/modules/hospital/domain/hospital_models.dart';
 import 'package:vetdosis_pro/modules/dashboard/presentation/dashboard_view_model.dart';
+import 'package:vetdosis_pro/modules/dashboard/presentation/dashboard_screen.dart';
 
 class Agenda extends OperationsRepository {
   String? clinic;
@@ -199,6 +200,42 @@ void main() {
       model.dispose();
     },
   );
+  testWidgets('Inicio identifica solo la clínica activa', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    Future<void> showClinic(String id, String name) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: DashboardScreen(
+                key: ValueKey(id),
+                model: DashboardViewModel(
+                  member: ClinicMembership(
+                    clinicId: id,
+                    clinicName: name,
+                    userId: 'user-A',
+                    role: ClinicRole.admin,
+                  ),
+                ),
+                homePilot: true,
+                onNavigate: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await showClinic('a', 'Clínica A');
+    expect(find.text('Clínica activa: Clínica A'), findsOneWidget);
+    await showClinic('b', 'Clínica B');
+    expect(find.text('Clínica activa: Clínica A'), findsNothing);
+    expect(find.text('Clínica activa: Clínica B'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'Mobile dashboard, grouped calculations, settings and screen navigation',
     (tester) async {

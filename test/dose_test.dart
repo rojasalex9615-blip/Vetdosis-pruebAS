@@ -7,6 +7,7 @@ import 'package:vetdosis_pro/modules/doses/domain/catalog.dart';
 import 'package:vetdosis_pro/modules/doses/domain/quantity.dart';
 import 'package:vetdosis_pro/modules/doses/domain/dose_engine.dart';
 import 'package:vetdosis_pro/modules/doses/data/catalog_repository.dart';
+import 'package:vetdosis_pro/modules/doses/data/personal_dose_repository.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/dose_view_model.dart';
 
 // Fictitious arithmetic fixture. Never shipped as a clinical catalog.
@@ -69,6 +70,41 @@ class ExactRepo implements CatalogRepository {
     data['farmacos'][0]['max'] = '1';
     return DoseCatalog.parse(jsonEncode(data));
   }
+}
+
+class SourcedDoseRepo implements PersonalDoseRepository {
+  final List<String> clinics = [];
+
+  @override
+  Future<List<PersonalDoseEntry>> list(String clinicId) async {
+    clinics.add(clinicId);
+    if (clinicId != 'a') return [];
+    DrugDose doseWithName(String name) {
+      final data = fixture();
+      final row = data['farmacos'][0] as Map<String, dynamic>;
+      return DrugDose.read({...row, 'farmaco': name}, personal: true);
+    }
+
+    return [
+      PersonalDoseEntry('1', 'my-user', 'private', doseWithName('Ficha mía')),
+      PersonalDoseEntry(
+        '2',
+        'other-user',
+        'approved',
+        doseWithName('Ficha compartida'),
+      ),
+      PersonalDoseEntry(
+        '3',
+        'other-user',
+        'private',
+        doseWithName('Ficha ajena'),
+      ),
+    ];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -257,6 +293,49 @@ void main() {
       expect((await AssetCatalogRepository().load()).version, 'math-test');
     },
   );
+  testWidgets('Rápida filtra la fuente y descarta fichas de otra clínica', (
+    tester,
+  ) async {
+    final personal = SourcedDoseRepo();
+    final catalog = ExactRepo();
+    Future<void> load(String clinic) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: DoseScreen(
+                quick: true,
+                repository: catalog,
+                personalRepository: personal,
+                userId: 'my-user',
+                clinicId: clinic,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await load('a');
+    expect(find.text('Fuente de la pauta'), findsOneWidget);
+    expect(find.text('Ficha ajena'), findsNothing);
+    expect(find.text('Ficha mía'), findsOneWidget);
+    expect(find.text('Ficha compartida'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Clínica'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Clínica'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ficha mía'), findsNothing);
+    expect(find.text('Ficha compartida'), findsOneWidget);
+    expect(find.text('Ficticio'), findsNothing);
+
+    await load('b');
+    expect(personal.clinics, ['a', 'b']);
+    expect(find.text('Ficha compartida'), findsNothing);
+    expect(find.text('Ficticio'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Calculator fits a phone and exposes presentation and source', (
     tester,
   ) async {

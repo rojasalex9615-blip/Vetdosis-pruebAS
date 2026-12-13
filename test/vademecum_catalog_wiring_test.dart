@@ -120,6 +120,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Referencias por principio activo'), findsOneWidget);
+    expect(find.text('Catálogo de fabricantes'), findsNothing);
     await tester.tap(find.text('Por nombre comercial'));
     await tester.pumpAndSettle();
 
@@ -127,6 +129,8 @@ void main() {
       find.text('1 validada(s) · 1 referencia(s) pendiente(s)'),
       findsOneWidget,
     );
+    expect(find.text('Catálogo de fabricantes'), findsOneWidget);
+    expect(find.text('Referencias por principio activo'), findsNothing);
     expect(find.text('Todas'), findsOneWidget);
     expect(find.text('Validadas'), findsOneWidget);
     expect(find.text('Pendientes'), findsOneWidget);

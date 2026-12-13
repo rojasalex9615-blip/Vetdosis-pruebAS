@@ -28,6 +28,7 @@ class DoseScreen extends StatefulWidget {
     this.userId,
     this.admin = false,
     this.offline = false,
+    this.quick = false,
     this.recordedWeight,
     this.validateRecordedWeight,
     this.initialDrug,
@@ -37,7 +38,7 @@ class DoseScreen extends StatefulWidget {
   final CatalogRepository? repository;
   final PersonalDoseRepository? personalRepository;
   final String? clinicId, userId;
-  final bool admin, offline;
+  final bool admin, offline, quick;
   final RecordedPatientWeight? recordedWeight;
   final Future<bool> Function(RecordedPatientWeight)? validateRecordedWeight;
   final DrugDose? initialDrug;
@@ -152,29 +153,64 @@ class _DoseScreenState extends State<DoseScreen> {
 
   String query = '';
   String? species;
-  List<DrugDose> personal = [];
-  Future<void> refreshPersonal() async {
-    if (widget.personalRepository == null ||
-        widget.clinicId == null ||
-        widget.offline) {
-      return;
+  _DoseOrigin? origin;
+  List<PersonalDoseEntry> personal = [];
+  int _personalGeneration = 0;
+
+  bool get _canLoadPersonal =>
+      widget.personalRepository != null &&
+      widget.clinicId != null &&
+      widget.userId != null &&
+      !widget.offline;
+
+  _DoseOrigin _sourceOf(DrugDose drug) {
+    for (final entry in personal) {
+      if (identical(entry.drug, drug)) {
+        return entry.state == 'approved'
+            ? _DoseOrigin.clinic
+            : _DoseOrigin.personal;
+      }
     }
+    return drug.personal ? _DoseOrigin.personal : _DoseOrigin.app;
+  }
+
+  Future<void> refreshPersonal() async {
+    final generation = ++_personalGeneration;
+    if (!_canLoadPersonal) return;
+    final clinicId = widget.clinicId!;
+    final userId = widget.userId!;
+    bool current() =>
+        mounted &&
+        _personalGeneration == generation &&
+        _canLoadPersonal &&
+        widget.clinicId == clinicId &&
+        widget.userId == userId;
     try {
-      final rows = await widget.personalRepository!.list(widget.clinicId!);
-      if (mounted) {
-        setState(
-          () => personal = rows
-              .where((e) => e.state == 'approved' || e.userId == widget.userId)
-              .map((e) => e.drug)
-              .toList(),
-        );
+      final rows = await widget.personalRepository!.list(clinicId);
+      if (!current()) return;
+      final available = rows
+          .where((e) => e.state == 'approved' || e.userId == userId)
+          .toList();
+      final previous = model.drug;
+      if (previous != null &&
+          personal.any((entry) => identical(entry.drug, previous)) &&
+          !available.any((entry) => identical(entry.drug, previous))) {
+        model.drug = null;
+        model.presentation = null;
+        model.invalidate();
       }
+      setState(() => personal = available);
     } catch (_) {
-      if (mounted) {
-        setState(
-          () => model.error = 'Las dosis personales aún no están disponibles. Revisa la conexión y su configuración.',
-        );
-      }
+      if (!current()) return;
+      setState(() {
+        if (model.drug?.personal == true) {
+          model.drug = null;
+          model.presentation = null;
+          model.invalidate();
+        }
+        personal = [];
+        model.error = 'Las dosis personales y de clínica no están disponibles.';
+      });
     }
   }
 
@@ -256,10 +292,21 @@ class _DoseScreenState extends State<DoseScreen> {
   @override
   void didUpdateWidget(covariant DoseScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.recordedWeight != widget.recordedWeight ||
+    final accessChanged =
         oldWidget.clinicId != widget.clinicId ||
         oldWidget.userId != widget.userId ||
-        oldWidget.offline != widget.offline) {
+        oldWidget.offline != widget.offline ||
+        oldWidget.personalRepository != widget.personalRepository;
+    if (accessChanged) {
+      personal = [];
+      origin = null;
+      species = null;
+      query = '';
+      model.drug = null;
+      model.presentation = null;
+      refreshPersonal();
+    }
+    if (accessChanged || oldWidget.recordedWeight != widget.recordedWeight) {
       weightApplied = false;
       weight.clear();
       model.invalidate();
@@ -273,6 +320,18 @@ class _DoseScreenState extends State<DoseScreen> {
     }
     model.dispose();
     super.dispose();
+  }
+
+  void _selectOrigin(_DoseOrigin? value) {
+    if (origin == value) return;
+    setState(() {
+      origin = value;
+      species = null;
+      query = '';
+      model.drug = null;
+      model.presentation = null;
+    });
+    model.invalidate();
   }
 
   Widget field(
@@ -304,16 +363,24 @@ class _DoseScreenState extends State<DoseScreen> {
         return const Center(child: CircularProgressIndicator());
       }
       final general = model.catalog;
+      final drugs = [
+        ...?general?.drugs,
+        for (final entry in personal) entry.drug,
+      ];
       final catalog = general == null
           ? null
-          : DoseCatalog(general.version, [...general.drugs, ...personal]);
+          : DoseCatalog(
+              general.version,
+              drugs.where((drug) => origin == null || _sourceOf(drug) == origin)
+                  .toList(),
+            );
       final selected = model.drug;
       final content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const CalculatorHeading(
+          CalculatorHeading(
             id: 'dose',
-            title: 'Dosis por principio activo',
+            title: widget.quick ? 'Cálculo rápido' : 'Dosis por principio activo',
           ),
           const SizedBox(height: 16),
           if (widget.recordedWeight == null && widget.onChoosePatient != null)
@@ -384,15 +451,13 @@ class _DoseScreenState extends State<DoseScreen> {
             'Selecciona un fármaco con dosis documentada, elige su presentación e ingresa el peso. La app no propone dosis faltantes ni interpreta rangos.',
           ),
           const SizedBox(height: 12),
-          if (widget.admin)
+          if (widget.admin && !widget.quick)
             OutlinedButton.icon(
               onPressed: importCatalog,
               icon: const Icon(VetIcons.folder),
               label: const Text('Importar catálogo'),
             ),
-          if (widget.personalRepository != null &&
-              widget.clinicId != null &&
-              !widget.offline)
+          if (_canLoadPersonal && !widget.quick)
             OutlinedButton(
               onPressed: () async {
                 await Navigator.push(
@@ -415,8 +480,30 @@ class _DoseScreenState extends State<DoseScreen> {
               },
               child: const Text('Mis dosis personales y solicitudes'),
             ),
+          if (_canLoadPersonal) ...[
+            const SizedBox(height: 12),
+            const Text('Fuente de la pauta'),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('Todas'),
+                  selected: origin == null,
+                  onSelected: (_) => _selectOrigin(null),
+                ),
+                for (final value in _DoseOrigin.values)
+                  ChoiceChip(
+                    label: Text(value.label),
+                    selected: origin == value,
+                    onSelected: (_) => _selectOrigin(value),
+                  ),
+              ],
+            ),
+          ],
           if (catalog == null)
             Text(model.error ?? 'Catálogo no disponible.')
+          else if (origin != null && catalog.drugs.isEmpty)
+            const Text('No hay fichas disponibles para esta fuente.')
           else if (catalog.drugs.isEmpty)
             OutlinedButton.icon(
               icon: const Icon(VetIcons.book),
@@ -459,6 +546,7 @@ class _DoseScreenState extends State<DoseScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              key: ValueKey(('species', origin, widget.clinicId, widget.userId)),
               initialValue: species,
               decoration: const InputDecoration(labelText: 'Especie'),
               items:
@@ -476,6 +564,7 @@ class _DoseScreenState extends State<DoseScreen> {
             ),
             const SizedBox(height: 16),
             TextField(
+              key: ValueKey(('search', origin, widget.clinicId, widget.userId)),
               decoration: const InputDecoration(
                 labelText: 'Buscar principio activo o nombre comercial',
                 prefixIcon: Icon(VetIcons.search),
@@ -486,7 +575,7 @@ class _DoseScreenState extends State<DoseScreen> {
               ListTile(
                 title: Text(item.name),
                 subtitle: Text(
-                  '${item.species} · ${item.personal ? 'Dosis personal' : 'Base general'} · ${item.evidence.verified ? 'Verificada' : 'Sin verificar'}\nPresentaciones: ${item.presentations.map((p) => p.brand).join(', ')}',
+                  '${item.species} · ${_sourceOf(item).label} · ${item.evidence.verified ? 'Verificada' : 'Sin verificar'}\nPresentaciones: ${item.presentations.map((p) => p.brand).join(', ')}',
                 ),
                 selected: selected == item,
                 onTap: () => model.select(item),
@@ -665,6 +754,15 @@ class _DoseScreenState extends State<DoseScreen> {
       return CalculatorSurface(id: 'dose', child: content);
     },
   );
+}
+
+enum _DoseOrigin {
+  app('Base de la app'),
+  clinic('Clínica'),
+  personal('Personal');
+
+  const _DoseOrigin(this.label);
+  final String label;
 }
 
 class _DoseResultSummary extends StatelessWidget {

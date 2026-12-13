@@ -1910,6 +1910,7 @@ class CoreShell extends StatelessWidget {
                           key: ValueKey(
                             '${auth?.active?.userId}:${auth?.active?.clinicId}',
                           ),
+                          quick: true,
                           personalRepository: personalDoses,
                           clinicId: auth?.active?.clinicId,
                           userId: auth?.active?.userId,

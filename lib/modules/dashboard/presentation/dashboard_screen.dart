@@ -474,6 +474,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final m = model;
       final theme = Theme.of(context);
       final totals = m.dayTotals;
+      final workspace = m.member;
+      final workspaceName = workspace?.displayName.trim();
       final showHeading =
           !widget.homePilot &&
           !AppHeadingScope.owns(context, {
@@ -497,6 +499,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
             widget.header!,
             const SizedBox(height: 12),
           ],
+          if (!widget.statisticsOnly &&
+              workspace != null &&
+              workspaceName != null &&
+              workspaceName.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                workspace.isPersonal
+                    ? workspaceName
+                    : 'Clínica activa: $workspaceName',
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
           Row(
             children: [
               Expanded(
