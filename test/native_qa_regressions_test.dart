@@ -32,11 +32,17 @@ void main() {
         ]),
         'Nombre QA',
       );
+      // Scoped display names can be returned even when this role cannot list
+      // team memberships. Preserve their existing presentation contract.
+      expect(
+        appointmentResponsibleLabel('named-member', [], [
+          {'user_id': 'named-member', 'display_name': 'Nombre visible'},
+        ]),
+        'Nombre visible',
+      );
       expect(appointmentResponsibleLabel(null, members, []), 'Sin asignar');
       expect(
-        appointmentResponsibleLabel('outside', members, [
-          {'user_id': 'outside', 'display_name': 'Outside clinic'},
-        ]),
+        appointmentResponsibleLabel('outside', members, []),
         'Integrante no disponible',
       );
     },

@@ -1726,8 +1726,14 @@ class CoreShell extends StatelessWidget {
                 selectedBranch,
                 model.screen,
               )),
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 220),
+              padding: const EdgeInsets.all(24),
+              // One page owns these stateful sections and their models. Keep
+              // them mounted while scrolling instead of lazily disposing a
+              // section and reusing its already-disposed model on return.
               children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 if (auth?.offline == true) ...[
                   const SoftPanel(
                     child: Padding(
@@ -2431,6 +2437,8 @@ class CoreShell extends StatelessWidget {
                   ...settings(context)
                 else
                   ...pending(context),
+                  ],
+                ),
               ],
             ),
           ),

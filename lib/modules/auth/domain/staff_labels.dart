@@ -29,13 +29,11 @@ String appointmentResponsibleLabel(
   Iterable<Map<String, dynamic>> people,
 ) {
   if (id == null || id.trim().isEmpty) return 'Sin asignar';
-  if (!members.any((member) => member['user_id'] == id)) {
-    return 'Integrante no disponible';
-  }
   final name = people
       .where((p) => p['user_id'] == id)
       .firstOrNull?['display_name'];
-  return name is String && name.trim().isNotEmpty
-      ? name.trim()
-      : 'Integrante del equipo';
+  if (name is String && name.trim().isNotEmpty) return name.trim();
+  return members.any((member) => member['user_id'] == id)
+      ? 'Integrante del equipo'
+      : 'Integrante no disponible';
 }
