@@ -341,6 +341,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
                             title: label,
                             icon: toolIcon,
                             accent: VetColors.turquoise,
+                            highContrastIcon: true,
                             onTap: () => open(
                               CalculationScreen(
                                 initialTool: id,

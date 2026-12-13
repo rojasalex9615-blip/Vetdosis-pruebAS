@@ -10,6 +10,85 @@ import 'package:vetdosis_pro/modules/core/presentation/core_view_model.dart';
 import 'support/fake_auth.dart';
 
 void main() {
+  for (final (width, scale) in [(320.0, 2.0), (379.0, 1.0), (380.0, 1.0)]) {
+    testWidgets('Inicio actions stay tappable at $width dp, scale $scale', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = Size(width, 750);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repository = FakeAuth()
+        ..rows = [
+          const ClinicMembership(
+            clinicId: 'a',
+            clinicName: 'Clínica ficticia de pruebas con nombre largo',
+            userId: 'user-a',
+            role: ClinicRole.admin,
+          ),
+        ];
+      final auth = AuthViewModel(repository);
+      await auth.start();
+      final core = CoreViewModel(
+        SettingsRepository(),
+        const AppSettings(visualStyle: 'neu'),
+      );
+      core.navigate('Inicio');
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VetDosisApp(model: core).theme(Brightness.light),
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: Size(width, 750),
+              textScaler: TextScaler.linear(scale),
+            ),
+            child: CoreShell(model: core, auth: auth),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final search = find.byTooltip('Buscar en la clínica');
+      final account = find.byTooltip('Mi cuenta y clínicas');
+      final bell = find.byTooltip('Notificaciones, ninguna nueva');
+      final bounds = tester.getRect(find.byType(AppBar));
+      final hitTargets = [search, account, bell].map((action) {
+        expect(action.hitTestable(), findsOneWidget);
+        final rect = tester.getRect(action);
+        expect(rect.width, greaterThanOrEqualTo(48));
+        expect(rect.height, greaterThanOrEqualTo(48));
+        expect(rect.left, greaterThanOrEqualTo(bounds.left));
+        expect(rect.right, lessThanOrEqualTo(bounds.right));
+        expect(rect.top, greaterThanOrEqualTo(bounds.top));
+        expect(rect.bottom, lessThanOrEqualTo(bounds.bottom));
+        return rect;
+      }).toList();
+      for (var i = 0; i < hitTargets.length; i++) {
+        for (var j = i + 1; j < hitTargets.length; j++) {
+          expect(hitTargets[i].overlaps(hitTargets[j]), isFalse);
+        }
+      }
+
+      for (var pass = 0; pass < 2; pass++) {
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        expect(find.byType(TextField), findsOneWidget);
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.pop();
+        await tester.pumpAndSettle();
+        if (pass == 0) {
+          await tester.drag(find.byType(ListView).first, const Offset(0, -250));
+          await tester.pumpAndSettle();
+        }
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      core.dispose();
+      auth.dispose();
+      await repository.controller.close();
+    });
+  }
+
   testWidgets(
     '320 dp enlarged shell reserves title space and keeps the ray outside content',
     (tester) async {

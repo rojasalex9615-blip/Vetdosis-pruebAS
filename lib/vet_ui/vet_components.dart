@@ -201,12 +201,20 @@ class VetModuleTile extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.accent = VetColors.turquoise,
+    this.highContrastIcon = false,
   });
   final String title;
   final String? subtitle;
   final IconData icon;
   final Color accent;
+  final bool highContrastIcon;
   final VoidCallback? onTap;
+
+  Color _iconPlate(BuildContext context) => Color.alphaBlend(
+    accent.withValues(alpha: .15),
+    Theme.of(context).colorScheme.surface,
+  );
+
   @override
   Widget build(BuildContext context) => VetCard(
     padding: EdgeInsets.zero,
@@ -232,7 +240,9 @@ class VetModuleTile extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: .15),
+                      color: highContrastIcon
+                          ? _iconPlate(context)
+                          : accent.withValues(alpha: .15),
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: [
                         BoxShadow(
@@ -242,7 +252,12 @@ class VetModuleTile extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Icon(icon, color: vividAccent(accent)),
+                    child: Icon(
+                      icon,
+                      color: highContrastIcon
+                          ? readableOn(vividAccent(accent), _iconPlate(context))
+                          : vividAccent(accent),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),

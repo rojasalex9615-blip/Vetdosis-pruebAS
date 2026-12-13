@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vetdosis_pro/core/widgets/contrast.dart';
 import 'package:vetdosis_pro/modules/aviculture/domain/aviculture_records.dart';
 import 'package:vetdosis_pro/modules/aviculture/domain/aviculture_records_repository.dart';
 import 'package:vetdosis_pro/modules/aviculture/presentation/aviculture_records_screen.dart';
@@ -9,6 +10,7 @@ import 'package:vetdosis_pro/modules/aviculture/presentation/layer_reference_scr
 import 'package:vetdosis_pro/modules/aviculture/presentation/poultry_index_screen.dart';
 import 'package:vetdosis_pro/modules/exotics/presentation/exotics_dashboard.dart';
 import 'package:vetdosis_pro/modules/production/presentation/production_menu.dart';
+import 'package:vetdosis_pro/vet_ui/vet_components.dart';
 import 'package:vetdosis_pro/vet_ui/vet_icons.dart';
 
 /// Verificación del bloque visual VIS-AVES-EXOTICOS-PROD (10-dic):
@@ -358,6 +360,26 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Medicación en agua'), findsOneWidget);
         expect(find.text('Medicación en alimento'), findsOneWidget);
+        for (final label in [
+          'Por cabeza y lote',
+          'Medicación en agua',
+          'Medicación en alimento',
+        ]) {
+          final tile = find.ancestor(
+            of: find.text(label),
+            matching: find.byType(VetModuleTile),
+          );
+          final icon = find.descendant(of: tile, matching: find.byType(Icon));
+          final plate = find
+              .ancestor(of: icon, matching: find.byType(Container))
+              .first;
+          final background =
+              (tester.widget<Container>(plate).decoration! as BoxDecoration)
+                  .color!;
+          expect(background.a, 1);
+          expect(contrastRatio(tester.widget<Icon>(icon).color!, background),
+              greaterThanOrEqualTo(3));
+        }
         _sinOverflow(tester);
       });
     }
