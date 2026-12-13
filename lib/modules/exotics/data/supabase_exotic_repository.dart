@@ -65,18 +65,21 @@ class SupabaseExoticRepository implements ExoticDashboardRepository {
         .select('id,name,species,breed,sex,birth_date')
         .eq('clinic_id', clinicId)
         .order('created_at', ascending: false);
-    return rows.map((r) {
-      final especie = '${r['species'] ?? ''}';
-      return ExoticSpecimen(
-        id: '${r['id']}',
-        nombre: '${r['name'] ?? ''}',
-        especie: especie,
-        taxon: taxonDeEspecie(especie),
-        raza: '${r['breed'] ?? ''}',
-        sexo: '${r['sex'] ?? ''}',
-        fechaNacimiento: DateTime.tryParse('${r['birth_date'] ?? ''}'),
-      );
-    }).toList();
+    return rows
+        .map((r) {
+          final especie = '${r['species'] ?? ''}';
+          return ExoticSpecimen(
+            id: '${r['id']}',
+            nombre: '${r['name'] ?? ''}',
+            especie: especie,
+            taxon: taxonDeEspecie(especie),
+            raza: '${r['breed'] ?? ''}',
+            sexo: '${r['sex'] ?? ''}',
+            fechaNacimiento: DateTime.tryParse('${r['birth_date'] ?? ''}'),
+          );
+        })
+        .where((specimen) => specimen.taxon != null)
+        .toList();
   }
 
   Future<List<ExoticEnclosure>> _recintos(String clinicId) async {

@@ -70,15 +70,17 @@ void main() {
       tabletPartsAllowed: 4,
     );
     expect(result.tabletFractionRepresentable, true);
-    final repeating = fictionalPackage(perKg: '3')
-        .calculate(Quantity.parse('1'), tabletPartsAllowed: 4);
+    final repeating = fictionalPackage(
+      perKg: '3',
+    ).calculate(Quantity.parse('1'), tabletPartsAllowed: 4);
     expect(repeating.tabletFractionRepresentable, false);
     expect(repeating.tablets!.fractionWarning, isNotNull);
   });
 
   test('non-tablet units never get a tablet breakdown', () {
-    final r = fictionalPackage(unit: CommercialPackageUnit.ml)
-        .calculate(Quantity.parse('25'));
+    final r = fictionalPackage(
+      unit: CommercialPackageUnit.ml,
+    ).calculate(Quantity.parse('25'));
     expect(r.quantityText, '2,5 mL');
     expect(r.tablets, isNull);
   });
@@ -116,7 +118,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: CommercialPackageDoseScreen()),
     );
-    expect(find.text('Vademécum comercial'), findsOneWidget);
+    expect(find.text('Cálculo completo'), findsOneWidget);
     expect(find.text('Dosificar según el empaque'), findsOneWidget);
     expect(
       find.textContaining(

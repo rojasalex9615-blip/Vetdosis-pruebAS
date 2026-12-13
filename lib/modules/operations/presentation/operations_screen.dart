@@ -226,15 +226,11 @@ class _OperationsScreenState extends State<OperationsScreen>
       : section;
   String person(String id) => staffLabel(id, model.rows('people'));
 
-  // Nombre del responsable sin filtrar fragmentos de ID: si el
-  // profesional no está en las personas de la clínica, "Sin asignar".
-  String responsibleName(String? id) {
-    if (id == null || id.isEmpty) return 'Sin asignar';
-    if (!model.rows('people').any((p) => p['user_id'] == id)) {
-      return 'Sin asignar';
-    }
-    return person(id);
-  }
+  String responsibleName(String? id) => appointmentResponsibleLabel(
+    id,
+    model.rows('members'),
+    model.rows('people'),
+  );
 
   @override
   void initState() {

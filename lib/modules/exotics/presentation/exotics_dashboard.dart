@@ -55,17 +55,14 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
   /// Desplazamiento del selector de especies: controla si el indicio de
   /// deslizamiento se muestra (solo cuando quedan pestañas fuera de vista).
   final ScrollController _selectorScroll = ScrollController();
-  final ValueNotifier<bool> _quedanPestanasDerecha = ValueNotifier<bool>(
-    false,
-  );
+  final ValueNotifier<bool> _quedanPestanasDerecha = ValueNotifier<bool>(false);
 
   void _actualizarIndicio() {
     final posicion = _selectorScroll.hasClients
         ? _selectorScroll.position
         : null;
     _quedanPestanasDerecha.value =
-        posicion != null &&
-        posicion.maxScrollExtent - posicion.pixels > 0.5;
+        posicion != null && posicion.maxScrollExtent - posicion.pixels > 0.5;
   }
 
   @override
@@ -183,25 +180,32 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
         VetCard(
           child: Column(
             children: [
-              const Icon(VetIcons.cloudOff, size: 28, color: VetColors.muted),
+              Icon(
+                VetIcons.cloudOff,
+                size: 28,
+                color: VetColors.mutedOn(context),
+              ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'No se pudieron leer los ejemplares',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Revisa la conexión. Esto no significa que no haya ejemplares '
                 'registrados: no se alcanzó el servidor.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: VetColors.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: VetColors.mutedOn(context),
+                ),
               ),
               const SizedBox(height: 8),
               TextButton.icon(
                 onPressed: _cargar,
                 icon: const Icon(VetIcons.refresh, size: 16),
-                label: const Text('Reintentar'),
+                label: Text('Reintentar'),
               ),
             ],
           ),
@@ -403,7 +407,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                       onSelected: (s) {
                         if (s) setState(() => _taxon = null);
                       },
-                      label: const Text('Todos'),
+                      label: Text('Todos'),
                     ),
                   ),
                   for (final t in ExoticTaxon.values)
@@ -482,7 +486,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Buscador instantáneo',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
           ),
@@ -511,10 +515,10 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         VetIcons.paw,
                         size: 16,
-                        color: VetColors.muted,
+                        color: VetColors.mutedOn(context),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -525,9 +529,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                       ),
                       Text(
                         _etiquetaDe(datos, e),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: VetColors.muted,
+                          color: VetColors.mutedOn(context),
                         ),
                       ),
                     ],
@@ -535,9 +539,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                 ),
           ],
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Busca por nombre, especie, microchip, anillo o muesca.',
-            style: TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
           // El alta de marcaje vive aqui porque es lo que alimenta este
           // buscador: sin marca registrada, buscar por microchip no encuentra.
@@ -547,7 +551,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
               alignment: Alignment.centerLeft,
               child: ActionChip(
                 avatar: const Icon(VetIcons.tagPaw, size: 16),
-                label: const Text('Registrar marcaje'),
+                label: Text('Registrar marcaje'),
                 onPressed: () async {
                   final guardado = await capturarMarcaje(
                     context,
@@ -602,7 +606,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
               Icon(
                 VetIcons.thermometer,
                 size: 20,
-                color: fuera.isEmpty ? VetColors.turquoise : VetColors.dangerOn(context),
+                color: fuera.isEmpty
+                    ? VetColors.turquoise
+                    : VetColors.dangerOn(context),
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -625,7 +631,10 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
           if (fuera.isEmpty)
             Text(
               'Todos los recintos con lectura están dentro de su rango.',
-              style: TextStyle(fontSize: 12, color: VetColors.successOn(context)),
+              style: TextStyle(
+                fontSize: 12,
+                color: VetColors.successOn(context),
+              ),
             )
           else
             for (final d in fuera)
@@ -669,7 +678,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
             Text(
               // Un recinto sin lectura no es un recinto correcto: se dice.
               '${sinLectura.length} recinto(s) sin lectura registrada.',
-              style: const TextStyle(fontSize: 12, color: VetColors.muted),
+              style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
             ),
           ],
           const SizedBox(height: 10),
@@ -689,7 +698,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                         );
                         if (guardado && mounted) await _cargar();
                       },
-                      child: const Text('Editar'),
+                      child: Text('Editar'),
                     )
                   : null,
             ),
@@ -744,13 +753,16 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
           if (datos.legal.isEmpty)
             Text(
               'Ningún ejemplar tiene registro legal capturado.',
-              style: TextStyle(fontSize: 12, color: VetColors.muted),
+              style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
             )
           else if (enRiesgo.isEmpty)
             Text(
               '${datos.legal.length} registro(s) vigente(s), ninguno vence en '
               'los próximos 30 días.',
-              style: TextStyle(fontSize: 12, color: VetColors.successOn(context)),
+              style: TextStyle(
+                fontSize: 12,
+                color: VetColors.successOn(context),
+              ),
             )
           else
             for (final l in enRiesgo)
@@ -798,7 +810,11 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(VetIcons.tagPaw, size: 16, color: VetColors.warningOn(context)),
+                Icon(
+                  VetIcons.tagPaw,
+                  size: 16,
+                  color: VetColors.warningOn(context),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -893,9 +909,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                     '${c.fertiles == null ? '' : ' · ${c.fertiles} fértil(es)'}'
                     '${c.tempObjetivo == null ? '' : ' · ${c.tempObjetivo} °C'}'
                     '${c.humedadObjetivo == null ? '' : ' · ${c.humedadObjetivo} % HR'}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: VetColors.muted,
+                      color: VetColors.mutedOn(context),
                     ),
                   ),
                 ],
@@ -980,17 +996,17 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                             : FontWeight.normal,
                         color: (s.diasRestantes(ahora) ?? 1) <= 0
                             ? VetColors.successOn(context)
-                            : VetColors.muted,
+                            : VetColors.mutedOn(context),
                       ),
                     ),
                   ],
                 ),
               ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Cuando la cuarentena tiene días previstos se muestra la cuenta '
             'regresiva; si no, el tiempo que lleva dentro.',
-            style: TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
         ],
       ),
@@ -1012,15 +1028,15 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Peso individual',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'En gramos: una caída del 5 % avisa y del 10 % es alerta, medida '
             'contra el peso más alto registrado.',
-            style: TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
           const SizedBox(height: 8),
           if (conSerie.isEmpty)
@@ -1032,7 +1048,10 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
             if (avisos.isEmpty)
               Text(
                 'Ningún ejemplar baja del 5 % respecto a su peso máximo.',
-                style: TextStyle(fontSize: 12, color: VetColors.successOn(context)),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: VetColors.successOn(context),
+                ),
               )
             else
               for (final a in avisos)
@@ -1075,7 +1094,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
             const SizedBox(height: 6),
             Text(
               '${conSerie.length} ejemplar(es) con peso registrado.',
-              style: const TextStyle(fontSize: 12, color: VetColors.muted),
+              style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
             ),
           ],
         ],
@@ -1112,7 +1131,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
               Icon(
                 VetIcons.bowlPaw,
                 size: 20,
-                color: rachas.isEmpty ? VetColors.turquoise : VetColors.warningOn(context),
+                color: rachas.isEmpty
+                    ? VetColors.turquoise
+                    : VetColors.warningOn(context),
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -1127,7 +1148,10 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
           if (rachas.isEmpty)
             Text(
               'Ningún ejemplar acumula rechazos en su última toma.',
-              style: TextStyle(fontSize: 12, color: VetColors.successOn(context)),
+              style: TextStyle(
+                fontSize: 12,
+                color: VetColors.successOn(context),
+              ),
             )
           else
             for (final r in rachas)
@@ -1205,14 +1229,14 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Eventos recientes',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'Mudas, posturas, conducta y enriquecimiento junto al expediente.',
-            style: TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
           const SizedBox(height: 8),
           if (fila.isEmpty)
@@ -1230,7 +1254,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                     Icon(
                       e.urgente ? VetIcons.alertTriangle : VetIcons.dot,
                       size: e.urgente ? 16 : 14,
-                      color: e.urgente ? VetColors.warningOn(context) : VetColors.muted,
+                      color: e.urgente
+                          ? VetColors.warningOn(context)
+                          : VetColors.mutedOn(context),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -1238,7 +1264,9 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                         '${e.quien} · ${e.que}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: e.urgente ? VetColors.warningOn(context) : null,
+                          color: e.urgente
+                              ? VetColors.warningOn(context)
+                              : null,
                         ),
                       ),
                     ),
@@ -1293,7 +1321,7 @@ class _SinRegistrosAun extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icono, size: 20, color: VetColors.muted),
+              Icon(icono, size: 20, color: VetColors.mutedOn(context)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1314,7 +1342,7 @@ class _SinRegistrosAun extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             texto,
-            style: const TextStyle(fontSize: 12, color: VetColors.muted),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
           ),
         ],
       ),

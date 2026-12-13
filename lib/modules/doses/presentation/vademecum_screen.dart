@@ -134,14 +134,15 @@ class _VademecumScreenState extends State<VademecumScreen> {
                 channel: widget.channel,
                 offline: widget.offline,
               );
-          merged = await VademecumCatalogLoader(
-            sync: sync,
-            pendingLoader: () async => pendingCatalog,
-          ).load(
-            clinicId: widget.clinicId!,
-            authorized: widget.canReadValidatedCatalog,
-            allowRemote: !widget.offline,
-          );
+          merged =
+              await VademecumCatalogLoader(
+                sync: sync,
+                pendingLoader: () async => pendingCatalog,
+              ).load(
+                clinicId: widget.clinicId!,
+                authorized: widget.canReadValidatedCatalog,
+                allowRemote: !widget.offline,
+              );
         } catch (_) {
           merged = null;
         }
@@ -350,7 +351,9 @@ class _VademecumScreenState extends State<VademecumScreen> {
             const Text(
               'Las fichas verificadas y personales se muestran aquí cuando están disponibles. El catálogo bibliográfico por principio activo se consulta abajo.',
             ),
-          if (farmacologico == null)
+          if (busy)
+            const Text('Cargando el vademécum de dosis…')
+          else if (farmacologico == null)
             const Text(
               'No se pudo cargar el vademécum de dosis. Revisa el activo '
               'farmacologico.v1.json.',

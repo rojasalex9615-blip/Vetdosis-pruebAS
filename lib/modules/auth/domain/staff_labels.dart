@@ -13,7 +13,27 @@ String staffLabel(
   // Operations exposes the generic role 'member' to avoid disclosing roles.
   // Labels are presentation only: do not parse them as authorization roles.
   final label =
-      ClinicRole.values.where((value) => value.name == role).firstOrNull?.label ??
+      ClinicRole.values
+          .where((value) => value.name == role)
+          .firstOrNull
+          ?.label ??
       'Integrante';
   return '$label · $code';
+}
+
+/// A missing display name must not erase a valid clinic assignment or expose
+/// an internal identifier. Both sources are scoped to the current clinic.
+String appointmentResponsibleLabel(
+  String? id,
+  Iterable<Map<String, dynamic>> members,
+  Iterable<Map<String, dynamic>> people,
+) {
+  if (id == null || id.trim().isEmpty) return 'Sin asignar';
+  final name = people
+      .where((p) => p['user_id'] == id)
+      .firstOrNull?['display_name'];
+  if (name is String && name.trim().isNotEmpty) return name.trim();
+  return members.any((member) => member['user_id'] == id)
+      ? 'Integrante del equipo'
+      : 'Integrante no disponible';
 }

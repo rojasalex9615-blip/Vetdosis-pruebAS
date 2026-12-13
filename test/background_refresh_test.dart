@@ -80,6 +80,18 @@ void main() {
       await tester.ensureVisible(search);
       await tester.enterText(search, 'borrador conservado');
       await tester.pumpAndSettle();
+      // Scrolling out and back must not reuse a disposed dashboard model.
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(search);
+      await tester.pumpAndSettle();
+      expect(
+        identical(initial, tester.state(find.byType(DashboardScreen))),
+        true,
+      );
       await tester.pump(const Duration(seconds: 31));
       await tester.pumpAndSettle();
       await auth.refresh(background: true);

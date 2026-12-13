@@ -275,204 +275,228 @@ class _PatientsScreenState extends State<PatientsScreen>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppPageHeading(
-            title: 'Pacientes y expedientes',
-            screens: const {'Pacientes'},
-          ),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              if (model.access.createPatient)
-                FilledButton.icon(
-                  onPressed: model.busy ? null : create,
-                  icon: const Icon(VetIcons.paw),
-                  label: const Text('Nuevo paciente'),
+          if (widget.initialPatientId == null) ...[
+            AppPageHeading(
+              title: 'Pacientes y expedientes',
+              screens: const {'Pacientes'},
+            ),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                if (model.access.createPatient)
+                  FilledButton.icon(
+                    onPressed: model.busy ? null : create,
+                    icon: const Icon(VetIcons.paw),
+                    label: const Text('Nuevo paciente'),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: model.busy
+                      ? null
+                      : () async {
+                          await model.load();
+                          await activity?.load();
+                        },
+                  icon: const Icon(VetIcons.refresh),
+                  label: const Text('Actualizar'),
                 ),
-              OutlinedButton.icon(
-                onPressed: model.busy
-                    ? null
-                    : () async {
-                        await model.load();
-                        await activity?.load();
-                      },
-                icon: const Icon(VetIcons.refresh),
-                label: const Text('Actualizar'),
-              ),
-            ],
-          ),
-          if (model.busy) const LinearProgressIndicator(),
-          if (model.error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                model.error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
+              ],
             ),
-          if (activity != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              snapshot == null
-                  ? 'Actividad de pacientes'
-                  : 'Actividad · ${VetFormat.dateFromIso(snapshot.day)} · ${VetFormat.timezone(snapshot.timezone)}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+            if (model.busy) const LinearProgressIndicator(),
+            if (model.error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  model.error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ),
-            ),
-            if (activity!.busy) const LinearProgressIndicator(),
-            if (activity!.error != null) Text(activity!.error!),
-            if (snapshot != null) ...[
-              const SizedBox(height: 6),
+            if (activity != null) ...[
+              const SizedBox(height: 16),
               Text(
-                'Incluye hospitalización activa y atenciones pendientes de días anteriores. Contadores de pacientes cargados, sin duplicados.',
+                snapshot == null
+                    ? 'Actividad de pacientes'
+                    : 'Actividad · ${VetFormat.dateFromIso(snapshot.day)} · ${VetFormat.timezone(snapshot.timezone)}',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
+              if (activity!.busy) const LinearProgressIndicator(),
+              if (activity!.error != null) Text(activity!.error!),
+              if (snapshot != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Incluye hospitalización activa y atenciones pendientes de días anteriores. Contadores de pacientes cargados, sin duplicados.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                HorizontalChoiceStrip(
+                  children: [
+                    glowChip(
+                      ChoiceChip(
+                        label: Text('Todos (${model.patients.length})'),
+                        selected: selectedActivity == null,
+                        onSelected: (_) =>
+                            setState(() => activityFilter = null),
+                      ),
+                    ),
+                    for (final kind in PatientActivityKind.values)
+                      if (snapshot.allowed(kind))
+                        glowChip(
+                          ChoiceChip(
+                            label: Text(
+                              '${kind.label} (${snapshot.count(kind, model.patients.map((p) => p.id).toSet())})',
+                            ),
+                            selected: selectedActivity == kind,
+                            onSelected: (_) =>
+                                setState(() => activityFilter = kind),
+                          ),
+                        ),
+                  ],
+                ),
+                if (!snapshot.hospitalAllowed || !snapshot.appointmentsAllowed)
+                  const Text(
+                    'Solo se muestra actividad de las áreas autorizadas.',
+                  ),
+              ],
+            ],
+            const SizedBox(height: 16),
+            TextField(
+              controller: search,
+              decoration: const InputDecoration(
+                labelText: 'Buscar paciente o especie',
+                hintText: 'Nombre o especie',
+                prefixIcon: Icon(VetIcons.search),
+              ),
+              onChanged: (s) => setState(() => query = patientSearchText(s)),
+            ),
+            if (model.patients.isEmpty && !model.busy && model.error == null)
+              const Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  'Todavía no hay pacientes registrados en esta clínica.',
+                ),
+              ),
+            if (!model.busy &&
+                model.error == null &&
+                model.patients.isNotEmpty) ...[
+              const SizedBox(height: 12),
               HorizontalChoiceStrip(
                 children: [
                   glowChip(
                     ChoiceChip(
-                      label: Text('Todos (${model.patients.length})'),
-                      selected: selectedActivity == null,
-                      onSelected: (_) => setState(() => activityFilter = null),
+                      label: const Text('Todas las especies'),
+                      selected: selectedSpecies == null,
+                      onSelected: (_) => setState(() => species = null),
                     ),
                   ),
-                  for (final kind in PatientActivityKind.values)
-                    if (snapshot.allowed(kind))
-                      glowChip(
-                        ChoiceChip(
-                          label: Text(
-                            '${kind.label} (${snapshot.count(kind, model.patients.map((p) => p.id).toSet())})',
-                          ),
-                          selected: selectedActivity == kind,
-                          onSelected: (_) =>
-                              setState(() => activityFilter = kind),
-                        ),
+                  for (final key in speciesKeys)
+                    glowChip(
+                      ChoiceChip(
+                        label: Text(speciesNames[key]!),
+                        selected: selectedSpecies == key,
+                        onSelected: (_) => setState(() => species = key),
                       ),
+                    ),
                 ],
               ),
-              if (!snapshot.hospitalAllowed || !snapshot.appointmentsAllowed)
-                const Text(
-                  'Solo se muestra actividad de las áreas autorizadas.',
-                ),
-            ],
-          ],
-          const SizedBox(height: 16),
-          TextField(
-            controller: search,
-            decoration: const InputDecoration(
-              labelText: 'Buscar paciente o especie',
-              hintText: 'Nombre o especie',
-              prefixIcon: Icon(VetIcons.search),
-            ),
-            onChanged: (s) => setState(() => query = patientSearchText(s)),
-          ),
-          if (model.patients.isEmpty && !model.busy && model.error == null)
-            const Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                'Todavía no hay pacientes registrados en esta clínica.',
+              const SizedBox(height: 12),
+              Text(
+                '${matches.length} '
+                '${matches.length == 1 ? 'coincidencia' : 'coincidencias'} de '
+                '${model.patients.length} '
+                '${model.patients.length == 1 ? 'paciente cargado' : 'pacientes cargados'}',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
-            ),
-          if (!model.busy &&
-              model.error == null &&
-              model.patients.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            HorizontalChoiceStrip(
-              children: [
-                glowChip(
-                  ChoiceChip(
-                    label: const Text('Todas las especies'),
-                    selected: selectedSpecies == null,
-                    onSelected: (_) => setState(() => species = null),
+              if (matches.isEmpty) ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    'No hay pacientes que coincidan con la búsqueda y la especie.',
                   ),
                 ),
-                for (final key in speciesKeys)
-                  glowChip(
-                    ChoiceChip(
-                      label: Text(speciesNames[key]!),
-                      selected: selectedSpecies == key,
-                      onSelected: (_) => setState(() => species = key),
-                    ),
-                  ),
+                TextButton(
+                  onPressed: () => setState(() {
+                    search.clear();
+                    query = '';
+                    species = null;
+                    activityFilter = null;
+                  }),
+                  child: const Text('Limpiar búsqueda y filtros'),
+                ),
               ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${matches.length} '
-              '${matches.length == 1 ? 'coincidencia' : 'coincidencias'} de '
-              '${model.patients.length} '
-              '${model.patients.length == 1 ? 'paciente cargado' : 'pacientes cargados'}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            if (matches.isEmpty) ...[
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text(
-                  'No hay pacientes que coincidan con la búsqueda y la especie.',
-                ),
+            ],
+            for (final p in matches) ...[
+              PatientCatalogTile(
+                patient: p,
+                selected: patient?.id == p.id,
+                ownerName: model.owners
+                    .where((o) => o.id == p.ownerId)
+                    .firstOrNull
+                    ?.name,
+                lastWeightKg: patient?.id == p.id ? selectedWeight?.kg : null,
+                lastWeightOn: patient?.id == p.id ? selectedWeight?.on : null,
+                onTap: model.busy
+                    ? null
+                    : () {
+                        setState(() {
+                          historyQuery = '';
+                          historySearch.clear();
+                          historyKind = null;
+                        });
+                        model.select(p);
+                      },
               ),
-              TextButton(
-                onPressed: () => setState(() {
-                  search.clear();
-                  query = '';
-                  species = null;
-                  activityFilter = null;
-                }),
-                child: const Text('Limpiar búsqueda y filtros'),
-              ),
+              if (snapshot != null)
+                for (final item in snapshot.forPatient(p.id))
+                  ListTile(
+                    dense: true,
+                    title: Text('${item.kind.label} · ${item.detail}'),
+                    subtitle: Text(
+                      '${item.kind == PatientActivityKind.hospitalized ? 'Ingreso' : 'Cita'}: ${item.localTime} · ${snapshot.timezone}${item.responsible.isEmpty ? '' : ' · Responsable: ${item.responsible}'}',
+                    ),
+                    trailing:
+                        (widget.onOpenActivity == null ||
+                            widget.canOpenActivity?.call(item.destination) ==
+                                false)
+                        ? null
+                        : const Icon(VetIcons.externalLink),
+                    onTap:
+                        (widget.onOpenActivity == null ||
+                            widget.canOpenActivity?.call(item.destination) ==
+                                false)
+                        ? null
+                        : () async {
+                            await widget.onOpenActivity!(
+                              item.destination,
+                              p.id,
+                            );
+                            if (mounted) await activity?.load();
+                          },
+                  ),
             ],
           ],
-          for (final p in matches) ...[
-            PatientCatalogTile(
-              patient: p,
-              selected: patient?.id == p.id,
-              ownerName: model.owners
-                  .where((o) => o.id == p.ownerId)
-                  .firstOrNull
-                  ?.name,
-              lastWeightKg: patient?.id == p.id ? selectedWeight?.kg : null,
-              lastWeightOn: patient?.id == p.id ? selectedWeight?.on : null,
-              onTap: model.busy
-                  ? null
-                  : () {
-                      setState(() {
-                        historyQuery = '';
-                        historySearch.clear();
-                        historyKind = null;
-                      });
-                      model.select(p);
-                    },
+          if (widget.initialPatientId != null) ...[
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: model.busy ? null : openInitialPatient,
+                icon: const Icon(VetIcons.refresh),
+                label: const Text('Actualizar expediente'),
+              ),
             ),
-            if (snapshot != null)
-              for (final item in snapshot.forPatient(p.id))
-                ListTile(
-                  dense: true,
-                  title: Text('${item.kind.label} · ${item.detail}'),
-                  subtitle: Text(
-                    '${item.kind == PatientActivityKind.hospitalized ? 'Ingreso' : 'Cita'}: ${item.localTime} · ${snapshot.timezone}${item.responsible.isEmpty ? '' : ' · Responsable: ${item.responsible}'}',
-                  ),
-                  trailing:
-                      (widget.onOpenActivity == null ||
-                          widget.canOpenActivity?.call(item.destination) ==
-                              false)
-                      ? null
-                      : const Icon(VetIcons.externalLink),
-                  onTap:
-                      (widget.onOpenActivity == null ||
-                          widget.canOpenActivity?.call(item.destination) ==
-                              false)
-                      ? null
-                      : () async {
-                          await widget.onOpenActivity!(item.destination, p.id);
-                          if (mounted) await activity?.load();
-                        },
-                ),
+            if (!model.busy && model.error == null && patient == null)
+              const Text(
+                'El paciente no está disponible con tus permisos actuales.',
+              ),
           ],
+          if (widget.initialPatientId != null && model.busy)
+            const LinearProgressIndicator(),
+          if (widget.initialPatientId != null && model.error != null)
+            Text(model.error!),
           if (patient != null) ...[
-            const Divider(height: 32),
+            if (widget.initialPatientId == null) const Divider(height: 32),
             PatientIdentity(
               patient: patient,
               lastWeightKg: selectedWeight?.kg,

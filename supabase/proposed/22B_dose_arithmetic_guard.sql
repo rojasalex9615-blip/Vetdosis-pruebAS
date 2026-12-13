@@ -10,8 +10,8 @@ returns boolean language sql immutable security invoker set search_path='' as $$
    source->>'base_calculo' in ('masa','volumen')
    and source->>'dosis_min' is not null
    and (
-     nullif(btrim(source->>'unidad_original'),'') is null
-     or regexp_replace(lower(source->>'unidad_original'),'[[:space:]]','','g') =
+     nullif(btrim(source->>'unidad_original'),'') is not null
+     and regexp_replace(lower(source->>'unidad_original'),'[[:space:]]','','g') =
        case source->>'base_calculo' when 'masa' then 'mg/kg' else 'ml/kg' end
    )
    and (

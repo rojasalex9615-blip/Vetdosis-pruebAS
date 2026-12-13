@@ -789,25 +789,43 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 kind: VetBadgeKind.warning,
               ),
             ),
-          Row(
-            children: [
-              if (model.canManageAdmission)
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: model.busy ? null : admit,
-                    icon: const Icon(VetIcons.add),
-                    label: const Text('Ingresar paciente'),
-                  ),
-                ),
-              if (model.canManageAdmission) const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: model.busy ? null : () => model.refresh(),
-                  icon: const Icon(VetIcons.refresh),
-                  label: const Text('Actualizar hoja'),
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stacked =
+                  constraints.maxWidth < 420 ||
+                  MediaQuery.textScalerOf(context).scale(16) > 20;
+              final admission = FilledButton.icon(
+                onPressed: model.busy ? null : admit,
+                icon: const Icon(VetIcons.add),
+                label: const Text('Ingresar paciente'),
+              );
+              final refresh = OutlinedButton.icon(
+                onPressed: model.busy ? null : () => model.refresh(),
+                icon: const Icon(VetIcons.refresh),
+                label: const Text('Actualizar hoja'),
+              );
+              if (stacked) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (model.canManageAdmission) ...[
+                      admission,
+                      const SizedBox(height: 8),
+                    ],
+                    refresh,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  if (model.canManageAdmission) ...[
+                    Expanded(child: admission),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(child: refresh),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 8),
           SingleChildScrollView(
@@ -872,7 +890,8 @@ class _HospitalScreenState extends State<HospitalScreen> {
                             MaterialPageRoute<void>(
                               builder: (_) => HospitalHistoryScreen(
                                 repository:
-                                    widget.repository as HospitalHistoryRepository,
+                                    widget.repository
+                                        as HospitalHistoryRepository,
                                 clinic: widget.member.clinicId,
                                 identityChanges:
                                     widget.sessionChanges ?? widget.alerts,
@@ -1149,7 +1168,9 @@ class _HospitalScreenState extends State<HospitalScreen> {
                         TextButton.icon(
                           icon: const Icon(VetIcons.heartPulse),
                           label: const Text('Monitorización y balance'),
-                          onPressed: model.busy ? null : () => openMonitoring(stay),
+                          onPressed: model.busy
+                              ? null
+                              : () => openMonitoring(stay),
                         ),
                       if (model.snapshot.automationEnabled &&
                           widget.repository is HospitalAutomationRepository)

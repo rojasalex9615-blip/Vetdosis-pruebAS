@@ -346,16 +346,28 @@ class _BetaBoundaryState extends State<BetaBoundary> {
                               horizontal: 12,
                               vertical: 6,
                             ),
-                            child: Text(
-                              banner,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    fontSize: 12,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                  ),
+                            child: Tooltip(
+                              message: banner,
+                              child: Text(
+                                (MediaQuery.sizeOf(context).width < 380 ||
+                                            MediaQuery.textScalerOf(
+                                                  context,
+                                                ).scale(12) >
+                                                15) &&
+                                        banner ==
+                                            'Pruebas internas · admisiones beta cerradas'
+                                    ? 'Pruebas internas'
+                                    : banner,
+                                semanticsLabel: banner,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      fontSize: 12,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
                             ),
                           ),
                         ),

@@ -112,9 +112,10 @@ class PautaFarmacologica {
       'volumen' => 'ml/kg',
       _ => null,
     };
-    // Empty original units are legacy typed mg/kg or mL/kg entries. An
-    // explicit incompatible unit is never overridden by that legacy default.
-    if (expected == null || (unit.isNotEmpty && unit != expected)) {
+    if (unit.isEmpty) {
+      return 'Unidad no documentada. Consulta la fuente original antes de calcular; no se asume mg/kg ni mL/kg.';
+    }
+    if (expected == null || unit != expected) {
       return 'Unidad no compatible con el contrato mg/kg o mL/kg. Se conserva la pauta literal; no se convierte a mg por suposición.';
     }
     var literal = dosisOriginal?.trim() ?? '';

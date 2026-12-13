@@ -1147,6 +1147,11 @@ class CoreShell extends StatelessWidget {
           offline: offline,
           sessionChanges: Listenable.merge([session, model]),
           isSessionCurrent: current,
+          onRestart: () async {
+            Navigator.of(context).pop();
+            await Future<void>.delayed(Duration.zero);
+            if (context.mounted) await openUniversalSearch(context);
+          },
           load: (scope) async {
             if (!current()) return const <SearchHit>[];
             final hits = await clinicSearchHits(
@@ -1315,6 +1320,9 @@ class CoreShell extends StatelessWidget {
     // la raiz; a esas pantallas se llega por el cajon.
     final respaldo = destinations.indexWhere((entry) => entry.$1 == 'Más');
     return NavigationBar(
+      labelBehavior: _compactHeader(context)
+          ? NavigationDestinationLabelBehavior.alwaysHide
+          : NavigationDestinationLabelBehavior.alwaysShow,
       selectedIndex: selected >= 0 ? selected : (respaldo >= 0 ? respaldo : 0),
       onDestinationSelected: (index) => model.navigate(destinations[index].$1),
       destinations: [
@@ -1394,6 +1402,157 @@ class CoreShell extends StatelessWidget {
     );
   }
 
+  Widget? _calculationActionButton(BuildContext context) {
+    final available =
+        allowed('Cálculo rápido') ||
+        allowed('Operaciones de dosis') ||
+        (inventory != null &&
+            auth?.offline == false &&
+            allowed('Escanear producto'));
+    const hidden = {
+      'Escanear etiqueta para dosis',
+      'Consulta rápida de dosis',
+      'Dosis por principio activo',
+      'Caja',
+      'Escanear producto',
+      'Exóticos',
+      'Dashboard Exóticos',
+    };
+    if (auth?.active == null || !available || hidden.contains(model.screen)) {
+      return null;
+    }
+    return AccentGlow(
+      color: VetColors.violet,
+      radius: 16,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: brandGradient(),
+        ),
+        child: FloatingActionButton(
+          heroTag: 'dose-label-scanner',
+          tooltip: 'Accesos de cálculo',
+          // El degradado lo pinta el contenedor; el botón aporta la
+          // pulsación y el foco, sin tapar ese fondo.
+          backgroundColor: Colors.transparent,
+          // El glifo se mide contra el degradado completo: en blanco
+          // se perdia sobre el extremo turquesa (1.79:1).
+          foregroundColor: inkOnGradient(brandGradientColors),
+          elevation: 0,
+          focusElevation: 0,
+          hoverElevation: 0,
+          highlightElevation: 0,
+          onPressed: () => openCalculationActions(context),
+          child: const Icon(VetIcons.quickActions),
+        ),
+      ),
+    );
+  }
+
+  String get _shellTitle => switch (model.screen) {
+    'Consulta rápida de dosis' => 'Consulta de dosis',
+    'Dosis por principio activo' => 'Principio activo',
+    'Dashboard Pecuario' ||
+    'Producción pecuaria' ||
+    'Producción y grandes especies' => 'Producción',
+    _ => model.screen,
+  };
+
+  bool _compactHeader(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 380 ||
+      MediaQuery.textScalerOf(context).scale(16) > 20;
+
+  double _toolbarHeight(BuildContext context) {
+    if (auth?.active == null) return 56;
+    final scaler = MediaQuery.textScalerOf(context);
+    final theme = Theme.of(context);
+    final style = theme.textTheme.titleLarge ?? const TextStyle(fontSize: 22);
+    final width = screenTitleAvailableWidth(
+      MediaQuery.sizeOf(context).width,
+      _compactHeader(context) ? 0 : barActions,
+    );
+    final lines = screenTitleFit(
+      _shellTitle,
+      width,
+      style,
+      scaler: scaler,
+    ).lines;
+    final titleHeight = model.screen == 'Inicio'
+        ? 44.0
+        : scaler.scale(style.fontSize ?? 22) * 1.4 * lines;
+    final clinicHeight =
+        scaler.scale(theme.textTheme.labelSmall?.fontSize ?? 11) * 1.4;
+    return math.max(68, titleHeight + clinicHeight + 16);
+  }
+
+  List<Widget> _headerActions(BuildContext context) => [
+    if (showsSearchAction)
+      IconButton(
+        tooltip: 'Buscar en la clínica',
+        icon: const Icon(VetIcons.search),
+        onPressed: () => openUniversalSearch(context),
+      ),
+    if (showsAccountAction)
+      IconButton(
+        tooltip: 'Mi cuenta y clínicas',
+        icon: AccountAvatar(
+          userId: auth!.repository.userId ?? 'signed-out',
+          repository: identity,
+        ),
+        onPressed: () => openAccount(context),
+      ),
+    // El asistente bajo a la barra inferior; este hueco es la campana.
+    // Despliega las notificaciones personales recientes (anuncios,
+    // mensajes, tareas asignadas y cambios a sus turnos) con un
+    // marcador de nuevas; «Anuncios y avisos» queda al pie del menu.
+    if (showsNoticesAction)
+      NotificationBellMenu(
+        key: ValueKey('bell:${auth!.active!.userId}:${auth!.active!.clinicId}'),
+        source: TeamInboxSource(
+          operations: operations,
+          duty: auth!.repository is TeamDutyRepository
+              ? auth!.repository as TeamDutyRepository
+              : null,
+        ),
+        seenStore: inboxSeenStore ?? const PrefsInboxSeenStore(),
+        clinicId: auth!.active!.clinicId,
+        userId: auth!.active!.userId,
+        refreshKey: model.screen,
+        onOpenAll: () => model.navigate('Anuncios y avisos'),
+        onOpenItem: (item) {
+          final route = item.route;
+          if (route != null) {
+            model.navigate(route);
+          } else if (auth!.repository is TeamDutyRepository) {
+            Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    TeamDutyScreen(model: auth!, clinic: auth!.active!),
+              ),
+            );
+          }
+        },
+        // Sobre la banda el degradado del icono se perderia: en Neu
+        // va dentro de una placa del color del lienzo, como los
+        // botones de cabecera de las referencias.
+        iconBuilder: (context, _) => _neu(context)
+            ? Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: neuShadows(
+                    Theme.of(context).brightness == Brightness.dark,
+                    depth: .5,
+                  ),
+                ),
+                child: BrandGradientIcon(VetIcons.bell),
+              )
+            : BrandGradientIcon(VetIcons.bell),
+      ),
+  ];
+
   Widget _buildShell(BuildContext context) => PopScope(
     canPop: model.screen == 'Inicio',
     onPopInvokedWithResult: (didPop, result) {
@@ -1419,40 +1578,7 @@ class CoreShell extends StatelessWidget {
         //
         // El ancho disponible descuenta la hamburguesa y los dos botones de
         // la derecha, que es lo que de verdad deja libre la barra.
-        toolbarHeight: auth?.active == null
-            ? 56
-            : math.max(
-                68,
-                (model.screen == 'Inicio'
-                        ? 44.0
-                        : MediaQuery.textScalerOf(context).scale(
-                                Theme.of(
-                                      context,
-                                    ).textTheme.titleLarge?.fontSize ??
-                                    22,
-                              ) *
-                              1.4 *
-                              screenTitleFit(
-                                switch (model.screen) {
-                                  'Consulta rápida de dosis' => 'Consulta de dosis',
-                                  'Dosis por principio activo' => 'Principio activo',
-                                  _ => model.screen,
-                                },
-                                screenTitleAvailableWidth(
-                                  MediaQuery.sizeOf(context).width,
-                                  barActions,
-                                ),
-                                Theme.of(context).textTheme.titleLarge ??
-                                    const TextStyle(fontSize: 22),
-                                scaler: MediaQuery.textScalerOf(context),
-                              ).lines) +
-                    MediaQuery.textScalerOf(context).scale(
-                          Theme.of(context).textTheme.labelSmall?.fontSize ??
-                              11,
-                        ) *
-                        1.4 +
-                    16,
-              ),
+        toolbarHeight: _toolbarHeight(context),
         title: model.screen == 'Inicio'
             ? Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1473,82 +1599,22 @@ class CoreShell extends StatelessWidget {
                 ],
               )
             : ScreenTitle(
-                screen: switch (model.screen) {
-                  'Consulta rápida de dosis' => 'Consulta de dosis',
-                  'Dosis por principio activo' => 'Principio activo',
-                  _ => model.screen,
-                },
+                screen: _shellTitle,
                 clinic: auth?.active?.clinicName,
               ),
-        actions: [
-          if (showsSearchAction)
-            IconButton(
-              tooltip: 'Buscar en la clínica',
-              icon: const Icon(VetIcons.search),
-              onPressed: () => openUniversalSearch(context),
-            ),
-          if (showsAccountAction)
-            IconButton(
-              tooltip: 'Mi cuenta y clínicas',
-              icon: AccountAvatar(
-                userId: auth!.repository.userId ?? 'signed-out',
-                repository: identity,
-              ),
-              onPressed: () => openAccount(context),
-            ),
-          // El asistente bajo a la barra inferior; este hueco es la campana.
-          // Despliega las notificaciones personales recientes (anuncios,
-          // mensajes, tareas asignadas y cambios a sus turnos) con un
-          // marcador de nuevas; «Anuncios y avisos» queda al pie del menu.
-          if (showsNoticesAction)
-            NotificationBellMenu(
-              key: ValueKey(
-                'bell:${auth!.active!.userId}:${auth!.active!.clinicId}',
-              ),
-              source: TeamInboxSource(
-                operations: operations,
-                duty: auth!.repository is TeamDutyRepository
-                    ? auth!.repository as TeamDutyRepository
-                    : null,
-              ),
-              seenStore: inboxSeenStore ?? const PrefsInboxSeenStore(),
-              clinicId: auth!.active!.clinicId,
-              userId: auth!.active!.userId,
-              refreshKey: model.screen,
-              onOpenAll: () => model.navigate('Anuncios y avisos'),
-              onOpenItem: (item) {
-                final route = item.route;
-                if (route != null) {
-                  model.navigate(route);
-                } else if (auth!.repository is TeamDutyRepository) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          TeamDutyScreen(model: auth!, clinic: auth!.active!),
-                    ),
-                  );
-                }
-              },
-              // Sobre la banda el degradado del icono se perderia: en Neu
-              // va dentro de una placa del color del lienzo, como los
-              // botones de cabecera de las referencias.
-              iconBuilder: (context, _) => _neu(context)
-                  ? Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).scaffoldBackgroundColor,
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: neuShadows(
-                          Theme.of(context).brightness == Brightness.dark,
-                          depth: .5,
-                        ),
-                      ),
-                      child: BrandGradientIcon(VetIcons.bell),
-                    )
-                  : BrandGradientIcon(VetIcons.bell),
-            ),
-        ],
+        actions: _compactHeader(context) ? const [] : _headerActions(context),
+        bottom: _compactHeader(context)
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(48),
+                child: SizedBox(
+                  height: 48,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: _headerActions(context),
+                  ),
+                ),
+              )
+            : null,
       ),
       drawer: Drawer(
         child: SafeArea(
@@ -1636,51 +1702,17 @@ class CoreShell extends StatelessWidget {
           ),
         ),
       ),
-      bottomNavigationBar: bottomNavigation(context),
-      // El rayo flota sobre la esquina inferior derecha. En estas pantallas
-      // esa esquina es contenido que se lee o se pulsa (el resultado de Caja,
-      // las acciones del Escáner y las citas de las fichas de Exóticos), asi
-      // que ahi se retira: el acceso sigue en el menu y en el resto de
-      // pantallas. Es una sola regla, no un parche por pantalla.
-      floatingActionButton:
-          auth?.active != null &&
-              (allowed('Cálculo rápido') || allowed('Operaciones de dosis') || inventory != null && auth?.offline == false && allowed('Escanear producto')) &&
-              !const {
-                'Escanear etiqueta para dosis',
-                'Consulta rápida de dosis',
-                'Dosis por principio activo',
-                'Caja',
-                'Escanear producto',
-                'Exóticos',
-                'Dashboard Exóticos',
-              }.contains(model.screen)
-          ? AccentGlow(
-              color: VetColors.violet,
-              radius: 16,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: brandGradient(),
-                ),
-                child: FloatingActionButton(
-                  heroTag: 'dose-label-scanner',
-                  tooltip: 'Accesos de cálculo',
-                  // El degradado lo pinta el contenedor; el botón aporta la
-                  // pulsación y el foco, sin tapar ese fondo.
-                  backgroundColor: Colors.transparent,
-                  // El glifo se mide contra el degradado completo: en blanco
-                  // se perdia sobre el extremo turquesa (1.79:1).
-                  foregroundColor: inkOnGradient(brandGradientColors),
-                  elevation: 0,
-                  focusElevation: 0,
-                  hoverElevation: 0,
-                  highlightElevation: 0,
-                  onPressed: () => openCalculationActions(context),
-                  child: const Icon(VetIcons.quickActions),
-                ),
-              ),
-            )
-          : null,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_calculationActionButton(context) case final button?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Align(alignment: Alignment.centerRight, child: button),
+            ),
+          bottomNavigation(context),
+        ],
+      ),
       body: _sheet(
         context,
         SafeArea(
@@ -1694,8 +1726,14 @@ class CoreShell extends StatelessWidget {
                 selectedBranch,
                 model.screen,
               )),
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 220),
+              padding: const EdgeInsets.all(24),
+              // One page owns these stateful sections and their models. Keep
+              // them mounted while scrolling instead of lazily disposing a
+              // section and reusing its already-disposed model on return.
               children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 if (auth?.offline == true) ...[
                   const SoftPanel(
                     child: Padding(
@@ -2399,6 +2437,8 @@ class CoreShell extends StatelessWidget {
                   ...settings(context)
                 else
                   ...pending(context),
+                  ],
+                ),
               ],
             ),
           ),

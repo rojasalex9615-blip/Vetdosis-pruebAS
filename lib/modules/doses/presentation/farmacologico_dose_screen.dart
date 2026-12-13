@@ -536,6 +536,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
           if (_pauta != null) ...[
             const Divider(),
             Text('Peso del paciente', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 16),
             TextField(
               controller: _peso,
               readOnly: widget.recordedWeight != null,

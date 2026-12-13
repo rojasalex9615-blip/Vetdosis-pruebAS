@@ -351,6 +351,12 @@ class _PautaCard extends StatelessWidget {
               Text(pauta.indicacion, style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
             Text(pauta.dosisTexto, style: theme.textTheme.headlineSmall),
+            if (pauta.unidadOriginal == null ||
+                pauta.unidadOriginal!.trim().isEmpty)
+              Text(
+                'Unidad no documentada · cálculo bloqueado',
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
             if (pauta.especie.isNotEmpty)
               Text(pauta.especie, style: theme.textTheme.bodySmall),
             for (final (etiqueta, valor) in datos)
@@ -379,6 +385,12 @@ class _PautaCard extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 6),
+            if ((pauta.autor ?? '').trim().isEmpty ||
+                (pauta.titulo ?? '').trim().isEmpty)
+              Text(
+                'Referencia bibliográfica incompleta · revisar fuente',
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
             Text(
               pauta.cita,
               style: theme.textTheme.bodySmall?.copyWith(
