@@ -58,6 +58,10 @@ Deno.serve(async (req) => {
   );
   const actor = identity.user.id;
   let claimed: string | null = null;
+  // Only fixed stage labels and the provider HTTP status may enter logs.
+  // Never log prompts, credentials, headers, identifiers or raw exceptions.
+  let diagnosticStage = "input";
+  let providerStatus: number | null = null;
   try {
     const body = await req.text();
     if (body.length > 2000) return reply({ error: "request_too_large" }, 413);
@@ -98,6 +102,7 @@ Deno.serve(async (req) => {
       ))
     ) return reply({ error: "invalid_help_message" }, 400);
     if (!runtime) return reply({ error: "starter_ai_not_configured" }, 503);
+    diagnosticStage = "prepare";
     const { data: r, error: prepareError } = isChat
       ? await user.rpc("starter_ai_prepare_chat", {
         p_clinic: input.clinic,
@@ -123,6 +128,7 @@ Deno.serve(async (req) => {
     if (r.state !== "queued") {
       return reply({ error: "request_started_or_failed" }, 409);
     }
+    diagnosticStage = "claim";
     const { data: snapshot, error: claimError } = await server.rpc(
       "starter_ai_claim_server",
       { p_id: r.id, p_user: actor },
@@ -134,6 +140,7 @@ Deno.serve(async (req) => {
     if (
       snapshot.provider !== runtime.provider || snapshot.model !== runtime.model
     ) throw new Error("configuration_mismatch");
+    diagnosticStage = "history";
     const messages = isChat
       ? helpMessages({ history: await helpChatHistory(user, r.chat) })
       : helpMessages(snapshot.topic);
@@ -151,6 +158,7 @@ Deno.serve(async (req) => {
       if (typeof v !== "string") throw new Error("invalid_header");
       headers.set(k, v);
     }
+    diagnosticStage = "provider";
     const response = await fetch(request.url, {
       method: "POST",
       headers,
@@ -158,7 +166,9 @@ Deno.serve(async (req) => {
       redirect: "error",
       signal: AbortSignal.timeout(30000),
     });
+    providerStatus = response.status;
     if (!response.ok) throw new Error("provider_failed");
+    diagnosticStage = "decode";
     const answer = providerText(runtime.provider, await response.json());
     if (!await betaAccess(user, true, input.clinic)) {
       await server.rpc("starter_ai_finish_server", {
@@ -170,12 +180,14 @@ Deno.serve(async (req) => {
       claimed = null;
       return reply({ error: "beta_write_denied" }, 403);
     }
+    diagnosticStage = "finish";
     const { error: finishError } = await server.rpc(
       "starter_ai_finish_server",
       { p_id: r.id, p_user: actor, p_body: answer, p_success: true },
     );
     if (finishError) throw new Error("finish_failed");
     claimed = null;
+    diagnosticStage = "confirm";
     const { data: state, error: stateError } = isChat
       ? await user.rpc("starter_ai_prepare_chat", {
         p_clinic: input.clinic,
@@ -193,6 +205,11 @@ Deno.serve(async (req) => {
     }
     return reply({ chat: r.chat, state: "done" });
   } catch {
+    console.error(JSON.stringify({
+      event: "starter_ai_failure",
+      stage: diagnosticStage,
+      provider_status: providerStatus,
+    }));
     if (claimed) {
       await server.rpc("starter_ai_finish_server", {
         p_id: claimed,
