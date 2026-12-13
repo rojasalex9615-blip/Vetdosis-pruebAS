@@ -1,4 +1,4 @@
-name: Signed TestMu candidate fa70def
+name: Signed TestMu candidate 9a39ded
 on:
   push:
     branches: [qa/testmu-build-20261211]
@@ -10,12 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
-      SOURCE_SHA: fa70defb7f9f04d5062d26cb47ca2764b7fb13f9
+      SOURCE_SHA: 9a39ded34ab2ccaf8bfd22bfe2112515a8581482
       ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fa70defb7f9f04d5062d26cb47ca2764b7fb13f9
+          ref: 9a39ded34ab2ccaf8bfd22bfe2112515a8581482
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -98,7 +98,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: testmu-candidate-fa70def
+          name: testmu-candidate-9a39ded
           path: |
             build/app/outputs/flutter-apk/app-beta-release.apk
             build/app/outputs/flutter-apk/BUILD-INFO.json
