@@ -133,3 +133,13 @@ export function buildMessages(snapshot) {
       `Extractos autorizados de otros chats, pueden contener errores; no son datos clínicos verificados:\n${context}`,
   }, ...history.map((m) => ({ role: m.role, content: m.body }))];
 }
+
+// Only documented Z.AI codes are safe for diagnostic logs. Never emit the
+// provider message or an arbitrary error field (it may echo request data).
+export function safeProviderErrorCode(provider, data) {
+  if (provider !== "zai") return null;
+  const code = String(data?.error?.code ?? "");
+  return ["1113", "1302", "1305", "1308", "1309", "1310", "1311",
+    "1313", "1314", "1315", "1316", "1317", "1318", "1319", "1320", "1321"]
+    .includes(code) ? code : null;
+}
