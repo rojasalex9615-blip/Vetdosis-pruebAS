@@ -1,21 +1,21 @@
-name: Signed TestMu candidate e7cf471
+name: VetDosis beta firmada 24b4b56 (solo artefacto)
 on:
   push:
-    branches: [qa/testmu-build-20261211]
+    branches: [qa/vetdosis-signed-20261213]
     paths: [.github/workflows/testmu-candidate.yml]
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
-      SOURCE_SHA: e7cf47144223853ff4fd3662c5b352d70c20a431
+      SOURCE_SHA: 24b4b56bda44993a3de441d3cf64c3292bddd51d
       ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e7cf47144223853ff4fd3662c5b352d70c20a431
+          ref: 24b4b56bda44993a3de441d3cf64c3292bddd51d
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -78,31 +78,19 @@ jobs:
           (apk.parent/'BUILD-INFO.json').write_text(json.dumps(report,indent=2))
           (apk.parent/'SHA256SUMS.txt').write_text(f"{entry['sha256']}  {entry['file']}\n")
           PY
-      - name: Register only this verified candidate in the existing Pruebas beta registry
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: |
-          test -n "$SUPABASE_ACCESS_TOKEN"
-          python3 scripts/supabase/publish_beta_build.py
-      - name: Publish separate QA prerelease (does not replace beta-apk)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 - <<'PY'
-          import os,subprocess
-          from pathlib import Path
-          notes='QA candidate only. Native end-to-end results are pending.\n\nSource: '+os.environ['SOURCE_SHA']+'\nVersion code: '+os.environ['BETA_VERSION_CODE']+'\nBackend: Supabase Pruebas.\nIncludes native QA fixes: missing-unit calculation block, appointment label/record focus, Exotics scope and compact/dark layouts. Native retest remains pending.\nNo PR merge or production deployment. Signature verification only confirms binary identity, version, certificate and allowBackup=false.\n'
-          Path('/tmp/testmu-release-notes.md').write_text(notes)
-          subprocess.run(['gh','release','create','qa-testmu-'+os.environ['BETA_VERSION_CODE'],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['SOURCE_SHA'],'--prerelease','--title','VetDosis Pruebas QA '+os.environ['BETA_VERSION_CODE'],'--notes-file','/tmp/testmu-release-notes.md','build/app/outputs/flutter-apk/app-beta-release.apk','build/app/outputs/flutter-apk/BUILD-INFO.json','build/app/outputs/flutter-apk/SHA256SUMS.txt'],check=True)
-          PY
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: testmu-candidate-e7cf471
+          name: vetdosis-beta-24b4b56-arm64
           path: |
             build/app/outputs/flutter-apk/app-beta-release.apk
             build/app/outputs/flutter-apk/BUILD-INFO.json
             build/app/outputs/flutter-apk/SHA256SUMS.txt
-            /tmp/testmu-tests.txt
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: vetdosis-beta-24b4b56-diagnostico
+          path: /tmp/testmu-tests.txt
+          if-no-files-found: ignore
+          retention-days: 7
