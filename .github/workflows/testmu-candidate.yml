@@ -1,4 +1,4 @@
-name: Signed TestMu candidate 8b12b62
+name: Signed TestMu candidate fa70def
 on:
   push:
     branches: [qa/testmu-build-20261211]
@@ -10,12 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
-      SOURCE_SHA: 8b12b62c5a79b5c9c182a02f71680359a6a95f6e
+      SOURCE_SHA: fa70defb7f9f04d5062d26cb47ca2764b7fb13f9
       ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8b12b62c5a79b5c9c182a02f71680359a6a95f6e
+          ref: fa70defb7f9f04d5062d26cb47ca2764b7fb13f9
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -91,14 +91,14 @@ jobs:
           python3 - <<'PY'
           import os,subprocess
           from pathlib import Path
-          notes='QA candidate only. Native end-to-end results are pending.\n\nSource: '+os.environ['SOURCE_SHA']+'\nVersion code: '+os.environ['BETA_VERSION_CODE']+'\nBackend: Supabase Pruebas.\nIncludes visual candidate #256, hospital drafts #253 and unit safety changes #260.\nNo PR merge or production deployment. Signature verification only confirms binary identity, version, certificate and allowBackup=false.\n'
+          notes='QA candidate only. Native end-to-end results are pending.\n\nSource: '+os.environ['SOURCE_SHA']+'\nVersion code: '+os.environ['BETA_VERSION_CODE']+'\nBackend: Supabase Pruebas.\nIncludes native QA fixes: missing-unit calculation block, appointment label/record focus, Exotics scope and compact/dark layouts. Native retest remains pending.\nNo PR merge or production deployment. Signature verification only confirms binary identity, version, certificate and allowBackup=false.\n'
           Path('/tmp/testmu-release-notes.md').write_text(notes)
           subprocess.run(['gh','release','create','qa-testmu-'+os.environ['BETA_VERSION_CODE'],'--repo',os.environ['GITHUB_REPOSITORY'],'--target',os.environ['SOURCE_SHA'],'--prerelease','--title','VetDosis Pruebas QA '+os.environ['BETA_VERSION_CODE'],'--notes-file','/tmp/testmu-release-notes.md','build/app/outputs/flutter-apk/app-beta-release.apk','build/app/outputs/flutter-apk/BUILD-INFO.json','build/app/outputs/flutter-apk/SHA256SUMS.txt'],check=True)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: testmu-candidate-8b12b62
+          name: testmu-candidate-fa70def
           path: |
             build/app/outputs/flutter-apk/app-beta-release.apk
             build/app/outputs/flutter-apk/BUILD-INFO.json
