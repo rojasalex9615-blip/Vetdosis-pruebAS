@@ -15,6 +15,7 @@ class HospitalCalculationAccess extends ChangeNotifier {
     required this.member,
     required ModuleAccess? initialAccess,
     this.repository,
+    this.requiredPage = 'Hospitalización',
   }) : _access =
            initialAccess ?? (repository == null ? null : ModuleAccess.denied),
        _revision = auth.accessRevision {
@@ -24,6 +25,7 @@ class HospitalCalculationAccess extends ChangeNotifier {
   final AuthViewModel auth;
   final ClinicMembership member;
   final ModuleAccessRepository? repository;
+  final String requiredPage;
   ModuleAccess? _access;
   int _revision, _generation = 0;
   bool _disposed = false;
@@ -40,7 +42,7 @@ class HospitalCalculationAccess extends ChangeNotifier {
 
   bool get current =>
       _sameSession &&
-      navigationAllowed('Hospitalización', member, _access) &&
+      navigationAllowed(requiredPage, member, _access) &&
       navigationAllowed('Cálculo rápido', member, _access);
 
   void _notify() {

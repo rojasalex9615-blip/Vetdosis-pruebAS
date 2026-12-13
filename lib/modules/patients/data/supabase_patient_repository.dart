@@ -20,6 +20,7 @@ Uint8List decodePreventiveEvidence(String encoded, String mime) {
 class SupabasePatientRepository
     implements
         PatientRepository,
+        PatientWeightReader,
         PatientActivityRepository,
         PatientContactRepository,
         PreventiveRepository {
@@ -252,6 +253,53 @@ class SupabasePatientRepository
         .eq('patient_id', patientId)
         .order('created_at');
     return rows.map(PatientEvent.read).toList();
+  }
+
+  @override
+  Future<List<VetPatient>> weightPatients(String clinicId) async {
+    const pageSize = 250;
+    final result = <VetPatient>[];
+    for (var offset = 0; ; offset += pageSize) {
+      final page = await client
+          .from('vet_patients')
+          .select('id,clinic_id,name,species')
+          .eq('clinic_id', clinicId)
+          .order('name')
+          .order('id')
+          .range(offset, offset + pageSize - 1);
+      result.addAll(page.map(VetPatient.read));
+      if (page.length < pageSize) return result;
+    }
+  }
+
+  @override
+  Future<VetPatient?> weightPatient(String clinicId, String patientId) async {
+    final row = await client
+        .from('vet_patients')
+        .select('id,clinic_id,name,species')
+        .eq('clinic_id', clinicId)
+        .eq('id', patientId)
+        .maybeSingle();
+    return row == null ? null : VetPatient.read(row);
+  }
+
+  @override
+  Future<List<PatientEvent>> weights(String clinicId, String patientId) async {
+    const pageSize = 250;
+    final result = <PatientEvent>[];
+    for (var offset = 0; ; offset += pageSize) {
+      final rows = await client
+          .from('vet_patient_events')
+          .select('id,kind,payload,created_at,created_by')
+          .eq('clinic_id', clinicId)
+          .eq('patient_id', patientId)
+          .eq('kind', EventKind.weight.name)
+          .order('created_at', ascending: false)
+          .order('id')
+          .range(offset, offset + pageSize - 1);
+      result.addAll(rows.map(PatientEvent.read));
+      if (rows.length < pageSize) return result;
+    }
   }
 
   @override

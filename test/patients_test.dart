@@ -360,6 +360,8 @@ void main() {
     expect(find.text('Agregar consentimiento'), findsNothing);
     // Brief alert and original chronological entry remain visible.
     expect(find.textContaining('Sustancia ficticia'), findsNWidgets(2));
+    expect(find.text('Peso registrado: 1.5 kg'), findsOneWidget);
+    expect(repo.writes, 0);
     expect(tester.takeException(), isNull);
   });
   testWidgets('El expediente abre las analiticas y sin el modulo no', (

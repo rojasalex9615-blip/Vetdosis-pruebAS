@@ -7,6 +7,7 @@ import 'package:vetdosis_pro/modules/doses/domain/catalog.dart';
 import 'package:vetdosis_pro/modules/doses/domain/quantity.dart';
 import 'package:vetdosis_pro/modules/doses/domain/dose_engine.dart';
 import 'package:vetdosis_pro/modules/doses/data/catalog_repository.dart';
+import 'package:vetdosis_pro/modules/doses/data/personal_dose_repository.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/dose_view_model.dart';
 
 // Fictitious arithmetic fixture. Never shipped as a clinical catalog.
@@ -71,6 +72,41 @@ class ExactRepo implements CatalogRepository {
   }
 }
 
+class SourcedDoseRepo implements PersonalDoseRepository {
+  final List<String> clinics = [];
+
+  @override
+  Future<List<PersonalDoseEntry>> list(String clinicId) async {
+    clinics.add(clinicId);
+    if (clinicId != 'a') return [];
+    DrugDose doseWithName(String name) {
+      final data = fixture();
+      final row = data['farmacos'][0] as Map<String, dynamic>;
+      return DrugDose.read({...row, 'farmaco': name}, personal: true);
+    }
+
+    return [
+      PersonalDoseEntry('1', 'my-user', 'private', doseWithName('Ficha mía')),
+      PersonalDoseEntry(
+        '2',
+        'other-user',
+        'approved',
+        doseWithName('Ficha compartida'),
+      ),
+      PersonalDoseEntry(
+        '3',
+        'other-user',
+        'private',
+        doseWithName('Ficha ajena'),
+      ),
+    ];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
+}
+
 void main() {
   test('catalog precision survives rounded display dose', () {
     final tinyFixture = fixture();
@@ -112,14 +148,10 @@ void main() {
     expect(calc(drug(), dose: '1').canConfirm, true);
   });
   test('Rounding must not exceed max or produce zero', () {
-    expect(
-      calc(
-        drug(),
-        weight: '1',
-        step: '0.3',
-      ).alerts.any((a) => a.contains('redondeo')),
-      true,
-    );
+    final rounded = calc(drug(), weight: '1', step: '0.3');
+    expect(rounded.effectiveDoseMgKg.compareTo(Quantity.parse('3')), 0);
+    expect(rounded.alerts.any((a) => a.contains('redondeo')), true);
+    expect(rounded.canConfirm, false);
     expect(calc(drug(), weight: '0.1', step: '1').canConfirm, false);
   });
   test('Nonpositive or ambiguous input rejected', () {
@@ -261,6 +293,49 @@ void main() {
       expect((await AssetCatalogRepository().load()).version, 'math-test');
     },
   );
+  testWidgets('Rápida filtra la fuente y descarta fichas de otra clínica', (
+    tester,
+  ) async {
+    final personal = SourcedDoseRepo();
+    final catalog = ExactRepo();
+    Future<void> load(String clinic) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: DoseScreen(
+                quick: true,
+                repository: catalog,
+                personalRepository: personal,
+                userId: 'my-user',
+                clinicId: clinic,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await load('a');
+    expect(find.text('Fuente de la pauta'), findsOneWidget);
+    expect(find.text('Ficha ajena'), findsNothing);
+    expect(find.text('Ficha mía'), findsOneWidget);
+    expect(find.text('Ficha compartida'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Clínica'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Clínica'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ficha mía'), findsNothing);
+    expect(find.text('Ficha compartida'), findsOneWidget);
+    expect(find.text('Ficticio'), findsNothing);
+
+    await load('b');
+    expect(personal.clinics, ['a', 'b']);
+    expect(find.text('Ficha compartida'), findsNothing);
+    expect(find.text('Ficticio'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Calculator fits a phone and exposes presentation and source', (
     tester,
   ) async {
@@ -284,7 +359,9 @@ void main() {
     expect(find.text('Presentación comercial'), findsOneWidget);
     expect(find.text('1 mg/kg · no editable'), findsOneWidget);
     expect(find.textContaining('Dosis seleccionada (mg/kg)'), findsNothing);
-    await tester.ensureVisible(find.byType(DropdownButtonFormField<Presentation>));
+    await tester.ensureVisible(
+      find.byType(DropdownButtonFormField<Presentation>),
+    );
     await tester.tap(find.byType(DropdownButtonFormField<Presentation>));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Marca ficticia').last);
@@ -293,7 +370,35 @@ void main() {
     await tester.ensureVisible(find.text('Calcular'));
     await tester.tap(find.text('Calcular'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Volumen calculado: 1 mL'), findsOneWidget);
+    expect(find.text('Volumen calculado'), findsOneWidget);
+    expect(find.text('1 mL'), findsOneWidget);
+    expect(find.text('Dosis efectiva'), findsOneWidget);
+    expect(find.text('1 mg/kg'), findsOneWidget);
+    expect(find.text('Volumen redondeado'), findsNothing);
+
+    // Only a fictitious calculation; a rounded value outside the explicit
+    // reference must remain visible but must not enable clinical confirmation.
+    final graduation = find.widgetWithText(
+      TextField,
+      'Graduación de jeringa (mL, opcional)',
+    );
+    await tester.ensureVisible(graduation);
+    await tester.enterText(graduation, '0,3');
+    await tester.ensureVisible(find.text('Calcular'));
+    await tester.tap(find.text('Calcular'));
+    await tester.pumpAndSettle();
+    expect(find.text('Volumen redondeado'), findsOneWidget);
+    expect(find.text('0,9 mL'), findsOneWidget);
+    expect(find.text('0,9 mg/kg'), findsOneWidget);
+    expect(find.text('No se puede confirmar el cálculo'), findsOneWidget);
+    expect(find.textContaining('El redondeo sale del rango'), findsOneWidget);
+    final review = tester.widget<CheckboxListTile>(
+      find.widgetWithText(
+        CheckboxListTile,
+        'Revisé paciente, peso, dosis, presentación, vía y contraindicaciones.',
+      ),
+    );
+    expect(review.onChanged, isNull);
     expect(tester.takeException(), isNull);
   });
 }

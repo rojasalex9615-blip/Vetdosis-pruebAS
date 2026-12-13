@@ -2,8 +2,14 @@ import 'catalog.dart';
 import 'quantity.dart';
 
 class DoseResult {
-  DoseResult(this.mass, this.volume, this.roundedVolume, this.alerts);
-  final Quantity mass, volume, roundedVolume;
+  DoseResult(
+    this.mass,
+    this.volume,
+    this.roundedVolume,
+    this.effectiveDoseMgKg,
+    this.alerts,
+  );
+  final Quantity mass, volume, roundedVolume, effectiveDoseMgKg;
   final List<String> alerts;
   bool get canConfirm => alerts.isEmpty;
 }
@@ -79,7 +85,13 @@ class DoseEngine {
         );
       }
     }
-    return DoseResult(mass, volume, rounded, List.unmodifiable(alerts));
+    return DoseResult(
+      mass,
+      volume,
+      rounded,
+      deliveredDose,
+      List.unmodifiable(alerts),
+    );
   }
 }
 

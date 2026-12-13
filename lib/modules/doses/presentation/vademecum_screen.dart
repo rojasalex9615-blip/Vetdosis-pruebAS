@@ -313,6 +313,12 @@ class _VademecumScreenState extends State<VademecumScreen> {
           // existen, con su buscador y su filtro de origen. El índice de
           // pautas del fabricante va aparte y no se mezcla con ellas.
           if (entries.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Fichas de clínica, personales y de la app',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
             TextField(
               decoration: const InputDecoration(
                 labelText: 'Buscar en las fichas verificadas',
@@ -351,6 +357,11 @@ class _VademecumScreenState extends State<VademecumScreen> {
             const Text(
               'Las fichas verificadas y personales se muestran aquí cuando están disponibles. El catálogo bibliográfico por principio activo se consulta abajo.',
             ),
+          Text(
+            'Referencias por principio activo',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
           if (busy)
             const Text('Cargando el vademécum de dosis…')
           else if (farmacologico == null)
@@ -367,6 +378,11 @@ class _VademecumScreenState extends State<VademecumScreen> {
                   : null,
             ),
         ] else ...[
+          Text(
+            'Catálogo de fabricantes',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
           if (vademecum != null) ...[
             Text(
               '$visibleValidated validada(s) · '
