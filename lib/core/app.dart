@@ -113,6 +113,7 @@ import '../modules/hospital/application/hospital_push_service.dart';
 import '../modules/hospital/presentation/hospital_screen.dart';
 import '../modules/aviculture/domain/aviculture_records_repository.dart';
 import '../modules/patients/domain/patient_repository.dart';
+import '../modules/patients/domain/patient_models.dart';
 import '../modules/patients/domain/registry_dose_weight.dart';
 import '../modules/doses/presentation/registry_dose_weight_picker.dart';
 import '../modules/patients/domain/recorded_weight.dart';
@@ -2189,6 +2190,12 @@ class CoreShell extends StatelessWidget {
                                         );
                                       }
                                     : null,
+                                onOpenMedicationRegister:
+                                    canOpenMedicationRegister
+                                    ? (patient) => openPatientMedicationRegister(
+                                        context, auth!.active!, patient,
+                                      )
+                                    : null,
                                 onOpenClinical:
                                     clinical != null && forms != null
                                     ? (patient) async {
@@ -2384,6 +2391,13 @@ class CoreShell extends StatelessWidget {
                                               repository: patients!,
                                               member: member,
                                               initialPatientId: id,
+                                              onOpenMedicationRegister:
+                                                  canOpenMedicationRegister
+                                                  ? (patient) =>
+                                                      openPatientMedicationRegister(
+                                                        context, member, patient,
+                                                      )
+                                                  : null,
                                               onOpenClinical:
                                                   clinical != null && forms != null
                                                   ? (patient) async {
@@ -2803,6 +2817,75 @@ class CoreShell extends StatelessWidget {
               );
             }
           : null,
+    );
+  }
+
+  bool get canOpenMedicationRegister =>
+      prescribing != null &&
+      clinical != null &&
+      forms != null &&
+      auth?.signedIn == true &&
+      auth?.offline == false &&
+      const [ClinicRole.admin, ClinicRole.mvz].contains(auth?.active?.role) &&
+      allowed('Pacientes') &&
+      allowed('Receta');
+
+  Future<void> openPatientMedicationRegister(
+    BuildContext context,
+    ClinicMembership member,
+    VetPatient patient,
+  ) async {
+    final session = auth;
+    bool current() =>
+        canOpenMedicationRegister &&
+        session?.signedIn == true &&
+        session?.offline == false &&
+        session?.repository.userId == member.userId &&
+        session?.active?.userId == member.userId &&
+        session?.active?.clinicId == member.clinicId &&
+        session?.active?.role == member.role &&
+        patient.clinicId == member.clinicId;
+
+    if (session == null || !current() || !context.mounted) return;
+    ModuleAccess? refreshed = moduleAccess;
+    if (moduleAccessRepository case final source?) {
+      try {
+        refreshed = ModuleAccess.read(await source.workspace(member.clinicId));
+      } catch (_) {
+        return;
+      }
+    }
+    if (!context.mounted ||
+        !current() ||
+        !navigationAllowed('Pacientes', member, refreshed) ||
+        !navigationAllowed('Receta', member, refreshed)) {
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Registro de medicación')),
+          body: ListenableBuilder(
+            listenable: session,
+            builder: (_, _) => !current()
+                ? const Center(
+                    child: Text('La sesión cambió. Vuelve al expediente.'),
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: PrescribingScreen(
+                      identity: identity,
+                      repository: prescribing!,
+                      clinical: clinical!,
+                      forms: forms!,
+                      member: member,
+                      patientId: patient.id,
+                      openFromPatientRecord: true,
+                    ),
+                  ),
+          ),
+        ),
+      ),
     );
   }
 
