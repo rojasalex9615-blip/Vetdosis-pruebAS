@@ -564,13 +564,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (!widget.statisticsOnly) ...[
             const SizedBox(height: 16),
             if (widget.homePilot) ...[
-              Row(
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Módulos principales',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
+                  Text(
+                    'Módulos principales',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                   TextButton.icon(
                     onPressed: _preferencesReady &&
