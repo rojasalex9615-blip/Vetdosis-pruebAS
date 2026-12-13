@@ -46,3 +46,15 @@ test('Included help cannot include arbitrary prompts, chats or clinical records'
  const env={STARTER_AI_API_KEY:'synthetic-only',STARTER_AI_FREE_TIER_REVIEWED:'true'};const cfg=starterRuntime(k=>env[k]);assert.equal(cfg.provider,'google');assert.equal(cfg.model,'gemini-2.5-flash');assert.equal(starterRuntime(k=>({...env,STARTER_AI_MODEL:'paid-arbitrary-model'})[k]),null);
  const r=limitedHelpRequest(providerRequest('google','fake','gemini-2.5-flash',m),'google');assert.equal(r.body.generationConfig.maxOutputTokens,1024);assert.equal(r.body.generationConfig.thinkingConfig.thinkingBudget,0);assert.equal(r.body.tools,undefined);
 });
+
+test('Provider diagnostics accept only documented codes and never echo arbitrary error data',async()=>{
+ const {safeProviderErrorCode}=await import('../functions/_shared/ai_providers.mjs');
+ assert.equal(safeProviderErrorCode('zai',{error:{code:1113,message:'private fake credential'}}),'1113');
+ assert.equal(safeProviderErrorCode('zai',{error:{code:'1302',message:'private fake prompt'}}),'1302');
+ for(const data of [null,{}, {error:{code:'private-key'}}, {error:{code:12345678}}, {error:{message:'private message'}}]) {
+  assert.equal(safeProviderErrorCode('zai',data),null);
+ }
+ assert.equal(safeProviderErrorCode('google',{error:{status:'RESOURCE_EXHAUSTED',message:'private fake prompt'}}),'RESOURCE_EXHAUSTED');
+ assert.equal(safeProviderErrorCode('google',{error:{status:'ARBITRARY',message:'private'}}),null);
+ assert.equal(safeProviderErrorCode('openai',{error:{code:'1302'}}),null);
+});

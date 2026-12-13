@@ -1,5 +1,7 @@
 import 'ai_labels.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../patients/presentation/patient_view_model.dart'
     show newOperationId;
 import '../domain/ai_repository.dart';
@@ -12,6 +14,9 @@ const starterTopics = <String, String>{
   'report_problem': 'Reportar un problema',
   'privacy': 'Privacidad y contexto',
 };
+
+const _serviceUnavailable =
+    'El servicio de ayuda incluida no responde en este momento. Intenta de nuevo más tarde o abre soporte humano.';
 
 const _topicPrompts = <String, String>{
   'getting_started': '¿Cómo empiezo a usar mi espacio personal o mi clínica?',
@@ -63,6 +68,7 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
     final used = data?['used'], limit = data?['limit'];
     return used is num && limit is num && used >= limit;
   }
+
   @override
   void initState() {
     super.initState();
@@ -84,11 +90,11 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
           error = null;
         });
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           data = null;
-          error = 'La ayuda incluida todavía no está disponible.';
+          error = e is FormatException ? e.message : _serviceUnavailable;
         });
       }
     }
@@ -119,11 +125,13 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
       await load();
     } catch (e) {
       if (mounted) {
-        setState(
-          () => error = e is FormatException
-              ? e.message
-              : 'No se completó la consulta. Actualiza para revisar disponibilidad y cuota.',
-        );
+        setState(() {
+          error = e is FormatException ? e.message : _serviceUnavailable;
+          // Keep the existing key if the server might still finish the request.
+          if (e is StarterAiFailure && e.confirmedFailed) {
+            operation = newOperationId();
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -153,8 +161,9 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
               'Sin API key propia. Responde dudas de uso de la app con la guía pública. No escribas datos de pacientes, expedientes, adjuntos ni claves. No ofrece asesoría clínica.',
             ),
             if (busy) const LinearProgressIndicator(),
-            if (error != null) Text(error!),
-            if (data == null || !ready)
+            if (error != null)
+              Text(error!)
+            else if (data == null || !ready)
               const Text(
                 'La ayuda incluida aún no está activada. Puedes continuar con la guía o consultar soporte.',
               ),

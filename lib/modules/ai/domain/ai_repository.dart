@@ -55,3 +55,11 @@ abstract interface class StarterAiRepository {
     String operation,
   );
 }
+
+/// A safe message for included help. Only a confirmed failed request may
+/// receive a fresh operation key on a deliberate retry.
+final class StarterAiFailure extends FormatException {
+  const StarterAiFailure(super.message, {required this.confirmedFailed});
+
+  final bool confirmedFailed;
+}
