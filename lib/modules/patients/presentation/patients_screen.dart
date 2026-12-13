@@ -747,16 +747,28 @@ class _PatientsScreenState extends State<PatientsScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          event.kind == EventKind.preventive
-                              ? '${event.kind.label} · ${preventiveDateLabel(event.data)}'
-                              : '${event.data['record_type'] == 'clinical_history'
-                                    ? 'Historia clínica'
-                                    : event.data['record_type'] == 'care_discharge'
-                                    ? 'Cierre de consulta e indicaciones'
-                                    : event.kind.label} · ${event.data['date']}',
-                          style: Theme.of(context).textTheme.titleMedium,
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              event.data['record_type'] == 'clinical_history'
+                                  ? 'Historia clínica'
+                                  : event.data['record_type'] == 'care_discharge'
+                                  ? 'Cierre de consulta e indicaciones'
+                                  : event.kind.label,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            Text(
+                              event.kind == EventKind.preventive
+                                  ? preventiveDateLabel(event.data)
+                                  : '${event.data['date'] ?? 'Fecha no registrada'}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
                         ),
+                        const SizedBox(height: 6),
                         if (event.formDocumentId != null ||
                             event.clinicalCaseId != null)
                           Text(
@@ -764,7 +776,10 @@ class _PatientsScreenState extends State<PatientsScreen>
                           ),
                         ...switch (event.kind) {
                           EventKind.soap => [
-                            Text('Motivo: ${event.data['reason']}'),
+                            Text(
+                              'Motivo: ${event.data['reason']}',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
                             for (final pair in <(String, String)>[
                               ('subjective', 'Subjetivo'),
                               ('objective', 'Objetivo'),
@@ -774,7 +789,12 @@ class _PatientsScreenState extends State<PatientsScreen>
                               if ((event.data[pair.$1] as String).isNotEmpty)
                                 Text('${pair.$2}: ${event.data[pair.$1]}'),
                           ],
-                          EventKind.weight => [Text('${event.data['kg']} kg')],
+                          EventKind.weight => [
+                            Text(
+                              'Peso registrado: ${event.data['kg']} kg',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                          ],
                           EventKind.allergy => [
                             Text(
                               '${event.data['substance']} · ${event.data['reaction']}',

@@ -112,14 +112,10 @@ void main() {
     expect(calc(drug(), dose: '1').canConfirm, true);
   });
   test('Rounding must not exceed max or produce zero', () {
-    expect(
-      calc(
-        drug(),
-        weight: '1',
-        step: '0.3',
-      ).alerts.any((a) => a.contains('redondeo')),
-      true,
-    );
+    final rounded = calc(drug(), weight: '1', step: '0.3');
+    expect(rounded.effectiveDoseMgKg.compareTo(Quantity.parse('3')), 0);
+    expect(rounded.alerts.any((a) => a.contains('redondeo')), true);
+    expect(rounded.canConfirm, false);
     expect(calc(drug(), weight: '0.1', step: '1').canConfirm, false);
   });
   test('Nonpositive or ambiguous input rejected', () {
@@ -284,7 +280,9 @@ void main() {
     expect(find.text('Presentación comercial'), findsOneWidget);
     expect(find.text('1 mg/kg · no editable'), findsOneWidget);
     expect(find.textContaining('Dosis seleccionada (mg/kg)'), findsNothing);
-    await tester.ensureVisible(find.byType(DropdownButtonFormField<Presentation>));
+    await tester.ensureVisible(
+      find.byType(DropdownButtonFormField<Presentation>),
+    );
     await tester.tap(find.byType(DropdownButtonFormField<Presentation>));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Marca ficticia').last);
@@ -293,7 +291,35 @@ void main() {
     await tester.ensureVisible(find.text('Calcular'));
     await tester.tap(find.text('Calcular'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Volumen calculado: 1 mL'), findsOneWidget);
+    expect(find.text('Volumen calculado'), findsOneWidget);
+    expect(find.text('1 mL'), findsOneWidget);
+    expect(find.text('Dosis efectiva'), findsOneWidget);
+    expect(find.text('1 mg/kg'), findsOneWidget);
+    expect(find.text('Volumen redondeado'), findsNothing);
+
+    // Only a fictitious calculation; a rounded value outside the explicit
+    // reference must remain visible but must not enable clinical confirmation.
+    final graduation = find.widgetWithText(
+      TextField,
+      'Graduación de jeringa (mL, opcional)',
+    );
+    await tester.ensureVisible(graduation);
+    await tester.enterText(graduation, '0,3');
+    await tester.ensureVisible(find.text('Calcular'));
+    await tester.tap(find.text('Calcular'));
+    await tester.pumpAndSettle();
+    expect(find.text('Volumen redondeado'), findsOneWidget);
+    expect(find.text('0,9 mL'), findsOneWidget);
+    expect(find.text('0,9 mg/kg'), findsOneWidget);
+    expect(find.text('No se puede confirmar el cálculo'), findsOneWidget);
+    expect(find.textContaining('El redondeo sale del rango'), findsOneWidget);
+    final review = tester.widget<CheckboxListTile>(
+      find.widgetWithText(
+        CheckboxListTile,
+        'Revisé paciente, peso, dosis, presentación, vía y contraindicaciones.',
+      ),
+    );
+    expect(review.onChanged, isNull);
     expect(tester.takeException(), isNull);
   });
 }

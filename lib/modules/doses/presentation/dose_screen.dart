@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 
 import '../data/catalog_repository.dart';
 import '../domain/catalog.dart';
+import '../domain/dose_engine.dart';
 import 'dose_view_model.dart';
 import 'commercial_package_dose_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
@@ -576,25 +577,10 @@ class _DoseScreenState extends State<DoseScreen> {
             ),
           if (model.result case final r?) ...[
             const SizedBox(height: 20),
-            Text(
-              step.text.trim().isEmpty
-                  ? 'Masa calculada: ${r.mass.display()} mg\nVolumen calculado: ${r.volume.display()} mL'
-                  : 'Masa calculada: ${r.mass.display()} mg\nVolumen teórico: ${r.volume.display()} mL\nVolumen redondeado a la graduación: ${r.roundedVolume.display(places: 9)} mL',
+            _DoseResultSummary(
+              result: r,
+              hasRounding: step.text.trim().isNotEmpty,
             ),
-            const Text(
-              'La visualización se aproxima; los límites se evalúan con valores exactos.',
-            ),
-            for (final alert in r.alerts)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  alert,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
             CheckboxListTile(
               title: const Text(
                 'Revisé paciente, peso, dosis, presentación, vía y contraindicaciones.',
@@ -679,6 +665,110 @@ class _DoseScreenState extends State<DoseScreen> {
       return CalculatorSurface(id: 'dose', child: content);
     },
   );
+}
+
+class _DoseResultSummary extends StatelessWidget {
+  const _DoseResultSummary({required this.result, required this.hasRounding});
+
+  final DoseResult result;
+  final bool hasRounding;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final blocked = !result.canConfirm;
+    final metrics = <(String, String)>[
+      ('Masa calculada', '${result.mass.display(places: 9)} mg'),
+      ('Volumen calculado', '${result.volume.display(places: 9)} mL'),
+      if (hasRounding)
+        (
+          'Volumen redondeado',
+          '${result.roundedVolume.display(places: 9)} mL',
+        ),
+      ('Dosis efectiva', '${result.effectiveDoseMgKg.display(places: 9)} mg/kg'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (blocked) ...[
+          Semantics(
+            liveRegion: true,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.errorContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(color: colors.onErrorContainer),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'No se puede confirmar el cálculo',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      for (final alert in result.alerts) ...[
+                        const SizedBox(height: 4),
+                        Text(alert),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = 8.0;
+            final twoColumns =
+                constraints.maxWidth >= 360 &&
+                MediaQuery.textScalerOf(context).scale(16) <= 20;
+            final width = twoColumns
+                ? (constraints.maxWidth - gap) / 2
+                : constraints.maxWidth;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final (label, value) in metrics)
+                  SizedBox(
+                    width: width,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(label, style: theme.textTheme.labelLarge),
+                            const SizedBox(height: 4),
+                            Text(value, style: theme.textTheme.titleMedium),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Resultado aritmético. La visualización se aproxima; los límites se '
+          'evalúan con valores exactos. No equivale a validación clínica.',
+        ),
+      ],
+    );
+  }
 }
 
 Widget _bookletDoseValue(String dose) => Padding(
