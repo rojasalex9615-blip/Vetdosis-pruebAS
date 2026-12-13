@@ -16,6 +16,7 @@ import '../../forms/presentation/form_pdf_screen.dart';
 import '../domain/prescribing_repository.dart';
 import '../domain/prescribing_models.dart';
 import 'prescribing_view_model.dart';
+import 'group_i_reference.dart';
 import 'rx_entry_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
 
@@ -30,6 +31,7 @@ class PrescribingScreen extends StatefulWidget {
     this.patientId,
     this.initialCase,
     this.initialTask,
+    this.openFromPatientRecord = false,
   });
   final PrescribingRepository repository;
   final ClinicalRepository clinical;
@@ -37,6 +39,7 @@ class PrescribingScreen extends StatefulWidget {
   final ClinicMembership member;
   final IdentityRepository? identity;
   final String? patientId, initialCase, initialTask;
+  final bool openFromPatientRecord;
   @override
   State<PrescribingScreen> createState() => _PrescribingScreenState();
 }
@@ -50,6 +53,11 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
     widget.patientId,
   );
   String section = 'Perfil';
+
+  String get defaultSection =>
+      widget.openFromPatientRecord || widget.initialCase != null
+      ? 'Medicación'
+      : 'Perfil';
   Timer? _inboxTimer;
   bool _entryOpen = false;
   @override
@@ -57,7 +65,7 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
     super.initState();
     model = createModel();
     model.load(selectedCase: widget.initialCase);
-    if (widget.initialCase != null) section = 'Medicación';
+    section = defaultSection;
     _inboxTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!_entryOpen) model.refreshStanding();
     });
@@ -69,11 +77,12 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
     if (oldWidget.member.clinicId != widget.member.clinicId ||
         oldWidget.member.userId != widget.member.userId ||
         oldWidget.patientId != widget.patientId ||
+        oldWidget.openFromPatientRecord != widget.openFromPatientRecord ||
         oldWidget.repository != widget.repository ||
         oldWidget.clinical != widget.clinical) {
       model.dispose();
       model = createModel();
-      section = widget.initialCase == null ? 'Perfil' : 'Medicación';
+      section = defaultSection;
       model.load(selectedCase: widget.initialCase);
     }
   }
@@ -1598,6 +1607,13 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
             ),
         ],
         if (section == 'Medicación') ...[
+          if (widget.openFromPatientRecord) ...[
+            const Text(
+              'Selecciona el caso de este expediente y registra lo que '
+              'se aplicó. La referencia de Grupo I no reemplaza la revisión.',
+            ),
+            const GroupIReferenceButton(),
+          ],
           FilledButton(
             onPressed:
                 model.busy ||
@@ -1725,6 +1741,7 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
             ),
         ],
         if (section == 'Reportes') ...[
+          const GroupIReferenceButton(),
           if (model.prescriptionKnown && !model.reportKnown)
             const Text('Reportes no disponibles en este flujo.'),
           if (model.canPrepareReport)

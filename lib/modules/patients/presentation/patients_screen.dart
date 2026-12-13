@@ -36,6 +36,7 @@ class PatientsScreen extends StatefulWidget {
     required this.member,
     this.onOpenClinical,
     this.onOpenDoseCalculations,
+    this.onOpenMedicationRegister,
     this.onOpenLab,
     this.initialPatientId,
     this.onOpenActivity,
@@ -51,6 +52,7 @@ class PatientsScreen extends StatefulWidget {
   final ClinicMembership member;
   final Future<void> Function(VetPatient)? onOpenClinical;
   final Future<void> Function(VetPatient)? onOpenDoseCalculations;
+  final Future<void> Function(VetPatient)? onOpenMedicationRegister;
 
   /// Abre las analiticas del paciente. Nulo cuando el modulo clinico no
   /// esta disponible para esta cuenta: entonces el boton no se pinta, en
@@ -502,6 +504,14 @@ class _PatientsScreenState extends State<PatientsScreen>
               lastWeightKg: selectedWeight?.kg,
               lastWeightOn: selectedWeight?.on,
             ),
+            if (widget.onOpenMedicationRegister != null)
+              OutlinedButton.icon(
+                icon: const Icon(VetIcons.medicineBottle),
+                label: const Text('Registro de medicación / Grupo I'),
+                onPressed: model.busy
+                    ? null
+                    : () => widget.onOpenMedicationRegister!(patient),
+              ),
             if (model.access.clinical && !model.busy && model.error == null)
               for (final allergy in model.events.where(
                 (e) => e.kind == EventKind.allergy,

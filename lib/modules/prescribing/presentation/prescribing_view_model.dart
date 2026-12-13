@@ -226,7 +226,10 @@ class PrescribingViewModel extends ChangeNotifier {
         'p_clinic': member.clinicId,
       });
       final catalog = await repository.products();
-      final caseRows = await clinical.cases(member.clinicId, patientId);
+      final availableCases = await clinical.cases(member.clinicId, patientId);
+      final caseRows = patientId == null
+          ? availableCases
+          : availableCases.where((entry) => entry.patientId == patientId).toList();
       final rx = await repository.read('rx_list', {
         'p_clinic': member.clinicId,
         'p_patient': patientId,
