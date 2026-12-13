@@ -132,34 +132,69 @@ class FarmacologicoDoseScreen extends StatefulWidget {
 }
 
 class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
+  final _busqueda = TextEditingController();
   final _peso = TextEditingController();
   final _concentracion = TextEditingController();
   String? _especie;
-  String _query = '';
+
   PrincipioActivo? _principio;
   PautaFarmacologica? _pauta;
   Quantity? _graduacion;
   DoseRecord? _guardado, _pendingSave;
   String? _guardandoError;
   bool _guardando = false;
-  DoseRecordStore? _registros;
-  bool _pesoVigente = true;
+  DoseRecordStore? get _registros => widget.records;
+  bool? _pesoVigente;
+  int _revision = 0;
 
   @override
   void initState() {
     super.initState();
+    _actualizarPaciente();
+  }
+
+  @override
+  void didUpdateWidget(covariant FarmacologicoDoseScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final anterior = oldWidget.recordedWeight;
+    final actual = widget.recordedWeight;
+    if ((anterior == null
+            ? actual != null
+            : actual == null || !anterior.sameMeasurement(actual)) ||
+        oldWidget.patient != widget.patient ||
+        oldWidget.patientSpecies != widget.patientSpecies ||
+        oldWidget.pesoDelExpediente != widget.pesoDelExpediente ||
+        oldWidget.catalog != widget.catalog) {
+      _actualizarPaciente();
+    } else if (actual != null &&
+        oldWidget.validateRecordedWeight != widget.validateRecordedWeight) {
+      _validarMedicion(actual);
+    }
+  }
+
+  void _actualizarPaciente() {
+    _revision++;
+    _especie = null;
+    _busqueda.clear();
+    _reiniciarSeleccion();
+    _pendingSave = null;
     final peso = widget.recordedWeight;
-    if (peso != null) _peso.text = peso.kg;
-    final expediente = widget.pesoDelExpediente;
-    if (peso == null && expediente != null) _peso.text = expediente.kg;
-    _abrirAlmacen();
+    _peso.text = peso?.kg ?? widget.pesoDelExpediente?.kg ?? '';
+    _pesoVigente = true;
+    if (peso != null) _validarMedicion(peso);
+  }
+
+  void _validarMedicion(RecordedPatientWeight peso) {
     final revisar = widget.validateRecordedWeight;
-    if (peso != null && revisar != null) _revisarPeso(peso, revisar);
+    _pesoVigente = revisar == null ? false : null;
+    final revision = ++_revision;
+    if (revisar != null) _revisarPeso(peso, revisar, revision);
   }
 
   Future<void> _revisarPeso(
     RecordedPatientWeight peso,
     Future<bool> Function(RecordedPatientWeight) revisar,
+    int revision,
   ) async {
     var vigente = false;
     try {
@@ -167,43 +202,50 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
     } catch (_) {
       vigente = false;
     }
-    if (mounted) setState(() => _pesoVigente = vigente);
-  }
-
-  /// Solo ofrece guardar cuando se inyectó explícitamente un destino.
-  Future<void> _abrirAlmacen() async {
-    // A destination is injected explicitly; there is no implicit local or
-    // background clinical save.
-    _registros = widget.records;
+    if (mounted && revision == _revision) {
+      setState(() => _pesoVigente = vigente);
+    }
   }
 
   @override
   void dispose() {
+    _busqueda.dispose();
     _peso.dispose();
     _concentracion.dispose();
     super.dispose();
   }
 
-  void _elegirEspecie(String? especie) => setState(() {
-    _especie = especie;
-    _principio = null;
-    _pauta = null;
+  void _reiniciarSeleccion({
+    PrincipioActivo? principio,
+    PautaFarmacologica? pauta,
+  }) {
+    _principio = principio;
+    _pauta = pauta;
+    _graduacion = null;
     _concentracion.clear();
     _guardado = null;
     _guardandoError = null;
+  }
+
+  void _elegirEspecie(String? especie) => setState(() {
+    if (_especie == especie) return;
+    _especie = especie;
+    if (widget.recordedWeight == null && widget.pesoDelExpediente == null) {
+      _peso.clear();
+    }
+    _busqueda.clear();
+    _reiniciarSeleccion();
   });
 
   void _elegirPrincipio(PrincipioActivo principio) => setState(() {
-    _principio = principio;
-    _pauta = null;
-    _concentracion.clear();
-    _guardado = null;
+    _busqueda.text = principio.nombre;
+    _reiniciarSeleccion(principio: principio);
   });
 
   void _elegirPauta(PautaFarmacologica pauta) => setState(() {
-    _pauta = pauta;
-    _guardado = null;
-    _guardandoError = null;
+    if (_pauta != pauta) {
+      _reiniciarSeleccion(principio: _principio, pauta: pauta);
+    }
   });
 
   String? get _clinica =>
@@ -246,22 +288,27 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
     final vistos = <String>{};
     final salida = <(String, String)>[];
     for (final marca in widget.marcas) {
-      if (marca.ingredients.contains('+')) continue;
-      if (!normalizeDoseSearch(marca.ingredients).contains(nombre)) continue;
+      if (nombre.isEmpty || normalizeDoseSearch(marca.ingredients) != nombre) {
+        continue;
+      }
       final base = marca.ingredientBase.toLowerCase().replaceAll(' ', '');
-      final unit = marca.ingredientUnit.toLowerCase();
-      final amount = double.tryParse(
-        marca.ingredientAmount.replaceAll(',', '.').trim(),
-      );
-      if (amount == null || amount <= 0) continue;
-      double? mgMl;
-      if (unit == 'mg' && base == 'porml') mgMl = amount;
-      if (unit == 'g' && base == 'por100ml') mgMl = amount * 10;
-      if (mgMl == null) continue;
-      final texto = mgMl
-          .toStringAsFixed(mgMl < 1 ? 3 : 2)
-          .replaceFirst(RegExp(r'0+$'), '')
-          .replaceFirst(RegExp(r'\.$'), '');
+      final unit = marca.ingredientUnit.trim().toLowerCase();
+      final factor = switch ((unit, base)) {
+        ('mg', 'porml') => '1',
+        ('g', 'por100ml') => '10',
+        _ => null,
+      };
+      if (factor == null) continue;
+      final String texto;
+      try {
+        final mgMl =
+            Quantity.parse(marca.ingredientAmount) * Quantity.parse(factor);
+        if (!mgMl.positive) continue;
+        texto = mgMl.display(places: 9);
+        if (Quantity.parse(texto).compareTo(mgMl) != 0) continue;
+      } on FormatException {
+        continue;
+      }
       final clave = '$texto|${marca.productName}';
       if (!vistos.add(clave)) continue;
       salida.add(('${marca.productName} · ${marca.presentation}', texto));
@@ -287,7 +334,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
       cita: pauta.cita,
       pesoKg: _peso.text.trim(),
       resultadoMg: dosis.texto,
-      concentracionMgMl: volumen?.concentracion.display(),
+      concentracionMgMl: volumen?.concentracion.display(places: 9),
       resultadoMl: volumen?.texto,
       clinicId: _clinica,
       patientId: _pacienteId.isEmpty ? null : _pacienteId,
@@ -297,6 +344,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
   }
 
   Future<void> _guardar(DosisCalculada dosis, VolumenDeEmpaque? volumen) async {
+    final revision = _revision;
     final store = _registros;
     if (store == null || _guardando || _guardado != null) return;
     setState(() {
@@ -307,11 +355,13 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
       if (widget.recordedWeight case final weight?) {
         if (!await (widget.validateRecordedWeight?.call(weight) ??
             Future.value(false))) {
-          if (mounted) setState(() => _pesoVigente = false);
+          if (mounted && revision == _revision) {
+            setState(() => _pesoVigente = false);
+          }
           throw StateError('La medición ya no está vigente.');
         }
       }
-      if (!mounted) return;
+      if (!mounted || revision != _revision) return;
       final candidate = _registro(dosis, volumen);
       String signature(DoseRecord value) => jsonEncode(
         value.toJson()
@@ -323,10 +373,10 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
         _pendingSave = candidate;
       }
       final guardado = await store.save(_pendingSave!);
-      if (!mounted) return;
+      if (!mounted || revision != _revision) return;
       setState(() => _guardado = guardado);
     } catch (_) {
-      if (mounted) {
+      if (mounted && revision == _revision) {
         setState(
           () => _guardandoError =
               'No se confirmó el guardado. Revisa la conexión, permisos y vigencia de la fuente; puedes reintentar.',
@@ -353,10 +403,10 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
     final pautas = _principio == null
         ? const <PautaFarmacologica>[]
         : widget.catalog.pautasDe(_principio!.id, especie: _especie);
-    final principios = _especie == null
+    final principios = _especie == null || _principio != null
         ? const <PrincipioActivo>[]
-        : widget.catalog.buscar(_query, especie: _especie);
-    final peso = _pesoVigente ? _pesoValido : null;
+        : widget.catalog.buscar(_busqueda.text, especie: _especie);
+    final peso = _pesoVigente == true ? _pesoValido : null;
     final dosis = _pauta == null || peso == null
         ? null
         : calcularDosisFarmacologica(pauta: _pauta!, peso: peso);
@@ -390,7 +440,9 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
             ),
             const SizedBox(height: 12),
           ],
-          if (widget.recordedWeight != null && !_pesoVigente) ...[
+          if (_pesoVigente == null)
+            const Text('Comprobando el peso registrado…')
+          else if (_pesoVigente == false) ...[
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(12),
@@ -439,7 +491,9 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
             const SizedBox(height: 12),
           ],
           DropdownButtonFormField<String>(
+            key: ValueKey(_especie),
             initialValue: _especie,
+            isExpanded: true,
             decoration: const InputDecoration(labelText: 'Especie'),
             items: [
               for (final especie in availableSpecies)
@@ -459,19 +513,31 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
             )
           else ...[
             TextField(
-              decoration: const InputDecoration(
+              controller: _busqueda,
+              decoration: InputDecoration(
                 labelText: 'Buscar principio activo',
-                prefixIcon: Icon(VetIcons.search),
+                prefixIcon: const Icon(VetIcons.search),
+                suffixIcon: _busqueda.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Cambiar principio activo',
+                        icon: const Icon(VetIcons.close),
+                        onPressed: () => setState(() {
+                          _busqueda.clear();
+                          _reiniciarSeleccion();
+                        }),
+                      ),
               ),
-              onChanged: (value) => setState(() {
-                _query = value;
-                _principio = null;
-                _pauta = null;
-              }),
+              onChanged: (_) => setState(() => _reiniciarSeleccion()),
             ),
             const SizedBox(height: 4),
             SpeciesIcons(species: [_especie!]),
-            Text('${principios.length} principios con pauta en $_especie'),
+            if (_principio == null)
+              Text(
+                principios.isEmpty
+                    ? 'Sin coincidencias para esta especie.'
+                    : '${principios.length} principios con pauta en $_especie',
+              ),
             for (final principio in principios.take(25))
               ListTile(
                 dense: true,
@@ -522,7 +588,16 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                         : pauta.indicacion,
                   ),
                   subtitle: Text(
-                    '${pauta.dosisTexto}\n${pauta.cita}',
+                    [
+                      pauta.dosisTexto,
+                      if (pauta.via case final via?
+                          when via.isNotEmpty && via != '--')
+                        via,
+                      if (pauta.intervalo case final intervalo?
+                          when intervalo.isNotEmpty && intervalo != '--')
+                        intervalo,
+                      pauta.citaVisible,
+                    ].join(' · '),
                     style: theme.textTheme.bodySmall,
                   ),
                   isThreeLine: true,
@@ -545,6 +620,9 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
               ),
               decoration: InputDecoration(
                 labelText: 'Peso en kg',
+                errorText: _peso.text.isNotEmpty && _pesoValido == null
+                    ? 'Ingresa un peso positivo en kg.'
+                    : null,
                 helperText: widget.recordedWeight == null
                     ? null
                     : 'Peso medido y registrado; no se escribe aquí',
@@ -555,6 +633,10 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(_pauta!.motivoCalculoNoDisponible!),
+              )
+            else if (dosis?.minimas.display() == '0')
+              const Text(
+                'La dosis es menor que la precisión disponible. Revisa el peso.',
               )
             else if (peso != null) ...[
               const SizedBox(height: 12),
@@ -581,7 +663,16 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                       Text(
                         'Desde ${_pauta!.dosisTexto} × ${_peso.text.trim()} kg',
                       ),
-                      Text(_pauta!.cita, style: theme.textTheme.bodySmall),
+                      if (_pauta!.contraindicaciones case final aviso?
+                          when aviso.isNotEmpty && aviso != '--')
+                        Text(
+                          'Advertencias: $aviso',
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      Text(
+                        _pauta!.citaVisible,
+                        style: theme.textTheme.bodySmall,
+                      ),
                     ],
                   ),
                 ),
@@ -593,8 +684,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                   style: theme.textTheme.titleMedium,
                 ),
                 const Text(
-                  'Lee la concentración del frasco o de la caja que tienes en la '
-                  'mano. Es la que manda, no la del catálogo.',
+                  'Para obtener mL, escribe la concentración indicada en el envase. Si solo necesitas mg, deja el campo vacío.',
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -602,8 +692,12 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Concentración en mg/mL',
+                    errorText:
+                        _concentracion.text.isNotEmpty && concentracion == null
+                        ? 'Ingresa una concentración positiva.'
+                        : null,
                   ),
                   onChanged: (_) => setState(() => _guardado = null),
                 ),
@@ -628,7 +722,11 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                     ],
                   ),
                 ],
-                if (volumen != null) ...[
+                if (volumen?.minimo.display() == '0')
+                  const Text(
+                    'El volumen es menor que la precisión disponible. Revisa la concentración.',
+                  )
+                else if (volumen != null) ...[
                   const SizedBox(height: 12),
                   Card(
                     color: theme.colorScheme.secondaryContainer,
@@ -638,7 +736,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Volumen a administrar',
+                            'Volumen calculado',
                             style: theme.textTheme.titleSmall,
                           ),
                           const SizedBox(height: 4),
@@ -647,7 +745,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                             style: theme.textTheme.headlineMedium,
                           ),
                           Text(
-                            '${dosis.texto} ÷ ${volumen.concentracion.display()} mg/mL',
+                            '${dosis.texto} ÷ ${volumen.concentracion.display(places: 9)} mg/mL',
                           ),
                           const SizedBox(height: 8),
                           Wrap(
@@ -672,7 +770,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text(
-                                '$texto. El número exacto es el de arriba.',
+                                texto,
                                 style: theme.textTheme.bodySmall,
                               ),
                             ),
@@ -685,7 +783,11 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
               const SizedBox(height: 16),
               if (_registros != null)
                 CalculatorSaveButton(
-                  enabled: !_guardando && _guardado == null,
+                  enabled:
+                      !_guardando &&
+                      _guardado == null &&
+                      (_concentracion.text.isEmpty || concentracion != null) &&
+                      volumen?.minimo.display() != '0',
                   onPressed: () => _guardar(dosis, volumen),
                   paciente: _pacienteNombre,
                   guardando: _guardando,

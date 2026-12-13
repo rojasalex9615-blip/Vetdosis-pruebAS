@@ -118,7 +118,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: CommercialPackageDoseScreen()),
     );
-    expect(find.text('Cálculo completo'), findsOneWidget);
+    expect(find.text('Dosis comercial'), findsOneWidget);
     expect(find.text('Dosificar según el empaque'), findsOneWidget);
     expect(
       find.textContaining(

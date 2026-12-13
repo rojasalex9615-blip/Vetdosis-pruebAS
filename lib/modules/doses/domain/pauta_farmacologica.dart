@@ -150,6 +150,10 @@ class PautaFarmacologica {
     return partes.join(' · ');
   }
 
+  String get citaVisible => cita.trim().isEmpty
+      ? 'Referencia no disponible. Verifica la fuente original.'
+      : cita;
+
   /// Lo que escribió el autor, con su unidad. Nunca se sustituye por el rango
   /// normalizado: el MVZ tiene que poder leer la fuente.
   String get dosisTexto {
@@ -163,7 +167,15 @@ class PautaFarmacologica {
           : '${dosisMin!.display()}–${max.display()}';
       return unidad == null || unidad.isEmpty ? rango : '$rango $unidad';
     }
-    return unidad == null || unidad.isEmpty ? literal : '$literal $unidad';
+    if (unidad == null || unidad.isEmpty) return literal;
+    final suffix = RegExp.escape(unidad.replaceAll(RegExp(r'\s+'), ''));
+    if (RegExp(
+      '(?:^|[^a-zµμ])$suffix\$',
+      caseSensitive: false,
+    ).hasMatch(literal.replaceAll(RegExp(r'\s+'), ''))) {
+      return literal;
+    }
+    return '$literal $unidad';
   }
 
   factory PautaFarmacologica.read(Map<String, dynamic> row) {

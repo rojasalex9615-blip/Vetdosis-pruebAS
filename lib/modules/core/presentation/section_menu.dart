@@ -253,7 +253,7 @@ class CalculationMenu extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         Text(
-          'Cálculos de dosis rápidos',
+          'Calculadoras de dosis',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
@@ -270,17 +270,15 @@ class CalculationMenu extends StatelessWidget {
             icon: VetIcons.pills,
             title: 'Dosis por principio activo',
             description:
-                'Usa un catálogo con fuente y concentración por presentación; requiere revisión y confirmación.',
+                'Compara indicaciones y fuentes. Convierte a mL con la concentración del envase.',
             onTap: () => onNavigate('Dosis por principio activo'),
           ),
         if (canDose)
           _CalculationChoice(
             icon: VetIcons.medicineBottle,
-            title: 'Cálculo completo',
+            title: 'Dosis comercial',
             description:
-                'Formulario completo del empaque: pauta del fabricante '
-                'precargada o entrada manual con nombre comercial o principio '
-                'activo.',
+                'Usa la presentación y la pauta proporcional al peso que indica el fabricante.',
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
                 builder: (_) => const CommercialPackageDoseScreen(),

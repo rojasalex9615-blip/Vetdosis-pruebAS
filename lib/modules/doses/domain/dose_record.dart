@@ -182,6 +182,9 @@ class VolumenDeEmpaque {
   String? redondeado(Quantity? graduacion) {
     if (graduacion == null || !graduacion.positive) return null;
     final desde = minimo.nearestStep(graduacion).display();
+    if (desde == '0') {
+      return 'La graduación elegida es demasiado grande para este volumen.';
+    }
     if (!esRango) return 'Jeringa de ${graduacion.display()} mL: $desde mL';
     final hasta = maximo.nearestStep(graduacion).display();
     return 'Jeringa de ${graduacion.display()} mL: $desde–$hasta mL';

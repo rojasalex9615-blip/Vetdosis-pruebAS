@@ -28,7 +28,7 @@ void main() {
       ),
     );
     expect(find.text('Dosis por principio activo'), findsOneWidget);
-    expect(find.text('Cálculos de dosis rápidos'), findsOneWidget);
+    expect(find.text('Calculadoras de dosis'), findsOneWidget);
     expect(find.text('Cálculos de dosis especializados'), findsOneWidget);
     expect(find.text('Dosis rápida'), findsOneWidget);
     expect(find.text('Paciente y dosis indicada'), findsNothing);
@@ -37,8 +37,8 @@ void main() {
     expect(model.screen, 'Dosis por principio activo');
     model.navigate('Inicio');
     await tester.pumpAndSettle();
-    expect(find.text('Cálculo completo'), findsOneWidget);
-    await tester.tap(find.text('Cálculo completo'));
+    expect(find.text('Dosis comercial'), findsOneWidget);
+    await tester.tap(find.text('Dosis comercial'));
     await tester.pumpAndSettle();
     expect(find.byType(CommercialPackageDoseScreen), findsOneWidget);
     await tester.tap(find.byType(BackButton));

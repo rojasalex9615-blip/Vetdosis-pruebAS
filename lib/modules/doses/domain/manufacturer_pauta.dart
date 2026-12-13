@@ -240,13 +240,18 @@ class ManufacturerPauta {
       'cápsula(s)',
       'sobres',
       'sobre',
-      'g (sobre)',
       'bolos',
     };
     if (mass.contains(unit)) return PautaCalculator.agent;
     if (packaged.contains(unit)) return PautaCalculator.package;
     return null;
   }
+
+  // No intercambiar masa del contenido y número de sobres.
+  bool get ambiguousSachetUnit => RegExp(
+    r'^g\s*\(sobres?\)$',
+    caseSensitive: false,
+  ).hasMatch(doseUnit.trim());
 
   bool get hasAlternativeDoseBases {
     final ref = doseReference.toLowerCase();

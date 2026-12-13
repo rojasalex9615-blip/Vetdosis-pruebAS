@@ -298,6 +298,14 @@ class PautaDosePlan {
             'esos avisos; conserva el texto literal y la bibliografía.',
       );
     }
+    if (pauta.ambiguousSachetUnit) {
+      return PautaDosePlan(
+        pauta: pauta,
+        kind: PautaDoseKind.manual,
+        note:
+            'La ficha expresa gramos de contenido y sobres. Revisa las proporciones de la etiqueta antes de calcular.',
+      );
+    }
     if (pauta.hasAlternativeDoseBases) {
       return PautaDosePlan(
         pauta: pauta,

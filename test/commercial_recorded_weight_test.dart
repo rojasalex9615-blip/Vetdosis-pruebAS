@@ -46,6 +46,8 @@ Future<void> fill(WidgetTester t) async {
     await t.ensureVisible(field);
     await t.enterText(field, entry.value);
   }
+  await tap(t, 'Unidad del empaque');
+  await tap(t, 'mL');
   await t.ensureVisible(find.byType(CheckboxListTile).first);
   await t.tap(find.byType(CheckboxListTile).first);
   await t.pump();

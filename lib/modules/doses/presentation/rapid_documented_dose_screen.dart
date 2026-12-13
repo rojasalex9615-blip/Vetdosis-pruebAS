@@ -102,6 +102,24 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
         clearVolume();
       });
 
+  void changeQuery(String value) => setState(() {
+    clearVolume();
+    query = value;
+    drug = null;
+    pauta = null;
+  });
+
+  // Los atajos solo incluyen principios con alguna pauta calculable.
+  Iterable<PrincipioActivo> get suggestions {
+    final ids = {
+      for (final row in widget.catalog.pautas)
+        if (row.especies.contains(species) && row.calculable) row.idFarmaco,
+    };
+    return widget.catalog.principios
+        .where((item) => ids.contains(item.id))
+        .take(6);
+  }
+
   Widget quickChoice(PrincipioActivo item) {
     final rows = widget.catalog.pautasDe(item.id, especie: species);
     final single = rows.length == 1 && rows.single.calculable
@@ -155,7 +173,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
         : null;
     final tooSmall = converted?.minimo.display() == '0';
     final volume = tooSmall ? null : converted;
-    final matches = species == null || query.trim().isEmpty
+    final matches = species == null || drug != null || query.trim().isEmpty
         ? const <PrincipioActivo>[]
         : widget.catalog.buscar(query, especie: species).take(15).toList();
     final options = drug == null
@@ -168,7 +186,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
-          'Dosis rápida · Comprueba la indicación y el peso. El resultado conserva las unidades de la fuente.',
+          'Elige especie y fármaco. Confirma la indicación y el peso.',
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
@@ -209,34 +227,35 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
         else if (species != null) ...[
           TextField(
             controller: search,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Buscar principio activo',
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: const Icon(VetIcons.search),
+              suffixIcon: query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Cambiar fármaco',
+                      icon: const Icon(VetIcons.close),
+                      onPressed: () {
+                        search.clear();
+                        changeQuery('');
+                      },
+                    ),
             ),
-            onChanged: (value) => setState(() {
-              clearVolume();
-              query = value;
-              drug = null;
-              pauta = null;
-            }),
+            onChanged: changeQuery,
           ),
           if (query.trim().isEmpty)
             Wrap(
               spacing: 6,
-              children: [
-                for (final item
-                    in widget.catalog.buscar('', especie: species).take(6))
-                  quickChoice(item),
-              ],
+              children: [for (final item in suggestions) quickChoice(item)],
             ),
-          if (query.trim().isNotEmpty && matches.isEmpty)
+          if (drug == null && query.trim().isNotEmpty && matches.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 'No hay pautas documentadas para esta búsqueda y especie.',
               ),
             ),
-          for (final item in drug == null ? matches : const <PrincipioActivo>[])
+          for (final item in matches)
             ListTile(
               leading: const VetIconBox(icon: VetIcons.pills, size: 34),
               title: Text(item.nombre),
@@ -266,7 +285,18 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                           ? 'Sin indicación publicada'
                           : option.indicacion,
                     ),
-                    subtitle: Text(option.dosisTexto),
+                    subtitle: Text(
+                      [
+                        option.dosisTexto,
+                        if (option.via case final via?
+                            when via.isNotEmpty && via != '--')
+                          via,
+                        if (option.intervalo case final intervalo?
+                            when intervalo.isNotEmpty && intervalo != '--')
+                          intervalo,
+                        if (!option.calculable) 'Solo consulta',
+                      ].join(' · '),
+                    ),
                     value: option.id,
                   ),
               ],
@@ -276,21 +306,24 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
         if (pauta != null && species != null) ...[
           const SizedBox(height: 12),
           Text(
-            'Fuente: ${pauta!.cita}',
+            'Fuente: ${pauta!.citaVisible}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: weight,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: 'Peso en kg',
-              errorText: weight.text.isNotEmpty && kg == null
-                  ? 'Ingresa un peso positivo en kg.'
-                  : null,
+          if (pauta!.calculable)
+            TextField(
+              controller: weight,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Peso en kg',
+                errorText: weight.text.isNotEmpty && kg == null
+                    ? 'Ingresa un peso positivo en kg.'
+                    : null,
+              ),
+              onChanged: (_) => setState(() {}),
             ),
-            onChanged: (_) => setState(() {}),
-          ),
           const SizedBox(height: 12),
           if (!pauta!.calculable)
             Text(pauta!.motivoCalculoNoDisponible!)
@@ -366,38 +399,44 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                   OutlinedButton.icon(
                     icon: const Icon(Icons.copy_outlined),
                     label: const Text('Copiar cálculo'),
-                    onPressed: () async {
-                      final text = [
-                        'Consulta de dosis · requiere revisión clínica',
-                        'Especie: $species',
-                        'Principio activo: ${drug!.nombre}',
-                        'Peso: ${weight.text.trim()} kg',
-                        'Resultado aritmético: ${result.texto}',
-                        if (volume != null)
-                          'Volumen: ${volume.texto} · ${concentration.text.trim()} mg/mL',
-                        'Pauta original: ${pauta!.dosisTexto}',
-                        'Indicación: ${pauta!.indicacion}',
-                        if (pauta!.via case final via? when via.isNotEmpty)
-                          'Vía: $via',
-                        if (pauta!.intervalo case final intervalo?
-                            when intervalo.isNotEmpty)
-                          'Frecuencia: $intervalo',
-                        if (pauta!.contraindicaciones case final caution?
-                            when caution.isNotEmpty)
-                          'Advertencias: $caution',
-                        'Fuente: ${pauta!.cita}',
-                      ].join('\n');
-                      await Clipboard.setData(ClipboardData(text: text));
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Cálculo copiado con su fuente y advertencias.',
-                            ),
-                          ),
-                        );
-                      }
-                    },
+                    onPressed: convert && volume == null
+                        ? null
+                        : () async {
+                            final text = [
+                              'Consulta de dosis · requiere revisión clínica',
+                              'Especie: $species',
+                              'Principio activo: ${drug!.nombre}',
+                              'Peso: ${weight.text.trim()} kg',
+                              'Resultado aritmético: ${result.texto}',
+                              if (volume != null)
+                                'Volumen: ${volume.texto} · ${concentration.text.trim()} mg/mL',
+                              'Pauta original: ${pauta!.dosisTexto}',
+                              'Indicación: ${pauta!.indicacion}',
+                              if (pauta!.via case final via?
+                                  when via.isNotEmpty)
+                                'Vía: $via',
+                              if (pauta!.intervalo case final intervalo?
+                                  when intervalo.isNotEmpty)
+                                'Frecuencia: $intervalo',
+                              if (pauta!.duracion case final duracion?
+                                  when duracion.isNotEmpty && duracion != '--')
+                                'Duración: $duracion',
+                              if (pauta!.contraindicaciones case final caution?
+                                  when caution.isNotEmpty && caution != '--')
+                                'Advertencias: $caution',
+                              'Fuente: ${pauta!.citaVisible}',
+                            ].join('\n');
+                            await Clipboard.setData(ClipboardData(text: text));
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Cálculo copiado para revisión clínica.',
+                                  ),
+                                ),
+                              );
+                            }
+                          },
                   ),
                 ],
               ),

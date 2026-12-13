@@ -26,8 +26,11 @@ enum CommercialPackageUnit {
 CommercialPackageUnit? commercialPackageUnitFrom(String raw) {
   final u = raw.trim().toLowerCase();
   return switch (u) {
-    'ml' || 'mililitro' || 'mililitros' || 'cc' || 'ml/kg' =>
-      CommercialPackageUnit.ml,
+    'ml' ||
+    'mililitro' ||
+    'mililitros' ||
+    'cc' ||
+    'ml/kg' => CommercialPackageUnit.ml,
     'tableta' ||
     'tabletas' ||
     'tab' ||
@@ -35,10 +38,13 @@ CommercialPackageUnit? commercialPackageUnitFrom(String raw) {
     'comprimido' ||
     'comprimidos' ||
     'comprimido(s) o fracción' => CommercialPackageUnit.tablet,
-    'cápsula' || 'cápsulas' || 'capsula' || 'capsulas' =>
-      CommercialPackageUnit.capsule,
+    'cápsula' ||
+    'cápsulas' ||
+    'capsula' ||
+    'capsulas' => CommercialPackageUnit.capsule,
     'gota' || 'gotas' => CommercialPackageUnit.drops,
-    'sobre' || 'sobres' || 'g (sobre)' => CommercialPackageUnit.sachet,
+    // Los gramos de contenido nunca son un número de sobres.
+    'sobre' || 'sobres' => CommercialPackageUnit.sachet,
     'g' || 'g/kg' => CommercialPackageUnit.gram,
     'mg' || 'mg/kg' => CommercialPackageUnit.milligram,
     'ui' => CommercialPackageUnit.internationalUnits,
@@ -57,6 +63,7 @@ class TabletBreakdown {
   });
 
   final Quantity exactAmount;
+
   /// 1: enteras, 2: mitades, 4: cuartos, 8: octavos.
   /// Values greater than 1 require confirmation from this product's label.
   final int allowedParts;
@@ -129,7 +136,7 @@ class TabletBreakdown {
   String? get fractionWarning => exactlyDivisible
       ? null
       : 'La cantidad exacta no puede expresarse con las fracciones '
-        'de tableta autorizadas. No redondear ni partirla de otra forma.';
+            'de tableta autorizadas. No redondear ni partirla de otra forma.';
 }
 
 class CommercialPackageDose {
@@ -189,9 +196,9 @@ class CommercialPackageResult {
   final CommercialPackageUnit unit;
   final TabletBreakdown? tablets;
 
-  bool get tabletFractionRepresentable =>
-      tablets?.exactlyDivisible ?? true;
+  bool get tabletFractionRepresentable => tablets?.exactlyDivisible ?? true;
 
-  String get quantityText => tablets?.descriptiveQuantity ??
+  String get quantityText =>
+      tablets?.descriptiveQuantity ??
       '${amount.display(places: 9)} ${unit.label}';
 }

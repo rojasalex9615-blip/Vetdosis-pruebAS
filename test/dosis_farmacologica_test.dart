@@ -126,6 +126,7 @@ void main() {
       );
       expect(volumen!.redondeado(mg('0.1')), 'Jeringa de 0,1 mL: 0,2–0,3 mL');
       expect(volumen.redondeado(null), isNull);
+      expect(volumen.redondeado(mg('1')), contains('demasiado grande'));
     });
   });
 }

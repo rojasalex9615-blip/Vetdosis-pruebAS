@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:vetdosis_pro/modules/doses/domain/commercial_package_dose.dart';
+import 'package:vetdosis_pro/modules/doses/domain/pauta_dose_plan.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/doses/domain/manufacturer_pauta.dart';
@@ -12,9 +14,22 @@ void main() {
 
   test('el asset de pautas carga y conserva cada fila del maestro', () async {
     expect(catalog.pautas.length, 1197);
-    expect(catalog.pautas.where((p) => p.canCalculate).length, 346);
+    expect(catalog.pautas.where((p) => p.canCalculate).length, 345);
     expect(catalog.pautas.map((p) => p.id).toSet().length, 1195);
     expect(catalog.note, isNotEmpty);
+  });
+
+  test('los gramos de contenido no se interpretan como sobres', () {
+    final ficha = catalog.pautas.singleWhere(
+      (p) => p.id == 'PARFARM-FEBECUR4-PORC-IND',
+    );
+    expect(ficha.doseUnit, 'g (sobre)');
+    expect(commercialPackageUnitFrom(ficha.doseUnit), isNull);
+    expect(ficha.canCalculate, isFalse);
+    final plan = PautaDosePlan.from(ficha, canal: 'beta');
+    expect(plan.canCalculate, isFalse);
+    expect(plan.note, contains('gramos'));
+    expect(commercialPackageUnitFrom('sobres'), CommercialPackageUnit.sachet);
   });
 
   test('una pauta proporcional al peso declara su referencia en kg', () {

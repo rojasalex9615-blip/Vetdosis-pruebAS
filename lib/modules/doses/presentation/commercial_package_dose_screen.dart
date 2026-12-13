@@ -127,7 +127,7 @@ class _CommercialPackageDoseScreenState
     preloadedUnitMissing = false;
     tabletSplitAllowedByLabel = false;
     tabletParts = 2;
-    unit = CommercialPackageUnit.ml;
+    unit = null;
     result = null;
     error = null;
   }
@@ -143,7 +143,7 @@ class _CommercialPackageDoseScreenState
     setState(() => selectProduct(next));
   }
 
-  CommercialPackageUnit unit = CommercialPackageUnit.ml;
+  CommercialPackageUnit? unit;
   bool proportionalConfirmed = false;
   bool tabletSplitAllowedByLabel = false;
   int tabletParts = 2;
@@ -162,7 +162,7 @@ class _CommercialPackageDoseScreenState
     animalWeight.text,
     labelAmount.text,
     perKg.text,
-    unit.name,
+    unit?.name ?? "",
     proportionalConfirmed,
     tabletSplitAllowedByLabel,
     tabletParts,
@@ -232,15 +232,53 @@ class _CommercialPackageDoseScreenState
     super.dispose();
   }
 
-  void invalidate() {
-    if (result == null && error == null) return;
+  void invalidate(TextEditingController controller) {
+    final labelChanged = controller != animalWeight;
+    if (!labelChanged && result == null && error == null) return;
     setState(() {
+      if (labelChanged) resetConfirmation();
       result = null;
       error = null;
     });
   }
 
+  void resetConfirmation() {
+    proportionalConfirmed = false;
+    tabletSplitAllowedByLabel = false;
+    tabletParts = 2;
+  }
+
+  Quantity positive(TextEditingController controller, String label) {
+    try {
+      final number = Quantity.parse(controller.text);
+      if (number.positive) return number;
+    } on FormatException {
+      // Identifica el campo que necesita corrección.
+    }
+    throw FormatException(
+      'Revisa $label. Escribe un número mayor que cero sin separadores de miles.',
+    );
+  }
+
+  final _feedback = GlobalKey();
+
   Future<void> calculate() async {
+    FocusScope.of(context).unfocus();
+    await _calculate();
+    if (!mounted || (result == null && error == null)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _feedback.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(
+          target,
+          alignment: .2,
+          duration: const Duration(milliseconds: 220),
+        );
+      }
+    });
+  }
+
+  Future<void> _calculate() async {
     if (checkingWeight) return;
     if (widget.recordedWeight != null) {
       if (!weightApplied) {
@@ -270,7 +308,8 @@ class _CommercialPackageDoseScreenState
           'Indica el nombre comercial o el principio activo de la pauta.',
         );
       }
-      if (preloadedUnitMissing) {
+      final selectedUnit = unit;
+      if (selectedUnit == null) {
         throw const FormatException(
           'Selecciona explícitamente la unidad del empaque antes de calcular.',
         );
@@ -294,17 +333,25 @@ class _CommercialPackageDoseScreenState
             : activeIngredient.text,
         presentation: presentation.text,
         labelInstruction: labelWording.text,
-        quantityOnLabel: Quantity.parse(labelAmount.text),
-        forWeightKg: Quantity.parse(perKg.text),
-        unit: unit,
+        quantityOnLabel: positive(
+          labelAmount,
+          'la cantidad indicada en el empaque',
+        ),
+        forWeightKg: positive(perKg, 'los kg de referencia del empaque'),
+        unit: selectedUnit,
       );
       final calculated = dose.calculate(
-        Quantity.parse(animalWeight.text),
+        positive(animalWeight, 'el peso del animal en kg'),
         tabletPartsAllowed:
             unit == CommercialPackageUnit.tablet && tabletSplitAllowedByLabel
             ? tabletParts
             : 1,
       );
+      if (calculated.amount.display(places: 9) == '0') {
+        throw const FormatException(
+          'Cantidad inferior a la precisión disponible. Revisa el peso y la pauta.',
+        );
+      }
       setState(() {
         result = calculated;
         error = null;
@@ -336,10 +383,14 @@ class _CommercialPackageDoseScreenState
           : TextInputType.text,
       decoration: InputDecoration(
         labelText: label,
+        floatingLabelBehavior: label.length > 24
+            ? FloatingLabelBehavior.always
+            : FloatingLabelBehavior.auto,
         helperText: helper,
+        helperMaxLines: 3,
         border: const OutlineInputBorder(),
       ),
-      onChanged: (_) => invalidate(),
+      onChanged: (_) => invalidate(controller),
     ),
   );
 
@@ -348,7 +399,7 @@ class _CommercialPackageDoseScreenState
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          preloadedPauta == null ? 'Cálculo completo' : 'Pauta del empaque',
+          preloadedPauta == null ? 'Dosis comercial' : 'Pauta del empaque',
         ),
       ),
       body: SingleChildScrollView(
@@ -372,9 +423,7 @@ class _CommercialPackageDoseScreenState
               ],
               const SizedBox(height: 8),
               const Text(
-                'La pauta pertenece a la formulación y presentación específica '
-                'del laboratorio. No se sustituye por la dosis general del '
-                'principio activo.',
+                'Usa la pauta de la presentación exacta del fabricante.',
               ),
               if (preloadedPauta != null)
                 const Text(
@@ -384,9 +433,7 @@ class _CommercialPackageDoseScreenState
               if (preloadedPauta == null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Cálculo manual: sin dosis precargada del Vademécum. Escribe '
-                  'el nombre comercial o el principio activo y transcribe la '
-                  'posología del empaque.',
+                  'Cálculo manual: sin dosis precargada del Vademécum. Transcribe la etiqueta.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -449,9 +496,20 @@ class _CommercialPackageDoseScreenState
                   ),
                 ),
               ],
+              Text(
+                '1. Producto y presentación',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const Text('Indica el nombre comercial o el principio activo.'),
+              const SizedBox(height: 12),
               field(product, 'Nombre comercial'),
               field(activeIngredient, 'Principio activo'),
               field(presentation, 'Presentación / concentración del empaque'),
+              Text(
+                '2. Pauta de la etiqueta',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
               field(species, 'Especie indicada'),
               if (species.text.trim().isNotEmpty)
                 SpeciesIcons(species: [species.text]),
@@ -464,6 +522,11 @@ class _CommercialPackageDoseScreenState
               field(route, 'Vía de administración indicada'),
               field(frequency, 'Intervalo o frecuencia indicada'),
               const SizedBox(height: 6),
+              Text(
+                '3. Peso y proporción',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
               if (widget.recordedWeight case final source?) ...[
                 Text(
                   '${source.patientName} · ${source.kg} kg · ${source.observedAt.toLocal()}\nPaciente: ${source.patientId} · Caso: ${source.caseId} · Medición: ${source.id}',
@@ -489,7 +552,7 @@ class _CommercialPackageDoseScreenState
               ),
               DropdownButtonFormField<CommercialPackageUnit>(
                 key: ValueKey((unit, preloadedUnitMissing)),
-                initialValue: preloadedUnitMissing ? null : unit,
+                initialValue: unit,
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Unidad del empaque',
@@ -502,6 +565,7 @@ class _CommercialPackageDoseScreenState
                 onChanged: (value) {
                   if (value == null) return;
                   setState(() {
+                    if (unit != value) resetConfirmation();
                     unit = value;
                     preloadedUnitMissing = false;
                     result = null;
@@ -575,6 +639,7 @@ class _CommercialPackageDoseScreenState
               ),
               if (error != null)
                 Padding(
+                  key: _feedback,
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
                     error!,
@@ -585,6 +650,7 @@ class _CommercialPackageDoseScreenState
                 ),
               if (result != null)
                 Card(
+                  key: _feedback,
                   margin: const EdgeInsets.only(top: 14),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -608,6 +674,12 @@ class _CommercialPackageDoseScreenState
                           result!.quantityText,
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
+                        Text(
+                          '${product.text.trim().isEmpty ? activeIngredient.text.trim() : product.text.trim()} · ${presentation.text.trim()} · ${species.text.trim()}',
+                        ),
+                        Text(
+                          '${labelAmount.text.trim()} ${result!.unit.label} por ${perKg.text.trim()} kg × ${animalWeight.text.trim()} kg',
+                        ),
                         if (result!.tablets?.fractionWarning != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
@@ -621,7 +693,7 @@ class _CommercialPackageDoseScreenState
                         const SizedBox(height: 10),
                         const Text(
                           'No es una prescripción ni indica una administración. '
-                          'No se redondean tabletas ni volúmenes. Verifica '
+                          'El cálculo no ajusta la cantidad a una graduación o fracción disponible. Verifica '
                           'la ficha vigente, especie, vía, contraindicaciones, '
                           'duración y tiempos de retiro cuando apliquen.',
                         ),

@@ -96,6 +96,10 @@ void main() {
     await _fill(tester, 'Peso del animal (kg)', '20');
     await _fill(tester, 'Cantidad indicada en el empaque', '1');
     await _fill(tester, 'Por cada cuántos kg', '10');
+    await _tap(tester, find.text('Calcular cantidad según empaque'));
+    expect(find.textContaining('Selecciona explícitamente la unidad'), findsOneWidget);
+    await _tap(tester, find.byType(DropdownButtonFormField<CommercialPackageUnit>));
+    await _tap(tester, find.text('mL').last);
 
     await _tap(
       tester,
@@ -104,6 +108,10 @@ void main() {
     await _tap(tester, find.text('Calcular cantidad según empaque'));
 
     expect(find.text('Cantidad aritmética del producto'), findsOneWidget);
+    expect(find.text('2 mL'), findsOneWidget);
+    await _fill(tester, 'Cantidad indicada en el empaque', '2');
+    expect(find.text('Cantidad aritmética del producto'), findsNothing);
+    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile).first).value, false);
     expect(
       find.text('Indica el nombre comercial o el principio activo de la pauta.'),
       findsNothing,
