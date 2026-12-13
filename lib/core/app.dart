@@ -1830,9 +1830,16 @@ class CoreShell extends StatelessWidget {
                 preferredSize: const Size.fromHeight(48),
                 child: SizedBox(
                   height: 48,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: _headerActions(context),
+                  child: SafeArea(
+                    top: false,
+                    bottom: false,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        for (final action in _headerActions(context))
+                          SizedBox.square(dimension: 48, child: action),
+                      ],
+                    ),
                   ),
                 ),
               )
