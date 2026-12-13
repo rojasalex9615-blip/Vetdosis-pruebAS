@@ -41,7 +41,7 @@ PatientEvent event(String id, String date, String kg, {String? unit}) =>
     PatientEvent(
       id: id,
       kind: EventKind.weight,
-      data: {'date': date, 'kg': kg, if (unit != null) 'unit': unit},
+      data: {'date': date, 'kg': kg, 'unit': ?unit},
       createdAt: DateTime.utc(2026, 12, 12),
       createdBy: 'QA',
     );
