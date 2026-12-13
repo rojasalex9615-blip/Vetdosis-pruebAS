@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/doses/domain/commercial_package_dose.dart';
 import 'package:vetdosis_pro/modules/doses/domain/manufacturer_pauta.dart';
+import 'package:vetdosis_pro/modules/doses/domain/manufacturer_catalog.dart';
 import 'package:vetdosis_pro/modules/doses/domain/quantity.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/commercial_package_dose_screen.dart';
 
@@ -194,4 +195,87 @@ void main() {
     expect(find.text(unvalidatedPautaNotice), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('inline product search and OCR keep dose fields unconfirmed', (
+    tester,
+  ) async {
+    const first = ManufacturerProduct(
+      name: 'Marca ficticia Alfa',
+      manufacturer: 'Laboratorio A',
+      ingredients: 'Agente ficticio',
+      form: 'Tableta',
+      sourceUrl: 'https://www.diccionarioveterinarioplm.com/test-a',
+      researchStatus: 'Pendiente',
+      notes: 'Fixture',
+      reportName: 'Fixture',
+      reportText: 'Fixture',
+      reportUrl: 'https://example.com/a',
+    );
+    const second = ManufacturerProduct(
+      name: 'Marca ficticia Alfa',
+      manufacturer: 'Laboratorio B',
+      ingredients: 'Agente ficticio',
+      form: 'Suspensión',
+      sourceUrl: 'https://www.diccionarioveterinarioplm.com/test-b',
+      researchStatus: 'Pendiente',
+      notes: 'Fixture',
+      reportName: 'Fixture',
+      reportText: 'Fixture',
+      reportUrl: 'https://example.com/b',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CommercialPackageDoseScreen(
+          catalog: ManufacturerCatalog([first, second], '', ''),
+          pautas: ManufacturerPautaCatalog([], ''),
+          labelReader: (_) async => 'Marca ficticia Alfa 99 mL por 1 kg',
+        ),
+      ),
+    );
+    final search = find.byWidgetPredicate(
+      (w) => w is TextField &&
+          w.decoration?.labelText == 'Buscar producto, fabricante o ingrediente',
+    );
+    await tester.scrollUntilVisible(
+      search,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(search, 'Alfa');
+    await tester.pumpAndSettle();
+    expect(find.text('Laboratorio A · Tableta'), findsOneWidget);
+    expect(find.text('Laboratorio B · Suspensión'), findsOneWidget);
+    expect(find.text('Cálculo completo'), findsOneWidget);
+
+    final scan = find.byTooltip('Escanear etiqueta');
+    await tester.ensureVisible(scan);
+    await tester.tap(scan);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tomar foto de etiqueta'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Texto reconocido (sin verificar)'), findsOneWidget);
+    final match = find.text('Laboratorio B · Suspensión');
+    await tester.ensureVisible(match);
+    await tester.tap(match);
+    await tester.pumpAndSettle();
+
+    final amount = find.byWidgetPredicate(
+      (w) => w is TextField &&
+          w.decoration?.labelText == 'Cantidad indicada en el empaque',
+    );
+    await tester.scrollUntilVisible(
+      amount,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.widget<TextField>(amount).controller!.text, isEmpty);
+    expect(find.text('Cálculo completo'), findsOneWidget);
+    final confirm = find.widgetWithText(
+      CheckboxListTile,
+      'La pauta del empaque es proporcional al peso',
+    );
+    expect(tester.widget<CheckboxListTile>(confirm).value, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
 }
