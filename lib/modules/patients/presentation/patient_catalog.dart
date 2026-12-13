@@ -1,4 +1,5 @@
-import '../../../core/widgets/neu_header_card.dart';
+import '../../../core/widgets/species_icons.dart';
+import '../../../vet_ui/vet_components.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import '../../../vet_ui/vet_format.dart';
@@ -45,17 +46,19 @@ class PatientCatalogTile extends StatelessWidget {
     final weight = lastWeightKg;
     final weightOn = lastWeightOn;
     final hasWeight = weight != null && weightOn != null;
-    return NeuHeaderCard(
-      title: patient.name,
-      icon: VetIcons.paw,
-      color: const Color(0xFF61C7BA),
-      onTap: onTap,
+    return VetCard(
+      padding: EdgeInsets.zero,
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         selected: selected,
-        leading: Icon(
-          VetIcons.paw,
-          color: selected ? theme.colorScheme.primary : null,
+        selectedTileColor: theme.colorScheme.primary.withValues(alpha: .10),
+        title: Text(patient.name, style: theme.textTheme.titleMedium),
+        leading: VetIconBox(
+          size: 38,
+          icon:
+              indicatedSpeciesIcons([patient.species]).firstOrNull?.$2 ??
+              VetIcons.paw,
+          accent: theme.colorScheme.primary,
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +86,7 @@ class PatientCatalogTile extends StatelessWidget {
                         context,
                         VetIcons.scale,
                         'Último peso: ${_kgLabel(weight)} · '
-                            '${VetFormat.date(weightOn)}',
+                        '${VetFormat.date(weightOn)}',
                       ),
                   ],
                 ),
@@ -111,11 +114,7 @@ class PatientCatalogTile extends StatelessWidget {
 
 Widget _meta(BuildContext context, IconData icon, String text) => Row(
   children: [
-    Icon(
-      icon,
-      size: 16,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    ),
+    Icon(icon, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
     const SizedBox(width: 6),
     Expanded(
       child: Text(

@@ -115,26 +115,34 @@ class _ManufacturerCatalogScreenState extends State<ManufacturerCatalogScreen> {
             Text('${matches.length} resultados'),
             if (matches.isEmpty) const Text('No hay coincidencias.'),
             for (final product in matches.take(limit))
-              Card(
-                child: ListTile(
-                  title: Text(product.name),
-                  subtitle: Text('${product.manufacturer}\n${product.form}'),
-                  onTap: () {
-                    if (widget.selectOnly) {
-                      Navigator.pop(context, product);
-                      return;
-                    }
-                    Navigator.push<void>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => _ManufacturerProductDetail(
-                          product: product,
-                          canCalculate: widget.canCalculate,
-                          pautas: pautaLoading,
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: VetCard(
+                  padding: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const VetIconBox(
+                      icon: VetIcons.medicineBottle,
+                      size: 38,
+                    ),
+                    title: Text(product.name),
+                    subtitle: Text('${product.manufacturer}\n${product.form}'),
+                    onTap: () {
+                      if (widget.selectOnly) {
+                        Navigator.pop(context, product);
+                        return;
+                      }
+                      Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => _ManufacturerProductDetail(
+                            product: product,
+                            canCalculate: widget.canCalculate,
+                            pautas: pautaLoading,
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
             if (limit < matches.length)

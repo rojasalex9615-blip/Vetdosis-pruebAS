@@ -1,4 +1,6 @@
 import '../../../core/widgets/species_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import 'rapid_documented_dose_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../../../vet_ui/vet_icons.dart';
@@ -18,6 +20,7 @@ class VademecumFarmacologicoView extends StatefulWidget {
     this.marcas = const [],
     this.query = '',
     this.onOpenDrugCalculator,
+    this.canCalculate = false,
   });
 
   final FarmacologicoCatalog catalog;
@@ -28,6 +31,7 @@ class VademecumFarmacologicoView extends StatefulWidget {
 
   final String query;
   final VoidCallback? onOpenDrugCalculator;
+  final bool canCalculate;
 
   @override
   State<VademecumFarmacologicoView> createState() =>
@@ -171,6 +175,29 @@ class _VademecumFarmacologicoViewState
               MaterialPageRoute(
                 builder: (_) => PrincipioActivoScreen(
                   principio: principio,
+                  onCalculate: !widget.canCalculate
+                      ? null
+                      : (pauta) {
+                          if (!mounted ||
+                              !widget.canCalculate ||
+                              !pauta.calculable) {
+                            return;
+                          }
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => Scaffold(
+                                appBar: AppBar(
+                                  title: const Text('Dosis rápida'),
+                                ),
+                                body: RapidDocumentedDoseScreen(
+                                  catalog: widget.catalog,
+                                  initialPauta: pauta,
+                                  initialSpecies: especie,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                   pautas: widget.catalog.pautasDe(principio.id),
                   marcas: _marcasPorPrincipio[principio.id] ?? const {},
                 ),
@@ -214,30 +241,33 @@ class _PrincipioCard extends StatelessWidget {
       if (especies.isNotEmpty) especies.join(', '),
       if (marcas.isNotEmpty) '${marcas.length} marca(s)',
     ].join(' · ');
-    return Card(
-      margin: const EdgeInsets.only(top: 8),
-      child: ListTile(
-        leading: const CircleAvatar(child: Icon(VetIcons.pills)),
-        title: Text(principio.nombre),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(detalle),
-            if (especies.isNotEmpty) SpeciesIcons(species: especies),
-            if (compact && principio.grupo != null)
-              GrupoChip(grupo: principio.grupo!),
-          ],
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: VetCard(
+        padding: EdgeInsets.zero,
+        child: ListTile(
+          leading: const VetIconBox(icon: VetIcons.pills, size: 38),
+          title: Text(principio.nombre),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(detalle),
+              if (especies.isNotEmpty) SpeciesIcons(species: especies),
+              if (compact && principio.grupo != null)
+                GrupoChip(grupo: principio.grupo!),
+            ],
+          ),
+          isThreeLine: false,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!compact && principio.grupo != null)
+                GrupoChip(grupo: principio.grupo!),
+              const Icon(VetIcons.chevronRight),
+            ],
+          ),
+          onTap: onTap,
         ),
-        isThreeLine: false,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!compact && principio.grupo != null)
-              GrupoChip(grupo: principio.grupo!),
-            const Icon(VetIcons.chevronRight),
-          ],
-        ),
-        onTap: onTap,
       ),
     );
   }
@@ -251,11 +281,13 @@ class PrincipioActivoScreen extends StatelessWidget {
     required this.principio,
     required this.pautas,
     this.marcas = const {},
+    this.onCalculate,
   });
 
   final PrincipioActivo principio;
   final List<PautaFarmacologica> pautas;
   final Set<String> marcas;
+  final ValueChanged<PautaFarmacologica>? onCalculate;
 
   @override
   Widget build(BuildContext context) {
@@ -297,7 +329,16 @@ class PrincipioActivoScreen extends StatelessWidget {
               padding: const EdgeInsets.only(top: 16, bottom: 4),
               child: Text(especie, style: theme.textTheme.titleSmall),
             ),
-            for (final pauta in porEspecie[especie]!) _PautaCard(pauta: pauta),
+            for (final pauta in porEspecie[especie]!)
+              _PautaCard(
+                pauta: pauta,
+                onCalculate:
+                    onCalculate == null ||
+                        !pauta.calculable ||
+                        pauta.especies.isEmpty
+                    ? null
+                    : () => onCalculate!(pauta),
+              ),
           ],
           const SizedBox(height: 24),
           Text(
@@ -328,7 +369,8 @@ class PrincipioActivoScreen extends StatelessWidget {
 }
 
 class _PautaCard extends StatelessWidget {
-  const _PautaCard({required this.pauta});
+  const _PautaCard({required this.pauta, this.onCalculate});
+  final VoidCallback? onCalculate;
 
   final PautaFarmacologica pauta;
 
@@ -340,9 +382,9 @@ class _PautaCard extends StatelessWidget {
       ('Frecuencia', pauta.intervalo),
       ('Duración', pauta.duracion),
     ];
-    return Card(
-      margin: const EdgeInsets.only(top: 8),
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: VetCard(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,6 +414,15 @@ class _PautaCard extends StatelessWidget {
                 child: Text(
                   'Precauciones: ${pauta.contraindicaciones}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            if (onCalculate != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: FilledButton.icon(
+                  icon: const Icon(VetIcons.calculator),
+                  label: const Text('Calcular dosis'),
+                  onPressed: onCalculate,
                 ),
               ),
             if (!pauta.calculable)

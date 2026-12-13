@@ -164,8 +164,24 @@ void main() {
   ) async {
     await t.pumpWidget(host());
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const ValueKey('favorite-fca')));
+    final favorite = find.byKey(const ValueKey('favorite-fca'));
+    expect(
+      find.descendant(
+        of: favorite,
+        matching: find.byIcon(Icons.favorite_border_rounded),
+      ),
+      findsOneWidget,
+    );
+    expect(t.getSize(favorite).shortestSide, greaterThanOrEqualTo(48));
+    await t.tap(favorite);
     await t.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: favorite,
+        matching: find.byIcon(Icons.favorite_rounded),
+      ),
+      findsOneWidget,
+    );
     expect(find.byTooltip('Quitar favorito'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await t.pumpWidget(host());

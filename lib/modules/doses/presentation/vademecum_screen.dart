@@ -1,6 +1,5 @@
 import '../../../core/widgets/app_heading_scope.dart';
 import 'manufacturer_catalog_screen.dart';
-import '../../../core/widgets/contrast.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
 import 'package:flutter/material.dart';
@@ -372,6 +371,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
           else
             VademecumFarmacologicoView(
               catalog: farmacologico!,
+              canCalculate: canCalculateDrug,
               marcas: pautaList,
               onOpenDrugCalculator: canCalculateDrug
                   ? () => openDoseCalculator(context)
@@ -462,76 +462,83 @@ class _VademecumScreenState extends State<VademecumScreen> {
       padding: const EdgeInsets.only(top: 12),
       child: VetCard(
         padding: const EdgeInsets.all(14),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                width: 5,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(3),
-                  color: readableOn(switch (entry.$2) {
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                VetIconBox(
+                  icon: VetIcons.medicineBottle,
+                  size: 40,
+                  accent: switch (entry.$2) {
                     'Clínica' => VetColors.lilac,
                     'Personal' => VetColors.mint,
                     _ => VetColors.brandSky,
-                  }, Theme.of(context).colorScheme.surface),
+                  },
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    entry.$1.name,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${entry.$1.species} · ${entry.$2} · '
+              '${entry.$1.evidence.verified ? 'Verificada' : 'Sin verificar'}',
+            ),
+            Text(
+              'Dosis registrada: '
+              '${entry.$1.prescribedDose?.display() ?? 'sin valor único'} '
+              'mg/kg · ${entry.$1.route ?? 'vía pendiente'}',
+            ),
+            Text('Fuente: ${entry.$1.evidence.source ?? 'Pendiente'}'),
+            for (final p in entry.$1.presentations)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 2,
                   children: [
+                    Text(p.brand),
                     Text(
-                      entry.$1.name,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      p.concentration == null
+                          ? 'Concentración pendiente'
+                          : '${p.concentration!.display()} mg/mL',
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
-                    Text(
-                      '${entry.$1.species} · ${entry.$2} · '
-                      '${entry.$1.evidence.verified ? 'Verificada' : 'Sin verificar'}',
-                    ),
-                    Text(
-                      'Dosis registrada: '
-                      '${entry.$1.prescribedDose?.display() ?? 'sin valor único'} '
-                      'mg/kg · ${entry.$1.route ?? 'vía pendiente'}',
-                    ),
-                    Text('Fuente: ${entry.$1.evidence.source ?? 'Pendiente'}'),
-                    for (final p in entry.$1.presentations)
-                      Text(
-                        '${p.brand} · '
-                        '${p.concentration?.display() ?? 'concentración pendiente'} '
-                        'mg/ml',
-                      ),
-                    if (widget.canCalculate)
-                      TextButton.icon(
-                        onPressed: () => Navigator.push<void>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => Scaffold(
-                              appBar: AppBar(title: Text(entry.$1.name)),
-                              body: SingleChildScrollView(
-                                padding: const EdgeInsets.all(16),
-                                child: DoseScreen(
-                                  repository: widget.catalog,
-                                  personalRepository: widget.personal,
-                                  clinicId: widget.clinicId,
-                                  userId: widget.userId,
-                                  admin: widget.admin,
-                                  offline: widget.offline,
-                                  initialDrug: entry.$1,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        icon: const Icon(VetIcons.calculator),
-                        label: const Text('Calcular dosis'),
-                      ),
                   ],
                 ),
               ),
-            ],
-          ),
+            if (widget.canCalculate)
+              FilledButton.icon(
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: Text(entry.$1.name)),
+                      body: SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: DoseScreen(
+                          repository: widget.catalog,
+                          personalRepository: widget.personal,
+                          clinicId: widget.clinicId,
+                          userId: widget.userId,
+                          admin: widget.admin,
+                          offline: widget.offline,
+                          initialDrug: entry.$1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                icon: const Icon(VetIcons.calculator),
+                label: const Text('Calcular dosis'),
+              ),
+          ],
         ),
       ),
     );

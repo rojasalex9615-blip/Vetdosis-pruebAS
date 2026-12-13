@@ -21,7 +21,7 @@ enum CalculationQuickAction {
     VetIcons.calculator,
   ),
   rapidDose(
-    'Consulta bibliográfica rápida',
+    'Dosis rápida',
     'Especie, principio activo, indicación y peso',
     VetIcons.pills,
   ),

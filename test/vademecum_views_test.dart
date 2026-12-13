@@ -183,7 +183,50 @@ void main() {
     expect(find.text('50 mg/kg'), findsOneWidget);
     expect(find.textContaining('p. 274'), findsOneWidget);
     expect(find.textContaining('Grupo II'), findsWidgets);
+    expect(find.text('Calcular dosis'), findsNothing);
   });
+
+  testWidgets(
+    'Ficha a dosis rápida conserva la pauta y exige especie y concentración para convertir',
+    (tester) async {
+      tester.view.physicalSize = const Size(420, 1500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: VademecumFarmacologicoView(
+                catalog: farmacologico,
+                canCalculate: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Fenbendazol'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Calcular dosis'));
+      await tester.pumpAndSettle();
+      expect(find.text('Peso en kg'), findsNothing);
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Perro').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '2');
+      await tester.pumpAndSettle();
+      expect(find.text('100 mg'), findsOneWidget);
+      await tester.tap(find.text('Calcular también en mL'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '20');
+      await tester.pump();
+      expect(find.text('5 mL'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, '0');
+      await tester.pump();
+      expect(find.text('5 mL'), findsNothing);
+      expect(find.text('Ingresa una concentración positiva.'), findsOneWidget);
+    },
+  );
 
   testWidgets('La ficha nombra las marcas que contienen el principio', (
     tester,

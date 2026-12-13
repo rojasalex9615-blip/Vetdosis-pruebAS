@@ -259,6 +259,14 @@ class CalculationMenu extends StatelessWidget {
         const SizedBox(height: 8),
         if (canAgentDose)
           _CalculationChoice(
+            icon: VetIcons.calculator,
+            title: 'Dosis rápida',
+            description:
+                'Especie, fármaco y peso. Consulta la pauta y el resultado en mg o mL.',
+            onTap: () => onNavigate('Consulta rápida de dosis'),
+          ),
+        if (canAgentDose)
+          _CalculationChoice(
             icon: VetIcons.pills,
             title: 'Dosis por principio activo',
             description:
@@ -278,14 +286,6 @@ class CalculationMenu extends StatelessWidget {
                 builder: (_) => const CommercialPackageDoseScreen(),
               ),
             ),
-          ),
-        if (canAgentDose)
-          _CalculationChoice(
-            icon: VetIcons.calculator,
-            title: 'Consulta bibliográfica rápida',
-            description:
-                'Especie, principio activo, indicación y peso: muestra una pauta publicada y su fuente.',
-            onTap: () => onNavigate('Consulta rápida de dosis'),
           ),
         const SizedBox(height: 12),
         Text(

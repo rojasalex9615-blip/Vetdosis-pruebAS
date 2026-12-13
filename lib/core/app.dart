@@ -1342,7 +1342,7 @@ class CoreShell extends StatelessWidget {
         title = 'Dosis por principio activo';
         content = const FarmacologicoDoseLoader();
       case CalculationQuickAction.rapidDose:
-        title = 'Consulta bibliográfica';
+        title = 'Dosis rápida';
         content = const RapidDocumentedDoseLoader();
       case CalculationQuickAction.clinicalTools:
         model.navigate('Cálculos clínicos');
@@ -1564,7 +1564,7 @@ class CoreShell extends StatelessWidget {
   }
 
   String get _shellTitle => switch (model.screen) {
-    'Consulta rápida de dosis' => 'Consulta de dosis',
+    'Consulta rápida de dosis' => 'Dosis rápida',
     'Dosis por principio activo' => 'Principio activo',
     'Dashboard Pecuario' ||
     'Producción pecuaria' ||
@@ -2096,7 +2096,7 @@ class CoreShell extends StatelessWidget {
                     admin: auth?.active?.role == ClinicRole.admin,
                     canCalculate:
                         auth?.active == null ||
-                        [
+                        allowed('Cálculo rápido') && [
                           ClinicRole.admin,
                           ClinicRole.mvz,
                         ].contains(auth?.active?.role),

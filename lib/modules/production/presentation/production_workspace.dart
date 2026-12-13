@@ -20,10 +20,12 @@ class ProductionEntry {
     required this.area,
     required this.open,
     this.subtitle = '',
+    this.icon,
   });
   final String id, title, subtitle;
   final ProductionArea area;
   final VoidCallback open;
+  final IconData? icon;
 }
 
 String productionSearchKey(String s) {
@@ -207,20 +209,44 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: VetCard(
+              padding: const EdgeInsets.fromLTRB(12, 4, 6, 6),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(e.title),
+                      leading: VetIconBox(
+                        size: 38,
+                        icon:
+                            e.icon ??
+                            switch (e.area) {
+                              ProductionArea.records => VetIcons.clipboardList,
+                              ProductionArea.references => VetIcons.book,
+                              ProductionArea.calculators => VetIcons.calculator,
+                            },
+                        accent: Theme.of(context).colorScheme.primary,
+                      ),
+                      title: Text(
+                        e.title,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
                       subtitle: e.subtitle.isEmpty ? null : Text(e.subtitle),
                       onTap: e.open,
-                      trailing: const Icon(VetIcons.chevronRight),
+                      trailing: e.area == ProductionArea.calculators
+                          ? null
+                          : const Icon(VetIcons.chevronRight),
                     ),
                   ),
-                  if (e.area == ProductionArea.calculators)
+                  if (e.area == ProductionArea.calculators &&
+                      preferenceKey != null)
                     IconButton(
                       key: ValueKey('favorite-${e.id}'),
+                      iconSize: 18,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 48,
+                        height: 48,
+                      ),
                       tooltip: favorites.contains(e.id)
                           ? 'Quitar favorito'
                           : 'Guardar favorito local',
@@ -228,7 +254,9 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
                           ? null
                           : () => toggle(e.id),
                       icon: Icon(
-                        VetIcons.heart,
+                        favorites.contains(e.id)
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
                         color: favorites.contains(e.id)
                             ? Theme.of(context).colorScheme.primary
                             : null,

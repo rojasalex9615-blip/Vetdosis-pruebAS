@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
 import '../domain/catalog.dart';
 import '../domain/manufacturer_pauta.dart';
 import '../domain/pauta_review_gate.dart';
@@ -114,25 +115,28 @@ class _VademecumDrugViewState extends State<VademecumDrugView> {
         if (matches.isEmpty && needle.isNotEmpty)
           const Text('No hay principios activos que coincidan.'),
         for (final ingredient in shown)
-          Card(
-            margin: const EdgeInsets.only(top: 8),
-            child: ListTile(
-              leading: const CircleAvatar(child: Icon(VetIcons.pills)),
-              title: Text(ingredient.name),
-              subtitle: Text(_marcas(ingredient)),
-              isThreeLine: true,
-              trailing: const Icon(VetIcons.chevronRight),
-              onTap: () => Navigator.push<void>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => PautaListScreen(
-                    title: ingredient.name,
-                    subtitle:
-                        'Principio activo · ${ingredient.products.length} '
-                        'marca(s)',
-                    pautas: ingredient.pautas,
-                    canCalculate: widget.canCalculate,
-                    onOpenDrugCalculator: widget.onOpenDrugCalculator,
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: VetCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: const VetIconBox(icon: VetIcons.pills, size: 38),
+                title: Text(ingredient.name),
+                subtitle: Text(_marcas(ingredient)),
+                isThreeLine: true,
+                trailing: const Icon(VetIcons.chevronRight),
+                onTap: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PautaListScreen(
+                      title: ingredient.name,
+                      subtitle:
+                          'Principio activo · ${ingredient.products.length} '
+                          'marca(s)',
+                      pautas: ingredient.pautas,
+                      canCalculate: widget.canCalculate,
+                      onOpenDrugCalculator: widget.onOpenDrugCalculator,
+                    ),
                   ),
                 ),
               ),
@@ -303,48 +307,55 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
         if (all.isEmpty && needle.isNotEmpty)
           const Text('No hay productos que coincidan.'),
         for (final group in shown)
-          Card(
-            margin: const EdgeInsets.only(top: 8),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const CircleAvatar(child: Icon(VetIcons.medicineBottle)),
-                  title: Text(group.name),
-                  subtitle: Text(
-                    '${group.manufacturer}\n'
-                    '${group.pautas.length} pauta(s) · '
-                    '${group.pautas.first.ingredients}',
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: VetCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const VetIconBox(
+                      icon: VetIcons.medicineBottle,
+                      size: 38,
+                    ),
+                    title: Text(group.name),
+                    subtitle: Text(
+                      '${group.manufacturer}\n'
+                      '${group.pautas.length} pauta(s) · '
+                      '${group.pautas.first.ingredients}',
+                    ),
+                    isThreeLine: true,
+                    onTap: () => _openGroup(group),
                   ),
-                  isThreeLine: true,
-                  onTap: () => _openGroup(group),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                  child: Wrap(
-                    spacing: 8,
-                    children: [
-                      TextButton.icon(
-                        icon: const Icon(VetIcons.book),
-                        label: const Text('Ver ficha completa'),
-                        onPressed: () => _openGroup(group),
-                      ),
-                      if (widget.canCalculate && _singlePackagePauta(group) != null)
-                        OutlinedButton.icon(
-                          icon: const Icon(VetIcons.calculator),
-                          label: const Text('Calcular dosis'),
-                          onPressed: () => Navigator.push<void>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => CommercialPackageDoseScreen(
-                                initialPauta: _singlePackagePauta(group),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        TextButton.icon(
+                          icon: const Icon(VetIcons.book),
+                          label: const Text('Ver ficha completa'),
+                          onPressed: () => _openGroup(group),
+                        ),
+                        if (widget.canCalculate &&
+                            _singlePackagePauta(group) != null)
+                          OutlinedButton.icon(
+                            icon: const Icon(VetIcons.calculator),
+                            label: const Text('Calcular dosis'),
+                            onPressed: () => Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => CommercialPackageDoseScreen(
+                                  initialPauta: _singlePackagePauta(group),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         if (all.length > shown.length)

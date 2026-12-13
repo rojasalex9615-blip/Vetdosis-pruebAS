@@ -1,3 +1,4 @@
+import '../../../core/widgets/neu_header_card.dart';
 import '../../../core/widgets/horizontal_choice_strip.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../../core/widgets/app_heading_scope.dart';
@@ -571,6 +572,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                     e.data['record_type'] == 'clinical_history',
               ))
                 ExpansionTile(
+                  leading: const Icon(VetIcons.clipboardPaw),
                   title: Text('Historia clínica · ${e.data['date']}'),
                   subtitle: Text(
                     'Registro: ${patientEventTimestamp(context, e.createdAt)} · ${e.createdBy}',
@@ -751,32 +753,32 @@ class _PatientsScreenState extends State<PatientsScreen>
                 oldestFirst: historyOldestFirst,
                 byReason: historyByReason,
               ))
-                WorkspacePanel(
+                NeuHeaderCard(
+                  title: event.data['record_type'] == 'clinical_history'
+                      ? 'Historia clínica'
+                      : event.data['record_type'] == 'care_discharge'
+                      ? 'Cierre de consulta e indicaciones'
+                      : event.kind.label,
+                  icon: switch (event.kind) {
+                    EventKind.soap => VetIcons.stethoscope,
+                    EventKind.weight => VetIcons.scale,
+                    EventKind.allergy => VetIcons.alertTriangle,
+                    EventKind.preventive => VetIcons.syringe,
+                    EventKind.consent => VetIcons.documentCheck,
+                  },
+                  color: event.kind == EventKind.allergy
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.primary,
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              event.data['record_type'] == 'clinical_history'
-                                  ? 'Historia clínica'
-                                  : event.data['record_type'] == 'care_discharge'
-                                  ? 'Cierre de consulta e indicaciones'
-                                  : event.kind.label,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            Text(
-                              event.kind == EventKind.preventive
-                                  ? preventiveDateLabel(event.data)
-                                  : '${event.data['date'] ?? 'Fecha no registrada'}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
+                        Text(
+                          event.kind == EventKind.preventive
+                              ? preventiveDateLabel(event.data)
+                              : "${event.data['date'] ?? 'Fecha no registrada'}",
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                         const SizedBox(height: 6),
                         if (event.formDocumentId != null ||

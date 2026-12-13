@@ -85,3 +85,37 @@ const _titles = <Type, String>{
   PorcinoBiosecurityRefsPanel: 'Referencias de bioseguridad',
   GrowthPanel: 'Crecimiento y conversión del lote',
 };
+
+IconData productionPanelIcon(Widget panel) => switch (panel) {
+  AquacultureSeedPanel() => VetIcons.fish,
+  AquacultureRationPanel() ||
+  PorcinoSiloPanel() ||
+  PorcinoFeedingSystemsPanel() => VetIcons.feedBag,
+  AquacultureFcrPanel() ||
+  PorcinoStagePerformancePanel() ||
+  PorcinoYieldPanel() => VetIcons.balance,
+  AquacultureWaterExchangePanel() || PorcinoNitrogenPanel() => VetIcons.waves,
+  AquacultureNitriteSaltPanel() => VetIcons.flask,
+  AquacultureMedicatedFeedPanel() => VetIcons.medicineBottle,
+  AquacultureAeratorPanel() ||
+  AquacultureOxygenDemandPanel() ||
+  AquacultureOxygenReservePanel() ||
+  PorcinoVentilationPanel() => VetIcons.gauge,
+  PorcinoSemenPanel() => VetIcons.microscope,
+  PorcinoBandFlowPanel() || PorcinoFlowPanel() => VetIcons.hierarchy,
+  PorcinoBiosecurityPanel() => VetIcons.shieldBug,
+  PorcinoEnvironmentPanel() => VetIcons.leaf,
+  PorcinoInventoryPanel() => VetIcons.box,
+  PorcinoInvestmentPanel() => VetIcons.coins,
+  PorcinoSpacePanel() || PorcinoAreaBalancePanel() => VetIcons.grid,
+  PorcinoFacilitySizingPanel() ||
+  PorcinoStageCapacityPanel() ||
+  PorcinoInverseCapacityPanel() ||
+  PorcinoPenCapacityPanel() => VetIcons.barn,
+  PorcinoGrowthProjectionPanel() || GrowthPanel() => VetIcons.chartGrowth,
+  AquacultureIndicatorsPanel() ||
+  PorcinoKpiImpactPanel() ||
+  PorcinoProductiveModelsPanel() ||
+  PorcinoUppPanel() => VetIcons.barChart,
+  _ => VetIcons.book,
+};

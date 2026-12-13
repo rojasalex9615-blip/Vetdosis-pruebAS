@@ -466,12 +466,32 @@ class _ProductionMenuState extends State<ProductionMenu> {
       ProductionArea area,
       VoidCallback callback, {
       String subtitle = '',
+      IconData? icon,
     }) => entries.add(
       ProductionEntry(
         id: '$chosen/${current ?? ''}/$id',
         title: title,
         area: area,
         open: callback,
+        icon:
+            icon ??
+            switch (id) {
+              'ration' => VetIcons.feedBag,
+              'fca' => VetIcons.balance,
+              'density' => VetIcons.grid,
+              'capacity' || 'facilities' => VetIcons.barn,
+              'semen' => VetIcons.microscope,
+              'water' => VetIcons.drop,
+              'herd' => VetIcons.cow,
+              'feed' => VetIcons.medicineBottle,
+              'harvest' => VetIcons.hive,
+              'broiler' => VetIcons.chicken,
+              'rearing' => VetIcons.chick,
+              'laying' => VetIcons.egg,
+              'indices' => VetIcons.barChart,
+              'incubation' => VetIcons.calendarClock,
+              _ => null,
+            },
         subtitle: subtitle,
       ),
     );
@@ -481,7 +501,15 @@ class _ProductionMenuState extends State<ProductionMenu> {
       Widget page, {
       ProductionArea area = ProductionArea.calculators,
       String subtitle = '',
-    }) => action(id, title, area, () => open(page), subtitle: subtitle);
+      IconData? icon,
+    }) => action(
+      id,
+      title,
+      area,
+      () => open(page),
+      subtitle: subtitle,
+      icon: icon,
+    );
     void panel(String id, Widget child) {
       final reference =
           child is PorcinoReferenceCard ||
@@ -495,7 +523,13 @@ class _ProductionMenuState extends State<ProductionMenu> {
           (child is AquacultureSeedPanel ||
               child is AquacultureRationPanel ||
               child is AquacultureNitriteSaltPanel)) {
-        action(id, title, ProductionArea.calculators, () => _chooseFish(id));
+        action(
+          id,
+          title,
+          ProductionArea.calculators,
+          () => _chooseFish(id),
+          icon: productionPanelIcon(child),
+        );
         return;
       }
       screen(
@@ -515,6 +549,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
             ],
           ),
         ),
+        icon: productionPanelIcon(child),
         area: child is PorcinoBandPlanPanel
             ? ProductionArea.records
             : reference
@@ -803,6 +838,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
           ProductionEntry(
             id: entry.id,
             title: entry.title,
+            icon: entry.icon,
             area: entry.area,
             subtitle: specific || chosen == 'Aves' || chosen == 'Equinos'
                 ? 'Actividad · $option'

@@ -5,6 +5,7 @@ import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
 
 import '../domain/dosis_farmacologica.dart';
+import '../domain/dose_record.dart' show volumenDeEmpaque;
 import '../domain/pauta_farmacologica.dart';
 import '../domain/quantity.dart';
 
@@ -47,10 +48,14 @@ class RapidDocumentedDoseScreen extends StatefulWidget {
   const RapidDocumentedDoseScreen({
     super.key,
     required this.catalog,
+    this.initialPauta,
+    this.initialSpecies,
     this.embedded = false,
   });
 
   final FarmacologicoCatalog catalog;
+  final PautaFarmacologica? initialPauta;
+  final String? initialSpecies;
   final bool embedded;
 
   @override
@@ -65,9 +70,69 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
   PautaFarmacologica? pauta;
   final weight = TextEditingController();
   final search = TextEditingController();
+  final concentration = TextEditingController();
+  bool convert = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final selected = widget.initialPauta;
+    if (selected == null || !widget.catalog.pautas.contains(selected)) return;
+    drug = widget.catalog.porId[selected.idFarmaco];
+    if (drug == null) return;
+    pauta = selected;
+    species = selected.especies.contains(widget.initialSpecies)
+        ? widget.initialSpecies
+        : selected.especies.length == 1
+        ? selected.especies.single
+        : null;
+  }
+
+  void clearVolume() {
+    concentration.clear();
+    convert = false;
+  }
+
+  void choose(PrincipioActivo item, [PautaFarmacologica? selected]) =>
+      setState(() {
+        drug = item;
+        pauta = selected;
+        query = item.nombre;
+        search.text = item.nombre;
+        clearVolume();
+      });
+
+  Widget quickChoice(PrincipioActivo item) {
+    final rows = widget.catalog.pautasDe(item.id, especie: species);
+    final single = rows.length == 1 && rows.single.calculable
+        ? rows.single
+        : null;
+    return ActionChip(
+      label: Text(
+        single == null
+            ? item.nombre
+            : [
+                item.nombre,
+                if (single.indicacion.isNotEmpty) single.indicacion,
+                single.dosisTexto,
+              ].join(' · '),
+      ),
+      onPressed: () => choose(item, single),
+    );
+  }
+
+  Quantity? positive(String text) {
+    try {
+      final value = Quantity.parse(text);
+      return value.positive ? value : null;
+    } on FormatException {
+      return null;
+    }
+  }
 
   @override
   void dispose() {
+    concentration.dispose();
     weight.dispose();
     search.dispose();
     super.dispose();
@@ -75,15 +140,21 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    Quantity? kg;
-    try {
-      kg = Quantity.parse(weight.text.trim().replaceAll(',', '.'));
-    } on FormatException {
-      kg = null;
-    }
-    final result = pauta == null || kg == null
+    final locked = widget.initialPauta != null && pauta != null;
+    final kg = positive(weight.text);
+    final strength = positive(concentration.text);
+    final result = pauta == null || kg == null || species == null
         ? null
         : calcularDosisFarmacologica(pauta: pauta!, peso: kg);
+    final converted = convert && result?.unidad == 'mg' && strength != null
+        ? volumenDeEmpaque(
+            dosisMg: result!.minimas,
+            dosisMaximaMg: result.maximas,
+            concentracionMgMl: strength,
+          )
+        : null;
+    final tooSmall = converted?.minimo.display() == '0';
+    final volume = tooSmall ? null : converted;
     final matches = species == null || query.trim().isEmpty
         ? const <PrincipioActivo>[]
         : widget.catalog.buscar(query, especie: species).take(15).toList();
@@ -97,18 +168,23 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
-          'Consulta rápida de una pauta documentada. Elige la indicación publicada y comprueba el peso antes de usar el resultado.',
+          'Dosis rápida · Comprueba la indicación y el peso. El resultado conserva las unidades de la fuente.',
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
           initialValue: species,
+          isExpanded: true,
           decoration: const InputDecoration(labelText: 'Especie'),
           items: [
-            for (final value in widget.catalog.especies)
+            for (final value
+                in locked ? pauta!.especies.toSet() : widget.catalog.especies)
               DropdownMenuItem(value: value, child: Text(value)),
           ],
           onChanged: (value) => setState(() {
             species = value;
+            weight.clear();
+            clearVolume();
+            if (locked) return;
             drug = null;
             pauta = null;
             query = '';
@@ -116,7 +192,21 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
           }),
         ),
         const SizedBox(height: 12),
-        if (species != null) ...[
+        if (locked)
+          VetCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  drug!.nombre,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text(pauta!.indicacion),
+                Text(pauta!.dosisTexto),
+              ],
+            ),
+          )
+        else if (species != null) ...[
           TextField(
             controller: search,
             decoration: const InputDecoration(
@@ -124,11 +214,21 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
               prefixIcon: Icon(Icons.search),
             ),
             onChanged: (value) => setState(() {
+              clearVolume();
               query = value;
               drug = null;
               pauta = null;
             }),
           ),
+          if (query.trim().isEmpty)
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final item
+                    in widget.catalog.buscar('', especie: species).take(6))
+                  quickChoice(item),
+              ],
+            ),
           if (query.trim().isNotEmpty && matches.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
@@ -138,16 +238,12 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
             ),
           for (final item in drug == null ? matches : const <PrincipioActivo>[])
             ListTile(
+              leading: const VetIconBox(icon: VetIcons.pills, size: 34),
               title: Text(item.nombre),
-              onTap: () => setState(() {
-                drug = item;
-                pauta = null;
-                query = item.nombre;
-                search.text = item.nombre;
-              }),
+              onTap: () => choose(item),
             ),
         ],
-        if (drug != null) ...[
+        if (drug != null && !locked) ...[
           const SizedBox(height: 12),
           Text(
             'Indicación documentada',
@@ -156,6 +252,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
           RadioGroup<String>(
             groupValue: pauta?.id,
             onChanged: (id) => setState(() {
+              clearVolume();
               for (final option in options) {
                 if (option.id == id) pauta = option;
               }
@@ -176,7 +273,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
             ),
           ),
         ],
-        if (pauta != null) ...[
+        if (pauta != null && species != null) ...[
           const SizedBox(height: 12),
           Text(
             'Fuente: ${pauta!.cita}',
@@ -186,80 +283,123 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
           TextField(
             controller: weight,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Peso en kg'),
+            decoration: InputDecoration(
+              labelText: 'Peso en kg',
+              errorText: weight.text.isNotEmpty && kg == null
+                  ? 'Ingresa un peso positivo en kg.'
+                  : null,
+            ),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
           if (!pauta!.calculable)
             Text(pauta!.motivoCalculoNoDisponible!)
+          else if (result?.minimas.display() == '0')
+            const Text(
+              'La dosis es menor que la precisión disponible. Revisa el peso.',
+            )
           else if (result != null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      result.texto,
-                      style: Theme.of(context).textTheme.headlineMedium,
+            VetCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    result.texto,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  Text('Pauta original: ${pauta!.dosisTexto}'),
+                  if (pauta!.via case final via?
+                      when via.isNotEmpty && via != '--')
+                    Text('Vía: $via'),
+                  if (pauta!.intervalo case final intervalo?
+                      when intervalo.isNotEmpty && intervalo != '--')
+                    Text('Frecuencia: $intervalo'),
+                  if (pauta!.duracion case final duracion?
+                      when duracion.isNotEmpty && duracion != '--')
+                    Text('Duración: $duracion'),
+                  Text(
+                    'Indicación: ${pauta!.indicacion.isEmpty ? 'No especificada' : pauta!.indicacion}',
+                  ),
+                  if (pauta!.contraindicaciones case final caution?
+                      when caution.isNotEmpty && caution != '--')
+                    VetNotice(
+                      text: 'Advertencias: $caution',
+                      icon: VetIcons.alertOctagon,
+                      kind: VetBadgeKind.warning,
                     ),
-                    Text('Pauta original: ${pauta!.dosisTexto}'),
-                    if (pauta!.via case final via?
-                        when via.isNotEmpty && via != '--')
-                      Text('Vía: $via'),
-                    if (pauta!.intervalo case final intervalo?
-                        when intervalo.isNotEmpty && intervalo != '--')
-                      Text('Frecuencia: $intervalo'),
-                    if (pauta!.duracion case final duracion?
-                        when duracion.isNotEmpty && duracion != '--')
-                      Text('Duración: $duracion'),
-                    Text(
-                      'Indicación: ${pauta!.indicacion.isEmpty ? 'No especificada' : pauta!.indicacion}',
+                  const SizedBox(height: 12),
+                  if (result.unidad == 'mg') ...[
+                    FilterChip(
+                      label: const Text('Calcular también en mL'),
+                      selected: convert,
+                      onSelected: (value) => setState(() {
+                        convert = value;
+                        concentration.clear();
+                      }),
                     ),
-                    if (pauta!.contraindicaciones case final caution?
-                        when caution.isNotEmpty && caution != '--')
-                      VetNotice(
-                        text: 'Advertencias: $caution',
-                        icon: VetIcons.alertOctagon,
-                        kind: VetBadgeKind.warning,
+                    if (convert)
+                      TextField(
+                        controller: concentration,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: 'Concentración del envase (mg/mL)',
+                          errorText:
+                              concentration.text.isNotEmpty && strength == null
+                              ? 'Ingresa una concentración positiva.'
+                              : null,
+                        ),
+                        onChanged: (_) => setState(() {}),
                       ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.copy_outlined),
-                      label: const Text('Copiar cálculo'),
-                      onPressed: () async {
-                        final text = [
-                          'Consulta de dosis · requiere revisión clínica',
-                          'Especie: $species',
-                          'Principio activo: ${drug!.nombre}',
-                          'Peso: ${weight.text.trim()} kg',
-                          'Resultado aritmético: ${result.texto}',
-                          'Pauta original: ${pauta!.dosisTexto}',
-                          'Indicación: ${pauta!.indicacion}',
-                          if (pauta!.via case final via? when via.isNotEmpty)
-                            'Vía: $via',
-                          if (pauta!.intervalo case final intervalo?
-                              when intervalo.isNotEmpty)
-                            'Frecuencia: $intervalo',
-                          if (pauta!.contraindicaciones case final caution?
-                              when caution.isNotEmpty)
-                            'Advertencias: $caution',
-                          'Fuente: ${pauta!.cita}',
-                        ].join('\n');
-                        await Clipboard.setData(ClipboardData(text: text));
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Cálculo copiado con su fuente y advertencias.',
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                    ),
+                    if (tooSmall)
+                      const Text(
+                        'El volumen es menor que la precisión disponible. Revisa la concentración.',
+                      ),
+                    if (volume != null)
+                      Text(
+                        volume.texto,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    const SizedBox(height: 8),
                   ],
-                ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.copy_outlined),
+                    label: const Text('Copiar cálculo'),
+                    onPressed: () async {
+                      final text = [
+                        'Consulta de dosis · requiere revisión clínica',
+                        'Especie: $species',
+                        'Principio activo: ${drug!.nombre}',
+                        'Peso: ${weight.text.trim()} kg',
+                        'Resultado aritmético: ${result.texto}',
+                        if (volume != null)
+                          'Volumen: ${volume.texto} · ${concentration.text.trim()} mg/mL',
+                        'Pauta original: ${pauta!.dosisTexto}',
+                        'Indicación: ${pauta!.indicacion}',
+                        if (pauta!.via case final via? when via.isNotEmpty)
+                          'Vía: $via',
+                        if (pauta!.intervalo case final intervalo?
+                            when intervalo.isNotEmpty)
+                          'Frecuencia: $intervalo',
+                        if (pauta!.contraindicaciones case final caution?
+                            when caution.isNotEmpty)
+                          'Advertencias: $caution',
+                        'Fuente: ${pauta!.cita}',
+                      ].join('\n');
+                      await Clipboard.setData(ClipboardData(text: text));
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Cálculo copiado con su fuente y advertencias.',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                ],
               ),
             ),
         ],
