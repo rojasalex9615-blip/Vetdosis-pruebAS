@@ -1659,6 +1659,11 @@ class CoreShell extends StatelessWidget {
       ),
   ];
 
+  List<Widget> _sizedHeaderActions(BuildContext context) => [
+    for (final action in _headerActions(context))
+      SizedBox.square(dimension: 48, child: action),
+  ];
+
   Widget _buildShell(BuildContext context) => PopScope(
     canPop: model.screen == 'Inicio',
     onPopInvokedWithResult: (didPop, result) {
@@ -1708,7 +1713,9 @@ class CoreShell extends StatelessWidget {
                 screen: _shellTitle,
                 clinic: auth?.active?.clinicName,
               ),
-        actions: _compactHeader(context) ? const [] : _headerActions(context),
+        actions: _compactHeader(context)
+            ? const []
+            : _sizedHeaderActions(context),
         bottom: _compactHeader(context)
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(48),
@@ -1719,10 +1726,7 @@ class CoreShell extends StatelessWidget {
                     bottom: false,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        for (final action in _headerActions(context))
-                          SizedBox.square(dimension: 48, child: action),
-                      ],
+                      children: _sizedHeaderActions(context),
                     ),
                   ),
                 ),
