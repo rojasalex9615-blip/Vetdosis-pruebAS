@@ -79,6 +79,7 @@ class _CommercialPackageDoseScreenState
   String recognizedLabel = '';
   String? scanError;
   bool scanning = false;
+  bool showOcrMatches = false;
   bool get supportsScanner =>
       widget.labelReader != null ||
       (!kIsWeb &&
@@ -193,7 +194,11 @@ class _CommercialPackageDoseScreenState
       if (!mounted || text == null || revision != generation) return;
       setState(() {
         recognizedLabel = text.trim();
+        showOcrMatches = recognizedLabel.isNotEmpty;
         productSearch.clear();
+        proportionalConfirmed = false;
+        result = null;
+        error = null;
         if (recognizedLabel.isEmpty) {
           scanError = 'No se encontró texto legible. Busca manualmente.';
         }
@@ -235,11 +240,14 @@ class _CommercialPackageDoseScreenState
             children: [SelectableText(recognizedLabel)],
           ),
           TextButton(
-            onPressed: () => setState(() => recognizedLabel = ''),
+            onPressed: () => setState(() {
+              recognizedLabel = '';
+              showOcrMatches = false;
+            }),
             child: const Text('Descartar lectura'),
           ),
         ],
-        if (query.isNotEmpty || (recognizedLabel.isNotEmpty && selectedProduct == null))
+        if (query.isNotEmpty || showOcrMatches)
           FutureBuilder<ManufacturerCatalog>(
             future: catalogLoading,
             builder: (context, snapshot) {
@@ -266,6 +274,7 @@ class _CommercialPackageDoseScreenState
                       onTap: () => setState(() {
                         selectProduct(item);
                         productSearch.clear();
+                        showOcrMatches = false;
                       }),
                     ),
                   if (matches.length > 12)
@@ -629,6 +638,7 @@ class _CommercialPackageDoseScreenState
                     selectProduct(null);
                     productSearch.clear();
                     recognizedLabel = '';
+                    showOcrMatches = false;
                   }),
                   child: const Text(
                     'Usar entrada manual sin ficha seleccionada',
