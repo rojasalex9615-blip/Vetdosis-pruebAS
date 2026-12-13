@@ -1,4 +1,10 @@
 import '../domain/production_session_math.dart';
+import '../domain/farm_registry.dart';
+import '../../../core/widgets/capture_sheet.dart';
+import 'farm_form.dart';
+import '../../identity/presentation/active_professional.dart';
+import '../../auth/domain/personal_profile_repository.dart';
+import '../../aviculture/domain/poultry_farm.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -24,6 +30,10 @@ class ProductionDashboard extends StatefulWidget {
     this.farmWrite,
     this.initialSpecies = 'Bovinos',
     this.onOpenTools,
+    this.calculatorsVisible = true,
+    this.profiles,
+    this.selectedFarms,
+    this.poultryFarms,
   });
 
   final ValueChanged<String> onNavigate;
@@ -45,6 +55,11 @@ class ProductionDashboard extends StatefulWidget {
   final ProductionWriteRepository? farmWrite;
   final String initialSpecies;
   final ValueChanged<String>? onOpenTools;
+  final bool calculatorsVisible;
+  final PersonalProfileRepository? profiles;
+  final Map<(String, String, String), String>? selectedFarms;
+
+  final PoultryFarmRepository? poultryFarms;
 
   @override
   State<ProductionDashboard> createState() => _ProductionDashboardState();
@@ -53,6 +68,9 @@ class ProductionDashboard extends StatefulWidget {
 class _ProductionDashboardState extends State<ProductionDashboard> {
   late String _selectedSpecies;
   DateTime? _checked;
+  bool get canCalculate =>
+      widget.calculatorsVisible &&
+      navigationAllowed('Cálculos clínicos', widget.member, widget.access);
 
   final List<String> _speciesList = const [
     'Bovinos',
@@ -80,7 +98,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
     if (!_speciesList.contains(_selectedSpecies)) {
       _selectedSpecies = 'Bovinos';
     }
-    _cargarGranja();
+    _changeScope();
   }
 
   int _loadGeneration = 0;
@@ -97,9 +115,220 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
     if (oldWidget.farm != widget.farm ||
         oldWidget.member?.clinicId != widget.member?.clinicId ||
         oldWidget.member?.userId != widget.member?.userId ||
+        oldWidget.member?.role != widget.member?.role ||
+        oldWidget.poultryFarms != widget.poultryFarms ||
         speciesChanged) {
-      _cargarGranja();
+      _changeScope();
     }
+  }
+
+  FarmRegistry? get _registry =>
+      widget.farm is FarmRegistry ? widget.farm as FarmRegistry : null;
+  List<RegisteredFarm>? _farms;
+  RegisteredFarm? _activeFarm;
+  bool _registryError = false;
+  int _farmRequest = 0;
+
+  (String, String, String) get _farmScope =>
+      (widget.member!.userId, widget.member!.clinicId, _selectedSpecies);
+
+  void _selectFarm(RegisteredFarm? farm) {
+    _activeFarm = farm;
+    if (farm == null) {
+      widget.selectedFarms?.remove(_farmScope);
+    } else {
+      widget.selectedFarms?[_farmScope] = farm.id;
+    }
+  }
+
+  void _changeScope() {
+    _activeFarm = null;
+    _farms = null;
+    _registryError = false;
+    _loadRegistry();
+    _cargarGranja();
+  }
+
+  Future<void> _loadRegistry({String? select}) async {
+    final request = ++_farmRequest;
+    final member = widget.member;
+    if (member == null || !puedeGestionarLotes(member)) return;
+    try {
+      final List<RegisteredFarm> rows;
+      if (_selectedSpecies == 'Aves') {
+        final repo = widget.poultryFarms;
+        if (repo == null) return;
+        final data = await repo.load(member.clinicId);
+        rows = [
+          for (final f in data.farms)
+            if (!f.archived && f.createdBy == member.userId)
+              RegisteredFarm(
+                f.id,
+                f.name,
+                identifier: f.identifier,
+                location: f.location,
+              ),
+        ];
+      } else {
+        final repo = _registry;
+        if (repo == null) return;
+        rows = await repo.farms(
+          member.clinicId,
+          member.userId,
+          _selectedSpecies,
+        );
+      }
+      if (!mounted || request != _farmRequest) return;
+      setState(() {
+        _registryError = false;
+        _farms = rows;
+        final id = select ?? widget.selectedFarms?[_farmScope];
+        _selectFarm(rows.where((f) => f.id == id).firstOrNull);
+      });
+    } catch (_) {
+      if (mounted && request == _farmRequest) {
+        setState(() => _registryError = true);
+      }
+    }
+  }
+
+  Future<void> _newFarm() async {
+    final clinic = widget.member!.clinicId;
+    final species = _selectedSpecies;
+    final request = _farmRequest;
+    final registry = _registry;
+    final poultry = widget.poultryFarms;
+    String? id;
+    final saved = await openCaptureSheet(
+      context,
+      FarmForm(
+        species: species,
+        save: (data, op) async {
+          if (!mounted || request != _farmRequest) {
+            throw StateError('scope_changed');
+          }
+          final created = species == 'Aves'
+              ? await poultry!.saveFarm(clinic, data, operation: op)
+              : await registry!.createFarm(clinic, species, data, op);
+          id = created;
+          return created;
+        },
+      ),
+    );
+    if (saved && mounted && request == _farmRequest) {
+      await _loadRegistry(select: id);
+    }
+  }
+
+  Future<void> _assignBatch(
+    RegisteredFarm farm,
+    List<FarmBatch> unassigned,
+  ) async {
+    final request = _farmRequest;
+    final batch = await showDialog<FarmBatch>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text('Asignar a ${farm.name}'),
+        contentPadding: const EdgeInsets.all(16),
+        children: [
+          const Text('Elige tu lote. La asignación es permanente.'),
+          for (final b in unassigned)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, b),
+              child: Text('${b.codigo} · ${b.nombre}'),
+            ),
+        ],
+      ),
+    );
+    if (!mounted || batch == null || request != _farmRequest) return;
+    try {
+      await _registry!.assignBatch(widget.member!.clinicId, batch.id, farm.id);
+      if (mounted && request == _farmRequest) await _cargarGranja();
+    } catch (_) {
+      if (mounted && request == _farmRequest) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo asignar el lote. Actualiza los datos y revisa tus permisos.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _farmPicker() {
+    final farms = _farms;
+    if (_registryError) {
+      return TextButton.icon(
+        onPressed: _loadRegistry,
+        icon: const Icon(VetIcons.refresh),
+        label: const Text('Mis granjas no disponibles · Reintentar'),
+      );
+    }
+    if (farms == null) return const SizedBox.shrink();
+    final farm = _activeFarm;
+    final unassigned =
+        _granja?.batches
+            .where(
+              (b) => b.farmId == null && b.createdBy == widget.member?.userId,
+            )
+            .toList() ??
+        [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(),
+        if (_selectedSpecies == 'Aves')
+          const Text(
+            'Las granjas avícolas se comparten con el equipo autorizado.',
+          ),
+        if (farms.isEmpty)
+          Text('Aún no tienes granjas de $_selectedSpecies en este espacio.')
+        else
+          DropdownButtonFormField<String>(
+            key: ValueKey((_selectedSpecies, farm?.id)),
+            initialValue: farm?.id ?? '',
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: 'Mis granjas · $_selectedSpecies',
+            ),
+            items: [
+              const DropdownMenuItem(
+                value: '',
+                child: Text('Todos los lotes del espacio'),
+              ),
+              for (final f in farms)
+                DropdownMenuItem(
+                  value: f.id,
+                  child: Text(f.name, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (id) => setState(
+              () => _selectFarm(farms.where((f) => f.id == id).firstOrNull),
+            ),
+          ),
+        if (farm != null) ...[
+          if (farm.identifier.isNotEmpty || farm.location.isNotEmpty)
+            Text(
+              [
+                farm.identifier,
+                farm.location,
+              ].where((v) => v.isNotEmpty).join(' · '),
+            ),
+          if (unassigned.isNotEmpty && _registry != null)
+            TextButton(
+              onPressed: () => _assignBatch(farm, unassigned),
+              child: const Text('Asignar lote sin granja'),
+            ),
+        ],
+        TextButton.icon(
+          onPressed: _newFarm,
+          icon: const Icon(VetIcons.barn),
+          label: const Text('Nueva granja'),
+        ),
+      ],
+    );
   }
 
   Future<void> _cargarGranja() async {
@@ -193,6 +422,14 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
       children: [
         // 1. Selector de especie (chips arriba)
         _buildSpeciesSelector(),
+        if (canCalculate && widget.onOpenTools != null) ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            icon: const Icon(VetIcons.calculator),
+            label: Text('Calculadoras de $_selectedSpecies'),
+            onPressed: () => widget.onOpenTools!(_selectedSpecies),
+          ),
+        ],
         const SizedBox(height: 16),
 
         // Todo lo que describe a ESTA granja (retiros, KPIs, curvas,
@@ -275,7 +512,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
       ];
     }
 
-    final granja = _granja ?? const FarmSnapshot();
+    final granja = _granja?.forFarm(_activeFarm?.id) ?? const FarmSnapshot();
 
     if (granja.sinDatos) {
       return [
@@ -335,6 +572,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
       context,
       clinicId: clinicId,
       repo: repo,
+      farm: _activeFarm,
       especiesPermitidas: codigosDeEspecie[_selectedSpecies] ?? const [],
     );
     await _trasGuardar(guardado, 'Lote guardado');
@@ -651,49 +889,62 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
             'Datos compartidos · consulta confirmada: ${_checked!.day}/${_checked!.month}/${_checked!.year} · ${TimeOfDay.fromDateTime(_checked!).format(context)}',
           ),
         const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: [
-              for (final sp in _speciesList) ...[
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: glowChip(
-                    ChoiceChip(
-                      selected: _selectedSpecies == sp,
-                      onSelected: (selected) {
-                        if (selected) {
-                          setState(() {
-                            _selectedSpecies = sp;
-                          });
-                          // Cada especie tiene sus propios lotes: al cambiar
-                          // de pestaña hay que releer, o se quedaria viendo
-                          // los datos de la especie anterior.
-                          _cargarGranja();
-                        }
-                      },
-                      label: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _speciesVisual(sp).$1,
-                            size: 16,
-                            color: _selectedSpecies == sp
-                                ? VetColors.ink
-                                : VetColors.mutedOn(context),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(child: Text(sp)),
-                        ],
-                      ),
+        Wrap(
+          runSpacing: 4,
+          children: [
+            for (final sp in _speciesList) ...[
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: glowChip(
+                  ChoiceChip(
+                    selected: _selectedSpecies == sp,
+                    onSelected: (selected) {
+                      if (selected) {
+                        setState(() {
+                          _selectedSpecies = sp;
+                        });
+                        // Cada especie tiene sus propios lotes: al cambiar
+                        // de pestaña hay que releer, o se quedaria viendo
+                        // los datos de la especie anterior.
+                        _changeScope();
+                      }
+                    },
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _speciesVisual(sp).$1,
+                          size: 16,
+                          color: _selectedSpecies == sp
+                              ? VetColors.ink
+                              : VetColors.mutedOn(context),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(child: Text(sp)),
+                      ],
                     ),
                   ),
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
+        if (widget.member case final member?) ...[
+          const SizedBox(height: 12),
+          VetCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  member.displayName,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                ActiveProfessional(member: member, profiles: widget.profiles),
+                _farmPicker(),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -709,12 +960,6 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
               'Calculadoras zootécnicas, constantes fisiológicas, vademécum y registros',
         ),
         const SizedBox(height: 10),
-        if (_selectedSpecies != 'Bovinos' && widget.onOpenTools != null)
-          OutlinedButton.icon(
-            icon: const Icon(VetIcons.calculator),
-            label: Text('Calculadoras de $_selectedSpecies'),
-            onPressed: () => widget.onOpenTools!(_selectedSpecies),
-          ),
         LayoutBuilder(
           builder: (context, constraints) {
             final scale = MediaQuery.textScalerOf(context).scale(1);
@@ -725,7 +970,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                 : 1;
             final width = (constraints.maxWidth - 10 * (columns - 1)) / columns;
             final tools = <Widget>[
-              if (_selectedSpecies == 'Bovinos')
+              if (canCalculate && _selectedSpecies == 'Bovinos')
                 ProductionToolTile(
                   title: 'Calculadora de Ración',
                   subtitle: 'Requerimientos por etapa',
@@ -733,7 +978,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                   accent: VetColors.turquoise,
                   onTap: () => _openCalculatorDialog('ration'),
                 ),
-              if (_selectedSpecies == 'Bovinos')
+              if (canCalculate && _selectedSpecies == 'Bovinos')
                 ProductionToolTile(
                   title: 'FCA / Conversión',
                   subtitle: 'Factor conversión alimenticia',
@@ -741,7 +986,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                   accent: VetColors.violet,
                   onTap: () => _openCalculatorDialog('fca'),
                 ),
-              if (_selectedSpecies == 'Bovinos')
+              if (canCalculate && _selectedSpecies == 'Bovinos')
                 ProductionToolTile(
                   title: 'Densidad Animal',
                   subtitle: 'kg/m² o cabezas/corral',
@@ -749,7 +994,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                   accent: VetColors.cyan,
                   onTap: () => _openCalculatorDialog('density'),
                 ),
-              if (_selectedSpecies == 'Bovinos')
+              if (canCalculate && _selectedSpecies == 'Bovinos')
                 ProductionToolTile(
                   title: 'Capacidad de Caseta/Nave',
                   subtitle: 'Dimensiones y ventilación',
@@ -757,7 +1002,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                   accent: VetColors.warning,
                   onTap: () => _openCalculatorDialog('capacity'),
                 ),
-              if (_selectedSpecies == 'Bovinos')
+              if (canCalculate && _selectedSpecies == 'Bovinos')
                 ProductionToolTile(
                   title: 'Dosis Seminales',
                   subtitle: 'Concentración y diluyente',
@@ -768,7 +1013,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
               // Vivia en la fila de «Ejecución Diaria», que se retiro por pintar
               // un calendario de ejemplo. La dosificacion masiva no es un dato
               // inventado sino una calculadora, asi que se conserva aqui.
-              if (_selectedSpecies == 'Bovinos')
+              if (canCalculate && _selectedSpecies == 'Bovinos')
                 ProductionToolTile(
                   title: 'Dosificación Masiva',
                   subtitle: 'Agua mg/L y alimento ppm',
@@ -820,7 +1065,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
   void _showQuickRecordModal() {
     final repo = widget.farmWrite;
     final clinicId = widget.member?.clinicId;
-    final granja = _granja;
+    final granja = _granja?.forFarm(_activeFarm?.id);
     if (repo == null ||
         clinicId == null ||
         granja == null ||

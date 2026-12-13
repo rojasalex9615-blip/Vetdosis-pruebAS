@@ -35,6 +35,7 @@ class DashboardScreen extends StatefulWidget {
     this.offline = false,
     this.statisticsOnly = false,
     this.homePilot = false,
+    this.showWorkspaceLabel = true,
     this.alerts,
     this.isVisible,
     this.identity,
@@ -44,7 +45,7 @@ class DashboardScreen extends StatefulWidget {
   });
   final DashboardViewModel model;
   final ValueChanged<String> onNavigate;
-  final bool offline, statisticsOnly, homePilot;
+  final bool offline, statisticsOnly, homePilot, showWorkspaceLabel;
   final HospitalAlerts? alerts;
   final bool Function(String)? isVisible;
   final IdentityRepository? identity;
@@ -499,7 +500,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             widget.header!,
             const SizedBox(height: 12),
           ],
-          if (!widget.statisticsOnly &&
+          if (widget.showWorkspaceLabel &&
+              !widget.statisticsOnly &&
               workspace != null &&
               workspaceName != null &&
               workspaceName.isNotEmpty)

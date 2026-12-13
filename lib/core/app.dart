@@ -63,6 +63,7 @@ import '../modules/beta/domain/beta_repository.dart';
 import '../modules/beta/presentation/beta_boundary.dart';
 import '../modules/identity/domain/identity_repository.dart';
 import '../modules/identity/presentation/identity_panel.dart';
+import '../modules/identity/presentation/active_professional.dart';
 import '../modules/dashboard/presentation/alert_preferences_panel.dart';
 import 'widgets/workspace_panel.dart';
 import '../modules/dashboard/presentation/dashboard_screen.dart';
@@ -1133,6 +1134,13 @@ class CoreShell extends StatelessWidget {
   };
   bool allowed(String page) =>
       serverAllowed(page) && (experience?.visible(page) ?? true) && areaPageVisible(page);
+  PersonalProfileRepository? get activeProfiles {
+    final repo = auth?.repository;
+    return auth?.offline == false && repo is PersonalProfileRepository
+        ? repo as PersonalProfileRepository
+        : null;
+  }
+
   Future<void> openPendingCenter(BuildContext context) async {
     final session = auth;
     final member = session?.active;
@@ -1863,13 +1871,35 @@ class CoreShell extends StatelessWidget {
                     ),
                   const SizedBox(height: 16),
                 ],
-                if (model.screen == 'Inicio')
+                if (model.screen == 'Inicio') ...[
+                  if (auth?.active != null && auth!.active!.role != ClinicRole.revisor) ...[
+                    VetCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClinicIdentity(
+                            key: ValueKey((auth!.active!.userId, auth!.active!.clinicId, auth!.active!.role)),
+                            member: auth!.active!,
+                            repository: forms,
+                            identity: identity,
+                          ),
+                          ActiveProfessional(member: auth!.active!, profiles: activeProfiles),
+                          TextButton.icon(
+                            onPressed: () => openAccount(context),
+                            icon: const Icon(VetIcons.clinic),
+                            label: const Text('Mi cuenta y clínicas'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   HomePracticeSelector(
                     selected: selectedBranch,
                     workAreas: selectedWorkAreas,
                     onChanged: model.selectBranch,
-                  )
-                else if (![
+                  ),
+                ] else if (![
                   'Más',
                   'Producción y grandes especies',
                   'Dashboard Pecuario',
@@ -1971,6 +2001,8 @@ class CoreShell extends StatelessWidget {
                   )
                 else if (model.screen == 'Producción y grandes especies' || model.screen == 'Dashboard Pecuario' || model.screen == 'Producción pecuaria')
                   ProductionMenu(
+                    profiles: activeProfiles,
+                    isVisible: allowed,
                     referenceLibrary: referenceLibrary,
                     member: auth?.active,
                     access: moduleAccess,
@@ -2116,8 +2148,6 @@ class CoreShell extends StatelessWidget {
                               : null,
                           referenceLibrary: referenceLibrary,
                           clinicId: auth?.active?.clinicId,
-                          showAviculture:
-                              selectedBranch == ClinicalBranch.production,
                           branch: selectedBranch == ClinicalBranch.management
                               ? ClinicalBranch.small
                               : selectedBranch,
@@ -2612,15 +2642,6 @@ class CoreShell extends StatelessWidget {
         onTap: () => model.navigate('Modo revisión'),
       ),
     if (auth?.active?.role != ClinicRole.revisor) ...[
-      if (auth?.active != null)
-        ClinicIdentity(
-          key: ValueKey(
-            "identity:${auth!.active!.userId}:${auth!.active!.clinicId}:${auth!.active!.role}",
-          ),
-          member: auth!.active!,
-          repository: forms,
-          identity: identity,
-        ),
       _ModuleSearch(
         member: auth?.active,
         moduleAccess: moduleAccess,
@@ -2638,6 +2659,7 @@ class CoreShell extends StatelessWidget {
           dashboardAreaId,
         )),
         areaId: dashboardAreaId,
+        showWorkspaceLabel: false,
         model: DashboardViewModel(
           member: auth?.active,
           operations: operations,

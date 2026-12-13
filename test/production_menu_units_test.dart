@@ -61,7 +61,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(
-      find.text('Elige una actividad para ver sus herramientas.'),
+      find.text('Crecimiento y conversión del lote'),
       findsOneWidget,
     );
     // Sin actividad elegida, la seccion de unidades aun no aparece.

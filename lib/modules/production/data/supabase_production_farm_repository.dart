@@ -1,18 +1,70 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/production_farm.dart';
+import '../domain/farm_registry.dart';
 
 /// Lectura de los datos reales de la granja para el Dashboard Pecuario.
 ///
-/// Solo lee. Las calculadoras son las que escriben en `produccion_registros`
-/// y los modulos de manejo las que escriben en `produccion_eventos`; el panel
-/// nada mas refleja lo que ya hay.
+/// El registro de granjas y la asignación de lotes pasan por RPC.
 ///
 /// Todas las consultas van acotadas por `clinic_id` ademas de por RLS: si una
 /// politica se afloja, la consulta sigue sin cruzar datos de otra cuenta.
-class SupabaseProductionFarmRepository implements ProductionFarmRepository {
+class SupabaseProductionFarmRepository
+    implements ProductionFarmRepository, FarmRegistry {
   const SupabaseProductionFarmRepository(this.client);
   final SupabaseClient client;
+
+  @override
+  Future<List<RegisteredFarm>> farms(
+    String clinic,
+    String user,
+    String species,
+  ) async {
+    final rows = await client
+        .from('produccion_granjas')
+        .select('id,name,identifier,location')
+        .eq('clinic_id', clinic)
+        .eq('created_by', user)
+        .eq('species_group', species)
+        .order('name');
+    return rows
+        .map(
+          (r) => RegisteredFarm(
+            r['id'] as String,
+            r['name'] as String,
+            identifier: r['identifier'] as String,
+            location: r['location'] as String,
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<String> createFarm(
+    String clinic,
+    String species,
+    Map<String, String> data,
+    String operation,
+  ) async {
+    final result = await client.rpc(
+      'produccion_granja_guardar',
+      params: {
+        'p_clinic': clinic,
+        'p_group': species,
+        'p_data': data,
+        'p_operation': operation,
+      },
+    );
+    return result as String;
+  }
+
+  @override
+  Future<void> assignBatch(String clinic, String batch, String farm) async {
+    await client.rpc(
+      'produccion_granja_asignar',
+      params: {'p_clinic': clinic, 'p_lote': batch, 'p_granja': farm},
+    );
+  }
 
   @override
   Future<FarmSnapshot> load(
@@ -56,7 +108,7 @@ class SupabaseProductionFarmRepository implements ProductionFarmRepository {
         .from('lotes_produccion')
         .select(
           'id,codigo,nombre,especie,proposito,sistema,fecha_inicio,'
-          'cabezas,identificador_hato,estado',
+          'cabezas,identificador_hato,estado,atributos,created_by',
         )
         .eq('clinic_id', clinicId)
         .inFilter('especie', especies)

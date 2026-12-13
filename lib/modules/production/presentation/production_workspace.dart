@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../core/widgets/horizontal_choice_strip.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
 
@@ -83,6 +82,7 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
     }
     if (old.scope != widget.scope) {
       search.clear();
+      onlyFavorites = false;
     }
   }
 
@@ -153,7 +153,8 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 12),
-        HorizontalChoiceStrip(
+        Wrap(
+          runSpacing: 4,
           children: [
             for (final a in ProductionArea.values)
               Padding(
@@ -163,6 +164,7 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
                   selected: a == area,
                   onSelected: (_) => setState(() {
                     area = a;
+                    search.clear();
                     onlyFavorites = false;
                   }),
                 ),

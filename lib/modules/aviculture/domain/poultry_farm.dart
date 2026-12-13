@@ -4,6 +4,7 @@ class PoultryFarm {
   const PoultryFarm({
     required this.id,
     required this.name,
+    this.createdBy,
     this.identifier = '',
     this.location = '',
     this.notes = '',
@@ -11,10 +12,12 @@ class PoultryFarm {
     this.version = 1,
   });
   final String id, name, identifier, location, notes;
+  final String? createdBy;
   final bool archived;
   final int version;
   factory PoultryFarm.read(Map<String, dynamic> r) => PoultryFarm(
     id: r['id'] as String,
+    createdBy: r['created_by'] as String?,
     name: r['name'] as String,
     identifier: r['identifier'] as String? ?? '',
     location: r['location'] as String? ?? '',

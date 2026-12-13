@@ -21,6 +21,7 @@ import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../domain/production_farm.dart';
+import '../domain/farm_registry.dart';
 import '../domain/production_write_repository.dart';
 
 // ---------------------------------------------------------------------------
@@ -128,6 +129,7 @@ Future<bool> capturarLote(
   required String clinicId,
   required ProductionWriteRepository repo,
   required List<String> especiesPermitidas,
+  RegisteredFarm? farm,
   FarmBatch? inicial,
 }) => openCaptureSheet(
   context,
@@ -135,6 +137,7 @@ Future<bool> capturarLote(
     clinicId: clinicId,
     repo: repo,
     especiesPermitidas: especiesPermitidas,
+    farm: farm,
     inicial: inicial,
   ),
 );
@@ -144,11 +147,13 @@ class _LoteSheet extends StatefulWidget {
     required this.clinicId,
     required this.repo,
     required this.especiesPermitidas,
+    this.farm,
     this.inicial,
   });
   final String clinicId;
   final ProductionWriteRepository repo;
   final List<String> especiesPermitidas;
+  final RegisteredFarm? farm;
   final FarmBatch? inicial;
 
   @override
@@ -260,6 +265,7 @@ class _LoteSheetState extends State<_LoteSheet> {
       saveLabel: editando ? 'Guardar cambios' : 'Crear lote',
       translateError: (e) => traducirErrorProduccion(e).mensaje,
       fields: (busy) => [
+        if (widget.farm case final farm?) Text('Granja · ${farm.name}'),
         CaptureTextField(
           controller: _codigo,
           label: 'Código del lote',
@@ -371,6 +377,8 @@ class _LoteSheetState extends State<_LoteSheet> {
         }
         final data = <String, dynamic>{
           if (widget.inicial != null) 'id': widget.inicial!.id,
+          if (widget.farm != null && widget.inicial == null)
+            'atributos': {'granja_id': widget.farm!.id},
           'codigo': _codigo.text.trim(),
           'nombre': _nombre.text.trim(),
           'especie': _especie,

@@ -24,6 +24,8 @@ class FarmBatch {
     required this.fechaInicio,
     this.sistema,
     this.identificadorHato,
+    this.farmId,
+    this.createdBy,
   });
 
   final String id;
@@ -36,6 +38,7 @@ class FarmBatch {
   final DateTime fechaInicio;
   final String? sistema;
   final String? identificadorHato;
+  final String? farmId, createdBy;
 
   /// Dias que lleva el lote desde que arranco, para la columna de etapa.
   int diasEnEtapa(DateTime ahora) => ahora.difference(fechaInicio).inDays;
@@ -51,6 +54,8 @@ class FarmBatch {
     fechaInicio: _fechaObligatoria(row['fecha_inicio']),
     sistema: row['sistema'] as String?,
     identificadorHato: row['identificador_hato'] as String?,
+    farmId: row['atributos']?['granja_id'] as String?,
+    createdBy: row['created_by'] as String?,
   );
 }
 
@@ -178,6 +183,18 @@ class FarmSnapshot {
   final List<FarmEvent> events;
   final List<FarmRecord> records;
   final List<FarmMetricDef> metricDefs;
+
+  FarmSnapshot forFarm(String? id) {
+    if (id == null) return this;
+    final selected = batches.where((b) => b.farmId == id).toList();
+    final ids = selected.map((b) => b.id).toSet();
+    return FarmSnapshot(
+      batches: selected,
+      events: events.where((e) => ids.contains(e.loteId)).toList(),
+      records: records.where((r) => ids.contains(r.loteId)).toList(),
+      metricDefs: metricDefs,
+    );
+  }
 
   /// Instantanea sin nada del usuario. El catalogo de metricas no cuenta:
   /// es referencia, existe siempre y no dice nada de esta granja.

@@ -2,7 +2,7 @@ import 'production_workspace.dart';
 import 'apiary_harvest_screen.dart';
 import 'production_pending_screen.dart';
 import 'growth_panel.dart';
-import '../../../core/widgets/horizontal_choice_strip.dart';
+import '../../auth/domain/personal_profile_repository.dart';
 import 'production_calculator_entries.dart';
 import '../../aviculture/presentation/poultry_farm_screen.dart';
 import '../../aviculture/domain/poultry_farm.dart';
@@ -52,6 +52,8 @@ class ProductionMenu extends StatefulWidget {
     super.key,
     required this.onNavigate,
     this.member,
+    this.profiles,
+    this.isVisible,
     this.referenceLibrary,
     this.access,
     this.porcino,
@@ -69,6 +71,8 @@ class ProductionMenu extends StatefulWidget {
   });
   final ValueChanged<String> onNavigate;
   final ClinicMembership? member;
+  final PersonalProfileRepository? profiles;
+  final bool Function(String)? isVisible;
   final ReferenceLibraryRepository? referenceLibrary;
   final ModuleAccess? access;
   final PorcinoRepository? porcino;
@@ -107,6 +111,7 @@ class ProductionMenu extends StatefulWidget {
 class _ProductionMenuState extends State<ProductionMenu> {
   String? species, activity;
   String? _dashboardSpecies;
+  final _selectedFarms = <(String, String, String), String>{};
   late int _viewMode; // 0: Catálogo, 1: Dashboard, 2: Reproducción, 3: Alimento
 
   @override
@@ -124,7 +129,8 @@ class _ProductionMenuState extends State<ProductionMenu> {
   }
 
   bool allowed(String page) =>
-      navigationAllowed(page, widget.member, widget.access);
+      navigationAllowed(page, widget.member, widget.access) &&
+      (widget.isVisible?.call(page) ?? true);
 
   Future<void> open(Widget screen) async {
     await Navigator.push<void>(
@@ -209,6 +215,10 @@ class _ProductionMenuState extends State<ProductionMenu> {
         ),
         if (_viewMode == 1)
           ProductionDashboard(
+            profiles: widget.profiles,
+            selectedFarms: _selectedFarms,
+            poultryFarms: widget.poultryFarms,
+            calculatorsVisible: allowed('Cálculos clínicos'),
             onOpenTools: (chosen) => _changeView(() {
               species = chosen;
               activity = null;
@@ -448,8 +458,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
     };
   }
 
-  List<Widget> _detail(BuildContext context) {
-    final chosen = species!, current = activity;
+  List<ProductionEntry> _entries(String chosen, String? current) {
     final entries = <ProductionEntry>[];
     void action(
       String id,
@@ -482,6 +491,13 @@ class _ProductionMenuState extends State<ProductionMenu> {
       final title = child is AquacultureSpeciesPanel
           ? 'Referencias y alcance de acuicultura'
           : productionPanelTitle(child);
+      if (activity == null &&
+          (child is AquacultureSeedPanel ||
+              child is AquacultureRationPanel ||
+              child is AquacultureNitriteSaltPanel)) {
+        action(id, title, ProductionArea.calculators, () => _chooseFish(id));
+        return;
+      }
       screen(
         id,
         title,
@@ -766,6 +782,65 @@ class _ProductionMenuState extends State<ProductionMenu> {
       const ProductionPendingScreen(),
       area: ProductionArea.references,
     );
+    return entries;
+  }
+
+  // Keep each tool's existing permissions, activity-specific inputs and favorite ID.
+  List<ProductionEntry> _directory(String chosen) {
+    final entries = _entries(chosen, activity);
+    if (activity != null || !allowed('Cálculos clínicos')) return entries;
+    final seen = <String>{};
+    for (final option in productionSpecies[chosen]!) {
+      for (final entry in _entries(chosen, option)) {
+        if (entry.area != ProductionArea.calculators) continue;
+        final id = entry.id.split('/').last;
+        final specific =
+            chosen == 'Porcinos' ||
+            (chosen == 'Ovinos / caprinos' &&
+                {'density', 'capacity'}.contains(id));
+        if (!specific && !seen.add(id)) continue;
+        entries.add(
+          ProductionEntry(
+            id: entry.id,
+            title: entry.title,
+            area: entry.area,
+            subtitle: specific || chosen == 'Aves' || chosen == 'Equinos'
+                ? 'Actividad · $option'
+                : entry.subtitle,
+            open: entry.open,
+          ),
+        );
+      }
+    }
+    return entries;
+  }
+
+  Future<void> _chooseFish(String id) async {
+    final fish = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Especie de pez'),
+        children: [
+          for (final name in productionSpecies['Peces']!)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, name),
+              child: Text(name),
+            ),
+        ],
+      ),
+    );
+    if (!mounted || fish == null || species != 'Peces') return;
+    setState(() => activity = fish);
+    final tool = _entries(
+      'Peces',
+      fish,
+    ).where((e) => e.id == 'Peces/$fish/$id').firstOrNull;
+    tool?.open();
+  }
+
+  List<Widget> _detail(BuildContext context) {
+    final chosen = species!, current = activity;
+    final entries = _directory(chosen);
     return [
       Wrap(
         spacing: 12,
@@ -786,6 +861,43 @@ class _ProductionMenuState extends State<ProductionMenu> {
         ],
       ),
       Text(chosen, style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          ChoiceChip(
+            label: const Text('Todas'),
+            selected: current == null,
+            onSelected: (_) => _changeView(() => activity = null),
+          ),
+          for (final a in productionSpecies[chosen]!)
+            ChoiceChip(
+              label: Text(a),
+              selected: a == current,
+              onSelected: (_) => _changeView(() => activity = a),
+            ),
+        ],
+      ),
+      if (!allowed('Cálculos clínicos'))
+        const VetNotice(
+          text: 'Las calculadoras no están habilitadas para tu acceso actual.',
+        ),
+      ProductionWorkspace(
+        scope: '$chosen/${current ?? ''}',
+        userId: widget.member?.userId,
+        clinicId: widget.member?.clinicId,
+        entries: entries,
+        notices: [
+          'Los resultados de calculadoras son cálculos de sesión. Para guardar datos reales utiliza Registros.',
+          if (chosen == 'Porcinos')
+            'Las referencias porcinas de clase conservan su estado sin verificar; no son metas de rendimiento.',
+          if (chosen == 'Ovinos / caprinos')
+            'Densidad y capacidad usan los valores que capturas; no proponen cargas animales. La genealogía de progenitores sigue pendiente.',
+          if (chosen == 'Abejas')
+            'Rendimiento = cosecha ÷ colmenas productivas y cosecha ÷ días. No se incluyen metas biológicas ni dosis de tratamientos.',
+        ],
+      ),
       if (widget.referenceLibrary != null && widget.member != null)
         for (final section in ['fisiologia', 'laboratorio'])
           OutlinedButton.icon(
@@ -817,43 +929,6 @@ class _ProductionMenuState extends State<ProductionMenu> {
               ),
             ),
           ),
-
-      const SizedBox(height: 12),
-      Text('Actividad', style: Theme.of(context).textTheme.titleMedium),
-      HorizontalChoiceStrip(
-        children: [
-          for (final a in productionSpecies[chosen]!)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(a),
-                selected: a == current,
-                onSelected: (_) => _changeView(() => activity = a),
-              ),
-            ),
-        ],
-      ),
-      if (current == null)
-        const VetNotice(text: 'Elige una actividad para ver sus herramientas.'),
-      if (!allowed('Cálculos clínicos'))
-        const VetNotice(
-          text: 'Las calculadoras no están habilitadas para tu acceso actual.',
-        ),
-      ProductionWorkspace(
-        scope: '$chosen/${current ?? ''}',
-        userId: widget.member?.userId,
-        clinicId: widget.member?.clinicId,
-        entries: entries,
-        notices: [
-          'Los resultados de calculadoras son cálculos de sesión. Para guardar datos reales utiliza Registros.',
-          if (chosen == 'Porcinos')
-            'Las referencias porcinas de clase conservan su estado sin verificar; no son metas de rendimiento.',
-          if (chosen == 'Ovinos / caprinos')
-            'Densidad y capacidad usan los valores que capturas; no proponen cargas animales. La genealogía de progenitores sigue pendiente.',
-          if (chosen == 'Abejas')
-            'Rendimiento = cosecha ÷ colmenas productivas y cosecha ÷ días. No se incluyen metas biológicas ni dosis de tratamientos.',
-        ],
-      ),
     ];
   }
 }
