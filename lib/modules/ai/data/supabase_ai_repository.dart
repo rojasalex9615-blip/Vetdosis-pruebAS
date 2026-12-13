@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../domain/ai_repository.dart';
 
 class SupabaseAiRepository implements AiRepository, StarterAiRepository {
@@ -15,15 +18,62 @@ class SupabaseAiRepository implements AiRepository, StarterAiRepository {
   }
 
   Future<Map<String, dynamic>> starterCall(Map<String, dynamic> body) async {
-    final response = await client.functions.invoke('starter-ai', body: body);
-    if (response.status != 200 ||
-        response.data is! Map ||
-        response.data['error'] != null) {
-      throw const FormatException(
-        'Ayuda incluida no disponible. Puede faltar configuración o haberse alcanzado la cuota; no se cambió a un modelo de pago.',
-      );
+    try {
+      final response = await client.functions.invoke('starter-ai', body: body);
+      final data = _starterResponseMap(response.data);
+      if (response.status != 200 || data == null || data['error'] != null) {
+        throw _starterFailure(response.status, data);
+      }
+      return data;
+    } on FunctionException catch (error) {
+      throw _starterFailure(error.status, _starterResponseMap(error.details));
+    } on StarterAiFailure {
+      rethrow;
+    } on Exception {
+      throw _starterFailure(null, null);
     }
-    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  static Map<String, dynamic>? _starterResponseMap(Object? raw) {
+    Object? data = raw;
+    if (raw is String) {
+      try {
+        data = jsonDecode(raw);
+      } on FormatException {
+        return null;
+      }
+    }
+    return data is Map<String, dynamic> ? data : null;
+  }
+
+  static StarterAiFailure _starterFailure(
+    int? status,
+    Map<String, dynamic>? data,
+  ) {
+    final code = data?['error'];
+    final message = switch (code) {
+      'starter_ai_daily_limit' => 'Se agotó tu cuota diaria de ayuda incluida. Puedes continuar con soporte humano.',
+      'beta_write_denied' ||
+      'access_denied' ||
+      'help_request_denied' ||
+      'authentication_required' => 'No tienes permiso o sesión vigente para usar la ayuda incluida en esta clínica.',
+      'starter_ai_not_configured' => 'La ayuda incluida aún no está configurada en el servidor. Puedes continuar con la guía o abrir soporte humano.',
+      'invalid_help_message' ||
+      'fixed_help_topics_only' ||
+      'request_too_large' => 'La consulta no cumple el formato permitido. Revisa el texto e intenta de nuevo.',
+      'request_started_or_failed' ||
+      'request_already_claimed_or_denied' ||
+      'access_changed' => 'La consulta no se pudo confirmar. Actualiza la disponibilidad antes de reintentar.',
+      _ when status == 401 || status == 403 => 'No tienes permiso o sesión vigente para usar la ayuda incluida en esta clínica.',
+      _ => 'El servicio de ayuda incluida no responde en este momento. Intenta de nuevo más tarde o abre soporte humano.',
+    };
+    return StarterAiFailure(
+      message,
+      confirmedFailed:
+          status == 503 &&
+          code == 'starter_ai_unavailable' &&
+          data?['request_failed'] == true,
+    );
   }
 
   @override
@@ -70,17 +120,15 @@ class SupabaseAiRepository implements AiRepository, StarterAiRepository {
     String title,
     String operation, {
     String kind = AiChatKind.assistant,
-  }) async =>
-      await client.rpc(
-            'ai_chat_create',
-            params: {
-              'p_clinic': clinic,
-              'p_title': title,
-              'p_operation': operation,
-              'p_kind': kind,
-            },
-          )
-          as String;
+  }) async => await client.rpc(
+    'ai_chat_create',
+    params: {
+      'p_clinic': clinic,
+      'p_title': title,
+      'p_operation': operation,
+      'p_kind': kind,
+    },
+  ) as String;
   @override
   Future<List<Map<String, dynamic>>> messages(String chat) async =>
       (await client.rpc('ai_messages_read', params: {'p_chat': chat}) as List)
@@ -134,7 +182,11 @@ class SupabaseAiRepository implements AiRepository, StarterAiRepository {
 
   @override
   Future<void> rotateKey(String connection, String key) async {
-    await gateway({'action': 'rotate_key', 'connection': connection, 'key': key});
+    await gateway({
+      'action': 'rotate_key',
+      'connection': connection,
+      'key': key,
+    });
   }
 
   @override
