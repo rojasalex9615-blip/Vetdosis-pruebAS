@@ -1,6 +1,6 @@
 import { betaAccess } from "../_shared/beta_access.ts";
 import { createClient } from "@supabase/supabase-js";
-import { providerRequest, providerText } from "../_shared/ai_providers.mjs";
+import { providerRequest, providerText, safeProviderErrorCode } from "../_shared/ai_providers.mjs";
 import {
   helpMessages,
   limitedHelpRequest,
@@ -62,6 +62,7 @@ Deno.serve(async (req) => {
   // Never log prompts, credentials, headers, identifiers or raw exceptions.
   let diagnosticStage = "input";
   let providerStatus: number | null = null;
+  let providerErrorCode: string | null = null;
   try {
     const body = await req.text();
     if (body.length > 2000) return reply({ error: "request_too_large" }, 413);
@@ -167,7 +168,12 @@ Deno.serve(async (req) => {
       signal: AbortSignal.timeout(30000),
     });
     providerStatus = response.status;
-    if (!response.ok) throw new Error("provider_failed");
+    if (!response.ok) {
+      try {
+        providerErrorCode = safeProviderErrorCode(runtime.provider, await response.json());
+      } catch { /* Non-JSON error bodies are never logged. */ }
+      throw new Error("provider_failed");
+    }
     diagnosticStage = "decode";
     const answer = providerText(runtime.provider, await response.json());
     if (!await betaAccess(user, true, input.clinic)) {
@@ -209,6 +215,7 @@ Deno.serve(async (req) => {
       event: "starter_ai_failure",
       stage: diagnosticStage,
       provider_status: providerStatus,
+      provider_code: providerErrorCode,
     }));
     if (claimed) {
       await server.rpc("starter_ai_finish_server", {
