@@ -262,17 +262,16 @@ class CalculationMenu extends StatelessWidget {
             icon: VetIcons.pills,
             title: 'Dosis por principio activo',
             description:
-                'Usa un catálogo con fuente y concentración por presentación; requiere revisión y confirmación.',
+                'Elige especie, principio activo y pauta; escribe el peso.',
             onTap: () => onNavigate('Dosis por principio activo'),
           ),
         if (canDose)
           _CalculationChoice(
             icon: VetIcons.medicineBottle,
-            title: 'Cálculo completo',
+            title: 'Cálculo de dosis avanzado',
             description:
-                'Formulario completo del empaque: pauta del fabricante '
-                'precargada o entrada manual con nombre comercial o principio '
-                'activo.',
+                'Entrada manual con los datos de la pauta. También admite '
+                'una pauta precargada del fabricante.',
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
                 builder: (_) => const CommercialPackageDoseScreen(),
