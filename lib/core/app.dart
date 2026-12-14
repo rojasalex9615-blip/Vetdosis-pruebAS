@@ -1706,7 +1706,27 @@ class CoreShell extends StatelessWidget {
     if (showsSearchAction)
       IconButton(
         tooltip: 'Buscar en la clínica',
-        icon: const Icon(VetIcons.search),
+        icon: _neu(context)
+            ? Container(
+                key: const ValueKey('shell-search-plate'),
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: neuShadows(
+                    Theme.of(context).brightness == Brightness.dark,
+                    depth: .5,
+                  ),
+                ),
+                child: Icon(
+                  VetIcons.search,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              )
+            : const Icon(VetIcons.search),
         onPressed: () => openUniversalSearch(context),
       ),
     if (showsAccountAction)

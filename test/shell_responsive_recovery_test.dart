@@ -51,6 +51,10 @@ void main() {
       final search = find.byTooltip('Buscar en la clínica');
       final account = find.byTooltip('Mi cuenta y clínicas');
       final bell = find.byTooltip('Notificaciones, ninguna nueva');
+      final searchPlate = find.byKey(const ValueKey('shell-search-plate'));
+      expect(searchPlate, findsOneWidget);
+      expect(tester.getSize(searchPlate), const Size(32, 32));
+      expect(tester.getCenter(searchPlate).dy, tester.getCenter(bell).dy);
       final bounds = tester.getRect(find.byType(AppBar));
       final hitTargets = [search, account, bell].map((action) {
         expect(action.hitTestable(), findsOneWidget);
