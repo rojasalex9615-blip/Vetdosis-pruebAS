@@ -1,3 +1,4 @@
+import '../modules/ai/presentation/assistant_host.dart';
 import '../modules/hospital/data/hospital_draft_store.dart';
 import '../modules/pending/data/pending_access.dart';
 import '../modules/pending/data/pending_sources.dart';
@@ -1466,7 +1467,20 @@ class CoreShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Theme(
     data: homePilotTheme(Theme.of(context)),
-    child: Builder(builder: _buildShell),
+    child: showsAiAction && auth?.offline != true
+        ? AssistantHost(
+            key: ValueKey((auth!.active!.userId, auth!.active!.clinicId, auth!.active!.role)),
+            scope: '${auth!.active!.userId}:${auth!.active!.clinicId}',
+            module: model.screen,
+            openMain: () => model.navigate('Asistente IA'),
+            chat: AiScreen(
+              repository: ai!,
+              member: auth!.active!,
+              preferredProvider: experience?.defaultAiProvider,
+            ),
+            child: Builder(builder: _buildShell),
+          )
+        : Builder(builder: _buildShell),
   );
 
   /// Si la barra lleva el boton de cuenta.
@@ -1668,8 +1682,13 @@ class CoreShell extends StatelessWidget {
   ];
 
   Widget _buildShell(BuildContext context) => PopScope(
-    canPop: model.screen == 'Inicio',
+    canPop: model.screen == 'Inicio' && AssistantHost.of(context)?.panel != true,
     onPopInvokedWithResult: (didPop, result) {
+      final assistant = AssistantHost.of(context);
+      if (!didPop && assistant?.panel == true) {
+        assistant!.minimize();
+        return;
+      }
       if (!didPop) model.navigate('Inicio');
     },
     child: Scaffold(
@@ -1827,7 +1846,7 @@ class CoreShell extends StatelessWidget {
           bottomNavigation(context),
         ],
       ),
-      body: _sheet(
+      body: AssistantStage(child: _sheet(
         context,
         SafeArea(
         child: Center(
@@ -2532,12 +2551,8 @@ class CoreShell extends StatelessWidget {
                           'Las estadísticas y el respaldo requieren conexión y permiso vigente.',
                         )
                 else if (model.screen == 'Asistente IA')
-                  ai != null && auth?.active != null && auth?.offline != true
-                      ? AiScreen(
-                          repository: ai!,
-                          member: auth!.active!,
-                          preferredProvider: experience?.defaultAiProvider,
-                        )
+                  showsAiAction && auth?.offline != true
+                      ? const SizedBox.shrink()
                       : const Text('El asistente requiere cuenta y conexión.')
                 else if (model.screen == 'Planes')
                   subscriptions != null &&
@@ -2599,7 +2614,7 @@ class CoreShell extends StatelessWidget {
           ),
         ),
         ),
-      ),
+      )),
     ),
   );
 
@@ -2967,6 +2982,7 @@ class CoreShell extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 20),
+      const AssistantPreferences(),
       if (canCustomizeDashboard) ...[
         VetCard(
           child: ListTile(

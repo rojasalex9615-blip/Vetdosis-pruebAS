@@ -7,8 +7,31 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private val assistant by lazy { AssistantAccess(this) }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        assistant.receive(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AssistantOverlayService.foreground(true)
+    }
+
+    override fun onStop() {
+        AssistantOverlayService.foreground(false)
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (!isChangingConfigurations) assistant.stop()
+        super.onDestroy()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        assistant.bind(flutterEngine)
         ClinicalDraftChannel.register(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vetdosis/contact_actions")
             .setMethodCallHandler { call, result ->
