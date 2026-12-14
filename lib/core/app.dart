@@ -1619,7 +1619,7 @@ class CoreShell extends StatelessWidget {
     );
   }
 
-  Widget? _calculationActionButton(BuildContext context) {
+  bool get _showsCalculationAction {
     final available =
         allowed('Cálculo rápido') ||
         allowed('Operaciones de dosis') ||
@@ -1635,9 +1635,11 @@ class CoreShell extends StatelessWidget {
       'Exóticos',
       'Dashboard Exóticos',
     };
-    if (auth?.active == null || !available || hidden.contains(model.screen)) {
-      return null;
-    }
+    return auth?.active != null && available && !hidden.contains(model.screen);
+  }
+
+  Widget? _calculationActionButton(BuildContext context) {
+    if (!_showsCalculationAction) return null;
     return AccentGlow(
       color: VetColors.violet,
       radius: 16,
@@ -1966,17 +1968,9 @@ class CoreShell extends StatelessWidget {
           ),
         ),
       ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_calculationActionButton(context) case final button?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-              child: Align(alignment: Alignment.centerRight, child: button),
-            ),
-          bottomNavigation(context),
-        ],
-      ),
+      bottomNavigationBar: bottomNavigation(context),
+      floatingActionButton: _calculationActionButton(context),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: AssistantStage(child: _sheet(
         context,
         SafeArea(
@@ -1990,7 +1984,14 @@ class CoreShell extends StatelessWidget {
                 selectedBranch,
                 model.screen,
               )),
-              padding: const EdgeInsets.all(24),
+              // The list scrolls behind the floating button; its last row
+              // can still be scrolled fully above the button.
+              padding: EdgeInsets.fromLTRB(
+                24,
+                24,
+                24,
+                _showsCalculationAction ? 96 : 24,
+              ),
               // One page owns these stateful sections and their models. Keep
               // them mounted while scrolling instead of lazily disposing a
               // section and reusing its already-disposed model on return.

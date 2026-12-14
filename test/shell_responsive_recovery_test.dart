@@ -111,7 +111,7 @@ void main() {
   }
 
   testWidgets(
-    '320 dp enlarged shell reserves title space and keeps the ray outside content',
+    '320 dp enlarged shell keeps the ray floating without a solid strip',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(320, 1100);
@@ -158,10 +158,16 @@ void main() {
       );
       final ray = find.byType(FloatingActionButton);
       expect(ray, findsOneWidget);
+      final list = find.byType(ListView).first;
+      final shell = tester.widget<Scaffold>(find.byType(Scaffold).first);
+      expect(shell.floatingActionButton, isNotNull);
+      expect(shell.bottomNavigationBar, isA<NavigationBar>());
       expect(
-        tester.getBottomLeft(find.byType(ListView).first).dy,
-        lessThanOrEqualTo(tester.getTopLeft(ray).dy),
+        tester.getBottomLeft(list).dy,
+        greaterThan(tester.getTopLeft(ray).dy),
       );
+      final padding = tester.widget<ListView>(list).padding! as EdgeInsets;
+      expect(padding.bottom, greaterThanOrEqualTo(tester.getSize(ray).height));
       await tester.pumpWidget(const SizedBox());
       core.dispose();
       auth.dispose();
