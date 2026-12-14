@@ -41,6 +41,12 @@ class BrokenStock implements InventoryRepository {
       null;
 }
 
+class TimezoneStock extends BrokenStock {
+  @override
+  Future<dynamic> read(String command, Map<String, dynamic> args) async =>
+      {'timezone': 'America/Mexico_City'};
+}
+
 ClinicMembership member(ClinicRole role) => ClinicMembership(
   clinicId: 'clinic-A',
   clinicName: 'Clínica A',
@@ -210,7 +216,8 @@ void main() {
     final model = DashboardViewModel(
       member: member(ClinicRole.admin),
       operations: Agenda(),
-    )..stock = {'timezone': 'America/Mexico_City'};
+      inventory: TimezoneStock(),
+    );
 
     await tester.pumpWidget(
       MaterialApp(
