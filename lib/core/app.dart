@@ -1508,7 +1508,7 @@ class CoreShell extends StatelessWidget {
     );
   }
 
-  Widget? _calculationActionButton(BuildContext context) {
+  bool get _showsCalculationAction {
     final available =
         allowed('Cálculo rápido') ||
         allowed('Operaciones de dosis') ||
@@ -1524,9 +1524,11 @@ class CoreShell extends StatelessWidget {
       'Exóticos',
       'Dashboard Exóticos',
     };
-    if (auth?.active == null || !available || hidden.contains(model.screen)) {
-      return null;
-    }
+    return auth?.active != null && available && !hidden.contains(model.screen);
+  }
+
+  Widget? _calculationActionButton(BuildContext context) {
+    if (!_showsCalculationAction) return null;
     return AccentGlow(
       color: VetColors.violet,
       radius: 16,
@@ -1592,10 +1594,30 @@ class CoreShell extends StatelessWidget {
   }
 
   List<Widget> _headerActions(BuildContext context) => [
-    if (showsSearchAction)
+    if (showsSearchAction && !_compactHeader(context))
       IconButton(
         tooltip: 'Buscar en la clínica',
-        icon: const Icon(VetIcons.search),
+        icon: _neu(context)
+            ? Container(
+                key: const ValueKey('shell-search-plate'),
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: neuShadows(
+                    Theme.of(context).brightness == Brightness.dark,
+                    depth: .5,
+                  ),
+                ),
+                child: Icon(
+                  VetIcons.search,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              )
+            : const Icon(VetIcons.search),
         onPressed: () => openUniversalSearch(context),
       ),
     if (showsAccountAction)
@@ -1659,6 +1681,11 @@ class CoreShell extends StatelessWidget {
       ),
   ];
 
+  List<Widget> _sizedHeaderActions(BuildContext context) => [
+    for (final action in _headerActions(context))
+      SizedBox.square(dimension: 48, child: action),
+  ];
+
   Widget _buildShell(BuildContext context) => PopScope(
     canPop: model.screen == 'Inicio',
     onPopInvokedWithResult: (didPop, result) {
@@ -1708,15 +1735,21 @@ class CoreShell extends StatelessWidget {
                 screen: _shellTitle,
                 clinic: auth?.active?.clinicName,
               ),
-        actions: _compactHeader(context) ? const [] : _headerActions(context),
+        actions: _compactHeader(context)
+            ? const []
+            : _sizedHeaderActions(context),
         bottom: _compactHeader(context)
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(48),
                 child: SizedBox(
                   height: 48,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: _headerActions(context),
+                  child: SafeArea(
+                    top: false,
+                    bottom: false,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: _sizedHeaderActions(context),
+                    ),
                   ),
                 ),
               )
@@ -1748,6 +1781,17 @@ class CoreShell extends StatelessWidget {
                 ),
                 const Divider(),
               ],
+              if (_compactHeader(context) && showsSearchAction)
+                Builder(
+                  builder: (drawerContext) => ListTile(
+                    leading: const Icon(VetIcons.search),
+                    title: const Text('Buscar en la clínica'),
+                    onTap: () {
+                      Scaffold.of(drawerContext).closeDrawer();
+                      openUniversalSearch(context);
+                    },
+                  ),
+                ),
               if (auth?.active != null)
                 Builder(builder: (pendingContext) => ListTile(
                   leading: const Icon(VetIcons.inbox),
@@ -1808,17 +1852,9 @@ class CoreShell extends StatelessWidget {
           ),
         ),
       ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_calculationActionButton(context) case final button?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-              child: Align(alignment: Alignment.centerRight, child: button),
-            ),
-          bottomNavigation(context),
-        ],
-      ),
+      bottomNavigationBar: bottomNavigation(context),
+      floatingActionButton: _calculationActionButton(context),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: _sheet(
         context,
         SafeArea(
@@ -1832,7 +1868,14 @@ class CoreShell extends StatelessWidget {
                 selectedBranch,
                 model.screen,
               )),
-              padding: const EdgeInsets.all(24),
+              // The list scrolls behind the floating button; its last row
+              // can still be scrolled fully above the button.
+              padding: EdgeInsets.fromLTRB(
+                24,
+                24,
+                24,
+                _showsCalculationAction ? 96 : 24,
+              ),
               // One page owns these stateful sections and their models. Keep
               // them mounted while scrolling instead of lazily disposing a
               // section and reusing its already-disposed model on return.

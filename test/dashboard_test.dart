@@ -41,6 +41,12 @@ class BrokenStock implements InventoryRepository {
       null;
 }
 
+class TimezoneStock extends BrokenStock {
+  @override
+  Future<dynamic> read(String command, Map<String, dynamic> args) async =>
+      {'timezone': 'America/Mexico_City'};
+}
+
 ClinicMembership member(ClinicRole role) => ClinicMembership(
   clinicId: 'clinic-A',
   clinicName: 'Clínica A',
@@ -200,6 +206,54 @@ void main() {
       model.dispose();
     },
   );
+  testWidgets('Inicio alinea la zona horaria con el selector de citas', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 1000);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final model = DashboardViewModel(
+      member: member(ClinicRole.admin),
+      operations: Agenda(),
+      inventory: TimezoneStock(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DashboardScreen(
+              model: model,
+              homePilot: true,
+              onNavigate: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final zone = find.text('Ciudad de México (CST)');
+    final period = find.byTooltip('Periodo: Hoy');
+    await tester.ensureVisible(period);
+    expect(tester.getRect(zone).right, lessThan(tester.getRect(period).left));
+    expect(tester.getCenter(zone).dy, closeTo(tester.getCenter(period).dy, 1));
+    await tester.tap(period);
+    await tester.pumpAndSettle();
+    final week = find.widgetWithText(PopupMenuItem<int>, 'Semana');
+    expect(week, findsOneWidget);
+    await tester.tap(week);
+    await tester.pumpAndSettle();
+    final row = find.ancestor(of: zone, matching: find.byType(Row)).first;
+    expect(
+      find.descendant(of: row, matching: find.byTooltip('Periodo: Semana')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Inicio identifica solo la clínica activa', (tester) async {
     SharedPreferences.setMockInitialValues({});
     Future<void> showClinic(String id, String name) async {
