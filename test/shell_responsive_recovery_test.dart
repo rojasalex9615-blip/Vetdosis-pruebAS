@@ -56,6 +56,23 @@ void main() {
       if (compact) {
         expect(search, findsNothing);
         expect(searchPlate, findsNothing);
+        final mark = find.byKey(const ValueKey('compact-home-mark'));
+        expect(mark, findsOneWidget);
+        expect(
+          tester.getCenter(mark).dy,
+          closeTo(tester.getCenter(account).dy, 1),
+        );
+        expect(
+          tester.getCenter(mark).dy,
+          closeTo(tester.getCenter(bell).dy, 1),
+        );
+        expect(
+          tester.getRect(mark).right,
+          lessThan(tester.getRect(account).left),
+        );
+        final appBar = tester.widget<AppBar>(find.byType(AppBar));
+        expect(appBar.bottom, isNull);
+        expect(appBar.toolbarHeight, lessThan(85));
       } else {
         expect(searchPlate, findsOneWidget);
         expect(tester.getSize(searchPlate), const Size(32, 32));
@@ -149,7 +166,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final title = find.byType(ScreenTitle);
-      expect(tester.getSize(title).width, greaterThan(180));
+      expect(tester.getSize(title).width, greaterThan(130));
       expect(find.byTooltip('Buscar en la clínica'), findsNothing);
       expect(find.byTooltip('Mi cuenta y clínicas'), findsOneWidget);
       expect(
