@@ -56,3 +56,15 @@ test('Provider diagnostics accept only documented codes and never echo arbitrary
  }
  assert.equal(safeProviderErrorCode('openai',{error:{code:'1302'}}),null);
 });
+
+ test('Starter help explicitly allows stable Gemini 3.1 Flash-Lite with bounded output', async()=>{
+ const {starterRuntime,limitedHelpRequest}=await import('../functions/_shared/starter_help.mjs');
+ const env={STARTER_AI_PROVIDER:'google',STARTER_AI_MODEL:'gemini-3.1-flash-lite',STARTER_AI_API_KEY:'synthetic-only',STARTER_AI_FREE_TIER_REVIEWED:'true'};
+ const cfg=starterRuntime(k=>env[k]);assert.equal(cfg.model,'gemini-3.1-flash-lite');
+ const r=limitedHelpRequest(providerRequest(cfg.provider,cfg.key,cfg.model,[{role:'user',content:'Synthetic help'}]),cfg.provider,cfg.model);
+ assert.equal(r.url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent');
+ assert.deepEqual(r.body.generationConfig,{maxOutputTokens:1024,thinkingConfig:{thinkingLevel:'MINIMAL'}});
+ assert.equal(r.headers['x-goog-api-key'],'synthetic-only');assert.ok(!JSON.stringify(r.body).includes('synthetic-only'));
+ assert.equal(starterRuntime(k=>({...env,STARTER_AI_MODEL:'gemini-3.1-pro-preview'})[k]),null);
+ assert.equal(starterRuntime(k=>({...env,STARTER_AI_FREE_TIER_REVIEWED:'false'})[k]),null);
+ });
