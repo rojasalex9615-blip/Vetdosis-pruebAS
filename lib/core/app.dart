@@ -1579,7 +1579,12 @@ class CoreShell extends StatelessWidget {
     final clinicHeight =
         scaler.scale(theme.textTheme.labelSmall?.fontSize ?? 11) * 1.4;
     if (compact && model.screen == 'Inicio') {
-      return math.max(58, scaler.scale(15) * 1.2 + clinicHeight + 10);
+      return math.max(
+        58,
+        scaler.scale(_compactBrandStyle(theme).fontSize ?? 14) * 1.2 +
+            clinicHeight +
+            10,
+      );
     }
     final style =
         theme.appBarTheme.titleTextStyle ??
@@ -1603,6 +1608,12 @@ class CoreShell extends StatelessWidget {
     return math.max(compact ? 58 : 68, titleHeight + clinicHeight + 16);
   }
 
+  TextStyle _compactBrandStyle(ThemeData theme) =>
+      (theme.textTheme.titleSmall ?? const TextStyle(fontSize: 14)).copyWith(
+        height: 1.2,
+        fontWeight: FontWeight.w700,
+      );
+
   Widget _compactHomeBrand(BuildContext context) {
     final theme = Theme.of(context);
     final clinic = auth?.active?.clinicName;
@@ -1623,11 +1634,7 @@ class CoreShell extends StatelessWidget {
                 'VetDosis Pro',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontSize: 15,
-                  height: 1.2,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: _compactBrandStyle(theme),
               ),
               if (clinic != null)
                 Text(
