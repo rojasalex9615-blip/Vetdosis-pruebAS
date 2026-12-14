@@ -153,6 +153,7 @@ Deno.serve(async (req) => {
         messages,
       ),
       runtime.provider,
+      runtime.model,
     );
     const headers = new Headers();
     for (const [k, v] of Object.entries(request.headers)) {
