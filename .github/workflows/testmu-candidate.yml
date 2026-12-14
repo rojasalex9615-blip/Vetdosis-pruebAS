@@ -1,4 +1,4 @@
-name: VetDosis beta firmada 24b4b56 (solo artefacto)
+name: VetDosis beta firmada d11ee54 (solo artefacto)
 on:
   push:
     branches: [qa/vetdosis-signed-20261213]
@@ -10,12 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
-      SOURCE_SHA: 24b4b56bda44993a3de441d3cf64c3292bddd51d
+      SOURCE_SHA: d11ee54e80f4cd689a89e42ab9d7e7170824d275
       ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 24b4b56bda44993a3de441d3cf64c3292bddd51d
+          ref: d11ee54e80f4cd689a89e42ab9d7e7170824d275
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -80,7 +80,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: vetdosis-beta-24b4b56-arm64
+          name: vetdosis-beta-d11ee54-arm64
           path: |
             build/app/outputs/flutter-apk/app-beta-release.apk
             build/app/outputs/flutter-apk/BUILD-INFO.json
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: vetdosis-beta-24b4b56-diagnostico
+          name: vetdosis-beta-d11ee54-diagnostico
           path: /tmp/testmu-tests.txt
           if-no-files-found: ignore
           retention-days: 7
