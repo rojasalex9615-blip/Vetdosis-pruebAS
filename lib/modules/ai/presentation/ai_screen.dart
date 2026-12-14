@@ -56,6 +56,8 @@ class _AiScreenState extends State<AiScreen> {
   int shownMessages = 0;
   String? connection, model;
   List<Map<String, dynamic>> modelOptions = [];
+  bool modelsLoading = false;
+  bool modelLoadFailed = false;
   bool working = false,
       sending = false,
       personal = false,
@@ -225,7 +227,7 @@ class _AiScreenState extends State<AiScreen> {
   }
 
   Future<void> key() async {
-    final controller = TextEditingController();
+    String credential = '';
     String provider = 'google', scope = 'personal';
     try {
       final accepted = await showDialog<bool>(
@@ -266,7 +268,7 @@ class _AiScreenState extends State<AiScreen> {
                       onChanged: (v) => set(() => scope = v!),
                     ),
                   TextField(
-                    controller: controller,
+                    onChanged: (value) => credential = value,
                     obscureText: true,
                     enableSuggestions: false,
                     autocorrect: false,
@@ -293,20 +295,19 @@ class _AiScreenState extends State<AiScreen> {
           ),
         ),
       );
-      if (accepted != true) return;
+      if (accepted != true || !mounted) return;
       await run(() async {
         await widget.repository.saveKey(
           provider,
           scope,
           widget.member.clinicId,
-          controller.text.trim(),
+          credential.trim(),
         );
-        controller.clear();
+        credential = '';
         await vm.load();
       });
     } finally {
-      controller.clear();
-      controller.dispose();
+      credential = '';
     }
   }
 
@@ -564,6 +565,8 @@ class _AiScreenState extends State<AiScreen> {
           !consent ||
           connection == null ||
           model == null ||
+          !vm.rows('connections').any((c) => c['id'] == connection) ||
+          !modelOptions.any((m) => m['id'] == model) ||
           composer.text.trim().isEmpty);
 
   Future<void> sendMessage() async {
@@ -599,6 +602,30 @@ class _AiScreenState extends State<AiScreen> {
     return '${aiProviderLabels[c['provider']] ?? c['provider']} · $model';
   }
 
+  Future<void> chooseConnection(String id, VoidCallback refresh) async {
+    if (working || modelsLoading) return;
+    setState(() {
+      connection = id;
+      model = null;
+      modelOptions = [];
+      modelsLoading = true;
+      modelLoadFailed = false;
+      consent = false;
+      operation = newOperationId();
+    });
+    refresh();
+    try {
+      final models = await widget.repository.models(id);
+      if (mounted) setState(() => modelOptions = models);
+    } catch (_) {
+      // Never show provider error bodies, keys or failed model IDs.
+      if (mounted) setState(() => modelLoadFailed = true);
+    } finally {
+      if (mounted) setState(() => modelsLoading = false);
+      refresh();
+    }
+  }
+
   /// Proveedor, modelo, contexto y acciones del chat. Viven en una hoja para
   /// que la conversación quede limpia; el contrato de privacidad es el mismo.
   Future<void> openOptions() async {
@@ -616,6 +643,8 @@ class _AiScreenState extends State<AiScreen> {
           }
 
           final theme = Theme.of(sheetContext);
+          final connections = vm.rows('connections');
+          final selected = connections.any((c) => c['id'] == connection);
           return SafeArea(
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -637,78 +666,109 @@ class _AiScreenState extends State<AiScreen> {
                       ),
                     ),
                   if (own) ...[
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      key: ValueKey(connection),
-                      initialValue:
-                          vm
-                              .rows('connections')
-                              .any((c) => c['id'] == connection)
-                          ? connection
-                          : null,
-                      decoration: const InputDecoration(
-                        labelText: 'Proveedor / clave para esta solicitud',
-                      ),
-                      items: [
-                        for (final c in vm.rows('connections'))
-                          DropdownMenuItem(
-                            value: c['id'] as String,
-                            child: Text(
-                              '${aiProviderLabels[c['provider']] ?? c['provider']} · ${aiScopeLabel(c['scope'])}',
+                    if (connections.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          'Aún no hay proveedores conectados. Agrega una clave para elegir el modelo.',
+                        ),
+                      )
+                    else
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        key: ValueKey(connection),
+                        initialValue: selected ? connection : null,
+                        decoration: const InputDecoration(labelText: 'Proveedor'),
+                        items: [
+                          for (final c in connections)
+                            DropdownMenuItem(
+                              value: c['id'] as String,
+                              child: Text(
+                                '${aiProviderLabels[c['provider']] ?? c['provider']} · ${aiScopeLabel(c['scope'])}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                      ],
-                      onChanged: working
-                          ? null
-                          : (id) async {
-                              await run(() async {
+                        ],
+                        onChanged: working || modelsLoading
+                            ? null
+                            : (id) {
+                                if (id != null) chooseConnection(id, refresh);
+                              },
+                      ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: working || modelsLoading
+                            ? null
+                            : () async {
+                                await key();
+                                refresh();
+                              },
+                        icon: const Icon(Icons.vpn_key_outlined),
+                        label: const Text('Agregar proveedor / clave'),
+                      ),
+                    ),
+                    if (modelsLoading)
+                      const LinearProgressIndicator(
+                        semanticsLabel: 'Cargando modelos',
+                      ),
+                    if (selected && modelOptions.isNotEmpty) ...[
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        key: ValueKey('$connection:$model'),
+                        initialValue: model,
+                        decoration: const InputDecoration(labelText: 'Modelo'),
+                        items: [
+                          for (final m in modelOptions)
+                            DropdownMenuItem(
+                              value: m['id'] as String,
+                              child: Text(
+                                m['name'] as String,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: working
+                            ? null
+                            : (v) {
                                 setState(() {
-                                  connection = id;
-                                  model = null;
-                                  modelOptions = [];
+                                  model = v;
                                   consent = false;
                                   operation = newOperationId();
                                 });
-                                final models = await widget.repository.models(
-                                  id!,
-                                );
-                                if (mounted) {
-                                  setState(() => modelOptions = models);
-                                }
-                              });
-                              refresh();
-                            },
-                    ),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      key: ValueKey('$connection:$model'),
-                      initialValue: model,
-                      decoration: const InputDecoration(
-                        labelText:
-                            'Modelo del proveedor; disponibilidad según tu cuenta',
+                                refresh();
+                              },
                       ),
-                      items: [
-                        for (final m in modelOptions)
-                          DropdownMenuItem(
-                            value: m['id'] as String,
-                            child: Text(
-                              m['name'] as String,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                      ],
-                      onChanged: working
-                          ? null
-                          : (v) {
-                              setState(() {
-                                model = v;
-                                consent = false;
-                                operation = newOperationId();
-                              });
-                              refresh();
-                            },
-                    ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Los modelos disponibles dependen de tu cuenta del proveedor.',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ] else if (!modelsLoading && selected) ...[
+                      Text(
+                        modelLoadFailed
+                            ? 'No se pudieron cargar los modelos. Revisa la conexión o la clave.'
+                            : 'El proveedor no devolvió modelos disponibles para esta cuenta.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: working
+                              ? null
+                              : () => chooseConnection(connection!, refresh),
+                          child: const Text('Volver a consultar modelos'),
+                        ),
+                      ),
+                    ] else if (!modelsLoading && connections.isNotEmpty)
+                      Text(
+                        'Elige un proveedor para ver sus modelos disponibles.',
+                        style: theme.textTheme.bodySmall,
+                      ),
                     CheckboxListTile(
                       value: personal,
                       onChanged: working
