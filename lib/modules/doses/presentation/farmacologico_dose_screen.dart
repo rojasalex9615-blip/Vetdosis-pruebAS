@@ -71,6 +71,7 @@ class _FarmacologicoDoseLoaderState extends State<FarmacologicoDoseLoader> {
       return FarmacologicoDoseScreen(
         catalog: catalog,
         embedded: widget.embedded,
+        simple: true,
         recordedWeight: widget.recordedWeight,
         pesoDelExpediente: widget.pesoDelExpediente,
         onChoosePatient: widget.onChoosePatient,
@@ -95,6 +96,7 @@ class FarmacologicoDoseScreen extends StatefulWidget {
     this.onChoosePatient,
     this.validateRecordedWeight,
     this.embedded = false,
+    this.simple = false,
     this.records,
     this.actorId,
     this.patient,
@@ -103,6 +105,7 @@ class FarmacologicoDoseScreen extends StatefulWidget {
 
   final FarmacologicoCatalog catalog;
   final bool embedded;
+  final bool simple;
 
   /// Pautas comerciales: solo para ofrecer la concentración del empaque cuando
   /// el dato es inequívoco. No aportan dosis.
@@ -145,6 +148,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
   bool _guardando = false;
   DoseRecordStore? get _registros => widget.records;
   bool? _pesoVigente;
+  bool _showVolumeConversion = false;
   int _revision = 0;
 
   @override
@@ -221,6 +225,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
   }) {
     _principio = principio;
     _pauta = pauta;
+    _showVolumeConversion = false;
     _graduacion = null;
     _concentracion.clear();
     _guardado = null;
@@ -511,6 +516,19 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
               'Elige la especie. Las pautas cambian con el paciente, así que '
               'no se muestran dosis hasta saber de qué especie se trata.',
             )
+          else if (widget.simple && _principio != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(_principio!.nombre),
+              subtitle: const Text('Principio activo'),
+              trailing: TextButton(
+                onPressed: () {
+                  _query = '';
+                  _elegirEspecie(_especie);
+                },
+                child: const Text('Cambiar'),
+              ),
+            )
           else ...[
             TextField(
               controller: _busqueda,
@@ -563,7 +581,7 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
             if (principios.length > 25)
               Text('Escribe para acotar: hay ${principios.length}.'),
           ],
-          if (_principio != null) ...[
+          if (_principio != null && (!widget.simple || _pauta == null)) ...[
             const Divider(),
             Text(
               'Pautas de ${_principio!.nombre} en $_especie',
@@ -609,6 +627,20 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
               ),
           ],
           if (_pauta != null) ...[
+            if (widget.simple)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  _pauta!.indicacion.isEmpty ? 'Sin indicación' : _pauta!.indicacion,
+                ),
+                subtitle: Text('${_pauta!.dosisTexto}\n${_pauta!.citaVisible}'),
+                trailing: TextButton(
+                  onPressed: () => setState(() {
+                    _reiniciarSeleccion(principio: _principio);
+                  }),
+                  child: const Text('Cambiar pauta'),
+                ),
+              ),
             const Divider(),
             Text('Peso del paciente', style: theme.textTheme.titleMedium),
             const SizedBox(height: 16),
@@ -677,7 +709,29 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                   ),
                 ),
               ),
-              if (_pauta!.porMasa) ...[
+              if (_pauta!.porMasa && widget.simple) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(() {
+                      _showVolumeConversion = !_showVolumeConversion;
+                      if (!_showVolumeConversion) {
+                        _concentracion.clear();
+                        _graduacion = null;
+                        _guardado = null;
+                      }
+                    }),
+                    child: Text(
+                      _showVolumeConversion
+                          ? 'Ocultar conversión'
+                          : 'Convertir a mL (opcional)',
+                    ),
+                  ),
+                ),
+              ],
+              if (_pauta!.porMasa &&
+                  (!widget.simple || _showVolumeConversion)) ...[
                 const SizedBox(height: 16),
                 Text(
                   'Concentración del empaque',

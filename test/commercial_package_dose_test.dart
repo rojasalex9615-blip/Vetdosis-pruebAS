@@ -112,14 +112,14 @@ void main() {
     expect(() => blank.calculate(Quantity.parse('10')), throwsFormatException);
   });
 
-  testWidgets('Commercial tab identifies itself as package-based', (
+  testWidgets('La entrada manual se identifica como cálculo de dosis avanzado', (
     tester,
   ) async {
     await tester.pumpWidget(
       const MaterialApp(home: CommercialPackageDoseScreen()),
     );
-    expect(find.text('Dosis comercial'), findsOneWidget);
-    expect(find.text('Dosificar según el empaque'), findsOneWidget);
+    expect(find.text('Cálculo de dosis avanzado'), findsOneWidget);
+    expect(find.text('Datos de la pauta'), findsOneWidget);
     expect(
       find.textContaining(
         'Cálculo manual: sin dosis precargada del Vademécum.',
