@@ -26,13 +26,13 @@ enum CalculationQuickAction {
     VetIcons.pills,
   ),
   commercial(
-    'Por nombre comercial',
-    'Consulta la pauta y presentación de la marca',
+    'Cálculo de dosis avanzado',
+    'Introduce los datos de una pauta o consulta el empaque del fabricante',
     VetIcons.medicineBottle,
   ),
   activeIngredient(
     'Por principio activo',
-    'Consulta el catálogo bibliográfico y sus fuentes',
+    'Especie, principio activo, pauta y peso',
     VetIcons.pills,
   ),
   clinicalTools(

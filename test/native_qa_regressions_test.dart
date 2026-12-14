@@ -165,6 +165,66 @@ void main() {
     },
   );
 
+  testWidgets('principio activo sencillo calcula sin pedir concentración', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 1000);
+    addTearDown(tester.view.reset);
+    final fake = FarmacologicoCatalog(
+      version: 'qa',
+      principios: [
+        PrincipioActivo.read({
+          'id': 'qa',
+          'principio_activo': 'Activo QA',
+        }),
+      ],
+      pautas: [
+        PautaFarmacologica.read({
+          'id': 'qa00',
+          'id_farmaco': 'qa',
+          'especie': 'Perro',
+          'especies': ['Perro'],
+          'indicacion': 'Indicación sintética',
+          'base_calculo': 'masa',
+          'dosis_min': 1,
+          'unidad_original': 'mg/kg',
+          'titulo': 'Fuente QA',
+        }),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FarmacologicoDoseScreen(catalog: fake, simple: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Especie'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Perro').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Activo QA'));
+    await tester.pumpAndSettle();
+    final indication = find.text('Indicación sintética');
+    await tester.ensureVisible(indication);
+    await tester.tap(indication);
+    await tester.pumpAndSettle();
+    final weight = find.widgetWithText(TextField, 'Peso en kg');
+    await tester.ensureVisible(weight);
+    await tester.enterText(weight, '2');
+    await tester.pumpAndSettle();
+    expect(find.text('2 mg'), findsOneWidget);
+    expect(find.text('Buscar principio activo'), findsNothing);
+    expect(find.text('Concentración en mg/mL'), findsNothing);
+    final conversion = find.text('Convertir a mL (opcional)');
+    await tester.ensureVisible(conversion);
+    await tester.tap(conversion);
+    await tester.pumpAndSettle();
+    expect(find.text('Concentración en mg/mL'), findsOneWidget);
+  });
+
   testWidgets('hospital actions use full width at 320 dp and enlarged text', (
     tester,
   ) async {

@@ -348,7 +348,9 @@ class _CommercialPackageDoseScreenState
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          preloadedPauta == null ? 'Cálculo completo' : 'Pauta del empaque',
+          preloadedPauta == null
+              ? 'Cálculo de dosis avanzado'
+              : 'Pauta del empaque',
         ),
       ),
       body: SingleChildScrollView(
@@ -359,7 +361,9 @@ class _CommercialPackageDoseScreenState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Dosificar según el empaque',
+                preloadedPauta == null
+                    ? 'Datos de la pauta'
+                    : 'Dosificar según el empaque',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               if (preloadedPauta != null) ...[
@@ -371,11 +375,12 @@ class _CommercialPackageDoseScreenState
                 ),
               ],
               const SizedBox(height: 8),
-              const Text(
-                'La pauta pertenece a la formulación y presentación específica '
-                'del laboratorio. No se sustituye por la dosis general del '
-                'principio activo.',
-              ),
+              if (preloadedPauta != null)
+                const Text(
+                  'La pauta pertenece a la formulación y presentación específica '
+                  'del laboratorio. No se sustituye por la dosis general del '
+                  'principio activo.',
+                ),
               if (preloadedPauta != null)
                 const Text(
                   'Pauta precargada para revisión. Coteja todos los datos con '
@@ -386,7 +391,7 @@ class _CommercialPackageDoseScreenState
                 Text(
                   'Cálculo manual: sin dosis precargada del Vademécum. Escribe '
                   'el nombre comercial o el principio activo y transcribe la '
-                  'posología del empaque.',
+                  'posología de la fuente que estás usando.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
