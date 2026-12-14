@@ -881,20 +881,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             if (m.canSummarize('agenda') && routeVisible('Agenda')) ...[
               panel('Citas del periodo', 'Agenda', [
-                GlowPeriodSelector(
-                  value: appointmentsPeriod,
-                  onChanged: (value) => setState(
-                    () => appointmentsPeriod = value ?? ViewPeriod.today,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  m.clinicTimezone == null
-                      ? 'Día y horas del teléfono'
-                      : VetFormat.timezone(m.clinicTimezone),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Text(
+                        m.clinicTimezone == null
+                            ? 'Día y horas del teléfono'
+                            : VetFormat.timezone(m.clinicTimezone),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 4,
+                      child: GlowPeriodSelector(
+                        value: appointmentsPeriod,
+                        onChanged: (value) => setState(
+                          () => appointmentsPeriod = value ?? ViewPeriod.today,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 unavailable(
                   'Agenda',
