@@ -241,7 +241,15 @@ void main() {
     expect(tester.getCenter(zone).dy, closeTo(tester.getCenter(period).dy, 1));
     await tester.tap(period);
     await tester.pumpAndSettle();
-    expect(find.text('Semana'), findsOneWidget);
+    final week = find.widgetWithText(PopupMenuItem<int>, 'Semana');
+    expect(week, findsOneWidget);
+    await tester.tap(week);
+    await tester.pumpAndSettle();
+    final row = find.ancestor(of: zone, matching: find.byType(Row)).first;
+    expect(
+      find.descendant(of: row, matching: find.byTooltip('Periodo: Semana')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
