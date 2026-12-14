@@ -1703,7 +1703,7 @@ class CoreShell extends StatelessWidget {
   }
 
   List<Widget> _headerActions(BuildContext context) => [
-    if (showsSearchAction)
+    if (showsSearchAction && !_compactHeader(context))
       IconButton(
         tooltip: 'Buscar en la clínica',
         icon: _neu(context)
@@ -1895,6 +1895,17 @@ class CoreShell extends StatelessWidget {
                 ),
                 const Divider(),
               ],
+              if (_compactHeader(context) && showsSearchAction)
+                Builder(
+                  builder: (drawerContext) => ListTile(
+                    leading: const Icon(VetIcons.search),
+                    title: const Text('Buscar en la clínica'),
+                    onTap: () {
+                      Scaffold.of(drawerContext).closeDrawer();
+                      openUniversalSearch(context);
+                    },
+                  ),
+                ),
               if (auth?.active != null)
                 Builder(builder: (pendingContext) => ListTile(
                   leading: const Icon(VetIcons.inbox),

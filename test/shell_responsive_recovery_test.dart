@@ -51,12 +51,18 @@ void main() {
       final search = find.byTooltip('Buscar en la clínica');
       final account = find.byTooltip('Mi cuenta y clínicas');
       final bell = find.byTooltip('Notificaciones, ninguna nueva');
+      final compact = width < 380 || scale > 1.25;
       final searchPlate = find.byKey(const ValueKey('shell-search-plate'));
-      expect(searchPlate, findsOneWidget);
-      expect(tester.getSize(searchPlate), const Size(32, 32));
-      expect(tester.getCenter(searchPlate).dy, tester.getCenter(bell).dy);
+      if (compact) {
+        expect(search, findsNothing);
+        expect(searchPlate, findsNothing);
+      } else {
+        expect(searchPlate, findsOneWidget);
+        expect(tester.getSize(searchPlate), const Size(32, 32));
+        expect(tester.getCenter(searchPlate).dy, tester.getCenter(bell).dy);
+      }
       final bounds = tester.getRect(find.byType(AppBar));
-      final hitTargets = [search, account, bell].map((action) {
+      final hitTargets = [if (!compact) search, account, bell].map((action) {
         expect(action.hitTestable(), findsOneWidget);
         final rect = tester.getRect(action);
         expect(rect.width, greaterThanOrEqualTo(48));
@@ -74,7 +80,18 @@ void main() {
       }
 
       for (var pass = 0; pass < 2; pass++) {
-        await tester.tap(search);
+        if (compact) {
+          await tester.tap(find.byType(DrawerButton));
+          await tester.pumpAndSettle();
+          final drawerSearch = find.descendant(
+            of: find.byType(Drawer),
+            matching: find.text('Buscar en la clínica'),
+          );
+          expect(drawerSearch.hitTestable(), findsOneWidget);
+          await tester.tap(drawerSearch);
+        } else {
+          await tester.tap(search);
+        }
         await tester.pumpAndSettle();
         expect(find.byType(TextField), findsOneWidget);
         final navigator = tester.state<NavigatorState>(find.byType(Navigator));
@@ -133,7 +150,7 @@ void main() {
       expect(tester.takeException(), isNull);
       final title = find.byType(ScreenTitle);
       expect(tester.getSize(title).width, greaterThan(180));
-      expect(find.byTooltip('Buscar en la clínica'), findsOneWidget);
+      expect(find.byTooltip('Buscar en la clínica'), findsNothing);
       expect(find.byTooltip('Mi cuenta y clínicas'), findsOneWidget);
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).labelBehavior,
