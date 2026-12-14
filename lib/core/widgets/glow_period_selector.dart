@@ -54,6 +54,35 @@ class GlowPeriodSelector extends StatelessWidget {
   final ViewPeriod? value;
   final ValueChanged<ViewPeriod?> onChanged;
   final bool allowAll;
+
+  String get _label => value?.label ?? 'Todas las consultadas';
+
+  TextStyle? _labelStyle(BuildContext context) =>
+      Theme.of(context).textTheme.labelSmall?.copyWith(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: readableOn(
+          VetColors.violet,
+          Theme.of(context).colorScheme.surface,
+          objetivo: 4.5,
+        ),
+      );
+
+  Size _labelSize(BuildContext context) {
+    final text = TextPainter(
+      text: TextSpan(text: _label, style: _labelStyle(context)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final size = text.size;
+    text.dispose();
+    return size;
+  }
+
+  /// Ideal width so a neighboring chart label can share the row when it fits.
+  double preferredWidth(BuildContext context) =>
+      math.min(math.max(_labelSize(context).width + 46, 88.0), 260.0);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -62,33 +91,23 @@ class GlowPeriodSelector extends StatelessWidget {
       theme.colorScheme.surface,
       objetivo: 4.5,
     );
-    final style = theme.textTheme.labelSmall?.copyWith(
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      color: purple,
-    );
-    final label = value?.label ?? 'Todas las consultadas';
+    final style = _labelStyle(context);
+    final label = _label;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final text = TextPainter(
-          text: TextSpan(text: label, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout();
         final available = constraints.hasBoundedWidth
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width - 48;
+        final textSize = _labelSize(context);
         final width = math.min(
-          math.max(text.width + 46, 88.0),
+          math.max(textSize.width + 46, 88.0),
           math.min(260.0, available),
         );
-        final textHeight = text.height;
-        text.dispose();
         return Align(
           alignment: Alignment.centerRight,
           child: SizedBox(
             width: width,
-            height: math.max(48, textHeight + 12),
+            height: math.max(48, textSize.height + 12),
             child: PopupMenuButton<int>(
               tooltip: 'Periodo: $label',
               padding: EdgeInsets.zero,

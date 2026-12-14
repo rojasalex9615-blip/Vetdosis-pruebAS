@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import '../../../vet_ui/vet_components.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/contrast.dart';
+import '../../../core/widgets/glow_period_selector.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import '../../../core/widgets/neu_identity.dart';
@@ -335,7 +338,7 @@ class HomeSummary extends StatelessWidget {
   final List<(String, String, IconData, Color)> metrics;
   final List<(String, int)>? activity;
   final String activityTitle;
-  final Widget? activitySelector;
+  final GlowPeriodSelector? activitySelector;
   @override
   Widget build(BuildContext context) => HomeSurface(
     child: Column(
@@ -435,11 +438,31 @@ class HomeSummary extends StatelessWidget {
         ),
         if (activity != null) ...[
           const SizedBox(height: 20),
-          if (activitySelector != null) ...[
-            activitySelector!,
-            const SizedBox(height: 12),
-          ],
-          Text(activityTitle, style: Theme.of(context).textTheme.bodySmall),
+          if (activitySelector case final selector?)
+            LayoutBuilder(
+              builder: (context, constraints) => Wrap(
+                key: const ValueKey('home-activity-period-line'),
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    activityTitle,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  SizedBox(
+                    width: math.min(
+                      selector.preferredWidth(context),
+                      constraints.maxWidth,
+                    ),
+                    child: selector,
+                  ),
+                ],
+              ),
+            )
+          else
+            Text(activityTitle, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
           if (activity!.every((day) => day.$2 == 0))
             Text(

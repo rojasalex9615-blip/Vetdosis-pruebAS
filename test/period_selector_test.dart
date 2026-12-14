@@ -63,6 +63,73 @@ void main() {
       },
     );
   }
+  for (final (width, scale) in [(480.0, 1.0), (320.0, 2.0)]) {
+    testWidgets(
+      'Statistics periods fit ${width}px with text scale $scale',
+      (t) async {
+        t.view.physicalSize = Size(width, 850);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final model = FixedDashboard(ClinicRole.admin);
+        await t.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: StatisticsPanel(model: model, statisticsOnly: true),
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        final header = find.byKey(const ValueKey('statistics-period-line'));
+        final segment = find.byType(SegmentedButton<StatisticsPeriod>);
+        if (scale == 1) {
+          expect(segment, findsOneWidget);
+          expect(
+            t.getCenter(find.text('Periodo')).dy,
+            moreOrLessEquals(t.getCenter(segment).dy),
+          );
+          for (final label in ['Semana', 'Mes', 'Año']) {
+            final finder = find.descendant(
+              of: header,
+              matching: find.text(label),
+            );
+            final text = t.widget<Text>(finder);
+            expect(text.softWrap, isFalse);
+            expect(text.maxLines, 1);
+          }
+          await t.tap(find.descendant(of: header, matching: find.text('Año')));
+          await t.pumpAndSettle();
+          expect(
+            t.widget<SegmentedButton<StatisticsPeriod>>(segment).selected,
+            {StatisticsPeriod.year},
+          );
+        } else {
+          expect(segment, findsNothing);
+          final compact = find.byTooltip('Periodo: Mes');
+          expect(t.getSize(compact).height, greaterThanOrEqualTo(48));
+          await t.tap(compact);
+          await t.pumpAndSettle();
+          for (final label in ['Semana', 'Mes', 'Año']) {
+            expect(
+              find.widgetWithText(PopupMenuItem<StatisticsPeriod>, label),
+              findsOneWidget,
+            );
+          }
+          await t.tap(find.widgetWithText(PopupMenuItem<StatisticsPeriod>, 'Año'));
+          await t.pumpAndSettle();
+          expect(find.byTooltip('Periodo: Año'), findsOneWidget);
+        }
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+        model.dispose();
+      },
+    );
+  }
   testWidgets(
     'Production statistics stay scoped and do not expose M15 labels',
     (t) async {
