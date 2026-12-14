@@ -39,3 +39,33 @@ piloto sin dinero debe simularse localmente, no apuntar a api.pey.mx.
    autorización. Revisar aparte si además se necesitan enlaces de pago.
  
 Pruebas del adaptador: `node --test supabase/tests/pey_codi.test.mjs`.
+
+## Ensayo local ejecutable
+
+El piloto autónomo de `tools/pey-caja-qa/` no forma parte de Flutter ni de
+las Edge Functions. Arranca solo en la interfaz local y usa una venta ficticia
+de **150,25 MXN**, sin clientes, inventario, sesión de clínica ni conexión a
+Supabase. El QR dice «NO VÁLIDO PARA COBRO» y no contiene datos de un banco.
+Usa Node 24; no instala paquetes para ejecutar el piloto.
+
+```sh
+node tools/pey-caja-qa/server.mjs
+# Abrir http://127.0.0.1:9108
+node --test supabase/tests/pey_codi.test.mjs supabase/tests/pey_caja_qa.test.mjs
+```
+
+Generar QR deja la venta pendiente; enviar un importe distinto abre una
+revisión sin abonar; confirmar el importe exacto deja un solo abono; reenviar
+el mismo evento conserva ese único abono. Una segunda transferencia distinta
+va a revisión. El comprobante y el estado se aplican atómicamente. Se comprueba
+también reintento simultáneo, revocación de una venta ficticia, vencimiento,
+firma local incorrecta y persistencia de la deduplicación al reabrir SQLite.
+La firma de prueba es efímera y no sustituye el verificador de Pey.
+
+**Para acoplarlo a la app:** la función de Caja que materializa una venta
+también registra sus efectos contables y de inventario. No reutilizar esa
+venta como si fuera una orden pendiente, ni llamar al RPC de referencias
+manuales como webhook. Primero se necesita un intento previo al asiento o
+una orden cobrable con saldo, con permisos de la clínica y confirmación
+atómica; luego el botón y la lectura del estado en Flutter. Nada se modifica
+en el circuito actual de Caja, y Stripe sigue fuera de alcance.
