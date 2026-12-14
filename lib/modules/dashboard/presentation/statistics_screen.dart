@@ -2,6 +2,7 @@ import '../../../core/widgets/accent_glow.dart';
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -691,6 +692,100 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
     return '$direction ${pct.abs().toStringAsFixed(1)} % respecto al mes anterior.';
   }
 
+  Widget _periodControl(BuildContext context) {
+    final theme = Theme.of(context);
+    final titleStyle = theme.textTheme.titleMedium;
+    final labelStyle = theme.textTheme.labelLarge;
+    const spacing = 8.0;
+    const horizontalPadding = 8.0;
+    double widthOf(String label, TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width.ceilToDouble();
+    }
+
+    final labelWidth = widthOf('Periodo', titleStyle);
+    final longest = StatisticsPeriod.values
+        .map((period) => widthOf(period.label, labelStyle))
+        .reduce(math.max);
+    // Material segments have equal widths. Keep the system text size and
+    // switch to a menu before the widest label would be forced to wrap.
+    final segmentsWidth =
+        StatisticsPeriod.values.length *
+        math.max(48.0, longest + 2 * horizontalPadding + 2);
+    void select(StatisticsPeriod value) => setState(() => _period = value);
+
+    return LayoutBuilder(
+      builder: (context, constraints) => Wrap(
+        key: const ValueKey('statistics-period-line'),
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: spacing,
+        runSpacing: 4,
+        children: [
+          Text('Periodo', style: titleStyle),
+          if (labelWidth + spacing + segmentsWidth <= constraints.maxWidth)
+            SegmentedButton<StatisticsPeriod>(
+              showSelectedIcon: false,
+              style: ButtonStyle(
+                minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+                visualDensity: VisualDensity.standard,
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: horizontalPadding),
+                ),
+                textStyle: WidgetStatePropertyAll(labelStyle),
+              ),
+              segments: [
+                for (final value in StatisticsPeriod.values)
+                  ButtonSegment(
+                    value: value,
+                    label: Text(value.label, maxLines: 1, softWrap: false),
+                  ),
+              ],
+              selected: {_period},
+              onSelectionChanged: (value) => select(value.single),
+            )
+          else
+            PopupMenuButton<StatisticsPeriod>(
+              tooltip: 'Periodo: ${_period.label}',
+              initialValue: _period,
+              onSelected: select,
+              itemBuilder: (_) => [
+                for (final value in StatisticsPeriod.values)
+                  PopupMenuItem(value: value, child: Text(value.label)),
+              ],
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: theme.colorScheme.outline),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 10, 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(child: Text(_period.label, style: labelStyle)),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.arrow_drop_down),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (member == null) {
@@ -721,17 +816,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Periodo', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        SegmentedButton<StatisticsPeriod>(
-          segments: const [
-            ButtonSegment(value: StatisticsPeriod.week, label: Text('Semana')),
-            ButtonSegment(value: StatisticsPeriod.month, label: Text('Mes')),
-            ButtonSegment(value: StatisticsPeriod.year, label: Text('Año')),
-          ],
-          selected: {_period},
-          onSelectionChanged: (value) => setState(() => _period = value.single),
-        ),
+        _periodControl(context),
         const SizedBox(height: 16),
         Text('Rama de trabajo', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
