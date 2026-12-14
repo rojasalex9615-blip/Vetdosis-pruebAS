@@ -16,6 +16,8 @@
         android:name="${applicationName}"
         android:icon="@mipmap/vetdosis_launcher"
         android:roundIcon="@mipmap/vetdosis_launcher">
+        <meta-data android:name="io.sentry.auto-init" android:value="false"/>
+        <meta-data android:name="io.sentry.ndk.enable" android:value="false"/>
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
             <intent-filter>
