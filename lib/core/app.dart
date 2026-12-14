@@ -59,6 +59,7 @@ import '../modules/dashboard/presentation/home_pilot.dart';
 import '../vet_ui/vet_theme.dart';
 import '../vet_ui/vet_components.dart';
 import 'widgets/neu_identity.dart';
+import 'widgets/brand_mark.dart';
 import '../modules/beta/domain/beta_repository.dart';
 import '../modules/beta/presentation/beta_boundary.dart';
 import '../modules/identity/domain/identity_repository.dart';
@@ -1574,10 +1575,26 @@ class CoreShell extends StatelessWidget {
     if (auth?.active == null) return 56;
     final scaler = MediaQuery.textScalerOf(context);
     final theme = Theme.of(context);
-    final style = theme.textTheme.titleLarge ?? const TextStyle(fontSize: 22);
+    final compact = _compactHeader(context);
+    final clinicHeight =
+        scaler.scale(theme.textTheme.labelSmall?.fontSize ?? 11) * 1.4;
+    if (compact && model.screen == 'Inicio') {
+      return math.max(
+        58,
+        scaler.scale(_compactBrandStyle(theme).fontSize ?? 14) * 1.2 +
+            clinicHeight +
+            10,
+      );
+    }
+    final style =
+        theme.appBarTheme.titleTextStyle ??
+        theme.textTheme.titleLarge ??
+        const TextStyle(fontSize: 22);
     final width = screenTitleAvailableWidth(
-      MediaQuery.sizeOf(context).width,
-      _compactHeader(context) ? 0 : barActions,
+      MediaQuery.sizeOf(context).width -
+          MediaQuery.paddingOf(context).horizontal +
+          (compact ? 24 : 0),
+      barActions - (compact && showsSearchAction ? 1 : 0),
     );
     final lines = screenTitleFit(
       _shellTitle,
@@ -1588,9 +1605,71 @@ class CoreShell extends StatelessWidget {
     final titleHeight = model.screen == 'Inicio'
         ? 44.0
         : scaler.scale(style.fontSize ?? 22) * 1.4 * lines;
-    final clinicHeight =
-        scaler.scale(theme.textTheme.labelSmall?.fontSize ?? 11) * 1.4;
-    return math.max(68, titleHeight + clinicHeight + 16);
+    return math.max(compact ? 58 : 68, titleHeight + clinicHeight + 16);
+  }
+
+  TextStyle _compactBrandStyle(ThemeData theme) =>
+      (theme.textTheme.titleSmall ?? const TextStyle(fontSize: 14)).copyWith(
+        height: 1.2,
+        fontWeight: FontWeight.w700,
+      );
+
+  Widget _compactHomeBrand(BuildContext context) {
+    final theme = Theme.of(context);
+    final clinic = auth?.active?.clinicName;
+    return Row(
+      key: const ValueKey('compact-home-brand'),
+      children: [
+        const VetDosisMark(
+          key: ValueKey('compact-home-mark'),
+          size: 30,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'VetDosis Pro',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _compactBrandStyle(theme),
+              ),
+              if (clinic != null)
+                Text(
+                  clinic,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _homeBrand(BuildContext context) {
+    if (_compactHeader(context)) return _compactHomeBrand(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: VetDosisBrand(),
+        ),
+        if (auth?.active != null)
+          Text(
+            auth!.active!.clinicName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
+      ],
+    );
   }
 
   List<Widget> _headerActions(BuildContext context) => [
@@ -1712,48 +1791,14 @@ class CoreShell extends StatelessWidget {
         // El ancho disponible descuenta la hamburguesa y los dos botones de
         // la derecha, que es lo que de verdad deja libre la barra.
         toolbarHeight: _toolbarHeight(context),
+        titleSpacing: _compactHeader(context) ? 4 : null,
         title: model.screen == 'Inicio'
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: VetDosisBrand(),
-                  ),
-                  if (auth?.active != null)
-                    Text(
-                      auth!.active!.clinicName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                ],
-              )
+            ? _homeBrand(context)
             : ScreenTitle(
                 screen: _shellTitle,
                 clinic: auth?.active?.clinicName,
               ),
-        actions: _compactHeader(context)
-            ? const []
-            : _sizedHeaderActions(context),
-        bottom: _compactHeader(context)
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(48),
-                child: SizedBox(
-                  height: 48,
-                  child: SafeArea(
-                    top: false,
-                    bottom: false,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: _sizedHeaderActions(context),
-                    ),
-                  ),
-                ),
-              )
-            : null,
+        actions: _sizedHeaderActions(context),
       ),
       drawer: Drawer(
         child: SafeArea(
