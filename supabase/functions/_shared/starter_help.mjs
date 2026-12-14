@@ -44,7 +44,7 @@ export function starterRuntime(env) {
   const model = env("STARTER_AI_MODEL") ||
     (provider === "google" ? "gemini-2.5-flash" : "glm-4.5-flash");
   const allowed = {
-    google: ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+    google: ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite"],
     zai: ["glm-4.5-flash", "glm-4.7-flash"],
   };
   const key = env("STARTER_AI_API_KEY");
@@ -54,11 +54,13 @@ export function starterRuntime(env) {
   ) return null;
   return { provider, model, key };
 }
-export function limitedHelpRequest(request, provider) {
+export function limitedHelpRequest(request, provider, model) {
   if (provider === "google") {
     request.body.generationConfig = {
       maxOutputTokens: 1024,
-      thinkingConfig: { thinkingBudget: 0 },
+      thinkingConfig: model === "gemini-3.1-flash-lite"
+        ? { thinkingLevel: "MINIMAL" }
+        : { thinkingBudget: 0 },
     };
   } else {
     request.body.max_tokens = 1024;
