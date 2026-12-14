@@ -123,7 +123,28 @@ void main() {
         '1',
       );
       expect(summary.metrics.firstWhere((e) => e.$1 == 'Pacientes').$2, '—');
-      expect(find.text('Citas consultadas · Semana'), findsOneWidget);
+      final chartHeader = find.byKey(
+        const ValueKey('home-activity-period-line'),
+      );
+      final chartTitle = find.descendant(
+        of: chartHeader,
+        matching: find.text('Citas consultadas · Semana'),
+      );
+      final chartPeriod = find.descendant(
+        of: chartHeader,
+        matching: find.byTooltip('Periodo: Semana'),
+      );
+      expect(chartTitle, findsOneWidget);
+      expect(
+        tester.getCenter(chartTitle).dy,
+        moreOrLessEquals(tester.getCenter(chartPeriod).dy),
+      );
+      await tester.ensureVisible(chartPeriod);
+      await tester.tap(chartPeriod);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(PopupMenuItem<int>, 'Mes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Citas consultadas · Mes'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
