@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caja · Ensayo Pey CoDi</title>
+  <style>
+    body {font: 1rem/1.5 system-ui; background: #f1f4fa; color: #172334;
+      max-width: 34rem; margin: 2rem auto; padding: 0 1rem;}
+    section {background: white; padding: 1rem 1.25rem; border-radius: 1rem; margin-block: 1rem;}
+    h1,h2,p {margin: .35rem 0;}
+    button {font: inherit; min-height: 44px; cursor: pointer; padding: .5rem .75rem;
+      margin: .375rem .2rem .375rem 0; border-radius: .5rem; border: 1px solid #7d8cab;}
+    button:disabled {cursor: default;}
+    img {display: block; border: 1px solid #d4ddeb; padding: .5rem; border-radius: .5rem;}
+    [hidden] {display: none !important;}
+  </style>
+  <script src="/ui.mjs" type="module"></script>
+</head>
+<body>
+  <header><h1>Caja · Ensayo Pey CoDi</h1>
+  <p><strong>Simulación local.</strong> No envía dinero ni se conecta a un banco.</p></header>
+  <main>
+    <section aria-labelledby="sale">
+      <h2 id="sale">Venta ficticia</h2>
+      <p id="total"></p>
+      <p>Estado: <strong id="status">Cargando…</strong></p>
+      <p>Abonos aplicados: <strong id="payments">0</strong> · Por revisar: <strong id="reviews">0</strong></p>
+      <button data-action="qr" disabled>Generar QR de prueba</button>
+      <div id="qr" hidden>
+        <img src="/fixture-qr.svg" width="148" height="148" alt="Código QR no válido para hacer transferencias">
+        <p>QR de prueba. No es un código bancario.</p>
+      </div>
+    </section>
+    <section aria-labelledby="events">
+      <h2 id="events">Confirmaciones ficticias</h2>
+      <button data-action="wrong-amount" disabled>Enviar importe distinto</button>
+      <button data-action="confirm" disabled>Confirmar importe exacto</button>
+      <button data-action="replay" disabled>Reenviar misma confirmación</button>
+      <button data-action="second-transfer" disabled>Simular otra transferencia</button>
+      <p id="outcome" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+</body>
+</html>
