@@ -69,3 +69,29 @@ manuales como webhook. Primero se necesita un intento previo al asiento o
 una orden cobrable con saldo, con permisos de la clínica y confirmación
 atómica; luego el botón y la lectura del estado en Flutter. Nada se modifica
 en el circuito actual de Caja, y Stripe sigue fuera de alcance.
+
+## Estado pendiente en Caja (candidato, sin habilitar)
+
+Ahora el código Flutter ofrece **Dejar pendiente de pago** únicamente en una
+compilación de depuración con `VETDOSIS_PENDING_PAYMENT_QA=true` y cuando el
+servidor habilita explícitamente un servicio ficticio para esa clínica. Caja
+exige elegir Transferencia y revisar una unidad de ese servicio con el precio
+vigente. La solicitud tiene referencia propia y vence en diez minutos.
+Actualizar o volver a entrar al mismo turno recupera el estado desde el
+servidor. No se emite un QR desde Flutter ni se crea una venta, abono, crédito
+o movimiento de existencias con esta acción.
+
+La propuesta SQL `14Q_caja_pending_payment_qa.sql` queda sin desplegar y sin
+activación. Revalida turno, actor, permisos, acceso beta, servicio, versión e
+importe. Separa e identifica la solicitud de la venta, conserva el mismo
+resultado al reintentar y no admite dos solicitudes activas en el turno. El
+ensayo de PostgreSQL usa una base desechable con un contrato mínimo
+(`cash_pending_qa_fixture.sql` → SQL propuesto → `cash_pending_qa_checks.sql`).
+No cargar esas fixtures en un proyecto Supabase existente. La prueba Flutter
+`test/cash_pending_qa_test.dart` cubre el botón y la recuperación con repositorio
+ficticio; la compilación normal no llama a esta operación.
+
+El paso posterior es conectar ambos extremos con un proveedor simulado y
+confirmar la creación atómica de una venta ficticia en un entorno aislado.
+El simulador web sigue separado, y no se instala ningún verificador real de
+Pey ni se toca Stripe.

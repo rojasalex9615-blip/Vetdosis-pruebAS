@@ -13,6 +13,7 @@ import '../../exports/domain/branded_export.dart';
 import '../../exports/presentation/branded_export_action.dart';
 import 'payments_screen.dart';
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -456,6 +457,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
             repository: widget.repository,
             member: widget.member,
             canReturn: model.canReverse,
+            pendingPaymentQa:
+                kDebugMode &&
+                const bool.fromEnvironment('VETDOSIS_PENDING_PAYMENT_QA'),
             clinicName: widget.member.clinicName,
             creditSupported: model.dashboard?['credit_supported'] == true,
             actor: widget.member.userId,
