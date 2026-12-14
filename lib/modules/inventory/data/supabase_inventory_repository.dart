@@ -28,6 +28,7 @@ class SupabaseInventoryRepository
   };
   static const writes = {
     'inv_settings',
+    'inv_cash_pending_qa',
     'pay_report',
     'pay_reconcile',
     'inv_delivery_grant',

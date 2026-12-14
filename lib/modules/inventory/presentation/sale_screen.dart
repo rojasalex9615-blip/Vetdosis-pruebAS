@@ -181,6 +181,7 @@ class SaleScreen extends StatefulWidget {
     this.scanBarcode,
     this.member,
     this.canReturn = false,
+    this.pendingPaymentQa = false,
   });
   final InventoryRepository repository;
   final String shift;
@@ -197,6 +198,7 @@ class SaleScreen extends StatefulWidget {
   final Future<String?> Function(BuildContext context)? scanBarcode;
   final ClinicMembership? member;
   final bool canReturn;
+  final bool pendingPaymentQa;
   @override
   State<SaleScreen> createState() => _SaleScreenState();
 }
@@ -232,6 +234,116 @@ class _SaleScreenState extends State<SaleScreen> {
   List<Map<String, dynamic>>? creditRetryLines;
   String? creditRetryMethod, creditRetryInitialAmount, creditRetryDebtor;
   bool allowPopAfterVerifiedSale = false;
+  String? pendingQaService, pendingQaId, pendingQaAmount, pendingQaMessage;
+  bool pendingQaBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.pendingPaymentQa) loadPendingQa();
+  }
+
+  // This is a quote only, separate from credit, inventory and sale posting.
+  bool get isPendingQaCart =>
+      pendingQaService != null &&
+      lines.any((line) => line['catalog_service_id'] == pendingQaService);
+
+  bool get canPreparePendingQa {
+    if (busy ||
+        pendingQaBusy ||
+        credit ||
+        creditOutcomeUncertain ||
+        !reviewed ||
+        method != 'transferencia' ||
+        pendingQaId != null ||
+        !isPendingQaCart ||
+        lines.length != 1) {
+      return false;
+    }
+    final line = lines.single;
+    final quantity = Quantity.parse(line['quantity'] as String);
+    return quantity.n == quantity.d &&
+        line['catalog_price_mode'] == 'solo_venta' &&
+        widget.services.any(
+          (service) =>
+              service['id'] == pendingQaService &&
+              Money.parse('${service['price']}').cents == total.cents,
+        );
+  }
+
+  Future<void> loadPendingQa({bool prepare = false}) async {
+    if (pendingQaBusy || busy || (prepare && !canPreparePendingQa)) return;
+    final args = <String, dynamic>{'p_shift': widget.shift};
+    if (prepare) {
+      final line = lines.single;
+      args.addAll({
+        'p_service': line['catalog_service_id'],
+        'p_version': line['catalog_service_version'],
+        'p_expected_total': total.decimal,
+        'p_operation': operation,
+      });
+    }
+    setState(() {
+      pendingQaBusy = true;
+      pendingQaMessage = null;
+    });
+    try {
+      final raw = await widget.repository.write('inv_cash_pending_qa', args);
+      if (!mounted) return;
+      final result = Map<String, dynamic>.from(raw as Map);
+      final enabled = result['enabled'] == true;
+      final isPending = enabled && result['state'] == 'pending';
+      setState(() {
+        pendingQaService = enabled ? result['service_id'] as String? : null;
+        pendingQaId = isPending ? result['id'] as String : null;
+        pendingQaAmount = isPending ? result['total'] as String : null;
+        if (enabled && result['state'] == 'expired') {
+          pendingQaMessage =
+              'La solicitud venció. Revisa el estado antes de crear otra.';
+          operation = newOperationId();
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        pendingQaMessage = e.toString().contains('cash_pending_qa_already_open')
+            ? 'Ya hay una solicitud pendiente. Usa Actualizar estado.'
+            : prepare
+            ? inventoryError(e)
+            : 'La prueba de pago pendiente no está disponible en este turno.';
+      });
+    } finally {
+      if (mounted) setState(() => pendingQaBusy = false);
+    }
+  }
+
+  Widget pendingQaCard() => VetCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Pago pendiente · solo pruebas'),
+        const Text('No genera QR, no registra una venta ni mueve inventario.'),
+        if (pendingQaId != null) ...[
+          Text('Pendiente de pago: MXN $pendingQaAmount'),
+          Text('Referencia: $pendingQaId'),
+        ] else
+          const Text(
+            'Agrega una unidad del servicio de prueba sin cambiar su precio. Selecciona Transferencia y revisa el total.',
+          ),
+        if (pendingQaMessage != null) Text(pendingQaMessage!),
+        OutlinedButton(
+          onPressed: canPreparePendingQa
+              ? () => loadPendingQa(prepare: true)
+              : null,
+          child: const Text('Dejar pendiente de pago'),
+        ),
+        TextButton(
+          onPressed: busy || pendingQaBusy ? null : () => loadPendingQa(),
+          child: const Text('Actualizar estado'),
+        ),
+      ],
+    ),
+  );
   @override
   void dispose() {
     initialAmount.dispose();
@@ -551,6 +663,7 @@ class _SaleScreenState extends State<SaleScreen> {
   }
 
   Future<void> post() async {
+    if (isPendingQaCart || pendingQaBusy) return;
     // Once an earlier request has an uncertain result, even a later server
     // rejection cannot prove that the original transaction did not commit.
     final retryingUncertainCredit = credit && creditOutcomeUncertain;
@@ -1172,6 +1285,9 @@ class _SaleScreenState extends State<SaleScreen> {
               scanFeedback!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
+          if (widget.pendingPaymentQa &&
+              (pendingQaService != null || pendingQaMessage != null))
+            pendingQaCard(),
           if (creditOutcomeUncertain)
             OutlinedButton.icon(
               onPressed: busy ? null : resolveUncertainCreditSale,
@@ -1182,6 +1298,8 @@ class _SaleScreenState extends State<SaleScreen> {
             onPressed: busy ||
                     !reviewed ||
                     lines.isEmpty ||
+                    pendingQaBusy ||
+                    isPendingQaCart ||
                     (creditOutcomeUncertain && !credit)
                 ? null
                 : post,
