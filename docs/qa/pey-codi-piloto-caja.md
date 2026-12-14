@@ -95,3 +95,23 @@ El paso posterior es conectar ambos extremos con un proveedor simulado y
 confirmar la creación atómica de una venta ficticia en un entorno aislado.
 El simulador web sigue separado, y no se instala ningún verificador real de
 Pey ni se toca Stripe.
+
+## Prueba integrada de Caja e inventario ficticio
+
+`14R_pey_caja_mock_finalize.sql` enlaza el intento creado por la función de
+Caja de 14Q con un QR falso y una confirmación validada por un verificador de
+prueba. Solo funciona con identidad de banco y credencial ficticias, en un
+esquema desechable. La confirmación válida publica, dentro de la misma
+transacción, un recibo, una venta ficticia y el decremento de una unidad del
+inventario de prueba. Si falla el asiento, todo se revierte. La reentrega no
+vuelve a descontar. Un importe distinto, una segunda transferencia distinta,
+turno cerrado, vencimiento o falta de unidades quedan sin venta, con un motivo
+para revisión. La notificación no toca las tablas reales de ventas o stock.
+
+Para reproducir con Node 24 y PostgreSQL aislado en PGlite, instalar
+`@electric-sql/pglite@0.3.15` en un directorio de pruebas y pasar la ruta de su
+módulo ESM a `VETDOSIS_PGLITE_MODULE`. Ejecutar
+`node --test tools/pey-caja-qa/simulated-checkout.test.mjs`. El simulador no
+se conecta con un banco ni con Supabase remoto. No desplegar 14R: aún falta
+decidir la reserva/conciliación de stock real y conectar solo luego un
+proveedor configurado y autorizado.
