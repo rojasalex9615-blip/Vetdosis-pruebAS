@@ -22,6 +22,8 @@ import '../../auth/domain/clinic_membership.dart';
 import '../../core/domain/plan_errors.dart';
 import '../domain/patient_models.dart';
 import '../domain/patient_repository.dart';
+import '../domain/patient_identification.dart';
+import 'patient_identification_screen.dart';
 import 'patient_view_model.dart';
 import 'patient_form.dart';
 import 'event_form.dart';
@@ -523,6 +525,22 @@ class _PatientsScreenState extends State<PatientsScreen>
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+            if (const bool.fromEnvironment('VETDOSIS_PATIENT_IDENTIFICATION') &&
+                model.access.createPatient &&
+                widget.repository is PatientIdentificationRepository)
+              OutlinedButton(
+                onPressed: () => Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute<bool>(
+                    builder: (_) => PatientIdentificationScreen(
+                      repository: widget.repository as PatientIdentificationRepository,
+                      clinic: widget.member.clinicId,
+                      patient: patient.id,
+                    ),
+                  ),
+                ),
+                child: const Text('Identificación opcional'),
+              ),
             if (model.access.owners)
               WorkspacePanel(
                 child: Padding(

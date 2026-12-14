@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../domain/preventive_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/patient_models.dart';
+import '../domain/patient_identification.dart';
 import '../domain/patient_activity.dart';
 import '../domain/patient_repository.dart';
 import '../domain/patient_contacts.dart';
@@ -23,9 +24,43 @@ class SupabasePatientRepository
         PatientWeightReader,
         PatientActivityRepository,
         PatientContactRepository,
+        PatientIdentificationRepository,
         PreventiveRepository {
   SupabasePatientRepository(this.client);
   final SupabaseClient client;
+  @override
+  Future<({int version, Map<String, String> fields})> readIdentification(
+    String clinic,
+    String patient,
+  ) async {
+    final result = await client.rpc(
+      'vet_patient_identification',
+      params: {'p_clinic': clinic, 'p_patient': patient},
+    ) as Map;
+    return (
+      version: result['version'] as int,
+      fields: Map<String, String>.from(result['fields'] as Map),
+    );
+  }
+
+  @override
+  Future<void> saveIdentification(
+    String clinic,
+    String patient,
+    Map<String, String> fields,
+    int expectedVersion,
+  ) async {
+    await client.rpc(
+      'vet_patient_identification',
+      params: {
+        'p_clinic': clinic,
+        'p_patient': patient,
+        'p_fields': fields,
+        'p_expected_version': expectedVersion,
+      },
+    );
+  }
+
   @override
   Future<Map<String, dynamic>> booklet(String clinic, String patient) async {
     final raw = Map<String, dynamic>.from(
