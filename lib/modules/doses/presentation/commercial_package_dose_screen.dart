@@ -269,8 +269,9 @@ class _CommercialPackageDoseScreenState
                 );
               }
               final catalog = snapshot.data;
-              if (catalog == null)
+              if (catalog == null) {
                 return const Text('Buscando en el catálogo…');
+              }
               final label = ' ${normalizeDoseSearch(recognizedLabel)} ';
               final matches = query.isNotEmpty
                   ? catalog.search(query)

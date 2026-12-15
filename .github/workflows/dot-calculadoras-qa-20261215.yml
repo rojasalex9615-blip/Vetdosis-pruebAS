@@ -2,7 +2,9 @@ name: VetDosis QA calculadoras (solo artefacto)
 on:
   push:
     branches: [qa/dot-calculadoras-20261215]
-    paths: [.github/workflows/dot-calculadoras-qa-20261215.yml]
+    paths:
+      - .github/workflows/dot-calculadoras-qa-20261215.yml
+      - lib/modules/doses/presentation/commercial_package_dose_screen.dart
 permissions:
   contents: read
 jobs:
