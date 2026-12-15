@@ -1,3 +1,8 @@
+import 'package:vetdosis_pro/modules/ai/domain/local_action.dart';
+import 'package:vetdosis_pro/modules/ai/presentation/local_tools.dart';
+import 'package:vetdosis_pro/modules/doses/presentation/vademecum_screen.dart';
+import 'package:vetdosis_pro/modules/operations/presentation/operations_screen.dart';
+import 'agenda_capture_test.dart' show AgendaFake;
 import 'package:vetdosis_pro/modules/ai/domain/ai_repository.dart';
 import 'package:vetdosis_pro/modules/ai/presentation/starter_help_panel.dart';
 import 'package:flutter/material.dart';
@@ -85,6 +90,7 @@ void main() {
         auth: auth,
         requireAuth: true,
         patients: patients,
+        operations: AgendaFake(),
         ai: AiFake(),
       ),
     );
@@ -240,4 +246,157 @@ void main() {
       },
     );
   }
+
+  test(
+    'Local commands preserve names, reject general questions and roll the date forward',
+    () {
+      expect(LocalAction.parse('¿Cómo busco un paciente?'), isNull);
+      expect(LocalAction.parse('Registra un paciente: Luna'), isNull);
+      expect(
+        LocalAction.parse('Busca al paciente Lúna Pérez')!.query,
+        'Lúna Pérez',
+      );
+      expect(LocalAction.parse('Citas de Luna')!.query, 'Luna');
+      expect(
+        LocalAction.parse(
+          'Mi agenda de mañana',
+          now: DateTime(2026, 12, 31, 23),
+        )!.day,
+        DateTime(2027),
+      );
+      expect(
+        LocalAction.parse('Busca Meloxicam en el vademécum')!.query,
+        'Meloxicam',
+      );
+      expect(
+        LocalAction.parse('Busca marca: Ejemplo')!.target,
+        LocalTarget.brand,
+      );
+      expect(
+        LocalAction.parse('Abre las calculadoras')!.target,
+        LocalTarget.calculations,
+      );
+    },
+  );
+
+  Future<void> chatCommand(WidgetTester t, String text, String label) async {
+    await tap(t, find.widgetWithText(OutlinedButton, 'Historial'));
+    await tap(t, find.text('Mi chat'));
+    await t.enterText(find.byType(TextField).last, text);
+    await t.pumpAndSettle();
+    final button = find.byTooltip(label);
+    await t.ensureVisible(button);
+    await t.pumpAndSettle();
+    await t.tap(button);
+    // The picker stays open until a choice, and the catalog loads assets.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+  }
+
+  testWidgets('Patient query is editable and never selects the first patient', (
+    t,
+  ) async {
+    final app = await host(t);
+    await chatCommand(t, 'Busca paciente Luna', 'Buscar paciente');
+    expect(app.core.screen, 'Pacientes');
+    expect(find.text('Luna'), findsOneWidget);
+    expect(find.textContaining('Lúna DEMO'), findsWidgets);
+    expect(find.textContaining('Michi DEMO'), findsNothing);
+    expect(
+      t.widget<PatientsScreen>(find.byType(PatientsScreen)).focusPatientId,
+      isNull,
+    );
+    expect(app.core.launchFor(membership(ClinicRole.admin)), isNull);
+    app.core.navigate('Inicio');
+    expect(app.core.launchFor(app.auth.active), isNull);
+    expect(app.patients.writes, 0);
+  });
+
+  testWidgets(
+    'Menu opens filtered agenda with no conversation and clears the filter',
+    (t) async {
+      final app = await host(t);
+      await tap(t, find.text('Acciones locales'));
+      await t.enterText(
+        find.descendant(
+          of: find.byType(LocalToolMenu),
+          matching: find.byType(TextField),
+        ),
+        'Luna',
+      );
+      await tap(t, find.text('Consultar agenda'));
+      expect(app.core.screen, 'Agenda');
+      expect(
+        t.widget<OperationsScreen>(find.byType(OperationsScreen)).initialSearch,
+        'Luna',
+      );
+      expect(
+        find.text('No hay citas que coincidan con el filtro.'),
+        findsOneWidget,
+      );
+      t
+          .widget<InputChip>(find.widgetWithText(InputChip, 'Citas de Luna'))
+          .onDeleted!();
+      await t.pumpAndSettle();
+      expect(
+        find.text('No hay citas que coincidan con el filtro.'),
+        findsNothing,
+      );
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'Catalog command opens the commercial tab with the requested filter',
+    (t) async {
+      final app = await host(t);
+      await chatCommand(t, 'Busca marca: Ejemplo', 'Buscar marca');
+      expect(app.core.screen, 'Vademécum');
+      final screen = t.widget<VademecumScreen>(find.byType(VademecumScreen));
+      expect(screen.commercial, isTrue);
+      expect(screen.initialQuery, 'Ejemplo');
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets('Calculators use the existing sheet without choosing a tool', (
+    t,
+  ) async {
+    final app = await host(t);
+    await chatCommand(t, 'Abre las calculadoras', 'Elegir calculadora');
+    expect(find.text('Accesos de cálculo'), findsOneWidget);
+    expect(find.text('Dosis rápida'), findsOneWidget);
+    expect(app.patients.writes, 0);
+  });
+  testWidgets(
+    'Help query bypasses the provider even when an action is unavailable',
+    (t) async {
+      final help = LocalHelpFake();
+      LocalAction? result;
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StarterHelpPanel(
+                repository: help,
+                chats: AiFake(),
+                clinic: 'a',
+                localTools: LocalTools({LocalTarget.agenda}, (c, a) async {
+                  result = a;
+                }),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'Busca paciente Luna');
+      await t.pumpAndSettle();
+      expect(find.text('Enviar'), findsNothing);
+      expect(find.textContaining('Acción no disponible'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'Agenda de hoy');
+      await t.pumpAndSettle();
+      await tap(t, find.text('Consultar agenda'));
+      expect(result!.day, isNotNull);
+      expect(help.requests, 0);
+    },
+  );
 }

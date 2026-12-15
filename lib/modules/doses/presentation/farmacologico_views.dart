@@ -119,7 +119,9 @@ class _VademecumFarmacologicoViewState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        TextFormField(
+          key: ValueKey(widget.query),
+          initialValue: _query,
           decoration: const InputDecoration(
             labelText: 'Buscar principio activo',
             prefixIcon: Icon(VetIcons.search),

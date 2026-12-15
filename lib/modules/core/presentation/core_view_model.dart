@@ -1,3 +1,5 @@
+import '../../ai/domain/local_action.dart';
+import '../../auth/domain/clinic_membership.dart';
 import 'package:flutter/material.dart';
 import '../data/settings_repository.dart';
 import '../../offline/application/sync_engine.dart';
@@ -27,6 +29,18 @@ class CoreViewModel extends ChangeNotifier {
   AppSettings settings;
   ClinicalBranch branch = ClinicalBranch.small;
   String screen = 'Inicio';
+  // Ephemeral, never serialized. A different membership cannot reuse a search.
+  (ClinicMembership, LocalAction)? _launch;
+  LocalAction? launchFor(ClinicMembership? member) {
+    final launch = _launch;
+    if (launch == null ||
+        !identical(member, launch.$1) ||
+        launch.$2.target.route != screen) {
+      return null;
+    }
+    return launch.$2;
+  }
+
   String? activityPatientId;
   String? activityStayId;
   String? activityInstructions;
@@ -45,6 +59,7 @@ class CoreViewModel extends ChangeNotifier {
   /// mira al empezar el día. Cada pantalla conserva su pestaña de catálogo a
   /// un toque, así que no se pierde nada.
   void selectBranch(ClinicalBranch value) {
+    _launch = null;
     activityPatientId = null;
     activityStayId = null;
     activityInstructions = null;
@@ -63,7 +78,9 @@ class CoreViewModel extends ChangeNotifier {
     String? patientId,
     String? instructions,
     String? stayId,
+    (ClinicMembership, LocalAction)? launch,
   }) {
+    _launch = launch;
     activityPatientId = patientId;
     activityStayId = stayId;
     activityInstructions = instructions;

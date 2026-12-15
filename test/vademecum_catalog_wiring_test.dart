@@ -143,4 +143,47 @@ void main() {
     expect(find.text('PRODUCTO P'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Assistant commercial search can be edited without changing review status',
+    (tester) async {
+      final pending = ManufacturerPautaCatalog.parse(
+        jsonEncode({
+          'schema_version': 1,
+          'note': 'test',
+          'pautas': [
+            _row(id: 'A', productName: 'MARCA ALFA', reviewStatus: 'pendiente'),
+            _row(id: 'B', productName: 'MARCA BETA', reviewStatus: 'pendiente'),
+          ],
+        }),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: VademecumScreen(
+                catalog: _EmptyCatalog(),
+                pautas: pending,
+                commercial: true,
+                initialQuery: 'Alfa',
+                channel: 'beta',
+                farmacologico: FarmacologicoCatalog.parse(
+                  '{"schema_version":1,"version":"test","farmacos":[],"dosis":[]}',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Alfa'), findsOneWidget);
+      expect(find.text('MARCA ALFA'), findsOneWidget);
+      expect(find.text('MARCA BETA'), findsNothing);
+      await tester.enterText(find.byType(TextField).last, '');
+      await tester.pumpAndSettle();
+      expect(find.text('MARCA BETA'), findsOneWidget);
+      expect(find.text('MARCA ALFA'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

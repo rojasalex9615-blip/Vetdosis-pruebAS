@@ -1,3 +1,5 @@
+import '../domain/local_action.dart';
+import 'local_tools.dart';
 import 'patient_intake.dart';
 import '../../patients/domain/patient_draft.dart';
 import '../../../core/widgets/accent_glow.dart';
@@ -29,6 +31,7 @@ class AiScreen extends StatefulWidget {
     this.configurationOnly = false,
     this.preferredProvider,
     this.patientIntake,
+    this.localTools,
   });
   final AiRepository repository;
   final ClinicMembership member;
@@ -39,6 +42,7 @@ class AiScreen extends StatefulWidget {
   final bool configurationOnly;
   final String? preferredProvider;
   final PatientIntake? patientIntake;
+  final LocalTools? localTools;
   @override
   State<AiScreen> createState() => _AiScreenState();
 }
@@ -503,6 +507,38 @@ class _AiScreenState extends State<AiScreen> {
   /// se revisa antes de enviar, no una sesion del asistente.
   bool get draftMode => widget.initialDraft != null || widget.returnDraft;
 
+  LocalAction? get localAction =>
+      draftMode ? null : LocalAction.parse(composer.text);
+
+  Future<void> openLocal() async {
+    final action = localAction;
+    final tools = widget.localTools;
+    if (action == null ||
+        tools == null ||
+        !tools.targets.contains(action.target)) {
+      return;
+    }
+    setState(() {
+      working = true;
+      consent = false;
+    });
+    try {
+      await tools.open(context, action);
+      if (mounted) {
+        composer.clear();
+        operation = newOperationId();
+      }
+    } on FormatException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => working = false);
+    }
+  }
+
   bool get localIntake => !draftMode && PatientDraft.isCommand(composer.text);
 
   Future<void> reviewIntake() => run(() async {
@@ -521,6 +557,7 @@ class _AiScreenState extends State<AiScreen> {
   /// El envío exige proveedor, modelo, mensaje y la autorización expresa de
   /// este mensaje. La autorización se pide de nuevo ante cualquier cambio.
   bool get canSend =>
+      localAction == null &&
       !localIntake &&
       !(working ||
           vm.busy ||
@@ -836,7 +873,13 @@ class _AiScreenState extends State<AiScreen> {
               onPressed: working ? null : openOptions,
             ),
           ),
-          if (localIntake)
+          if (localAction case final action?)
+            Text(
+              widget.localTools?.targets.contains(action.target) == true
+                  ? '${action.target.label} · No se envía a la IA.'
+                  : 'Acción no disponible con tu acceso actual.',
+            )
+          else if (localIntake)
             const Text(
               'Alta local · Revisa el formulario antes de guardar. No se envía al proveedor.',
             )
@@ -895,7 +938,18 @@ class _AiScreenState extends State<AiScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              if (localIntake)
+              if (localAction case final action?)
+                IconButton.filled(
+                  tooltip: action.target.label,
+                  onPressed:
+                      working ||
+                          widget.localTools?.targets.contains(action.target) !=
+                              true
+                      ? null
+                      : openLocal,
+                  icon: const Icon(Icons.arrow_forward),
+                )
+              else if (localIntake)
                 IconButton.filled(
                   tooltip: 'Revisar alta',
                   onPressed: working ? null : reviewIntake,
@@ -923,6 +977,8 @@ class _AiScreenState extends State<AiScreen> {
         ),
         if (!draftMode && widget.patientIntake != null)
           PatientActions(intake: widget.patientIntake!),
+        if (!draftMode && widget.localTools != null)
+          LocalToolMenu(tools: widget.localTools!),
         // La ayuda de uso de la app ya no vive aquí: se mudó a «Ayuda y
         // soporte». Esta pantalla es el chat; aquella responde dudas de uso a
         // partir de la guía pública, sin compartir este historial.

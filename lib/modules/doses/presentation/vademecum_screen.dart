@@ -26,6 +26,8 @@ class VademecumScreen extends StatefulWidget {
   const VademecumScreen({
     super.key,
     required this.catalog,
+    this.initialQuery = '',
+    this.commercial = false,
     this.personal,
     this.clinicId,
     this.userId,
@@ -41,6 +43,8 @@ class VademecumScreen extends StatefulWidget {
     this.channel = const String.fromEnvironment('APP_CHANNEL'),
   });
   final CatalogRepository catalog;
+  final String initialQuery;
+  final bool commercial;
   final PersonalDoseRepository? personal;
   final String? clinicId, userId;
   final bool admin, canCalculate, offline;
@@ -81,6 +85,8 @@ class _VademecumScreenState extends State<VademecumScreen> {
   @override
   void initState() {
     super.initState();
+    query = widget.initialQuery;
+    if (widget.commercial) mode = 'comercial';
     load();
   }
 
@@ -318,7 +324,8 @@ class _VademecumScreenState extends State<VademecumScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            TextField(
+            TextFormField(
+              initialValue: query,
               decoration: const InputDecoration(
                 labelText: 'Buscar en las fichas verificadas',
                 prefixIcon: Icon(VetIcons.search),
@@ -370,6 +377,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
             )
           else
             VademecumFarmacologicoView(
+              query: widget.initialQuery,
               catalog: farmacologico!,
               canCalculate: canCalculateDrug,
               marcas: pautaList,
@@ -443,6 +451,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
             const Text('No se pudieron cargar las pautas del fabricante.')
           else
             VademecumCommercialView(
+              query: widget.initialQuery,
               pautas: pautaList,
               canCalculate:
                   widget.canCalculateManufacturer || widget.canCalculate,

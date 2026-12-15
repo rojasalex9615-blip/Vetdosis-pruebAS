@@ -271,7 +271,9 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        TextFormField(
+          key: ValueKey(widget.query),
+          initialValue: _query,
           decoration: const InputDecoration(
             labelText: 'Buscar marca, laboratorio o principio activo',
             prefixIcon: Icon(VetIcons.search),

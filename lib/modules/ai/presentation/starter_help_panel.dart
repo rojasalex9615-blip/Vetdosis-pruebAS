@@ -1,3 +1,5 @@
+import '../domain/local_action.dart';
+import 'local_tools.dart';
 import '../../patients/domain/patient_draft.dart';
 import 'patient_intake.dart';
 import 'ai_labels.dart';
@@ -48,9 +50,11 @@ class StarterHelpPanel extends StatefulWidget {
     required this.clinic,
     this.onHumanSupport,
     this.patientIntake,
+    this.localTools,
   });
   final StarterAiRepository repository;
   final PatientIntake? patientIntake;
+  final LocalTools? localTools;
 
   /// Solo para leer la respuesta recién creada con [AiRepository.messages].
   final AiRepository chats;
@@ -104,6 +108,37 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
     }
   }
 
+  LocalAction? get localAction => LocalAction.parse(composer.text);
+
+  Future<void> openLocal() async {
+    final action = localAction;
+    final tools = widget.localTools;
+    if (action == null ||
+        tools == null ||
+        !tools.targets.contains(action.target)) {
+      return;
+    }
+    setState(() {
+      busy = true;
+      consent = false;
+    });
+    try {
+      await tools.open(context, action);
+      if (mounted) {
+        composer.clear();
+        operation = newOperationId();
+      }
+    } on FormatException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   bool get localIntake => PatientDraft.isCommand(composer.text);
 
   Future<void> reviewIntake() async {
@@ -131,7 +166,13 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
 
   Future<void> send() async {
     final text = composer.text.trim();
-    if (busy || localIntake || !consent || text.isEmpty) return;
+    if (busy ||
+        localAction != null ||
+        localIntake ||
+        !consent ||
+        text.isEmpty) {
+      return;
+    }
     setState(() {
       busy = true;
       error = null;
@@ -198,6 +239,8 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
                 )),
                 intake: intake,
               ),
+            if (widget.localTools case final tools?)
+              LocalToolMenu(key: ValueKey(widget.clinic), tools: tools),
             if (busy) const LinearProgressIndicator(),
             if (error != null)
               Text(error!)
@@ -279,11 +322,21 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
                 labelText: 'Pregunta sobre el uso de la app',
               ),
               onChanged: (_) => setState(() {
-                if (localIntake) consent = false;
+                if (localIntake || localAction != null) consent = false;
                 operation = newOperationId();
               }),
             ),
-            if (localIntake) ...[
+            if (localAction case final action?) ...[
+              if (widget.localTools?.targets.contains(action.target) ==
+                  true) ...[
+                const Text('Acción local · No se envía a la IA.'),
+                FilledButton(
+                  onPressed: busy ? null : openLocal,
+                  child: Text(action.target.label),
+                ),
+              ] else
+                const Text('Acción no disponible con tu acceso actual.'),
+            ] else if (localIntake) ...[
               if (widget.patientIntake?.available == true) ...[
                 const Text('Alta local · No se envía al proveedor de IA.'),
                 FilledButton(

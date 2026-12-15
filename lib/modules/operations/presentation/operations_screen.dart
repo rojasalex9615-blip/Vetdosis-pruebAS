@@ -1,3 +1,4 @@
+import '../../patients/presentation/patient_catalog.dart' show patientSearchText;
 import '../../../core/widgets/glow_period_selector.dart';
 import '../domain/booking_calendar.dart';
 import 'appointment_booking_panel.dart';
@@ -45,11 +46,15 @@ class OperationsScreen extends StatefulWidget {
     this.canOpenSales = false,
     this.initialSection = 'appointments',
     this.initialPatientId,
+    this.initialSearch = '',
+    this.initialDay,
     this.ai,
   });
   final Future<void> Function(String)? onOpenPatient;
   final VoidCallback? onOpenDuty;
   final String? initialPatientId;
+  final String initialSearch;
+  final DateTime? initialDay;
   final ValueChanged<String>? onNavigate;
   final bool canOpenInventory, canOpenSales;
   final OperationsRepository repository;
@@ -68,6 +73,7 @@ class _OperationsScreenState extends State<OperationsScreen>
   );
   String section = 'appointments', filter = 'pendientes';
   DateTime? calendarDay;
+  String patientFilter = '';
   ViewPeriod? period;
   DateTime commissionMonth = DateTime(
     DateTime.now().year,
@@ -79,12 +85,19 @@ class _OperationsScreenState extends State<OperationsScreen>
       model.careWindow != null;
   String? appointmentState;
   String? filterProfessional;
+  List<Map<String, dynamic>> get patientAppointments {
+    final all = model.rows('appointments');
+    final query = patientSearchText(patientFilter);
+    if (query.isEmpty) return all;
+    return all.where((row) =>
+        patientSearchText('${row['patient_name'] ?? ''}').contains(query)).toList();
+  }
+
   List<Map<String, dynamic>> get visibleAppointments {
     // CodeRabbit, PR #146, linea 91: professionalIds se recalculaba por
     // cada cita dentro del predicado; se calcula una sola vez por llamada.
     final multipleProfessionals = professionalIds.length >= 2;
-    return model
-        .rows('appointments')
+    return patientAppointments
         .where(
           (a) =>
               (!careEnabled ||
@@ -237,6 +250,9 @@ class _OperationsScreenState extends State<OperationsScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     section = widget.initialSection;
+    patientFilter = widget.initialSearch;
+    calendarDay = widget.initialDay;
+    if (calendarDay != null || patientFilter.isNotEmpty) careDay = false;
     model.load();
   }
 
@@ -673,11 +689,28 @@ class _OperationsScreenState extends State<OperationsScreen>
           ),
         if (activeSection == 'appointments') ...[
           if (model.linksError != null) Text(model.linksError!),
+          if (patientFilter.isNotEmpty || calendarDay != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: InputChip(
+                label: Text(patientFilter.isNotEmpty
+                    ? 'Citas de $patientFilter'
+                    : 'Día local · ${MaterialLocalizations.of(context).formatMediumDate(calendarDay!)}',
+                    overflow: TextOverflow.ellipsis),
+                onDeleted: () => setState(() {
+                  if (patientFilter.isNotEmpty) {
+                    patientFilter = '';
+                  } else {
+                    calendarDay = null;
+                  }
+                }),
+              ),
+            ),
           if (widget.initialPatientId != null)
             const Text('Atenciones del paciente seleccionado en Pacientes.'),
           if (!model.busy && model.error == null)
             AppointmentSummary(
-              rows: model.rows('appointments'),
+              rows: patientAppointments,
               selectedState: appointmentState,
               onStateChanged: (value) =>
                   setState(() => appointmentState = value),
@@ -748,8 +781,7 @@ class _OperationsScreenState extends State<OperationsScreen>
                   AppointmentCalendar(
                     selectedDay: calendarDay,
                     unavailable: model.busy || model.error != null,
-                    appointments: model
-                        .rows('appointments')
+                    appointments: patientAppointments
                         .where(
                           (a) =>
                               (widget.initialPatientId == null ||
@@ -772,6 +804,7 @@ class _OperationsScreenState extends State<OperationsScreen>
                 TextButton(
                   onPressed: () => setState(() {
                     calendarDay = null;
+                    patientFilter = '';
                     period = null;
                     careDay = false;
                   }),
@@ -786,6 +819,8 @@ class _OperationsScreenState extends State<OperationsScreen>
               child: Text(
                 appointmentState != null
                     ? 'No hay citas con ese estado para la selección actual.'
+                    : patientFilter.isNotEmpty
+                    ? 'No hay citas que coincidan con el filtro.'
                     : calendarDay == null
                     ? 'No hay citas registradas.'
                     : 'No hay citas para el día seleccionado.',

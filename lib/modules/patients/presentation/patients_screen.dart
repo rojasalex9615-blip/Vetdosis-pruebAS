@@ -40,6 +40,7 @@ class PatientsScreen extends StatefulWidget {
     this.onOpenLab,
     this.initialPatientId,
     this.focusPatientId,
+    this.initialSearch = '',
     this.onOpenActivity,
     this.canOpenActivity,
     this.ai,
@@ -48,6 +49,7 @@ class PatientsScreen extends StatefulWidget {
 
   /// Select a patient after saving while keeping the catalog visible.
   final String? focusPatientId;
+  final String initialSearch;
   final AiRepository? ai;
   final bool Function(String)? canOpenActivity;
   final Future<void> Function(String destination, String patientId)?
@@ -84,6 +86,8 @@ class _PatientsScreenState extends State<PatientsScreen>
   @override
   void initState() {
     super.initState();
+    search.text = widget.initialSearch;
+    query = patientSearchText(search.text);
     model = PatientViewModel(widget.repository, widget.member);
     WidgetsBinding.instance.addObserver(this);
     if (widget.repository is PatientActivityRepository) {

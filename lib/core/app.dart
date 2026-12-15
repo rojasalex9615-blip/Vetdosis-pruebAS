@@ -1,3 +1,5 @@
+import '../modules/ai/domain/local_action.dart';
+import '../modules/ai/presentation/local_tools.dart';
 import '../modules/ai/presentation/patient_intake.dart';
 import '../modules/ai/presentation/assistant_host.dart';
 import '../modules/hospital/data/hospital_draft_store.dart';
@@ -1465,6 +1467,60 @@ class CoreShell extends StatelessWidget {
     );
   }
 
+  LocalAction? get localLaunch => model.launchFor(auth?.active);
+
+  LocalTools? get localTools {
+    final session = auth;
+    final member = session?.active;
+    if (session == null || member == null || session.offline) return null;
+    final access = PendingAccess(session);
+    final revision = session.accessRevision;
+    final targets = <LocalTarget>{
+      if (patients != null && allowed('Pacientes')) LocalTarget.patients,
+      if (operations != null && allowed('Agenda')) LocalTarget.agenda,
+      if (allowed('Vademécum')) ...[LocalTarget.reference, LocalTarget.brand],
+      if (allowed('Cálculo rápido') || allowed('Operaciones de dosis') ||
+          allowed('Cálculos clínicos')) LocalTarget.calculations,
+    };
+    return LocalTools(targets, (context, action) async {
+      const denied = FormatException('Revisa tu conexión y el acceso al módulo.');
+      bool current() {
+        if (!context.mounted || !access.current || session.offline ||
+            revision != session.accessRevision ||
+            !identical(member, session.active) ||
+            ModalRoute.of(context)?.isCurrent == false) {
+          return false;
+        }
+        final shell = context.findAncestorWidgetOfExactType<CoreShell>();
+        return shell != null && identical(shell.auth, session) &&
+            shell.moduleAccess == moduleAccess &&
+            shell.experience?.revision == experience?.revision;
+      }
+      if (!current() || !targets.contains(action.target)) throw denied;
+      if (action.query.length > 100) {
+        throw const FormatException('Usa hasta 100 caracteres para buscar.');
+      }
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (action.target == LocalTarget.calculations) {
+        await openCalculationActions(context);
+        return;
+      }
+      final page = action.target.route;
+      if (moduleAccessRepository case final source?) {
+        try {
+          final latest = ModuleAccess.read(await source.workspace(member.clinicId));
+          if (!navigationAllowed(page, member, latest)) throw denied;
+        } catch (_) {
+          throw denied;
+        }
+      }
+      if (!context.mounted || !current() || !allowed(page)) throw denied;
+      final host = AssistantHost.of(context);
+      if (host?.panel == true) host!.minimize();
+      model.navigate(page, launch: (member, action));
+    });
+  }
+
   PatientIntake? get patientIntake {
     final session = auth;
     final member = session?.active;
@@ -1500,6 +1556,7 @@ class CoreShell extends StatelessWidget {
             openMain: () => model.navigate('Asistente IA'),
             chat: AiScreen(
               patientIntake: patientIntake,
+              localTools: localTools,
               repository: ai!,
               member: auth!.active!,
               preferredProvider: experience?.defaultAiProvider,
@@ -2131,7 +2188,9 @@ class CoreShell extends StatelessWidget {
                         )
                 else if (model.screen == 'Vademécum')
                   VademecumScreen(
-                    key: ValueKey(
+                    initialQuery: localLaunch?.query ?? '',
+                    commercial: localLaunch?.target == LocalTarget.brand,
+                    key: localLaunch != null ? ObjectKey(localLaunch) : ValueKey(
                       'vademecum:${auth?.active?.userId}:${auth?.active?.clinicId}',
                     ),
                     catalog: AssetCatalogRepository(),
@@ -2211,8 +2270,9 @@ class CoreShell extends StatelessWidget {
                               )
                             : PatientsScreen(
                                 focusPatientId: model.activityPatientId,
+                                initialSearch: localLaunch?.query ?? '',
                                 ai: ai,
-                                key: ValueKey(
+                                key: localLaunch != null ? ObjectKey(localLaunch) : ValueKey(
                                   '${auth!.active!.userId}:${auth!.active!.clinicId}:${auth!.active!.role.name}:${model.activityPatientId ?? ''}',
                                 ),
                                 onOpenDoseCalculations: doseStores == null
@@ -2411,7 +2471,9 @@ class CoreShell extends StatelessWidget {
                           auth?.offline != true
                       ? OperationsScreen(
                           ai: ai,
-                          key: ValueKey(
+                          initialSearch: localLaunch?.query ?? '',
+                          initialDay: localLaunch?.day,
+                          key: localLaunch != null ? ObjectKey(localLaunch) : ValueKey(
                             'operations:${model.screen}:${auth?.active?.clinicId}:${auth?.active?.userId}:${model.activityPatientId}',
                           ),
                           initialSection: model.screen == 'Servicios'
@@ -2615,6 +2677,7 @@ class CoreShell extends StatelessWidget {
                             helpPanel: ai is StarterAiRepository && ai != null
                               ? StarterHelpPanel(
                                   patientIntake: patientIntake,
+                                  localTools: localTools,
                                   repository: ai as StarterAiRepository,
                                   chats: ai!,
                                   clinic: auth!.active!.clinicId,
