@@ -68,17 +68,15 @@ Deno.serve(async (req) => {
     if (body.length > 2000) return reply({ error: "request_too_large" }, 413);
     const input = JSON.parse(body);
     if (!await betaAccess(user, true, input.clinic ?? null)) return reply({error:"beta_write_denied"},403);
-    const runtime = starterRuntime((name: string) => Deno.env.get(name));
+    const { data: config, error: configError } = await user.rpc("starter_ai_status", {
+      p_clinic: input.clinic,
+    });
+    if (configError || !config) return reply({ error: "access_denied" }, 403);
+    const runtime = starterRuntime((name: string) => Deno.env.get(name), config);
+    const ready = !!runtime && config.enabled &&
+      config.provider === runtime.provider && config.model === runtime.model;
     if (input.action === "status") {
-      const { data, error } = await user.rpc("starter_ai_status", {
-        p_clinic: input.clinic,
-      });
-      if (error) return reply({ error: "access_denied" }, 403);
-      return reply({
-        ...data,
-        enabled: !!runtime && data.enabled &&
-          data.provider === runtime.provider && data.model === runtime.model,
-      });
+      return reply({ ...config, enabled: ready });
     }
     const isChat = typeof input.message === "string";
     if (
@@ -102,7 +100,7 @@ Deno.serve(async (req) => {
         (input.chat != null && typeof input.chat !== "string")
       ))
     ) return reply({ error: "invalid_help_message" }, 400);
-    if (!runtime) {
+    if (!runtime || !ready) {
       console.error(JSON.stringify({
         event: "starter_ai_failure",
         stage: "config",
