@@ -39,7 +39,14 @@ export function helpMessages(input) {
     }),
   ];
 }
-export function starterRuntime(env) {
+export function starterRuntime(env, selection) {
+  // Explicit server-side selection uses a dedicated Google credential.
+  // Never send the previous provider's key to Google or fall back on failure.
+  if (selection?.provider === "google" && selection.model === "gemini-3.1-flash-lite") {
+    const key = env("API_GEMINI");
+    if (env("STARTER_AI_FREE_TIER_REVIEWED") !== "true" || !key?.trim()) return null;
+    return { provider: "google", model: "gemini-3.1-flash-lite", key: key.trim() };
+  }
   const provider = env("STARTER_AI_PROVIDER") || "google";
   const model = env("STARTER_AI_MODEL") ||
     (provider === "google" ? "gemini-2.5-flash" : "glm-4.5-flash");
