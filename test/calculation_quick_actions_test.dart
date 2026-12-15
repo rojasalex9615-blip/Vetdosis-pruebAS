@@ -84,7 +84,7 @@ void main() {
       await t.tap(find.byType(FloatingActionButton));
       await t.pumpAndSettle();
       expect(find.text('Escanear y revisar etiqueta'), findsOneWidget);
-      expect(find.text('Por nombre comercial'), findsOneWidget);
+      expect(find.text('Cálculo de dosis avanzado'), findsOneWidget);
       expect(find.text('Por principio activo'), findsOneWidget);
       await t.tap(find.text('Operaciones de dosis'));
       await t.pumpAndSettle();
@@ -99,7 +99,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byType(FloatingActionButton));
       await t.pumpAndSettle();
-      await t.tap(find.text('Por nombre comercial'));
+      await t.tap(find.text('Cálculo de dosis avanzado'));
       await t.pumpAndSettle();
       expect(find.byType(CommercialPackageDoseScreen), findsOneWidget);
       expect(find.byType(AppBar), findsOneWidget);
@@ -200,7 +200,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byType(FloatingActionButton));
       await t.pumpAndSettle();
-      expect(find.text('Por nombre comercial'), findsOneWidget);
+      expect(find.text('Cálculo de dosis avanzado'), findsOneWidget);
       expect(find.text('Operaciones de dosis'), findsOneWidget);
       expect(find.text('Escanear y revisar etiqueta'), findsNothing);
       expect(find.text('Por principio activo'), findsNothing);
