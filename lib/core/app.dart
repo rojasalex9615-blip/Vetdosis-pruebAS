@@ -1,3 +1,4 @@
+import '../modules/ai/presentation/patient_intake.dart';
 import '../modules/ai/presentation/assistant_host.dart';
 import '../modules/hospital/data/hospital_draft_store.dart';
 import '../modules/pending/data/pending_access.dart';
@@ -1464,6 +1465,30 @@ class CoreShell extends StatelessWidget {
     );
   }
 
+  PatientIntake? get patientIntake {
+    final session = auth;
+    final member = session?.active;
+    final repo = patients;
+    if (session == null || member == null || repo == null ||
+        !allowed('Pacientes') || !PatientAccess(member.role).createPatient) {
+      return null;
+    }
+    final access = PendingAccess(session);
+    return PatientIntake(
+      member: member,
+      session: session,
+      repository: repo,
+      current: () => access.current && !session.offline && allowed('Pacientes'),
+      verifyModule: () async {
+        final source = moduleAccessRepository;
+        if (source == null) return allowed('Pacientes');
+        final latest = ModuleAccess.read(await source.workspace(member.clinicId));
+        return navigationAllowed('Pacientes', member, latest);
+      },
+      navigate: (id) => model.navigate('Pacientes', patientId: id),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Theme(
     data: homePilotTheme(Theme.of(context)),
@@ -1474,6 +1499,7 @@ class CoreShell extends StatelessWidget {
             module: model.screen,
             openMain: () => model.navigate('Asistente IA'),
             chat: AiScreen(
+              patientIntake: patientIntake,
               repository: ai!,
               member: auth!.active!,
               preferredProvider: experience?.defaultAiProvider,
@@ -2184,6 +2210,7 @@ class CoreShell extends StatelessWidget {
                                 'Los expedientes requieren conexión por ahora. Reconecta para consultar o guardar datos.',
                               )
                             : PatientsScreen(
+                                focusPatientId: model.activityPatientId,
                                 ai: ai,
                                 key: ValueKey(
                                   '${auth!.active!.userId}:${auth!.active!.clinicId}:${auth!.active!.role.name}:${model.activityPatientId ?? ''}',
@@ -2587,6 +2614,7 @@ class CoreShell extends StatelessWidget {
                           mode: SupportMode.chat,
                             helpPanel: ai is StarterAiRepository && ai != null
                               ? StarterHelpPanel(
+                                  patientIntake: patientIntake,
                                   repository: ai as StarterAiRepository,
                                   chats: ai!,
                                   clinic: auth!.active!.clinicId,

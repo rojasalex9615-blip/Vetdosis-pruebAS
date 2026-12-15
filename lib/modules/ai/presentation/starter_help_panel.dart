@@ -1,3 +1,5 @@
+import '../../patients/domain/patient_draft.dart';
+import 'patient_intake.dart';
 import 'ai_labels.dart';
 
 import 'package:flutter/material.dart';
@@ -45,8 +47,10 @@ class StarterHelpPanel extends StatefulWidget {
     required this.chats,
     required this.clinic,
     this.onHumanSupport,
+    this.patientIntake,
   });
   final StarterAiRepository repository;
+  final PatientIntake? patientIntake;
 
   /// Solo para leer la respuesta recién creada con [AiRepository.messages].
   final AiRepository chats;
@@ -100,9 +104,34 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
     }
   }
 
+  bool get localIntake => PatientDraft.isCommand(composer.text);
+
+  Future<void> reviewIntake() async {
+    final intake = widget.patientIntake;
+    if (busy || intake == null || !localIntake) return;
+    setState(() {
+      busy = true;
+      consent = false;
+      error = null;
+    });
+    try {
+      if (await intake.review(context, composer.text) && mounted) {
+        composer.clear();
+      }
+    } on FormatException catch (e) {
+      if (mounted) error = e.message;
+    } catch (_) {
+      if (mounted) {
+        error = 'No se pudo abrir el alta. Revisa tu conexión y permisos.';
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> send() async {
     final text = composer.text.trim();
-    if (busy || !consent || text.isEmpty) return;
+    if (busy || localIntake || !consent || text.isEmpty) return;
     setState(() {
       busy = true;
       error = null;
@@ -160,6 +189,15 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
             const Text(
               'Sin API key propia. Responde dudas de uso de la app con la guía pública. No escribas datos de pacientes, expedientes, adjuntos ni claves. No ofrece asesoría clínica.',
             ),
+            if (widget.patientIntake case final intake?)
+              PatientActions(
+                key: ValueKey((
+                  intake.member.userId,
+                  intake.member.clinicId,
+                  intake.member.role,
+                )),
+                intake: intake,
+              ),
             if (busy) const LinearProgressIndicator(),
             if (error != null)
               Text(error!)
@@ -241,25 +279,37 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
                 labelText: 'Pregunta sobre el uso de la app',
               ),
               onChanged: (_) => setState(() {
+                if (localIntake) consent = false;
                 operation = newOperationId();
               }),
             ),
-            CheckboxListTile(
-              value: consent,
-              onChanged: busy
-                  ? null
-                  : (v) => setState(() => consent = v ?? false),
-              title: const Text(
-                'Autorizo enviar mis preguntas de uso de la app y la guía pública al proveedor incluido. No escribiré datos de pacientes, expedientes, adjuntos ni claves.',
+            if (localIntake) ...[
+              if (widget.patientIntake?.available == true) ...[
+                const Text('Alta local · No se envía al proveedor de IA.'),
+                FilledButton(
+                  onPressed: busy ? null : reviewIntake,
+                  child: const Text('Revisar alta'),
+                ),
+              ] else
+                const Text('El alta requiere acceso a Pacientes.'),
+            ] else ...[
+              CheckboxListTile(
+                value: consent,
+                onChanged: busy
+                    ? null
+                    : (v) => setState(() => consent = v ?? false),
+                title: const Text(
+                  'Autorizo enviar mis preguntas de uso de la app y la guía pública al proveedor incluido. No escribiré datos de pacientes, expedientes, adjuntos ni claves.',
+                ),
               ),
-            ),
-            FilledButton(
-              onPressed:
-                  busy || !consent || !ready || composer.text.trim().isEmpty
-                  ? null
-                  : send,
-              child: const Text('Enviar'),
-            ),
+              FilledButton(
+                onPressed:
+                    busy || !consent || !ready || composer.text.trim().isEmpty
+                    ? null
+                    : send,
+                child: const Text('Enviar'),
+              ),
+            ],
             if (chat != null)
               TextButton(
                 onPressed: busy ? null : reset,

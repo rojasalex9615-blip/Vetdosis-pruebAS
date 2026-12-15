@@ -1,3 +1,5 @@
+import 'patient_intake.dart';
+import '../../patients/domain/patient_draft.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/brand_gradient.dart';
 import '../../../core/widgets/contrast.dart';
@@ -26,6 +28,7 @@ class AiScreen extends StatefulWidget {
     this.canManageWorkspace = false,
     this.configurationOnly = false,
     this.preferredProvider,
+    this.patientIntake,
   });
   final AiRepository repository;
   final ClinicMembership member;
@@ -35,6 +38,7 @@ class AiScreen extends StatefulWidget {
   final bool canManageWorkspace;
   final bool configurationOnly;
   final String? preferredProvider;
+  final PatientIntake? patientIntake;
   @override
   State<AiScreen> createState() => _AiScreenState();
 }
@@ -499,9 +503,25 @@ class _AiScreenState extends State<AiScreen> {
   /// se revisa antes de enviar, no una sesion del asistente.
   bool get draftMode => widget.initialDraft != null || widget.returnDraft;
 
+  bool get localIntake => !draftMode && PatientDraft.isCommand(composer.text);
+
+  Future<void> reviewIntake() => run(() async {
+    final action = widget.patientIntake;
+    if (!localIntake) return;
+    if (action == null || !action.available) {
+      throw const FormatException('El alta requiere acceso a Pacientes.');
+    }
+    if (await action.review(context, composer.text) && mounted) {
+      composer.clear();
+      consent = false;
+      operation = newOperationId();
+    }
+  });
+
   /// El envío exige proveedor, modelo, mensaje y la autorización expresa de
   /// este mensaje. La autorización se pide de nuevo ante cualquier cambio.
   bool get canSend =>
+      !localIntake &&
       !(working ||
           vm.busy ||
           !consent ||
@@ -816,19 +836,24 @@ class _AiScreenState extends State<AiScreen> {
               onPressed: working ? null : openOptions,
             ),
           ),
-          CheckboxListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: consent,
-            onChanged: working
-                ? null
-                : (v) => setState(() => consent = v ?? false),
-            title: Text(
-              'Autorizo enviar este mensaje y el contexto elegido al proveedor seleccionado.',
-              style: theme.textTheme.bodySmall,
+          if (localIntake)
+            const Text(
+              'Alta local · Revisa el formulario antes de guardar. No se envía al proveedor.',
+            )
+          else
+            CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: consent,
+              onChanged: working
+                  ? null
+                  : (v) => setState(() => consent = v ?? false),
+              title: Text(
+                'Autorizo enviar este mensaje y el contexto elegido al proveedor seleccionado.',
+                style: theme.textTheme.bodySmall,
+              ),
             ),
-          ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -870,7 +895,14 @@ class _AiScreenState extends State<AiScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              _AiSendButton(enabled: canSend, onTap: sendMessage),
+              if (localIntake)
+                IconButton.filled(
+                  tooltip: 'Revisar alta',
+                  onPressed: working ? null : reviewIntake,
+                  icon: const Icon(Icons.person_add_alt_1),
+                )
+              else
+                _AiSendButton(enabled: canSend, onTap: sendMessage),
             ],
           ),
         ],
@@ -889,6 +921,8 @@ class _AiScreenState extends State<AiScreen> {
           text:
               'Asistente IA · respuestas sin verificar. Dosis, normativa y cálculos requieren fuentes verificadas y el motor clínico; este chat no emite recetas ni registra actos.',
         ),
+        if (!draftMode && widget.patientIntake != null)
+          PatientActions(intake: widget.patientIntake!),
         // La ayuda de uso de la app ya no vive aquí: se mudó a «Ayuda y
         // soporte». Esta pantalla es el chat; aquella responde dudas de uso a
         // partir de la guía pública, sin compartir este historial.

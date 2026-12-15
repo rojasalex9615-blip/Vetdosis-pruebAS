@@ -1,3 +1,6 @@
+import '../domain/patient_draft.dart';
+import '../domain/patient_repository.dart';
+import '../../core/domain/plan_errors.dart';
 import '../../core/presentation/unsaved_form_scope.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -5,7 +8,15 @@ import '../domain/patient_models.dart';
 import 'patient_view_model.dart';
 
 class PatientForm extends StatefulWidget {
-  const PatientForm({super.key, required this.owners, required this.save});
+  const PatientForm({
+    super.key,
+    required this.owners,
+    required this.save,
+    this.draft,
+    this.workspace,
+  });
+  final PatientDraft? draft;
+  final String? workspace;
   final List<VetOwner> owners;
   final Future<String?> Function(
     Map<String, dynamic>,
@@ -42,6 +53,13 @@ class _PatientFormState extends State<PatientForm> {
   @override
   void initState() {
     super.initState();
+    final draft = widget.draft;
+    if (draft != null) {
+      fields['name']!.text = draft.name;
+      fields['species']!.text = draft.species;
+      fields['breed']!.text = draft.breed;
+      sex = draft.sex;
+    }
     for (final c in fields.values) {
       c.addListener(() {
         if (mounted) setState(() {});
@@ -154,6 +172,13 @@ class _PatientFormState extends State<PatientForm> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          if (widget.draft != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Text(
+                'Borrador · ${widget.workspace}\nRevisa los datos. Solo se guardan al tocar «Confirmar y crear paciente».',
+              ),
+            ),
           Text(
             'Datos del paciente',
             style: Theme.of(context).textTheme.titleLarge,
@@ -232,10 +257,83 @@ class _PatientFormState extends State<PatientForm> {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: busy ? null : save,
-            child: Text(busy ? 'Guardando…' : 'Crear paciente'),
+            child: Text(
+              busy
+                  ? 'Guardando…'
+                  : widget.draft == null
+                  ? 'Crear paciente'
+                  : 'Confirmar y crear paciente',
+            ),
           ),
         ],
       ),
     ),
   );
+}
+
+/// Both manual and assisted entry use the same write path and operation ID.
+Future<String?> openPatientForm(
+  BuildContext context, {
+  required PatientRepository repository,
+  required String clinicId,
+  required List<VetOwner> owners,
+  PatientDraft? draft,
+  String? workspace,
+  bool Function()? stillAllowed,
+  Future<bool> Function()? verifyModule,
+  Listenable? session,
+}) async {
+  String? created;
+  final theme = Theme.of(context);
+  final saved = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute<bool>(
+      builder: (_) {
+        final form = Theme(
+          data: theme,
+          child: PatientForm(
+            owners: owners,
+            draft: draft,
+            workspace: workspace,
+            save: (patient, owner, operation) async {
+              try {
+                if ((stillAllowed != null && !stillAllowed()) ||
+                    (verifyModule != null && !await verifyModule()) ||
+                    (stillAllowed != null && !stillAllowed())) {
+                  return 'Cambió la cuenta o el acceso a Pacientes. Vuelve a entrar.';
+                }
+                created = await repository.createPatient(
+                  clinicId,
+                  patient,
+                  owner,
+                  operation,
+                );
+                return null;
+              } on FormatException catch (e) {
+                return e.message.toString();
+              } catch (e) {
+                return planActionError(e) ??
+                    'No se pudo guardar. Revisa conexión y permisos; '
+                        'puedes reintentar con este formulario sin duplicar el registro.';
+              }
+            },
+          ),
+        );
+        if (session == null || stillAllowed == null) return form;
+        return ListenableBuilder(
+          listenable: session,
+          builder: (_, child) => stillAllowed()
+              ? child!
+              : Scaffold(
+                  appBar: AppBar(),
+                  body: const Center(
+                    child: Text('Cambió el acceso. Vuelve a abrir Pacientes.'),
+                  ),
+                ),
+          child: form,
+        );
+      },
+    ),
+  );
+  return saved == true ? created : null;
 }

@@ -20,7 +20,6 @@ import 'patient_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../auth/domain/clinic_membership.dart';
-import '../../core/domain/plan_errors.dart';
 import '../domain/patient_models.dart';
 import '../domain/patient_repository.dart';
 import 'patient_view_model.dart';
@@ -40,11 +39,15 @@ class PatientsScreen extends StatefulWidget {
     this.onOpenMedicationRegister,
     this.onOpenLab,
     this.initialPatientId,
+    this.focusPatientId,
     this.onOpenActivity,
     this.canOpenActivity,
     this.ai,
   });
   final String? initialPatientId;
+
+  /// Select a patient after saving while keeping the catalog visible.
+  final String? focusPatientId;
   final AiRepository? ai;
   final bool Function(String)? canOpenActivity;
   final Future<void> Function(String destination, String patientId)?
@@ -98,11 +101,12 @@ class _PatientsScreenState extends State<PatientsScreen>
 
   Future<void> openInitialPatient() async {
     await model.load();
-    if (!mounted || widget.initialPatientId == null || model.error != null) {
+    final id = widget.initialPatientId ?? widget.focusPatientId;
+    if (!mounted || id == null || model.error != null) {
       return;
     }
     final patient = model.patients
-        .where((p) => p.id == widget.initialPatientId)
+        .where((p) => p.id == id)
         .firstOrNull;
     if (patient == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -144,36 +148,13 @@ class _PatientsScreenState extends State<PatientsScreen>
     final repository = widget.repository;
     final clinicId = widget.member.clinicId;
     final owners = List<VetOwner>.unmodifiable(model.owners);
-    final theme = Theme.of(context);
-    final saved = await Navigator.push<bool>(
+    final saved = await openPatientForm(
       context,
-      MaterialPageRoute<bool>(
-        builder: (_) => Theme(
-          data: theme,
-          child: PatientForm(
-            owners: owners,
-            save: (patient, owner, operation) async {
-              try {
-                await repository.createPatient(
-                  clinicId,
-                  patient,
-                  owner,
-                  operation,
-                );
-                return null;
-              } on FormatException catch (e) {
-                return e.message.toString();
-              } catch (e) {
-                return planActionError(e) ??
-                    'No se pudo guardar. Revisa conexión y permisos; '
-                        'puedes reintentar con este formulario sin duplicar el registro.';
-              }
-            },
-          ),
-        ),
-      ),
+      repository: repository,
+      clinicId: clinicId,
+      owners: owners,
     );
-    if (mounted && saved == true) await model.load();
+    if (mounted && saved != null) await model.load();
   }
 
   Future<void> add(EventKind kind, {bool history = false}) async {
