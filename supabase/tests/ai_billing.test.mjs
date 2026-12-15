@@ -68,3 +68,13 @@ test('Provider diagnostics accept only documented codes and never echo arbitrary
  assert.equal(starterRuntime(k=>({...env,STARTER_AI_MODEL:'gemini-3.1-pro-preview'})[k]),null);
  assert.equal(starterRuntime(k=>({...env,STARTER_AI_FREE_TIER_REVIEWED:'false'})[k]),null);
  });
+
+test('Server-selected Gemini uses only its dedicated secret, never the old ZAI key', async()=>{
+ const {starterRuntime}=await import('../functions/_shared/starter_help.mjs');
+ const selected={provider:'google',model:'gemini-3.1-flash-lite'};
+ const env={STARTER_AI_PROVIDER:'zai',STARTER_AI_MODEL:'glm-4.7-flash',STARTER_AI_API_KEY:'old-synthetic-zai',STARTER_AI_FREE_TIER_REVIEWED:'true',API_GEMINI:'synthetic-google'};
+ assert.deepEqual(starterRuntime(k=>env[k],selected),{...selected,key:'synthetic-google'});
+ assert.equal(starterRuntime(k=>({...env,API_GEMINI:''})[k],selected),null);
+ assert.equal(starterRuntime(k=>({...env,STARTER_AI_FREE_TIER_REVIEWED:'false'})[k],selected),null);
+ assert.equal(starterRuntime(k=>env[k],{provider:'zai',model:'glm-4.7-flash'}).key,'old-synthetic-zai');
+});
