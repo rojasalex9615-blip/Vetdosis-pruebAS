@@ -1,6 +1,10 @@
+import '../../operations/domain/appointment_draft.dart';
+
 enum LocalTarget {
   patients('Pacientes', 'Buscar paciente'),
   agenda('Agenda', 'Consultar agenda'),
+  book('Agenda', 'Preparar cita'),
+  reminder('Agenda', 'Preparar recordatorio'),
   reference('Vademécum', 'Buscar principio activo'),
   brand('Vademécum', 'Buscar marca'),
   calculations('Cálculos', 'Elegir calculadora');
@@ -12,7 +16,8 @@ enum LocalTarget {
 /// Commands are matched on the user's input only. Results are always opened
 /// for review, never selected automatically or interpreted as prescriptions.
 class LocalAction {
-  const LocalAction(this.target, {this.query = '', this.day});
+  const LocalAction(this.target, {this.query = '', this.day, this.appointment});
+  final AppointmentDraft? appointment;
   final LocalTarget target;
   final String query;
   final DateTime? day;
@@ -46,6 +51,15 @@ class LocalAction {
     final patient = _patient.firstMatch(text);
     if (patient != null) {
       return LocalAction(LocalTarget.patients, query: patient[1]!.trim());
+    }
+    final draft = AppointmentDraft.parse(text, now ?? DateTime.now());
+    if (draft != null) return LocalAction(LocalTarget.book, appointment: draft);
+    final notice = RegExp(
+      r'^(?:(?:prepara|crea|redacta) )?(?:un )?recordatorio(?: de cita)?(?: para | de |: ?|$)(.*)$',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (notice != null) {
+      return LocalAction(LocalTarget.reminder, query: notice[1]!.trim());
     }
     final agenda = _agenda.firstMatch(text);
     if (agenda != null) {

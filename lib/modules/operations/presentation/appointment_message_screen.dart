@@ -15,11 +15,13 @@ class AppointmentMessageScreen extends StatefulWidget {
     required this.member,
     required this.appointment,
     this.ai,
+    this.localReminder = false,
   });
   final ServiceContactRepository repository;
   final ClinicMembership member;
   final String appointment;
   final AiRepository? ai;
+  final bool localReminder;
   @override
   State<AppointmentMessageScreen> createState() =>
       _AppointmentMessageScreenState();
@@ -65,6 +67,7 @@ class _AppointmentMessageScreenState extends State<AppointmentMessageScreen> {
   }
 
   Future<void> load() async {
+    final previous = data;
     setState(() {
       busy = true;
       data = null;
@@ -80,6 +83,25 @@ class _AppointmentMessageScreenState extends State<AppointmentMessageScreen> {
       if (mounted) {
         setState(() {
           data = next;
+          final sameAppointment =
+              previous != null &&
+              previous['version'] == next['version'] &&
+              previous['owner_id'] == next['owner_id'] &&
+              previous['state'] == next['state'];
+          if (widget.localReminder && !sameAppointment) message.clear();
+          if (widget.localReminder &&
+              !sameAppointment &&
+              purpose == 'appointment' &&
+              next['owner_id'] != null &&
+              next['state'] == 'agendado' &&
+              next['starts_local'] is String &&
+              next['timezone'] is String &&
+              next['version'] is int) {
+            message.text =
+                'Hola, te recordamos tu cita del ${next['starts_local']} '
+                '(${next['timezone']}). ¿Podrías confirmar tu asistencia? Gracias.';
+            draftVersion = next['version'] as int;
+          }
           setPreferences();
         });
       }

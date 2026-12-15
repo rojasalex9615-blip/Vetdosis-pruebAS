@@ -1477,7 +1477,10 @@ class CoreShell extends StatelessWidget {
     final revision = session.accessRevision;
     final targets = <LocalTarget>{
       if (patients != null && allowed('Pacientes')) LocalTarget.patients,
-      if (operations != null && allowed('Agenda')) LocalTarget.agenda,
+      if (operations != null && allowed('Agenda')) ...[
+        LocalTarget.agenda, LocalTarget.book,
+        if (operations is ServiceContactRepository) LocalTarget.reminder,
+      ],
       if (allowed('Vademécum')) ...[LocalTarget.reference, LocalTarget.brand],
       if (allowed('Cálculo rápido') || allowed('Operaciones de dosis') ||
           allowed('Cálculos clínicos')) LocalTarget.calculations,
@@ -1497,7 +1500,10 @@ class CoreShell extends StatelessWidget {
             shell.experience?.revision == experience?.revision;
       }
       if (!current() || !targets.contains(action.target)) throw denied;
-      if (action.query.length > 100) {
+      if (action.appointment?.problem case final problem?) {
+        throw FormatException(problem);
+      }
+      if ((action.appointment?.name ?? action.query).length > 100) {
         throw const FormatException('Usa hasta 100 caracteres para buscar.');
       }
       FocusManager.instance.primaryFocus?.unfocus();
@@ -2473,6 +2479,8 @@ class CoreShell extends StatelessWidget {
                           ai: ai,
                           initialSearch: localLaunch?.query ?? '',
                           initialDay: localLaunch?.day,
+                          initialAppointment: localLaunch?.appointment,
+                          prepareReminder: localLaunch?.target == LocalTarget.reminder,
                           key: localLaunch != null ? ObjectKey(localLaunch) : ValueKey(
                             'operations:${model.screen}:${auth?.active?.clinicId}:${auth?.active?.userId}:${model.activityPatientId}',
                           ),

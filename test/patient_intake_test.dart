@@ -293,6 +293,22 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
   }
 
+  testWidgets('Chat opens an appointment draft without selecting a patient', (
+    t,
+  ) async {
+    await host(t);
+    await chatCommand(
+      t,
+      'Agenda una revisión para Luna mañana a las 10 y prepara un recordatorio',
+      'Preparar cita',
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Borrador de cita'), findsOneWidget);
+    await tap(t, find.text('Descartar'));
+    expect(find.text('Borrador de cita'), findsNothing);
+    expect(find.text('Agendar cita'), findsOneWidget);
+  });
+
   testWidgets('Patient query is editable and never selects the first patient', (
     t,
   ) async {

@@ -6,16 +6,23 @@ class AppointmentPatientPicker extends StatefulWidget {
     super.key,
     required this.repository,
     required this.clinic,
+    this.initialQuery = '',
   });
   final AppointmentPatientRepository repository;
-  final String clinic;
+  final String clinic, initialQuery;
   @override
   State<AppointmentPatientPicker> createState() =>
       _AppointmentPatientPickerState();
 }
 
 class _AppointmentPatientPickerState extends State<AppointmentPatientPicker> {
-  final query = TextEditingController();
+  late final query = TextEditingController(text: widget.initialQuery);
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialQuery.isNotEmpty) search();
+  }
+
   List<Map<String, dynamic>> results = [];
   bool busy = false, searched = false;
   String? error;

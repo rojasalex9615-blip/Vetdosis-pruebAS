@@ -1,4 +1,6 @@
-import '../../patients/presentation/patient_catalog.dart' show patientSearchText;
+import '../domain/appointment_draft.dart';
+import '../../patients/presentation/patient_catalog.dart'
+    show patientSearchText;
 import '../../../core/widgets/glow_period_selector.dart';
 import '../domain/booking_calendar.dart';
 import 'appointment_booking_panel.dart';
@@ -48,6 +50,8 @@ class OperationsScreen extends StatefulWidget {
     this.initialPatientId,
     this.initialSearch = '',
     this.initialDay,
+    this.initialAppointment,
+    this.prepareReminder = false,
     this.ai,
   });
   final Future<void> Function(String)? onOpenPatient;
@@ -55,6 +59,8 @@ class OperationsScreen extends StatefulWidget {
   final String? initialPatientId;
   final String initialSearch;
   final DateTime? initialDay;
+  final AppointmentDraft? initialAppointment;
+  final bool prepareReminder;
   final ValueChanged<String>? onNavigate;
   final bool canOpenInventory, canOpenSales;
   final OperationsRepository repository;
@@ -73,6 +79,13 @@ class _OperationsScreenState extends State<OperationsScreen>
   );
   String section = 'appointments', filter = 'pendientes';
   DateTime? calendarDay;
+  late AppointmentDraft? proposal = widget.initialAppointment;
+  late bool preparingReminder = widget.prepareReminder;
+  bool get canBook =>
+      model.data.isNotEmpty &&
+      !model.busy &&
+      model.error == null &&
+      (!model.explicitPermissions || model.allowed('appointment.manage'));
   String patientFilter = '';
   ViewPeriod? period;
   DateTime commissionMonth = DateTime(
@@ -89,8 +102,12 @@ class _OperationsScreenState extends State<OperationsScreen>
     final all = model.rows('appointments');
     final query = patientSearchText(patientFilter);
     if (query.isEmpty) return all;
-    return all.where((row) =>
-        patientSearchText('${row['patient_name'] ?? ''}').contains(query)).toList();
+    return all
+        .where(
+          (row) =>
+              patientSearchText('${row['patient_name'] ?? ''}').contains(query),
+        )
+        .toList();
   }
 
   List<Map<String, dynamic>> get visibleAppointments {
@@ -272,7 +289,10 @@ class _OperationsScreenState extends State<OperationsScreen>
     super.dispose();
   }
 
-  Future<void> reminderWithAi(Map<String, dynamic> appointment) async {
+  Future<void> reminderWithAi(
+    Map<String, dynamic> appointment, {
+    bool local = false,
+  }) async {
     if (widget.repository is! ServiceContactRepository) return;
     await Navigator.push<void>(
       context,
@@ -281,6 +301,7 @@ class _OperationsScreenState extends State<OperationsScreen>
           repository: widget.repository as ServiceContactRepository,
           member: widget.member,
           appointment: appointment['id'] as String,
+          localReminder: local,
           ai: widget.ai,
         ),
       ),
@@ -292,7 +313,9 @@ class _OperationsScreenState extends State<OperationsScreen>
     String action,
     List<RxField> fields, {
     Map<String, dynamic> initial = const {},
+    ValueChanged<Map<String, dynamic>>? onSaved,
   }) async {
+    Map<String, dynamic>? saved;
     final ok = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -306,6 +329,11 @@ class _OperationsScreenState extends State<OperationsScreen>
               : null,
           submit: (d, op) async {
             if (action == 'appointment' || action == 'appointment_reschedule') {
+              if (onSaved != null && (!mounted || !canBook)) {
+                throw const FormatException(
+                  'Actualiza los permisos de Agenda.',
+                );
+              }
               validateAppointmentTimes(d);
             }
             try {
@@ -327,6 +355,7 @@ class _OperationsScreenState extends State<OperationsScreen>
                 payload,
                 op,
               );
+              saved = payload;
             } catch (e) {
               throw FormatException(operationError(e));
             }
@@ -334,7 +363,10 @@ class _OperationsScreenState extends State<OperationsScreen>
         ),
       ),
     );
-    if (ok == true && mounted) await model.load();
+    if (ok == true && mounted) {
+      if (saved != null) onSaved?.call(saved!);
+      await model.load();
+    }
   }
 
   Future<void> supplierForm([Map<String, dynamic>? supplier]) => form(
@@ -464,7 +496,8 @@ class _OperationsScreenState extends State<OperationsScreen>
     );
   }
 
-  Future<void> newAppointment() async {
+  Future<void> newAppointment([AppointmentDraft? draft]) async {
+    if (draft != null && !canBook) return;
     Map<String, dynamic> patient = {};
     if ((model.explicitPermissions
             ? model.allowed('patient.read')
@@ -475,11 +508,13 @@ class _OperationsScreenState extends State<OperationsScreen>
         MaterialPageRoute(
           builder: (_) => AppointmentPatientPicker(
             repository: widget.repository as AppointmentPatientRepository,
+            initialQuery: draft?.name ?? '',
             clinic: widget.member.clinicId,
           ),
         ),
       );
       if (selected == null || !mounted) return;
+      if (draft != null && !canBook) return;
       patient = selected;
     }
     await form(
@@ -531,13 +566,32 @@ class _OperationsScreenState extends State<OperationsScreen>
         ),
         const RxField('notes', 'Observaciones'),
       ],
-      initial: patient.isEmpty
-          ? {}
-          : {
-              'patient_id': patient['id'],
-              'patient_name': patient['name'],
-              'species': patient['species'],
-            },
+      initial: {
+        if (patient.isNotEmpty) ...{
+          'patient_id': patient['id'],
+          'patient_name': patient['name'],
+          'species': patient['species'],
+        } else if (draft != null && draft.name.isNotEmpty)
+          'patient_name': draft.name,
+        'kind': ?draft?.kind,
+        'notes': ?draft?.notes,
+        if (draft?.start case final time?)
+          'starts_at': time.toUtc().toIso8601String(),
+      },
+      onSaved: draft == null
+          ? null
+          : (data) => setState(() {
+              proposal = null;
+              preparingReminder = draft.reminder;
+              patientFilter = data['patient_name'] as String? ?? '';
+              calendarDay = DateTime.tryParse(
+                '${data['starts_at']}',
+              )?.toLocal();
+              appointmentState = null;
+              filterProfessional = null;
+              period = null;
+              careDay = false;
+            }),
     );
   }
 
@@ -689,22 +743,80 @@ class _OperationsScreenState extends State<OperationsScreen>
           ),
         if (activeSection == 'appointments') ...[
           if (model.linksError != null) Text(model.linksError!),
-          if (patientFilter.isNotEmpty || calendarDay != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: InputChip(
-                label: Text(patientFilter.isNotEmpty
-                    ? 'Citas de $patientFilter'
-                    : 'Día local · ${MaterialLocalizations.of(context).formatMediumDate(calendarDay!)}',
-                    overflow: TextOverflow.ellipsis),
-                onDeleted: () => setState(() {
-                  if (patientFilter.isNotEmpty) {
-                    patientFilter = '';
-                  } else {
-                    calendarDay = null;
-                  }
-                }),
+          if (proposal case final draft?)
+            VetCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Borrador de cita',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(draft.name.isEmpty ? 'Elige el paciente' : draft.name),
+                  Text(
+                    draft.start == null
+                        ? 'Elige fecha y hora al revisar'
+                        : '${VetFormat.dateTimeFromIso(draft.start!.toIso8601String())} · hora local',
+                  ),
+                  if (draft.reminder)
+                    const Text(
+                      'Después de guardar, elige la cita para preparar el recordatorio.',
+                    ),
+                  if (!model.busy && !canBook)
+                    const Text(
+                      'Revisa la conexión y tus permisos para agendar.',
+                    ),
+                  Wrap(
+                    children: [
+                      FilledButton(
+                        onPressed: canBook ? () => newAppointment(draft) : null,
+                        child: const Text('Revisar cita'),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() => proposal = null),
+                        child: const Text('Descartar'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
+            ),
+          if (preparingReminder)
+            VetCard(
+              child: Column(
+                children: [
+                  Text(
+                    widget.repository is ServiceContactRepository
+                        ? 'Elige una cita vigente con expediente para revisar el mensaje. No se enviará automáticamente.'
+                        : 'Los mensajes de atención no están disponibles en esta conexión.',
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => preparingReminder = false),
+                    child: const Text('Cerrar recordatorio'),
+                  ),
+                ],
+              ),
+            ),
+          if (patientFilter.isNotEmpty || calendarDay != null)
+            Wrap(
+              spacing: 8,
+              children: [
+                if (patientFilter.isNotEmpty)
+                  InputChip(
+                    label: Text(
+                      'Citas de $patientFilter',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onDeleted: () => setState(() => patientFilter = ''),
+                  ),
+                if (calendarDay != null)
+                  InputChip(
+                    label: Text(
+                      'Día local · ${MaterialLocalizations.of(context).formatMediumDate(calendarDay!)}',
+                    ),
+                    onDeleted: () => setState(() => calendarDay = null),
+                  ),
+              ],
             ),
           if (widget.initialPatientId != null)
             const Text('Atenciones del paciente seleccionado en Pacientes.'),
@@ -745,16 +857,17 @@ class _OperationsScreenState extends State<OperationsScreen>
           ],
           // Do not hide the failure message when care mode falls back.
           if (model.careError != null) Text(model.careError!),
-          VetActionButton(
-            label: 'Agendar cita',
-            icon: VetIcons.add,
-            onPressed:
-                model.busy ||
-                    (model.explicitPermissions &&
-                        !model.allowed('appointment.manage'))
-                ? null
-                : newAppointment,
-          ),
+          if (proposal == null)
+            VetActionButton(
+              label: 'Agendar cita',
+              icon: VetIcons.add,
+              onPressed:
+                  model.busy ||
+                      (model.explicitPermissions &&
+                          !model.allowed('appointment.manage'))
+                  ? null
+                  : newAppointment,
+            ),
           const SizedBox(height: 14),
           VetCard(
             padding: EdgeInsets.zero,
@@ -856,6 +969,19 @@ class _OperationsScreenState extends State<OperationsScreen>
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (preparingReminder &&
+                          widget.repository is ServiceContactRepository &&
+                          a['patient_id'] != null &&
+                          a['state'] == 'agendado' &&
+                          DateTime.parse(
+                            a['starts_at'] as String,
+                          ).isAfter(DateTime.now()) &&
+                          !model.busy &&
+                          model.error == null)
+                        TextButton(
+                          onPressed: () => reminderWithAi(a, local: true),
+                          child: const Text('Revisar recordatorio'),
+                        ),
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,
                         childrenPadding: const EdgeInsets.only(bottom: 8),

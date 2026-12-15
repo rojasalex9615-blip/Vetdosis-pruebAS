@@ -31,6 +31,10 @@ class _LocalToolMenuState extends State<LocalToolMenu> {
       final query = input.text.trim();
       final action = target == LocalTarget.agenda
           ? LocalAction.parse('agenda: $query')!
+          : target == LocalTarget.book
+          ? LocalAction.parse(
+              'Agenda una cita ${query.isEmpty ? "" : "para $query"}',
+            )!
           : LocalAction(target, query: query);
       await widget.tools.open(context, action);
       if (mounted) input.clear();
@@ -65,6 +69,10 @@ class _LocalToolMenuState extends State<LocalToolMenu> {
               hintText: 'Nombre, medicamento, hoy o mañana',
               border: OutlineInputBorder(),
             ),
+          ),
+        if (targets.contains(LocalTarget.book))
+          const Text(
+            'Para una cita, escribe «Luna mañana a las 10 con recordatorio».',
           ),
         Wrap(
           spacing: 8,
