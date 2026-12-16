@@ -1643,7 +1643,9 @@ class CoreShell extends StatelessWidget {
   Widget? _calculationActionButton(BuildContext context) {
     if (!_showsCalculationAction ||
         AssistantHost.of(context)?.panel == true ||
-        MediaQuery.viewInsetsOf(context).bottom > 0) return null;
+        MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return null;
+    }
     return AccentGlow(
       color: VetColors.violet,
       radius: 16,
