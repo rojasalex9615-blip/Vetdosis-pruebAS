@@ -218,7 +218,8 @@ class AssistantHostState extends State<AssistantHost>
 }
 
 class AssistantStage extends StatelessWidget {
-  const AssistantStage({super.key, required this.child});
+  const AssistantStage({super.key, required this.child, this.reserveShortcut = false});
+  final bool reserveShortcut;
   final Widget child;
   @override
   Widget build(BuildContext context) {
@@ -232,8 +233,9 @@ class AssistantStage extends StatelessWidget {
       builder: (context, bounds) {
         const size = 48.0;
         final w = bounds.maxWidth, h = bounds.maxHeight;
+        final bottomSpace = reserveShortcut ? 80.0 : 0.0;
         final dx = math.max(1.0, w - size - 16),
-            dy = math.max(1.0, h - size - 24);
+            dy = math.max(1.0, h - size - 24 - bottomSpace);
         final full = host.main || host.expanded || keyboard || h < 370;
         final panelWidth = full ? w : math.min(470.0, w - 16);
         final panelHeight = full ? h : h * .83;
@@ -245,7 +247,7 @@ class AssistantStage extends StatelessWidget {
                 host.foreground &&
                 host.visible &&
                 !keyboard &&
-                h > 90 &&
+                h > 90 + bottomSpace &&
                 w > 90)
               Positioned(
                 left: 8 + dx * host.position.dx,

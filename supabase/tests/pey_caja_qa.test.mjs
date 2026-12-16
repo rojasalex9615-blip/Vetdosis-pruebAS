@@ -88,4 +88,3 @@ test('an expired fixture receives no replacement QR; late second transfer goes t
   const late = await pilot.ingest(...pilot.signedFixture('second'));
   assert.deepEqual([late.verdict, late.status, late.paymentCount], ['review', 'pending', 0]);
 });
-

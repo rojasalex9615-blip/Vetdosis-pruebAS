@@ -223,6 +223,14 @@ void main() {
     await tester.tap(conversion);
     await tester.pumpAndSettle();
     expect(find.text('Concentración en mg/mL'), findsOneWidget);
+    final change = find.widgetWithText(TextButton, 'Cambiar');
+    await tester.ensureVisible(change);
+    await tester.pumpAndSettle();
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+    expect(find.text('Buscar principio activo'), findsOneWidget);
+    expect(find.text('Concentración en mg/mL'), findsNothing);
+    expect(find.text('2 mg'), findsNothing);
   });
 
   testWidgets('hospital actions use full width at 320 dp and enlarged text', (

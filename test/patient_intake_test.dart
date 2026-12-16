@@ -73,8 +73,14 @@ void main() {
   );
 
   Future<({CatalogPatients patients, AuthViewModel auth, CoreViewModel core})>
-  host(WidgetTester t, {ClinicRole role = ClinicRole.admin}) async {
-    SharedPreferences.setMockInitialValues({});
+  host(
+    WidgetTester t, {
+    ClinicRole role = ClinicRole.admin,
+    bool integrated = false,
+  }) async {
+    SharedPreferences.setMockInitialValues({
+      if (integrated) 'assistant.ui.v1.user-a:a': '{"integrated":true,"y":1}',
+    });
     t.view.physicalSize = const Size(360, 800);
     t.view.devicePixelRatio = 1;
     final fake = FakeAuth()..rows = [membership(role)];
@@ -308,6 +314,22 @@ void main() {
     expect(find.text('Borrador de cita'), findsNothing);
     expect(find.text('Agendar cita'), findsOneWidget);
   });
+
+  testWidgets(
+    'Assistant leaves the calculation shortcut accessible and hides it during chat',
+    (t) async {
+      final app = await host(t, integrated: true);
+      app.core.navigate('Agenda');
+      await t.pumpAndSettle();
+      final bubble = find.byKey(const ValueKey('assistant-bubble'));
+      final shortcut = find.byType(FloatingActionButton);
+      expect(t.getBottomRight(bubble).dy, lessThan(t.getTopLeft(shortcut).dy));
+      await tap(t, bubble);
+      expect(shortcut, findsNothing);
+      await tap(t, find.byTooltip('Minimizar chat'));
+      expect(shortcut, findsOneWidget);
+    },
+  );
 
   testWidgets('Patient query is editable and never selects the first patient', (
     t,

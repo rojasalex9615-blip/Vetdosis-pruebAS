@@ -1628,6 +1628,7 @@ class CoreShell extends StatelessWidget {
             auth?.offline == false &&
             allowed('Escanear producto'));
     const hidden = {
+      'Asistente IA',
       'Escanear etiqueta para dosis',
       'Consulta rápida de dosis',
       'Dosis por principio activo',
@@ -1640,7 +1641,9 @@ class CoreShell extends StatelessWidget {
   }
 
   Widget? _calculationActionButton(BuildContext context) {
-    if (!_showsCalculationAction) return null;
+    if (!_showsCalculationAction ||
+        AssistantHost.of(context)?.panel == true ||
+        MediaQuery.viewInsetsOf(context).bottom > 0) return null;
     return AccentGlow(
       color: VetColors.violet,
       radius: 16,
@@ -2016,7 +2019,7 @@ class CoreShell extends StatelessWidget {
       bottomNavigationBar: bottomNavigation(context),
       floatingActionButton: _calculationActionButton(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      body: AssistantStage(child: _sheet(
+      body: AssistantStage(reserveShortcut: _showsCalculationAction, child: _sheet(
         context,
         SafeArea(
         child: Center(

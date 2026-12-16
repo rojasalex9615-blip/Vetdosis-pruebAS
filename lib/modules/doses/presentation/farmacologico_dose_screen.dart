@@ -522,10 +522,10 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
               title: Text(_principio!.nombre),
               subtitle: const Text('Principio activo'),
               trailing: TextButton(
-                onPressed: () {
-                  _query = '';
-                  _elegirEspecie(_especie);
-                },
+                onPressed: () => setState(() {
+                  _busqueda.clear();
+                  _reiniciarSeleccion();
+                }),
                 child: const Text('Cambiar'),
               ),
             )

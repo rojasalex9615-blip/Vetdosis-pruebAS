@@ -1,5 +1,5 @@
 # Pey CoDi · piloto de Caja (#189)
- 
+
 Este borrador prepara el adaptador de servidor y lo prueba con transporte y
 notificación ficticios. **No hay endpoint desplegado, alta de cuenta, secreto,
 botón de cobro, notificación registrada ni dinero real.** La [referencia de
@@ -37,7 +37,7 @@ piloto sin dinero debe simularse localmente, no apuntar a api.pey.mx.
    ofrecer un QR de banco en ese modo. Mantener cerrada toda ruta de activación
    real hasta definir la cuenta, la custodia de secretos, las pruebas y su
    autorización. Revisar aparte si además se necesitan enlaces de pago.
- 
+
 Pruebas del adaptador: `node --test supabase/tests/pey_codi.test.mjs`.
 
 ## Ensayo local ejecutable
