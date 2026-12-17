@@ -22,6 +22,16 @@ const productTools = <(String, String, String)>[
     'Hospitalización',
   ),
   (
+    'Urgencias y cuidados críticos',
+    'Abre o retoma un episodio desde el caso del paciente.',
+    'Urgencias y cuidados críticos',
+  ),
+  (
+    'Control de RPBI',
+    'Registro de residuos peligrosos biológico-infecciosos de la clínica.',
+    'Control de RPBI',
+  ),
+  (
     'Formatos y recetas',
     'Plantillas por clínica, firma y PDF para revisión.',
     'Formatos',

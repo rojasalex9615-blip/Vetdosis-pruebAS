@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/auth_repository.dart';
+import '../domain/clinic_setup.dart';
+import '../domain/personal_profile.dart';
 import '../domain/clinic_membership.dart';
 import '../../offline/domain/offline_models.dart';
 
@@ -10,6 +12,7 @@ class AuthViewModel extends ChangeNotifier {
   AuthViewModel(
     this.repository, {
     this.googleEnabled = false,
+    this.clinicSetup,
     this.cache,
     this.syncStore,
     this.refreshInterval,
@@ -27,6 +30,22 @@ class AuthViewModel extends ChangeNotifier {
   String? _lastUserId;
   bool offline = false;
   final bool googleEnabled;
+  final ClinicSetup? clinicSetup;
+
+  Future<void> registerClinic(
+    ClinicDetails details,
+    PersonalProfile profile,
+    void Function(List<String>) report,
+  ) => _run(() async {
+    final setup = clinicSetup!;
+    bool sameUser() => !_disposed && repository.userId == profile.userId;
+    if (!sameUser() || memberships.isNotEmpty) return;
+    final id = await setup.create(details.clinic);
+    final pending = await setup.configure(id, details, profile, sameUser);
+    if (!sameUser()) return;
+    report(pending);
+    await refresh();
+  });
   final AuthRepository repository;
   StreamSubscription<void>? _subscription;
   List<ClinicMembership> memberships = [];

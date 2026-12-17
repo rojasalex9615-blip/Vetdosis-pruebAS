@@ -10,23 +10,26 @@ const areas = [
 ];
 
 const groups = [
-  ["Atención y expedientes", ["Agenda", "Pacientes", "Hospitalización", "Receta", "Formatos"]],
+  ["Atención y expedientes", ["Agenda", "Receta", "Formatos"]],
+  ["Medicina clínica", ["Pacientes", "Hospitalización", "Urgencias y cuidados críticos", "Anestesia y analgesia", "Protocolos de la clínica"]],
   ["Medicamentos y herramientas", ["Cálculo rápido", "Vademécum", "Operaciones de dosis", "Cálculos clínicos", "Inventario", "Escanear producto"]],
-  ["Producción animal", ["Producción y grandes especies"]],
-  ["Administración y finanzas", ["Caja", "Planeación financiera", "Servicios", "Proveedores", "Promociones", "Productividad y semana"]],
+  ["Producción animal", ["Producción y grandes especies", "Dashboard Pecuario"]],
+  ["Exóticos y silvestres", ["Exóticos", "Dashboard Exóticos"]],
+  ["Administración y finanzas", ["Caja", "Planeación financiera", "Servicios", "Proveedores", "Promociones", "Productividad y semana", "Control de RPBI"]],
   ["Equipo y comunicación", ["Agenda telefónica", "Equipo y avisos", "Anuncios y avisos", "Pendientes del equipo", "Control de asistencia"]],
   ["Estadísticas y reportes", ["Estadísticas"]],
   ["Asistente IA", ["Asistente IA"]],
   ["Revisión de catálogos", ["Modo revisión"]],
-  ["Cuenta y ajustes", ["Mi cuenta y clínicas", "Ajustes", "Respaldo", "Planes", "Producto y costos", "Inicio guiado", "Ayuda y soporte"]],
-];
+  ["Cuenta y ajustes", ["Mi cuenta y clínicas", "Ajustes", "Respaldo", "Planes", "Producto y costos", "Inicio guiado", "Ayuda y soporte", "Información de la app"]],
+] as const;
+const count = groups.reduce((total, [, pages]) => total + pages.length, 0);
 ---
 <html lang="es">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f7f5fb" />
-    <meta name="description" content="Mapa de VetDosis Pro: las 4 áreas de la app y sus 33 secciones en 9 grupos." />
+    <meta name="description" content="Conoce las áreas de trabajo y los módulos de VetDosis Pro para tu clínica." />
     <title>Mapa — VetDosis Pro</title>
     <link rel="icon" href="/app/favicon.png" />
   </head>
@@ -39,12 +42,12 @@ const groups = [
 
     <main>
       <section class="section">
-        <div class="section-heading"><div><p class="eyebrow">MAPA DE LA APP</p><h2>Todo VetDosis Pro,<br /><em>en un mapa.</em></h2></div><p>33 secciones en 9 grupos, organizadas en las 4 áreas de la app. Todo empieza en Inicio, con tu agenda del día y tus accesos.</p></div>
+        <div class="section-heading"><div><p class="eyebrow">MAPA DE LA APP</p><h2>Todo VetDosis Pro,<br /><em>en un mapa.</em></h2></div><p>{count} secciones en {groups.length} grupos. Elige entre pequeñas especies, exóticos y producción. Todo empieza en Inicio, con tu agenda del día y tus accesos.</p></div>
         <div class="areas">{areas.map(([title, text]) => <article class="area-card"><h3>{title}</h3><p>{text}</p></article>)}</div>
       </section>
 
       <section class="section">
-        <div class="section-heading"><div><p class="eyebrow">LAS SECCIONES, GRUPO POR GRUPO</p><h2>Cada rincón<br /><em>de tu clínica.</em></h2></div><p>Estas son las secciones que trae la app hoy, tal como se ven en su menú.</p></div>
+        <div class="section-heading"><div><p class="eyebrow">LAS SECCIONES, GRUPO POR GRUPO</p><h2>Cada rincón<br /><em>de tu clínica.</em></h2></div><p>Busca Pacientes y Hospitalización en Medicina clínica. Los accesos visibles dependen de tus áreas y permisos.</p></div>
         <div class="grid">{groups.map(([title, pages], i) => <article class="module"><div class="module-top"><span>{String(i + 1).padStart(2, "0")}</span><span>VETDOSIS PRO</span></div><h3>{title}</h3><ul class="map-list">{pages.map((p) => <li>{p}</li>)}</ul></article>)}</div>
         <p class="footnote">La pantalla de escáneres reúne el escáner de producto y la etiqueta para dosis. Algunas secciones muestran contenido en preparación dentro de la app.</p>
       </section>

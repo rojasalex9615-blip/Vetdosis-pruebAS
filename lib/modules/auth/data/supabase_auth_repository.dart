@@ -181,7 +181,17 @@ class SupabaseAuthRepository
 
   @override
   Future<void> createClinic(String name) async {
-    await client.rpc(
+    await createClinicWithId(name);
+  }
+
+  String? get accountName {
+    final metadata = client.auth.currentUser?.userMetadata;
+    final name = metadata?['full_name'] ?? metadata?['name'];
+    return name is String ? name : null;
+  }
+
+  Future<String> createClinicWithId(String name) async {
+    return await client.rpc<String>(
       'create_clinic',
       params: {existingSchema ? 'p_name' : 'clinic_name': name.trim()},
     );

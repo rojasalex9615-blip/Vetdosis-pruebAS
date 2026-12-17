@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/neu_identity.dart' show neuShadows;
 import '../../../vet_ui/vet_theme.dart';
 
-/// Las cinco cosas que resuelve VetDosis en la administracion de una clinica.
+/// Las tareas que resuelve VetDosis en la administracion de una clinica.
 ///
 /// Texto unico para la bienvenida y la lamina de planes: si cambia lo que la
 /// app ofrece, cambia aqui y en ningun otro sitio.
@@ -17,6 +17,11 @@ const clinicHighlights = <(String, String)>[
     'Pacientes y hospitalización',
     'Expedientes, agenda, recetas y consentimientos en PDF. Seguimiento de '
         'hospitalizados con recordatorios.',
+  ),
+  (
+    'Urgencias y control de RPBI',
+    'Retoma un episodio de urgencias desde el expediente. Registra residuos '
+        'biológico-infecciosos en la bitácora de la clínica, según tus permisos.',
   ),
   (
     'Inventario y caja',

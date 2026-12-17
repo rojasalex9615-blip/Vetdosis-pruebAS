@@ -41,11 +41,7 @@ const launchOffers = [
 ];
 const comingSoonFeatures = <(String, String)>[
   (
-    'Área de urgencias',
-    'Un flujo propio para organizar la atención de urgencias.',
-  ),
-  (
-    'Agente de IA',
+    'Automatizaciones del asistente IA',
     'Automatizaciones para el trabajo diario, además del chat actual.',
   ),
   ('Pasarela de pagos', 'Cobros en línea desde VetDosis Pro.'),
@@ -61,9 +57,5 @@ const comingSoonFeatures = <(String, String)>[
   (
     'Planes por especialidad',
     'Opciones para hospitales y veterinarios individuales.',
-  ),
-  (
-    'Control de RPBI',
-    'Registro y seguimiento de residuos peligrosos biológico-infecciosos.',
   ),
 ];

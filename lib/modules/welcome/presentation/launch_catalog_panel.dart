@@ -130,9 +130,7 @@ class LaunchRoadmap extends StatelessWidget {
         Card(
           child: ListTile(
             dense: true,
-            leading: Icon(
-              item.$1 == 'Control de RPBI' ? VetIcons.trash : VetIcons.clock,
-            ),
+            leading: const Icon(VetIcons.clock),
             title: Text(item.$1),
             subtitle: Text(
               item.$2,

@@ -1,3 +1,4 @@
+import 'clinic_setup_card.dart';
 import 'team_duty_screen.dart';
 import '../domain/personal_profile_repository.dart';
 import 'profile_screen.dart';
@@ -112,7 +113,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     _reset || model?.recoveringPassword == true
                         ? 'Escribe tu correo y te enviaremos un enlace.'
                         : model?.signedIn == true
-                        ? 'Consulta y cambia la clínica con la que trabajas.'
+                        ? 'Elige cómo empezar en VetDosis.'
                         : _register
                         ? 'Crea tu cuenta para empezar a usar VetDosis Pro.'
                         : 'Ingresa tu correo y contraseña',
@@ -366,45 +367,58 @@ class _AuthScreenState extends State<AuthScreen> {
                           icon: const Icon(VetIcons.user),
                           label: const Text('Usar mi área de trabajo personal'),
                         ),
-                      const Text(
-                        'Crea una clínica o ingresa el código que te compartió su administrador.',
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: const Text('Tengo un código de invitación'),
+                        children: [
+                          TextField(
+                            controller: _code,
+                            autocorrect: false,
+                            decoration: const InputDecoration(
+                              labelText: 'Código de invitación',
+                            ),
+                          ),
+                          OutlinedButton(
+                            onPressed: model.busy
+                                ? null
+                                : () {
+                                    if (_code.text.trim().isNotEmpty) {
+                                      model.joinClinic(_code.text);
+                                    }
+                                  },
+                            child: const Text('Unirme a una clínica'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
-                      TextField(
-                        controller: _clinic,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre de la nueva clínica',
+                      if (model.clinicSetup != null &&
+                          model.repository.userId != null)
+                        ClinicSetupCard(
+                          key: ValueKey(model.repository.userId),
+                          userId: model.repository.userId!,
+                          setup: model.clinicSetup!,
+                          busy: model.busy,
+                          submit: model.registerClinic,
+                        )
+                      else ...[
+                        TextField(
+                          controller: _clinic,
+                          decoration: const InputDecoration(
+                            labelText: 'Nombre de la nueva clínica',
+                          ),
                         ),
-                      ),
-                      FilledButton(
-                        onPressed: model.busy
-                            ? null
-                            : () {
-                                if (_clinic.text.trim().length >= 2 &&
-                                    _clinic.text.trim().length <= 120) {
-                                  model.createClinic(_clinic.text);
-                                }
-                              },
-                        child: const Text('Crear clínica'),
-                      ),
-                      const SizedBox(height: 24),
-                      TextField(
-                        controller: _code,
-                        autocorrect: false,
-                        decoration: const InputDecoration(
-                          labelText: 'Código de invitación',
+                        FilledButton(
+                          onPressed: model.busy
+                              ? null
+                              : () {
+                                  if (_clinic.text.trim().length >= 2 &&
+                                      _clinic.text.trim().length <= 120) {
+                                    model.createClinic(_clinic.text);
+                                  }
+                                },
+                          child: const Text('Crear clínica'),
                         ),
-                      ),
-                      OutlinedButton(
-                        onPressed: model.busy
-                            ? null
-                            : () {
-                                if (_code.text.trim().isNotEmpty) {
-                                  model.joinClinic(_code.text);
-                                }
-                              },
-                        child: const Text('Unirme a una clínica'),
-                      ),
+                      ],
                     ],
                     TextButton(
                       onPressed: model.busy ? null : model.refresh,

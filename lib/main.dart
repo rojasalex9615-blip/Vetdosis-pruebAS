@@ -68,6 +68,7 @@ import 'modules/aviculture/data/supabase_aviculture_records_repository.dart';
 import 'modules/calculations/data/reference_library_repository.dart';
 import 'modules/forms/clinical/clinical_repository.dart';
 import 'modules/forms/domain/form_repository.dart';
+import 'modules/auth/domain/clinic_setup.dart';
 import 'modules/forms/data/supabase_form_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'modules/hospital/application/hospital_alerts.dart';
@@ -222,6 +223,13 @@ Future<void> main() async {
     );
     auth = AuthViewModel(
       authRepository,
+      clinicSetup: ClinicSetup(
+        authRepository.createClinicWithId,
+        authRepository,
+        forms,
+        experienceRepository,
+        () => authRepository.accountName,
+      ),
       googleEnabled: googleEnabled,
       cache: localStore,
       syncStore: localStore,

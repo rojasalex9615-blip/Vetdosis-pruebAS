@@ -211,7 +211,7 @@ class _ClinicExperienceScreenState extends State<ClinicExperienceScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Elige las áreas que atiende la clínica. Las secciones de las demás se ocultan. La administración clínica va incluida con pequeñas y exóticos; en producción es opcional.',
+                  'Elige las áreas que atiende la clínica. En versiones anteriores del servidor, las áreas se guardan solo en este dispositivo. Las secciones de las demás se ocultan. La administración clínica va incluida con pequeñas y exóticos; en producción es opcional.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
