@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'launch_catalog_panel.dart';
 import '../domain/product_catalog.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +17,12 @@ import '../../../vet_ui/vet_icons.dart';
 /// Three horizontal slides: welcome with the brand and access buttons, a
 /// product description, and the plans for the closed beta.
 class PublicWelcomeScreen extends StatefulWidget {
-  const PublicWelcomeScreen({super.key, required this.auth});
+  const PublicWelcomeScreen({
+    super.key,
+    required this.auth,
+    this.initialAccess,
+  });
+  final String? initialAccess;
 
   final AuthViewModel? auth;
 
@@ -31,6 +37,25 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
 
   final _controller = PageController();
   int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final access =
+        widget.initialAccess ??
+        (kIsWeb ? Uri.base.queryParameters['acceso'] : null);
+    if (access != 'ingresar' && access != 'registro') return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          widget.auth == null ||
+          widget.auth!.signedIn ||
+          widget.auth!.recoveringPassword ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      _openAccess(context, register: access == 'registro');
+    });
+  }
 
   @override
   void dispose() {

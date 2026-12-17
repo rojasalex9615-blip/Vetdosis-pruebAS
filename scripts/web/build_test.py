@@ -29,7 +29,7 @@ def main():
         path.write_text(json.dumps(config), encoding='utf8')
         subprocess.run([
             'flutter', 'build', 'web', '--release', '--no-web-resources-cdn',
-            '--no-wasm-dry-run', f'--dart-define-from-file={path}',
+            '--base-href', '/app/', '--no-wasm-dry-run', f'--dart-define-from-file={path}',
         ], cwd=ROOT, check=True)
 
 

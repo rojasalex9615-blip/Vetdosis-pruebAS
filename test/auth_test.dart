@@ -1,3 +1,4 @@
+import 'package:vetdosis_pro/modules/welcome/presentation/public_welcome_screen.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -145,6 +146,33 @@ void main() {
       expect(model.signedIn, isFalse);
     },
   );
+  for (final entry in ['ingresar', 'registro', 'desconocido']) {
+    testWidgets('Entrada desde el portal web: $entry', (tester) async {
+      repo.userId = null;
+      await model.start();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PublicWelcomeScreen(auth: model, initialAccess: entry),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(switch (entry) {
+          'registro' => 'Registro de usuario',
+          'ingresar' => 'Inicio de sesión',
+          _ => 'Bienvenido a VetDosis',
+        }),
+        findsOneWidget,
+      );
+      if (entry != 'desconocido') {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('Bienvenido a VetDosis'), findsOneWidget);
+      }
+      expect(model.signedIn, isFalse);
+    });
+  }
+
   testWidgets(
     'Sin conexión configurada no aparece la clínica ni roles elegibles',
     (tester) async {
