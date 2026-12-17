@@ -133,8 +133,9 @@ void main() {
     'Errores de red durante el acceso muestran el mensaje de conexión',
     () async {
       repo.userId = null;
-      repo.signInFailure =
-          AuthRetryableFetchException(message: 'network unreachable');
+      repo.signInFailure = AuthRetryableFetchException(
+        message: 'network unreachable',
+      );
       await model.start();
       await model.signIn('user@example.test', 'password');
       expect(
@@ -154,11 +155,46 @@ void main() {
           requireAuth: true,
         ),
       );
-    expect(find.text('Bienvenido a VetDosis'), findsOneWidget);
+      expect(find.text('Bienvenido a VetDosis'), findsOneWidget);
       expect(find.text('Cálculo rápido'), findsNothing);
       expect(find.byType(DropdownButtonFormField<ClinicRole>), findsNothing);
     },
   );
+  testWidgets('El teclado avanza a contraseña y permite ingresar', (
+    tester,
+  ) async {
+    repo.userId = null;
+    await model.start();
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      VetDosisApp(
+        model: CoreViewModel(SettingsRepository(), const AppSettings()),
+        auth: model,
+        requireAuth: true,
+      ),
+    );
+    await tester.tap(find.text('Iniciar sesión'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'test@example.test',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).last)
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
+    tester.testTextInput.enterText('test-password');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(model.signedIn, isTrue);
+  });
+
   testWidgets('Login valida datos antes de enviar', (tester) async {
     repo.userId = null;
     await model.start();
@@ -196,7 +232,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Bienvenida muestra planes y abre registro directamente', (tester) async {
+  testWidgets('Bienvenida muestra planes y abre registro directamente', (
+    tester,
+  ) async {
     repo.userId = null;
     await model.start();
     SharedPreferences.setMockInitialValues({});

@@ -13,6 +13,26 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('La bienvenida se adapta al ancho sin perder los accesos', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 720);
+    addTearDown(tester.view.reset);
+    await pumpWelcome(tester);
+    final logo = find.byType(WelcomeIntroVideo);
+    final login = find.widgetWithText(FilledButton, 'Iniciar sesión');
+    expect(tester.getCenter(logo).dx, lessThan(tester.getTopLeft(login).dx));
+    tester.view.physicalSize = const Size(360, 800);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(logo).dx, closeTo(tester.getCenter(login).dx, 2));
+    expect(
+      tester.getBottomLeft(logo).dy,
+      lessThan(tester.getTopLeft(login).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'La bienvenida abre con la animacion de marca y los dos accesos',
     (tester) async {

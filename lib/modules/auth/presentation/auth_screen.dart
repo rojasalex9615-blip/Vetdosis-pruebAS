@@ -54,6 +54,21 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final model = widget.model;
+    void submitAccess() {
+      if (model == null ||
+          model.busy ||
+          _form.currentState?.validate() != true) {
+        return;
+      }
+      if (_reset) {
+        model.requestPasswordRecovery(_email.text);
+      } else if (_register) {
+        model.register(_email.text, _password.text, referral: _referral.text);
+      } else {
+        model.signIn(_email.text, _password.text);
+      }
+    }
+
     // Sin sesion, la pantalla sigue la referencia de «Iniciar sesion»: velo
     // de marca al fondo, titulo centrado y campos con su icono.
     final veiled = AccessBackdrop.appliesTo(context);
@@ -193,6 +208,14 @@ class _AuthScreenState extends State<AuthScreen> {
                         children: [
                           TextFormField(
                             controller: _email,
+                            textInputAction: _reset
+                                ? TextInputAction.done
+                                : TextInputAction.next,
+                            onFieldSubmitted: _reset
+                                ? (_) => submitAccess()
+                                : null,
+                            autocorrect: false,
+                            enableSuggestions: false,
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const [AutofillHints.email],
                             decoration: const InputDecoration(
@@ -212,7 +235,15 @@ class _AuthScreenState extends State<AuthScreen> {
                             TextFormField(
                               controller: _password,
                               obscureText: !_showPassword,
-                              autofillHints: const [AutofillHints.password],
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) => submitAccess(),
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              autofillHints: [
+                                _register
+                                    ? AutofillHints.newPassword
+                                    : AutofillHints.password,
+                              ],
                               decoration: InputDecoration(
                                 labelText: 'Contraseña',
                                 prefixIcon: const Icon(VetIcons.lock),
@@ -240,22 +271,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: 18),
                     FilledButton(
-                      onPressed: model.busy
-                          ? null
-                          : () {
-                              if (!_form.currentState!.validate()) return;
-                              if (_reset) {
-                                model.requestPasswordRecovery(_email.text);
-                              } else if (_register) {
-                                model.register(
-                                  _email.text,
-                                  _password.text,
-                                  referral: _referral.text,
-                                );
-                              } else {
-                                model.signIn(_email.text, _password.text);
-                              }
-                            },
+                      onPressed: model.busy ? null : submitAccess,
                       // Sin alto forzado: el de Material 3 son 40, y a 48 el
                       // boton se veia hinchado frente a los campos. El area
                       // tactil sigue siendo de 48 porque los botones usan

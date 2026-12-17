@@ -61,9 +61,17 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget slide(List<Widget> children) => ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      children: children,
+    final wide =
+        MediaQuery.sizeOf(context).width >= 900 &&
+        MediaQuery.textScalerOf(context).scale(16) <= 22;
+    Widget slide(List<Widget> children) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+          children: children,
+        ),
+      ),
     );
     return AccessBackdrop(
       child: Scaffold(
@@ -73,7 +81,7 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
+              constraints: BoxConstraints(maxWidth: wide ? 980 : 680),
               child: Column(
                 children: [
                   Expanded(
@@ -81,7 +89,31 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
                       controller: _controller,
                       onPageChanged: (page) => setState(() => _page = page),
                       children: [
-                        slide(_welcomeChildren(theme)),
+                        if (wide)
+                          Center(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(40),
+                              child: Row(
+                                children: [
+                                  const Expanded(child: WelcomeIntroVideo()),
+                                  const SizedBox(width: 48),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: _accessChildren(theme),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else
+                          slide([
+                            const WelcomeIntroVideo(),
+                            const SizedBox(height: 18),
+                            ..._accessChildren(theme),
+                          ]),
                         slide(_descriptionChildren(theme)),
                         slide(_plansChildren(theme)),
                       ],
@@ -156,9 +188,7 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
   // La animación ya trae el logotipo y el lema, así que aquí no se repite la
   // marca estática: debajo va el titular, que es lo que lee el lector de
   // pantalla, y enseguida los dos accesos.
-  List<Widget> _welcomeChildren(ThemeData theme) => [
-    const WelcomeIntroVideo(),
-    const SizedBox(height: 18),
+  List<Widget> _accessChildren(ThemeData theme) => [
     Text(
       'Bienvenido a VetDosis',
       textAlign: TextAlign.center,
