@@ -1,0 +1,37 @@
+---
+const screens = [
+  ['acceso','Entra a tu cuenta','En la web, elige «Iniciar sesión». En Android, abre VetDosis y usa el mismo correo y contraseña. Si todavía no tienes cuenta, elige «Crear cuenta».','Formulario de acceso con correo y contraseña'],
+  ['inicio','Confirma tu espacio','En Inicio, comprueba la clínica activa y selecciona tu área de trabajo. Si te falta un módulo, revisa los permisos con quien administra la clínica.','Inicio con la clínica de demostración y las áreas de práctica'],
+  ['produccion','Elige una especie','Para trabajar con aves, abre Producción y grandes especies, elige Aves y selecciona la granja que vas a consultar.','Panel de Producción con selector de especie y granja'],
+  ['aves-favoritos','Guarda tus favoritas','En Aves, selecciona Calculadoras. Toca el corazón para marcar una herramienta y activa «Solo favoritos» para encontrarla después.','Calculadoras de aves con el filtro de favoritos activado'],
+];
+---
+<section id="guia" aria-labelledby="tour-title">
+  <p class="eyebrow">GUÍA DE USO · WEB Y ANDROID</p>
+  <h2 id="tour-title">De Inicio a tus <em>calculadoras.</em></h2>
+  <p>Un recorrido por Producción con datos de demostración. Toca cada captura para ampliarla.</p>
+  <ol>
+    {screens.map(([image, title, text, alt],i) => (
+      <li>
+        <a href={'/capturas/'+image+'.png'} target="_blank" rel="noopener" aria-label={'Ampliar captura de '+title+' en otra pestaña'}>
+          <img src={'/capturas/'+image+'.png'} alt={alt} loading="lazy" />
+        </a>
+        <h3><span>{i+1}</span>{title}</h3>
+        <p>{text}</p>
+      </li>
+    ))}
+  </ol>
+  <p>¿Trabajas en clínica? Desde Inicio puedes abrir Pacientes para consultar un expediente o Agenda para revisar citas, según tus permisos.</p>
+</section>
+<style>
+  section {padding:clamp(44px,6vw,88px) 7vw;background:#f6f7fc}
+  h2 {font-size:clamp(32px,4vw,48px);letter-spacing:-1.6px;margin:16px 0}
+  p {font-size:15px;line-height:1.6;color:#50586c;max-width:76ch}
+  ol {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;padding:0;margin:32px 0;list-style:none}
+  a {display:grid;place-items:center;height:320px;padding:16px;border-radius:22px;background:linear-gradient(148deg,#d8eeef,#e6e5f6);cursor:zoom-in}
+  img {display:block;height:288px;max-width:100%;object-fit:contain;border-radius:12px;box-shadow:0 8px 20px #34395a26}
+  h3 {font:800 17px/1.3 Manrope,sans-serif;display:flex;align-items:center;gap:9px;margin:18px 0 0}
+  span {flex:none;display:grid;place-items:center;border-radius:50%;width:28px;height:28px;color:#086866;background:#d8eeef}
+  @media(max-width:1050px){ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:580px){ol{grid-template-columns:1fr}li{display:grid;grid-template-columns:32% 1fr;column-gap:14px;align-content:start}a{grid-row:1/3;height:auto;padding:5px;border-radius:13px}img{width:100%;height:auto}h3{margin:0;font-size:16px}li p{font-size:14px;margin:8px 0}}
+</style>

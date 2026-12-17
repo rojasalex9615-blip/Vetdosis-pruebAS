@@ -3,6 +3,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 import argparse
+import hashlib
+import json
 import shutil
 
 
@@ -21,13 +23,27 @@ class Links(HTMLParser):
                 self.links.add(attrs[attr])
 
 
-def assemble(promo, app, out):
+def add_android(source, out):
+    manifest = Path(__file__).resolve().parents[2] / 'site/src/android.json'
+    for app in json.loads(manifest.read_text()):
+        apk = (source / app['file']).read_bytes()
+        if len(apk) != app['size'] or hashlib.sha256(apk).hexdigest() != app['sha256']:
+            raise ValueError('APK distinta de la beta verificada: ' + app['file'])
+        folder = out / 'android' / app['sha256']
+        folder.mkdir(parents=True)
+        size = 12 * 1024 * 1024
+        for offset in range(0, len(apk), size):
+            (folder / f'{offset}.bin').write_bytes(apk[offset:offset + size])
+
+
+def assemble(promo, app, out, android):
     if '<base href="/app/">' not in (app / 'index.html').read_text():
         raise ValueError('Compila Flutter con --base-href /app/')
     if out.exists() and any(out.iterdir()):
         raise ValueError('El destino debe estar vacío')
     shutil.copytree(promo, out, dirs_exist_ok=True)
     shutil.copytree(app, out / 'app', ignore=shutil.ignore_patterns('*.symbols'))
+    add_android(android, out)
     pages = {}
     for route in ['/', '/mapa/', '/app/']:
         page = Links()
@@ -54,6 +70,7 @@ def assemble(promo, app, out):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--android', required=True, type=Path)
     parser.add_argument('--promo', type=Path, default=Path('site/dist'))
     parser.add_argument('--app', type=Path, default=Path('build/web'))
     parser.add_argument('--out', type=Path, default=Path('build/portal'))

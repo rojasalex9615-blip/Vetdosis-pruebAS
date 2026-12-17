@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import Brand from "../components/Brand.astro";
 
 const areas = [
   ["Pequeñas especies", "Perros, gatos y mascotas de compañía: consultas, vacunas y expediente clínico."],
@@ -31,8 +32,8 @@ const groups = [
   </head>
   <body>
     <header class="header">
-      <a class="brand" href="/"> <img class="logo-img" src="/vetdosis-logo.svg" alt="VetDosis Pro" /> </a>
-      <nav><a href="/#herramientas">Herramientas</a><a href="/#planes">Planes</a><a href="/#proximamente">Próximamente</a><a href="/mapa/">Mapa</a></nav>
+      <a class="brand" href="/"> <Brand /> </a>
+      <nav><a href="/#descargas">Web y Android</a><a href="/#herramientas">Herramientas</a><a href="/#planes">Planes</a><a href="/#proximamente">Próximamente</a><a href="/mapa/">Mapa</a></nav>
       <a class="button button-small" href="/app/?acceso=ingresar">Iniciar sesión</a>
     </header>
 
@@ -54,9 +55,10 @@ const groups = [
         <p>Usa datos ficticios durante la prueba. Las herramientas disponibles dependen de tu clínica y tus permisos.</p>
         <a class="button button-light" href="/app/?acceso=ingresar">Iniciar sesión</a>
         <a class="button button-light" href="/app/?acceso=registro">Crear cuenta</a>
+        <small><a href="/#descargas">Descargar APK para Android</a></small>
         <small><a href="mailto:provetdosis@gmail.com">provetdosis@gmail.com</a></small>
       </section>
     </main>
-    <footer><a class="brand" href="/"> <img class="logo-img" src="/vetdosis-logo.svg" alt="VetDosis Pro" /> </a><span>Herramientas digitales para la práctica veterinaria.</span><span>© {new Date().getFullYear()} VetDosis Pro</span></footer>
+    <footer><a class="brand" href="/"> <Brand /> </a><span>Herramientas digitales para la práctica veterinaria.</span><span>© {new Date().getFullYear()} VetDosis Pro</span></footer>
   </body>
 </html>

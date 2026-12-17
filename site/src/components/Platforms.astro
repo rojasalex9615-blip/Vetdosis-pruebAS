@@ -1,0 +1,112 @@
+---
+import apps from '../android.json';
+const [primary, legacy] = apps;
+const size = (bytes: number) => (bytes / 1e6).toFixed(1) + ' MB';
+---
+<section id="descargas" class="platforms" aria-labelledby="platform-title">
+  <p class="eyebrow">WEB Y ANDROID · BETA DE PRUEBAS</p>
+  <h2 id="platform-title">Una cuenta, <em>dos formas de entrar.</em></h2>
+  <div class="options">
+    <article>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4 0v-4M2 8h20M6 5.5h.2"/></svg>
+      <h3>Desde el navegador</h3>
+      <p>Entra desde tu computadora, tablet, iPhone o teléfono Android sin instalar nada.</p>
+      <a class="button" href="/app/?acceso=ingresar">Abrir VetDosis web →</a>
+      <a class="secondary" href="/app/?acceso=registro">Crear cuenta de prueba</a>
+      <a class="secondary" href="#guia">Cómo usar VetDosis</a>
+    </article>
+    <article class="android">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 6v9m-4-4 4 4 4-4M11 19h2"/></svg>
+      <h3>Aplicación para Android</h3>
+      <p>Android 7.0 o posterior. Elige ARM64 para la mayoría de los teléfonos actuales.</p>
+      <button type="button" class="button" data-abi={primary.abi}>Descargar APK · ARM64 ↓</button>
+      <small>{size(primary.size)} · Versión {primary.version_code}</small>
+      <details>
+        <summary>¿Tu Android es de 32 bits?</summary>
+        <button type="button" class="secondary" data-abi={legacy.abi}>Descargar APK · ARMv7 ({size(legacy.size)})</button>
+      </details>
+      <div role="status" aria-live="polite" id="apk-status"></div>
+      <a hidden id="save-apk">Guardar APK verificada</a>
+      <noscript>Habilita JavaScript para verificar y descargar la APK.</noscript>
+    </article>
+  </div>
+  <details class="guide installation" id="instalar" open>
+    <summary>Cómo instalar la APK en Android</summary>
+    <ol>
+      <li><strong>Descarga la APK.</strong> Elige ARM64 o, si tu equipo usa ARM de 32 bits, ARMv7. Espera a que termine la verificación.</li>
+      <li><strong>Abre el archivo.</strong> En Descargas, toca el archivo VetDosis que termina en .apk.</li>
+      <li><strong>Revisa el permiso.</strong> Si Android lo solicita, toca Ajustes y activa «Permitir desde esta fuente» solo para el navegador o gestor de archivos que estás usando.</li>
+      <li><strong>Instala y abre.</strong> Vuelve al instalador y toca Instalar. Al terminar, desactiva el permiso anterior. Abre VetDosis e inicia sesión.</li>
+    </ol>
+    <p>Mantén Play Protect activo. Si ves una alerta de seguridad, detente y consulta con soporte. En iPhone, iPad o si la instalación falla, <a href="/app/?acceso=ingresar">usa la versión web</a>.</p>
+  </details>
+  <aside>
+    <h3>¿Cómo se sincronizan tus datos?</h3>
+    <p>Inicia sesión con la misma cuenta y elige la misma clínica. Por ejemplo, si guardas una cita en Android y el servidor confirma el cambio, podrás verla en la web al actualizar la agenda. Los expedientes también se consultan según tus permisos.</p>
+    <p>Necesitas conexión para consultar los cambios recientes. Los borradores locales y las preferencias de cada dispositivo se quedan en ese equipo. Durante la beta usa solo datos ficticios.</p>
+  </aside>
+  <details class="guide">
+    <summary>Verificar el archivo descargado</summary>
+    <p>La descarga comprueba el SHA-256 antes de guardar el archivo. Puedes contrastar estos valores con una herramienta de verificación.</p>
+    {apps.map(app => <p><strong>{app.abi}</strong><br/><code>{app.sha256}</code></p>)}
+  </details>
+</section>
+<script>
+  import apps from '../android.json';
+  import { downloadApk } from '../download.mjs';
+  const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-abi]');
+  const status = document.getElementById('apk-status')!;
+  const save = document.getElementById('save-apk') as HTMLAnchorElement;
+  for (const button of buttons) {
+    button.addEventListener('click', async () => {
+      const app = apps.find(a => a.abi === button.dataset.abi)!;
+      buttons.forEach(b => b.disabled = true);
+      if (save.href) URL.revokeObjectURL(save.href);
+      save.hidden = true;
+      save.removeAttribute('href');
+      try {
+        const blob = await downloadApk(app, fetch, (percent: number) => {
+          status.textContent = percent === 100 ? 'Verificando archivo…' : 'Preparando descarga · ' + percent + ' %';
+        });
+        save.href = URL.createObjectURL(blob);
+        save.download = 'VetDosis-beta-' + app.version_code + '-' + app.abi + '.apk';
+        save.hidden = false;
+        status.textContent = 'Archivo verificado. Si la descarga no inicia, toca el enlace.';
+        save.click();
+      } catch {
+        status.textContent = 'No se pudo descargar y verificar la APK. Revisa tu conexión y vuelve a intentarlo o usa la versión web.';
+      } finally {
+        buttons.forEach(b => b.disabled = false);
+      }
+    });
+  }
+</script>
+<style>
+  .platforms {padding:clamp(50px,7vw,95px) max(6vw,calc((100vw - 1050px)/2));background:linear-gradient(140deg,#eefafa,#f5f1fc);color:#24213b}
+  h2 {font-size:clamp(32px,4vw,48px);letter-spacing:-1.6px;margin:16px 0 30px}
+  .options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  article,aside {padding:clamp(22px,3vw,36px);border-radius:24px;border:1px solid #fff;background:#ffffffda;box-shadow:0 10px 28px #4032670d}
+  article {display:flex;flex-direction:column;align-items:flex-start}
+  svg {width:36px;height:36px;color:#087b79;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:18px}
+  .android svg {color:#7957b7}
+  h3 {font:800 21px/1.25 Manrope,sans-serif;margin:0}
+  p,small,summary,#apk-status {font:400 15px/1.6 'DM Sans',sans-serif;color:#524d63}
+  small,#apk-status {font-size:13px;margin-top:8px}
+  .button, .secondary, summary {cursor:pointer;font:700 15px/1.45 'DM Sans',sans-serif;border:none}
+  .button {min-height:48px;background:#087b79;justify-content:center}
+  .android .button {background:#6949a7}
+  .secondary,summary,#save-apk {padding:10px 0;color:#593f8b;background:transparent}
+  .secondary {text-decoration:underline}
+  .button:disabled,.secondary:disabled {opacity:.65;cursor:wait}
+  aside {margin:20px 0 10px;background:#ffffff80}
+  aside p:last-child {margin-bottom:0}
+  .guide {padding:6px 0}
+  .installation {margin-top:20px;border-radius:22px;background:#ffffffcc;padding:14px clamp(20px,3vw,36px)}
+  .installation summary {font-size:18px;color:#29425e}
+  .installation li {padding:5px 0 5px 4px;font-size:15px;line-height:1.6}
+  .installation li::marker {color:#086866;font-weight:800}
+  .installation a {color:#58428b}
+  .button,.android .button {background:linear-gradient(105deg,#087773,#5752a7);color:white}
+  code {overflow-wrap:anywhere;font-size:13px}
+  @media(max-width:720px){.options{grid-template-columns:1fr}.button{width:100%}}
+</style>
