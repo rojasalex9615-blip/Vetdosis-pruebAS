@@ -9,6 +9,8 @@ import 'package:vetdosis_pro/modules/ai/presentation/assistant_host.dart';
 import 'package:vetdosis_pro/modules/core/data/settings_repository.dart';
 import 'package:vetdosis_pro/modules/core/presentation/core_view_model.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/calculation_quick_actions.dart';
+import 'package:vetdosis_pro/modules/dashboard/presentation/home_pilot.dart';
+import 'package:vetdosis_pro/vet_ui/vet_theme.dart';
 import 'package:vetdosis_pro/vet_ui/vet_components.dart';
 
 void main() {
@@ -145,6 +147,114 @@ void main() {
         }
       }
       expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Tinted actions and glass-look summary keep neutral cards neutral', (
+    tester,
+  ) async {
+    for (final brightness in Brightness.values) {
+      for (final style in ['neu', 'standard']) {
+        final theme = tema(brightness, style: style);
+        var taps = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    const VetCard(
+                      key: ValueKey('neutral'),
+                      child: Text('Ficha clínica'),
+                    ),
+                    VetModuleTile(
+                      key: const ValueKey('enabled'),
+                      title: 'Ventas',
+                      icon: Icons.shopping_cart,
+                      accent: VetColors.purple,
+                      onTap: () => taps++,
+                    ),
+                    const VetModuleTile(
+                      key: ValueKey('disabled'),
+                      title: 'No disponible',
+                      icon: Icons.lock,
+                      onTap: null,
+                    ),
+                    HomeModuleGrid(
+                      actions: const [('Agenda', 'Agenda')],
+                      onNavigate: (_) => taps++,
+                    ),
+                    const HomeSummary(metrics: []),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final accentInk = find.descendant(
+          of: find.byKey(const ValueKey('enabled')),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Ink &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration! as BoxDecoration).gradient != null,
+          ),
+        );
+        final neu = style == 'neu';
+        expect(accentInk, neu ? findsOneWidget : findsNothing);
+        if (neu) {
+          final decoration =
+              tester.widget<Ink>(accentInk).decoration! as BoxDecoration;
+          final gradient = decoration.gradient! as LinearGradient;
+          for (final color in gradient.colors) {
+            expect(
+              contrastRatio(theme.colorScheme.onSurfaceVariant, color),
+              greaterThanOrEqualTo(4.5),
+            );
+            expect(
+              contrastRatio(theme.colorScheme.onSurface, color),
+              greaterThanOrEqualTo(4.5),
+            );
+          }
+          expect(gradient.colors.first, isNot(theme.colorScheme.surface));
+        }
+
+        for (final key in ['neutral', 'disabled']) {
+          expect(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Ink &&
+                    widget.decoration is BoxDecoration &&
+                    (widget.decoration! as BoxDecoration).gradient != null,
+              ),
+            ),
+            findsNothing,
+          );
+        }
+
+        for (final type in [HomeModuleGrid, HomeSummary]) {
+          final tinted = find.descendant(
+            of: find.byType(type),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Container &&
+                  widget.decoration is BoxDecoration &&
+                  (widget.decoration! as BoxDecoration).gradient != null,
+            ),
+          );
+          expect(tinted, neu ? findsOneWidget : findsNothing);
+        }
+        await tester.tap(find.text('Ventas'));
+        await tester.ensureVisible(find.text('Agenda'));
+        await tester.tap(find.text('Agenda'));
+        expect(taps, 2);
+        expect(tester.takeException(), isNull);
+      }
     }
   });
 

@@ -54,6 +54,11 @@ void main() {
       final bell = find.byTooltip('Notificaciones, ninguna nueva');
       final compact = width < 380 || scale > 1.25;
       final searchPlate = find.byKey(const ValueKey('shell-search-plate'));
+      final bellPlate = find.byKey(const ValueKey('shell-notice-plate'));
+      expect(bellPlate, findsOneWidget);
+      expect(tester.getSize(bellPlate), const Size(32, 32));
+      expect(tester.getCenter(bellPlate), tester.getCenter(bell));
+      expect(tester.getCenter(bellPlate).dy, tester.getCenter(account).dy);
       if (compact) {
         expect(search, findsNothing);
         expect(searchPlate, findsNothing);
@@ -95,6 +100,15 @@ void main() {
         for (var j = i + 1; j < hitTargets.length; j++) {
           expect(hitTargets[i].overlaps(hitTargets[j]), isFalse);
         }
+      }
+
+      if (!compact) {
+        await tester.tap(bell);
+        await tester.pumpAndSettle();
+        expect(find.text('Notificaciones'), findsOneWidget);
+        expect(find.text('Ver todos los anuncios y avisos'), findsOneWidget);
+        await tester.tap(bell);
+        await tester.pumpAndSettle();
       }
 
       for (var pass = 0; pass < 2; pass++) {
@@ -169,7 +183,14 @@ void main() {
       final title = find.byType(ScreenTitle);
       expect(tester.getSize(title).width, greaterThan(130));
       expect(find.byTooltip('Buscar en la clínica'), findsNothing);
-      expect(find.byTooltip('Mi cuenta y clínicas'), findsOneWidget);
+      final account = find.byTooltip('Mi cuenta y clínicas');
+      final bell = find.byTooltip('Notificaciones, ninguna nueva');
+      final bellPlate = find.byKey(const ValueKey('shell-notice-plate'));
+      expect(account, findsOneWidget);
+      expect(bellPlate, findsOneWidget);
+      expect(tester.getSize(bellPlate), const Size(32, 32));
+      expect(tester.getCenter(bellPlate), tester.getCenter(bell));
+      expect(tester.getCenter(bellPlate).dy, tester.getCenter(account).dy);
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).labelBehavior,
         NavigationDestinationLabelBehavior.alwaysHide,

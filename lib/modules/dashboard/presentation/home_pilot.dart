@@ -43,29 +43,41 @@ class HomeSurface extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.selected = false,
+    this.accent,
+    this.glassPanel = false,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final bool selected;
+  final Color? accent;
+  final bool glassPanel;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final finish = selected
+        ? null
+        : vetAccentSurfaceStyle(context, accent, panel: glassPanel);
     return AccentGlow(
-      color: theme.colorScheme.primary,
-      enabled: selected,
-      emphasis: .65,
+      color: finish == null ? theme.colorScheme.primary : accent!,
+      enabled: selected || finish != null,
+      emphasis: glassPanel || selected ? .65 : .42,
       radius: 24,
       child: Container(
         decoration: BoxDecoration(
-          color: selected
+          color: finish != null
+              ? null
+              : selected
               ? theme.colorScheme.primary.withValues(alpha: .08)
               : theme.colorScheme.surface,
+          gradient: finish?.gradient,
           borderRadius: BorderRadius.circular(24),
           // En Neu solo la tarjeta elegida lleva trazo; las demas se
           // distinguen por el relieve, como en las referencias.
           border: selected
               ? Border.all(color: theme.colorScheme.primary)
+              : finish != null
+              ? Border.all(color: finish.border)
               : theme.extension<WorkspaceStyle>()?.neumorphic == true
               ? null
               : Border.all(
@@ -241,6 +253,7 @@ class HomeModuleGrid extends StatelessWidget {
               width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
               child: HomeSurface(
                 padding: EdgeInsets.zero,
+                accent: sectionAccent(actions[i].$2),
                 child: InkWell(
                   onTap: () => onNavigate(actions[i].$2),
                   child: ConstrainedBox(
@@ -341,6 +354,8 @@ class HomeSummary extends StatelessWidget {
   final GlowPeriodSelector? activitySelector;
   @override
   Widget build(BuildContext context) => HomeSurface(
+    accent: VetColors.brandAqua,
+    glassPanel: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

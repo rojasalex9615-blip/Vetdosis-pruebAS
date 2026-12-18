@@ -1888,7 +1888,10 @@ class CoreShell extends StatelessWidget {
         // botones de cabecera de las referencias.
         iconBuilder: (context, _) => _neu(context)
             ? Container(
-                padding: const EdgeInsets.all(8),
+                key: const ValueKey('shell-notice-plate'),
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: Theme.of(context).scaffoldBackgroundColor,
                   borderRadius: BorderRadius.circular(14),
@@ -1897,7 +1900,11 @@ class CoreShell extends StatelessWidget {
                     depth: .5,
                   ),
                 ),
-                child: BrandGradientIcon(VetIcons.bell),
+                child: BrandGradientIcon(
+                  VetIcons.bell,
+                  size: 20,
+                  background: Theme.of(context).scaffoldBackgroundColor,
+                ),
               )
             : BrandGradientIcon(VetIcons.bell),
       ),
@@ -1905,7 +1912,10 @@ class CoreShell extends StatelessWidget {
 
   List<Widget> _sizedHeaderActions(BuildContext context) => [
     for (final action in _headerActions(context))
-      SizedBox.square(dimension: 48, child: action),
+      SizedBox(
+        width: 48,
+        child: Center(child: SizedBox.square(dimension: 48, child: action)),
+      ),
   ];
 
   Widget _buildShell(BuildContext context) => PopScope(
