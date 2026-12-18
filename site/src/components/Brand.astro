@@ -5,7 +5,9 @@
 <style>
   .wordmark { display:inline-flex; align-items:center; gap:9px; white-space:nowrap; font:800 20px/1.2 Manrope,sans-serif; letter-spacing:-.8px; color:#142344 }
   img { filter:drop-shadow(0 3px 5px #44396c20) }
-  b { color:#7957b7 }
+  b { color:#7845af }
+  @supports (background-clip:text) { b { background:linear-gradient(110deg,#5442a0,#973ab8);background-clip:text;color:transparent } }
+  @media(forced-colors:active) { b { color:CanvasText } }
   :global(.window-head) .wordmark { font-size:14px; gap:5px }
   :global(.window-head) img { width:26px; height:26px }
   @media(max-width:480px) {
