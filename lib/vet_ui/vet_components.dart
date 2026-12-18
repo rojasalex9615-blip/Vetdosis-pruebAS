@@ -26,16 +26,69 @@ Color _pastelIconPlate(Color accent, Color surface) =>
 Color _pastelIconInk(Color accent, Color plate) =>
     readableOn(Color.lerp(accent, const Color(0xFF445362), .32)!, plate);
 
+/// Optional brand finish for navigation and dashboard summaries. Clinical
+/// cards and disabled actions retain their neutral surface.
+class VetAccentSurfaceStyle {
+  const VetAccentSurfaceStyle(this.gradient, this.border);
+  final LinearGradient gradient;
+  final Color border;
+}
+
+/// Mix the existing section accent into the active surface without replacing
+/// the graphite base. The grouped panel has a pearly, two-tone glass look;
+/// an individual action uses only its own accent. No blur on embedded cards.
+VetAccentSurfaceStyle? vetAccentSurfaceStyle(
+  BuildContext context,
+  Color? accent, {
+  bool panel = false,
+}) {
+  final theme = Theme.of(context);
+  if (accent == null ||
+      theme.extension<WorkspaceStyle>()?.neumorphic != true) {
+    return null;
+  }
+  final dark = theme.brightness == Brightness.dark;
+  final scheme = theme.colorScheme;
+  final surface = scheme.surface;
+  Color tint(Color color, double amount) {
+    // Preserve the readability of the existing secondary copy, including
+    // when the user changes their theme palette.
+    for (var i = 0; i < 8; i++) {
+      final blended = Color.alphaBlend(color.withValues(alpha: amount), surface);
+      if (contrastRatio(scheme.onSurfaceVariant, blended) >= 4.5 &&
+          contrastRatio(scheme.onSurface, blended) >= 4.5) {
+        return blended;
+      }
+      amount *= .7;
+    }
+    return surface;
+  }
+
+  return VetAccentSurfaceStyle(
+    LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        tint(accent, dark ? .20 : .19),
+        tint(panel ? VetColors.brandLilac : accent, dark ? .10 : .08),
+      ],
+    ),
+    accent.withValues(alpha: dark ? .53 : .32),
+  );
+}
+
 class VetCard extends StatelessWidget {
   const VetCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.radius = 24,
+    this.accent,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
+  final Color? accent;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -67,7 +120,8 @@ class VetCard extends StatelessWidget {
     // El clasico se queda exactamente como estaba: es otro estilo, no una
     // version a medias de este.
     final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
-    return DecoratedBox(
+    final finish = vetAccentSurfaceStyle(context, accent);
+    final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: forma,
         boxShadow: neu
@@ -90,20 +144,38 @@ class VetCard extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: forma,
         clipBehavior: Clip.antiAlias,
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: forma,
-            border: Border.all(
-              color: neu
-                  ? Colors.transparent
-                  : theme.colorScheme.outlineVariant,
-            ),
-          ),
-          child: child,
-        ),
+        child: finish == null
+            ? Container(
+                padding: padding,
+                decoration: BoxDecoration(
+                  borderRadius: forma,
+                  border: Border.all(
+                    color: neu
+                        ? Colors.transparent
+                        : theme.colorScheme.outlineVariant,
+                  ),
+                ),
+                child: child,
+              )
+            : Ink(
+                padding: padding,
+                decoration: BoxDecoration(
+                  borderRadius: forma,
+                  gradient: finish.gradient,
+                  border: Border.all(color: finish.border),
+                ),
+                child: child,
+              ),
       ),
     );
+    return finish == null
+        ? card
+        : AccentGlow(
+            color: accent!,
+            radius: radius,
+            emphasis: .42,
+            child: card,
+          );
   }
 }
 
@@ -235,6 +307,7 @@ class VetModuleTile extends StatelessWidget {
   Widget build(BuildContext context) => VetCard(
     padding: EdgeInsets.zero,
     radius: 20,
+    accent: onTap == null ? null : accent,
     child: Material(
       color: Colors.transparent,
       child: InkWell(
