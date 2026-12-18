@@ -1,3 +1,4 @@
+import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/neu_header_card.dart';
 import '../../../core/widgets/neu_identity.dart';
 import '../../../core/widgets/calculator_surface.dart';
@@ -499,6 +500,7 @@ class _CalculationScreenState extends State<CalculationScreen> {
               id: selected,
               title: 'Herramienta',
               child: DropdownButtonFormField<String>(
+                borderRadius: neuDropdownRadius(context),
                 key: ValueKey('tool:$selected'),
                 initialValue: selected,
                 style: Theme.of(
@@ -568,6 +570,7 @@ class _CalculationScreenState extends State<CalculationScreen> {
               ),
             if (refs.isNotEmpty)
               DropdownButtonFormField<String>(
+                borderRadius: neuDropdownRadius(context),
                 key: ValueKey('$selected:$generation'),
                 isExpanded: true,
                 decoration: const InputDecoration(

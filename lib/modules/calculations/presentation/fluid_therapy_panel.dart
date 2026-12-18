@@ -1,3 +1,4 @@
+import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/accent_glow.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/calculator_surface.dart';
@@ -304,6 +305,7 @@ class _FluidTherapyPanelState extends State<FluidTherapyPanel> {
         if (widget.patients != null && widget.clinicId != null) ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
+            borderRadius: neuDropdownRadius(context),
             key: ValueKey('patient:${patient?.id}'),
             initialValue: patient?.id,
             isExpanded: true,
@@ -413,6 +415,7 @@ class _FluidTherapyPanelState extends State<FluidTherapyPanel> {
           ),
           input('drop_factor', 'Factor real del equipo (gotas/ml)'),
           DropdownButtonFormField<String>(
+            borderRadius: neuDropdownRadius(context),
             initialValue: solution,
             isExpanded: true,
             decoration: const InputDecoration(
