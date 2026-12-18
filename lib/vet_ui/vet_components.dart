@@ -244,13 +244,24 @@ class VetModuleTile extends StatelessWidget {
                           ? _iconPlate(context)
                           : accent.withValues(alpha: .15),
                       borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: vividAccent(accent).withValues(alpha: .34),
-                          blurRadius: 18,
-                          spreadRadius: 1,
-                        ),
-                      ],
+                      // Neu ya pinta su halo en AccentGlow. No sumar otro
+                      // resplandor fijo que haga el claro tan fuerte como el
+                      // oscuro. El estilo Clasico conserva su decoracion.
+                      boxShadow:
+                          Theme.of(context)
+                                  .extension<AccentGlowStyle>()
+                                  ?.enabled ==
+                              true
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: vividAccent(accent).withValues(
+                                  alpha: .34,
+                                ),
+                                blurRadius: 18,
+                                spreadRadius: 1,
+                              ),
+                            ],
                     ),
                     child: Icon(
                       icon,
@@ -1009,22 +1020,24 @@ class VetChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    return ChoiceChip(
-      label: Text(label),
-      avatar: icon == null ? null : Icon(icon, size: 18),
-      selected: selected,
-      onSelected: onSelected == null ? null : (_) => onSelected!(),
-      showCheckmark: false,
-      side: BorderSide(
-        color: selected ? accent : theme.colorScheme.outlineVariant,
-        width: selected ? 1.5 : 1,
+    return glowChip(
+      ChoiceChip(
+        label: Text(label),
+        avatar: icon == null ? null : Icon(icon, size: 18),
+        selected: selected,
+        onSelected: onSelected == null ? null : (_) => onSelected!(),
+        showCheckmark: false,
+        side: BorderSide(
+          color: selected ? accent : theme.colorScheme.outlineVariant,
+          width: selected ? 1.5 : 1,
+        ),
+        labelStyle: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+        ),
+        selectedColor: accent.withValues(alpha: .12),
+        backgroundColor: theme.colorScheme.surface,
       ),
-      labelStyle: TextStyle(
-        fontWeight: FontWeight.w600,
-        color: selected ? accent : theme.colorScheme.onSurfaceVariant,
-      ),
-      selectedColor: accent.withValues(alpha: .12),
-      backgroundColor: theme.colorScheme.surface,
     );
   }
 }
