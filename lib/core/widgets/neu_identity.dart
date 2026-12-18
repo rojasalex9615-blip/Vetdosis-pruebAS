@@ -428,15 +428,15 @@ ButtonStyle neuButtonStyle(
   // basta para que el boton se despegue de la pagina, que era lo que faltaba:
   // en el telefono los secundarios se leian planos.
   //
-  // Con [glow] la sombra se tine de ese color y sube un poco: es el halo leve
-  // de los botones que llevan el color de resalte.
+  // Con [glow] la sombra se tine del acento: mas intensa sobre grafito,
+  // delicada en claro. No cambia la altura real ni el estado del boton.
   elevation: WidgetStateProperty.resolveWith(
     (states) => states.contains(WidgetState.disabled)
         ? 0
         : states.contains(WidgetState.pressed)
         ? 1
         : glow != null
-        ? 7
+        ? (dark ? 9 : 4)
         : 3,
   ),
   shadowColor: WidgetStatePropertyAll(glow ?? neuPlateShadow(dark)),

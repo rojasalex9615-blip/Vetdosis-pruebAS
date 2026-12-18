@@ -400,17 +400,22 @@ class HomeSummary extends StatelessWidget {
                               // cuadrado que de verdad tiene detras.
                               final placa = _placa(context, metric.$4);
                               final caja = composite(metric.$4, .18, placa);
-                              return Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: caja,
-                                  borderRadius: BorderRadius.circular(13),
-                                ),
-                                child: Icon(
-                                  metric.$3,
-                                  color: readableOn(metric.$4, caja),
-                                  size: 22,
+                              return AccentGlow(
+                                color: metric.$4,
+                                radius: 13,
+                                emphasis: .8,
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: caja,
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                  child: Icon(
+                                    metric.$3,
+                                    color: readableOn(metric.$4, caja),
+                                    size: 22,
+                                  ),
                                 ),
                               );
                             },
@@ -502,37 +507,45 @@ class HomeSummary extends StatelessWidget {
                                 // recorrido de marca; el dia de mas citas va
                                 // a pleno y el resto algo mas tenue. Los dias
                                 // sin citas dejan solo una marca palida.
-                                Container(
-                                  width: 18,
-                                  height: day.$2 == 0
-                                      ? 8
-                                      : 18 + 78 * day.$2 / max,
-                                  decoration: BoxDecoration(
-                                    color: day.$2 == 0
-                                        ? Theme.of(context)
-                                              .colorScheme
-                                              .outlineVariant
-                                              .withValues(alpha: .55)
-                                        : null,
-                                    gradient: day.$2 == 0
-                                        ? null
-                                        : LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              for (final tono in const [
-                                                VetColors.violet,
-                                                VetColors.brandSky,
-                                                VetColors.turquoise,
-                                              ])
-                                                tono.withValues(
-                                                  alpha: day.$2 == max
-                                                      ? 1
-                                                      : .72,
-                                                ),
-                                            ],
-                                          ),
-                                    borderRadius: BorderRadius.circular(9),
+                                AccentGlow(
+                                  color: day.$2 == max
+                                      ? VetColors.violet
+                                      : VetColors.turquoise,
+                                  radius: 9,
+                                  enabled: day.$2 > 0,
+                                  emphasis: day.$2 == max ? .9 : .55,
+                                  child: Container(
+                                    width: 18,
+                                    height: day.$2 == 0
+                                        ? 8
+                                        : 18 + 78 * day.$2 / max,
+                                    decoration: BoxDecoration(
+                                      color: day.$2 == 0
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .outlineVariant
+                                                .withValues(alpha: .55)
+                                          : null,
+                                      gradient: day.$2 == 0
+                                          ? null
+                                          : LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [
+                                                for (final tono in const [
+                                                  VetColors.violet,
+                                                  VetColors.brandSky,
+                                                  VetColors.turquoise,
+                                                ])
+                                                  tono.withValues(
+                                                    alpha: day.$2 == max
+                                                        ? 1
+                                                        : .72,
+                                                  ),
+                                              ],
+                                            ),
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
