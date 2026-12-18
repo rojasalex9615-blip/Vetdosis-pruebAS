@@ -329,7 +329,10 @@ void main() {
       expect(find.text('Anual'), findsNothing);
       expect(find.textContaining('Abrir pago seguro'), findsNothing);
       expect(find.text('Registrar interés (sin cobro)'), findsNothing);
-      expect(find.text('Control de RPBI'), findsOneWidget);
+      // El catálogo de lanzamiento ya no anuncia RPBI como futuro: existe
+      // como herramienta integrada. Comprueba la hoja de ruta vigente.
+      expect(find.text('Control de RPBI'), findsNothing);
+      expect(find.text('Automatizaciones del asistente IA'), findsOneWidget);
       expect(repo.requests, 0);
     },
   );
