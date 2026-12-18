@@ -1,3 +1,4 @@
+import '../../../core/widgets/glass_surface.dart';
 import '../domain/dose_math_seed.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import '../../../core/widgets/neu_identity.dart';
@@ -317,6 +318,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
       ),
       _field('dosePerAnimal', 'Cantidad indicada por individuo'),
       DropdownButtonFormField<String>(
+        borderRadius: neuDropdownRadius(context),
         initialValue: perAnimalUnit,
         isExpanded: true,
         decoration: const InputDecoration(
@@ -382,6 +384,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
 
   Widget _unitPicker(String value, ValueChanged<String> changed) =>
       DropdownButtonFormField<String>(
+        borderRadius: neuDropdownRadius(context),
         initialValue: value,
         isExpanded: true,
         decoration: const InputDecoration(
@@ -440,6 +443,7 @@ class _DoseMathToolsState extends State<DoseMathTools> {
           title: 'Tipo de cálculo',
           referenceStyle: referenceStyle,
           child: DropdownButtonFormField<DoseMathMode>(
+            borderRadius: neuDropdownRadius(context),
             style: Theme.of(
               context,
             ).textTheme.bodyMedium?.copyWith(fontSize: 14),

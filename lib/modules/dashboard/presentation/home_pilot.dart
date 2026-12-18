@@ -43,29 +43,41 @@ class HomeSurface extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.selected = false,
+    this.accent,
+    this.glassPanel = false,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final bool selected;
+  final Color? accent;
+  final bool glassPanel;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final finish = selected
+        ? null
+        : vetAccentSurfaceStyle(context, accent, panel: glassPanel);
     return AccentGlow(
-      color: theme.colorScheme.primary,
-      enabled: selected,
-      emphasis: .65,
+      color: finish == null ? theme.colorScheme.primary : accent!,
+      enabled: selected || finish != null,
+      emphasis: glassPanel || selected ? .65 : .42,
       radius: 24,
       child: Container(
         decoration: BoxDecoration(
-          color: selected
+          color: finish != null
+              ? null
+              : selected
               ? theme.colorScheme.primary.withValues(alpha: .08)
               : theme.colorScheme.surface,
+          gradient: finish?.gradient,
           borderRadius: BorderRadius.circular(24),
           // En Neu solo la tarjeta elegida lleva trazo; las demas se
           // distinguen por el relieve, como en las referencias.
           border: selected
               ? Border.all(color: theme.colorScheme.primary)
+              : finish != null
+              ? Border.all(color: finish.border)
               : theme.extension<WorkspaceStyle>()?.neumorphic == true
               ? null
               : Border.all(
@@ -241,6 +253,7 @@ class HomeModuleGrid extends StatelessWidget {
               width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
               child: HomeSurface(
                 padding: EdgeInsets.zero,
+                accent: sectionAccent(actions[i].$2),
                 child: InkWell(
                   onTap: () => onNavigate(actions[i].$2),
                   child: ConstrainedBox(
@@ -341,6 +354,8 @@ class HomeSummary extends StatelessWidget {
   final GlowPeriodSelector? activitySelector;
   @override
   Widget build(BuildContext context) => HomeSurface(
+    accent: VetColors.brandAqua,
+    glassPanel: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -400,17 +415,22 @@ class HomeSummary extends StatelessWidget {
                               // cuadrado que de verdad tiene detras.
                               final placa = _placa(context, metric.$4);
                               final caja = composite(metric.$4, .18, placa);
-                              return Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: caja,
-                                  borderRadius: BorderRadius.circular(13),
-                                ),
-                                child: Icon(
-                                  metric.$3,
-                                  color: readableOn(metric.$4, caja),
-                                  size: 22,
+                              return AccentGlow(
+                                color: metric.$4,
+                                radius: 13,
+                                emphasis: .8,
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: caja,
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                  child: Icon(
+                                    metric.$3,
+                                    color: readableOn(metric.$4, caja),
+                                    size: 22,
+                                  ),
                                 ),
                               );
                             },
@@ -502,37 +522,45 @@ class HomeSummary extends StatelessWidget {
                                 // recorrido de marca; el dia de mas citas va
                                 // a pleno y el resto algo mas tenue. Los dias
                                 // sin citas dejan solo una marca palida.
-                                Container(
-                                  width: 18,
-                                  height: day.$2 == 0
-                                      ? 8
-                                      : 18 + 78 * day.$2 / max,
-                                  decoration: BoxDecoration(
-                                    color: day.$2 == 0
-                                        ? Theme.of(context)
-                                              .colorScheme
-                                              .outlineVariant
-                                              .withValues(alpha: .55)
-                                        : null,
-                                    gradient: day.$2 == 0
-                                        ? null
-                                        : LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              for (final tono in const [
-                                                VetColors.violet,
-                                                VetColors.brandSky,
-                                                VetColors.turquoise,
-                                              ])
-                                                tono.withValues(
-                                                  alpha: day.$2 == max
-                                                      ? 1
-                                                      : .72,
-                                                ),
-                                            ],
-                                          ),
-                                    borderRadius: BorderRadius.circular(9),
+                                AccentGlow(
+                                  color: day.$2 == max
+                                      ? VetColors.violet
+                                      : VetColors.turquoise,
+                                  radius: 9,
+                                  enabled: day.$2 > 0,
+                                  emphasis: day.$2 == max ? .9 : .55,
+                                  child: Container(
+                                    width: 18,
+                                    height: day.$2 == 0
+                                        ? 8
+                                        : 18 + 78 * day.$2 / max,
+                                    decoration: BoxDecoration(
+                                      color: day.$2 == 0
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .outlineVariant
+                                                .withValues(alpha: .55)
+                                          : null,
+                                      gradient: day.$2 == 0
+                                          ? null
+                                          : LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [
+                                                for (final tono in const [
+                                                  VetColors.violet,
+                                                  VetColors.brandSky,
+                                                  VetColors.turquoise,
+                                                ])
+                                                  tono.withValues(
+                                                    alpha: day.$2 == max
+                                                        ? 1
+                                                        : .72,
+                                                  ),
+                                              ],
+                                            ),
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 8),

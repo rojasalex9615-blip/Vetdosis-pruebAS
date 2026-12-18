@@ -12,16 +12,83 @@ enum VetActionStyle { primary, secondary, neutral, destructive }
 
 enum VetBadgeKind { information, success, warning, danger, unverified }
 
+/// The clinical calculator reference uses soft pastel icon plates in light Neu.
+/// Keep the dark and classic icon colors exactly as before.
+bool _pastelNeuIcon(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.brightness == Brightness.light &&
+      theme.extension<WorkspaceStyle>()?.neumorphic == true;
+}
+
+Color _pastelIconPlate(Color accent, Color surface) =>
+    Color.alphaBlend(accent.withValues(alpha: .26), surface);
+
+Color _pastelIconInk(Color accent, Color plate) =>
+    readableOn(Color.lerp(accent, const Color(0xFF445362), .32)!, plate);
+
+/// Optional brand finish for navigation and dashboard summaries. Clinical
+/// cards and disabled actions retain their neutral surface.
+class VetAccentSurfaceStyle {
+  const VetAccentSurfaceStyle(this.gradient, this.border);
+  final LinearGradient gradient;
+  final Color border;
+}
+
+/// Mix the existing section accent into the active surface without replacing
+/// the graphite base. The grouped panel has a pearly, two-tone glass look;
+/// an individual action uses only its own accent. No blur on embedded cards.
+VetAccentSurfaceStyle? vetAccentSurfaceStyle(
+  BuildContext context,
+  Color? accent, {
+  bool panel = false,
+}) {
+  final theme = Theme.of(context);
+  if (accent == null ||
+      theme.extension<WorkspaceStyle>()?.neumorphic != true) {
+    return null;
+  }
+  final dark = theme.brightness == Brightness.dark;
+  final scheme = theme.colorScheme;
+  final surface = scheme.surface;
+  Color tint(Color color, double amount) {
+    // Preserve the readability of the existing secondary copy, including
+    // when the user changes their theme palette.
+    for (var i = 0; i < 8; i++) {
+      final blended = Color.alphaBlend(color.withValues(alpha: amount), surface);
+      if (contrastRatio(scheme.onSurfaceVariant, blended) >= 4.5 &&
+          contrastRatio(scheme.onSurface, blended) >= 4.5) {
+        return blended;
+      }
+      amount *= .7;
+    }
+    return surface;
+  }
+
+  return VetAccentSurfaceStyle(
+    LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        tint(accent, dark ? .20 : .19),
+        tint(panel ? VetColors.brandLilac : accent, dark ? .10 : .08),
+      ],
+    ),
+    accent.withValues(alpha: dark ? .53 : .32),
+  );
+}
+
 class VetCard extends StatelessWidget {
   const VetCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.radius = 24,
+    this.accent,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
+  final Color? accent;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -53,7 +120,8 @@ class VetCard extends StatelessWidget {
     // El clasico se queda exactamente como estaba: es otro estilo, no una
     // version a medias de este.
     final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
-    return DecoratedBox(
+    final finish = vetAccentSurfaceStyle(context, accent);
+    final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: forma,
         boxShadow: neu
@@ -76,20 +144,38 @@ class VetCard extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: forma,
         clipBehavior: Clip.antiAlias,
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: forma,
-            border: Border.all(
-              color: neu
-                  ? Colors.transparent
-                  : theme.colorScheme.outlineVariant,
-            ),
-          ),
-          child: child,
-        ),
+        child: finish == null
+            ? Container(
+                padding: padding,
+                decoration: BoxDecoration(
+                  borderRadius: forma,
+                  border: Border.all(
+                    color: neu
+                        ? Colors.transparent
+                        : theme.colorScheme.outlineVariant,
+                  ),
+                ),
+                child: child,
+              )
+            : Ink(
+                padding: padding,
+                decoration: BoxDecoration(
+                  borderRadius: forma,
+                  gradient: finish.gradient,
+                  border: Border.all(color: finish.border),
+                ),
+                child: child,
+              ),
       ),
     );
+    return finish == null
+        ? card
+        : AccentGlow(
+            color: accent!,
+            radius: radius,
+            emphasis: .42,
+            child: card,
+          );
   }
 }
 
@@ -210,15 +296,18 @@ class VetModuleTile extends StatelessWidget {
   final bool highContrastIcon;
   final VoidCallback? onTap;
 
-  Color _iconPlate(BuildContext context) => Color.alphaBlend(
-    accent.withValues(alpha: .15),
-    Theme.of(context).colorScheme.surface,
-  );
+  Color _iconPlate(BuildContext context) => _pastelNeuIcon(context)
+      ? _pastelIconPlate(accent, Theme.of(context).colorScheme.surface)
+      : Color.alphaBlend(
+          accent.withValues(alpha: .15),
+          Theme.of(context).colorScheme.surface,
+        );
 
   @override
   Widget build(BuildContext context) => VetCard(
     padding: EdgeInsets.zero,
     radius: 20,
+    accent: onTap == null ? null : accent,
     child: Material(
       color: Colors.transparent,
       child: InkWell(
@@ -240,21 +329,34 @@ class VetModuleTile extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: highContrastIcon
+                      color: highContrastIcon || _pastelNeuIcon(context)
                           ? _iconPlate(context)
                           : accent.withValues(alpha: .15),
                       borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: vividAccent(accent).withValues(alpha: .34),
-                          blurRadius: 18,
-                          spreadRadius: 1,
-                        ),
-                      ],
+                      // Neu ya pinta su halo en AccentGlow. No sumar otro
+                      // resplandor fijo que haga el claro tan fuerte como el
+                      // oscuro. El estilo Clasico conserva su decoracion.
+                      boxShadow:
+                          Theme.of(context)
+                                  .extension<AccentGlowStyle>()
+                                  ?.enabled ==
+                              true
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: vividAccent(accent).withValues(
+                                  alpha: .34,
+                                ),
+                                blurRadius: 18,
+                                spreadRadius: 1,
+                              ),
+                            ],
                     ),
                     child: Icon(
                       icon,
-                      color: highContrastIcon
+                      color: _pastelNeuIcon(context)
+                          ? _pastelIconInk(accent, _iconPlate(context))
+                          : highContrastIcon
                           ? readableOn(vividAccent(accent), _iconPlate(context))
                           : vividAccent(accent),
                     ),
@@ -403,8 +505,13 @@ class VetIconBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surface = Theme.of(context).colorScheme.surface;
-    final plate = Color.alphaBlend(accent.withValues(alpha: .18), surface);
-    final vivid = readableOn(vividAccent(accent), plate);
+    final pastel = _pastelNeuIcon(context);
+    final plate = pastel
+        ? _pastelIconPlate(accent, surface)
+        : Color.alphaBlend(accent.withValues(alpha: .18), surface);
+    final vivid = pastel
+        ? _pastelIconInk(accent, plate)
+        : readableOn(vividAccent(accent), plate);
     return AccentGlow(
       color: accent,
       radius: size * .32,
@@ -1009,22 +1116,24 @@ class VetChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    return ChoiceChip(
-      label: Text(label),
-      avatar: icon == null ? null : Icon(icon, size: 18),
-      selected: selected,
-      onSelected: onSelected == null ? null : (_) => onSelected!(),
-      showCheckmark: false,
-      side: BorderSide(
-        color: selected ? accent : theme.colorScheme.outlineVariant,
-        width: selected ? 1.5 : 1,
+    return glowChip(
+      ChoiceChip(
+        label: Text(label),
+        avatar: icon == null ? null : Icon(icon, size: 18),
+        selected: selected,
+        onSelected: onSelected == null ? null : (_) => onSelected!(),
+        showCheckmark: false,
+        side: BorderSide(
+          color: selected ? accent : theme.colorScheme.outlineVariant,
+          width: selected ? 1.5 : 1,
+        ),
+        labelStyle: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+        ),
+        selectedColor: accent.withValues(alpha: .12),
+        backgroundColor: theme.colorScheme.surface,
       ),
-      labelStyle: TextStyle(
-        fontWeight: FontWeight.w600,
-        color: selected ? accent : theme.colorScheme.onSurfaceVariant,
-      ),
-      selectedColor: accent.withValues(alpha: .12),
-      backgroundColor: theme.colorScheme.surface,
     );
   }
 }

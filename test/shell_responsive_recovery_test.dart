@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetdosis_pro/core/app.dart';
+import 'package:vetdosis_pro/core/widgets/glass_surface.dart';
 import 'package:vetdosis_pro/core/widgets/screen_title.dart';
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
 import 'package:vetdosis_pro/modules/auth/presentation/auth_view_model.dart';
@@ -53,6 +54,11 @@ void main() {
       final bell = find.byTooltip('Notificaciones, ninguna nueva');
       final compact = width < 380 || scale > 1.25;
       final searchPlate = find.byKey(const ValueKey('shell-search-plate'));
+      final bellPlate = find.byKey(const ValueKey('shell-notice-plate'));
+      expect(bellPlate, findsOneWidget);
+      expect(tester.getSize(bellPlate), const Size(32, 32));
+      expect(tester.getCenter(bellPlate), tester.getCenter(bell));
+      expect(tester.getCenter(bellPlate).dy, tester.getCenter(account).dy);
       if (compact) {
         expect(search, findsNothing);
         expect(searchPlate, findsNothing);
@@ -94,6 +100,15 @@ void main() {
         for (var j = i + 1; j < hitTargets.length; j++) {
           expect(hitTargets[i].overlaps(hitTargets[j]), isFalse);
         }
+      }
+
+      if (!compact) {
+        await tester.tap(bell);
+        await tester.pumpAndSettle();
+        expect(find.text('Notificaciones'), findsOneWidget);
+        expect(find.text('Ver todos los anuncios y avisos'), findsOneWidget);
+        await tester.tap(bell);
+        await tester.pumpAndSettle();
       }
 
       for (var pass = 0; pass < 2; pass++) {
@@ -168,7 +183,14 @@ void main() {
       final title = find.byType(ScreenTitle);
       expect(tester.getSize(title).width, greaterThan(130));
       expect(find.byTooltip('Buscar en la clínica'), findsNothing);
-      expect(find.byTooltip('Mi cuenta y clínicas'), findsOneWidget);
+      final account = find.byTooltip('Mi cuenta y clínicas');
+      final bell = find.byTooltip('Notificaciones, ninguna nueva');
+      final bellPlate = find.byKey(const ValueKey('shell-notice-plate'));
+      expect(account, findsOneWidget);
+      expect(bellPlate, findsOneWidget);
+      expect(tester.getSize(bellPlate), const Size(32, 32));
+      expect(tester.getCenter(bellPlate), tester.getCenter(bell));
+      expect(tester.getCenter(bellPlate).dy, tester.getCenter(account).dy);
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).labelBehavior,
         NavigationDestinationLabelBehavior.alwaysHide,
@@ -178,13 +200,33 @@ void main() {
       final list = find.byType(ListView).first;
       final shell = tester.widget<Scaffold>(find.byType(Scaffold).first);
       expect(shell.floatingActionButton, isNotNull);
-      expect(shell.bottomNavigationBar, isA<NavigationBar>());
+      expect(shell.bottomNavigationBar, isA<GlassDock>());
+      expect(shell.extendBody, isTrue);
+      final dockSurface = find.descendant(
+        of: find.byType(GlassDock),
+        matching: find.byType(GlassSurface),
+      );
+      expect(dockSurface, findsOneWidget);
+      final dock = tester.getRect(dockSurface);
+      expect(dock.left, greaterThan(0));
+      expect(dock.right, lessThan(320));
+      expect(tester.getRect(ray).bottom, lessThanOrEqualTo(dock.top));
+      expect(
+        find.descendant(
+          of: dockSurface,
+          matching: find.byType(BackdropFilter),
+        ),
+        findsOneWidget,
+      );
       expect(
         tester.getBottomLeft(list).dy,
         greaterThan(tester.getTopLeft(ray).dy),
       );
       final padding = tester.widget<ListView>(list).padding! as EdgeInsets;
-      expect(padding.bottom, greaterThanOrEqualTo(tester.getSize(ray).height));
+      expect(
+        padding.bottom,
+        greaterThanOrEqualTo(tester.getSize(ray).height + dock.height),
+      );
       await tester.pumpWidget(const SizedBox());
       core.dispose();
       auth.dispose();

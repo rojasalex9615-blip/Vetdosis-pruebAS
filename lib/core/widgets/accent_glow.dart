@@ -25,6 +25,17 @@ Color vividAccent(Color color) {
       .toColor();
 }
 
+/// Opacity of the broad colored halo, before local emphasis is applied.
+///
+/// Graphite needs a visible light source; on pale surfaces the same light
+/// would read as a heavy colored shadow. Keep the two strengths intentional.
+double accentGlowOpacity(Brightness brightness) =>
+    brightness == Brightness.dark ? .48 : .14;
+
+/// Blur sigma of the broad halo, in logical pixels.
+double accentGlowBlur(Brightness brightness) =>
+    brightness == Brightness.dark ? 11 : 6;
+
 /// Paint-only halo: does not alter layout, hit targets, text, or semantic states.
 class AccentGlow extends StatelessWidget {
   const AccentGlow({
@@ -41,8 +52,8 @@ class AccentGlow extends StatelessWidget {
   final bool enabled;
   @override
   Widget build(BuildContext context) {
-    if (!enabled ||
-        Theme.of(context).extension<AccentGlowStyle>()?.enabled != true) {
+    final theme = Theme.of(context);
+    if (!enabled || theme.extension<AccentGlowStyle>()?.enabled != true) {
       // Keep the child subtree stable if the preview option changes.
       return CustomPaint(child: child);
     }
@@ -52,16 +63,28 @@ class AccentGlow extends StatelessWidget {
         .withLightness(.56)
         .toColor();
     return CustomPaint(
-      painter: _AccentHalo(luminous, radius, emphasis),
+      painter: _AccentHalo(
+        luminous,
+        radius,
+        emphasis.clamp(0.0, 1.0).toDouble(),
+        accentGlowOpacity(theme.brightness),
+        accentGlowBlur(theme.brightness),
+      ),
       child: child,
     );
   }
 }
 
 class _AccentHalo extends CustomPainter {
-  const _AccentHalo(this.color, this.radius, this.emphasis);
+  const _AccentHalo(
+    this.color,
+    this.radius,
+    this.emphasis,
+    this.opacity,
+    this.blur,
+  );
   final Color color;
-  final double radius, emphasis;
+  final double radius, emphasis, opacity, blur;
   @override
   void paint(Canvas canvas, Size size) {
     final shape = RRect.fromRectAndRadius(
@@ -71,20 +94,24 @@ class _AccentHalo extends CustomPainter {
     canvas.drawRRect(
       shape.inflate(1),
       Paint()
-        ..color = color.withValues(alpha: .12 * emphasis)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+        ..color = color.withValues(alpha: opacity * emphasis)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
     );
     canvas.drawRRect(
       shape,
       Paint()
-        ..color = color.withValues(alpha: .06 * emphasis)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        ..color = color.withValues(alpha: opacity * emphasis * .55)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur * .4),
     );
   }
 
   @override
   bool shouldRepaint(covariant _AccentHalo old) =>
-      old.color != color || old.radius != radius || old.emphasis != emphasis;
+      old.color != color ||
+      old.radius != radius ||
+      old.emphasis != emphasis ||
+      old.opacity != opacity ||
+      old.blur != blur;
 }
 
 /// Shared accent icon; neutral/unselected icons keep their original widget.

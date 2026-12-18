@@ -27,6 +27,7 @@ import '../modules/hospital/presentation/hospital_calculation_access.dart';
 import '../modules/about/presentation/app_info_screen.dart';
 import 'widgets/accent_glow.dart';
 import 'widgets/brand_gradient.dart';
+import 'widgets/glass_surface.dart';
 import 'widgets/contrast.dart';
 import 'widgets/screen_title.dart';
 import '../modules/hospital/presentation/hospital_dose_patient_screen.dart';
@@ -612,10 +613,30 @@ class VetDosisApp extends StatelessWidget {
               backgroundColor: surface,
               indicatorColor: primary.withValues(alpha: dark ? .26 : .18),
               indicatorShape: GlowRoundedBorder(
-                glow: primary.withValues(alpha: dark ? .26 : .20),
+                glow: primary.withValues(
+                  alpha: accentGlowOpacity(brightness),
+                ),
+                blur: accentGlowBlur(brightness) * .75,
                 borderRadius: BorderRadius.circular(18),
               ),
               elevation: 0,
+            )
+          : null,
+      // Los menus de Material comparten esquinas redondeadas. Los dropdowns
+      // heredados usan el mismo radio de forma explicita.
+      popupMenuTheme: neumorphic
+          ? const PopupMenuThemeData(shape: neuPopupShape)
+          : null,
+      menuTheme: neumorphic
+          ? const MenuThemeData(
+              style: MenuStyle(shape: WidgetStatePropertyAll(neuPopupShape)),
+            )
+          : null,
+      dropdownMenuTheme: neumorphic
+          ? const DropdownMenuThemeData(
+              menuStyle: MenuStyle(
+                shape: WidgetStatePropertyAll(neuPopupShape),
+              ),
             )
           : null,
       // Calendario: el dia elegido es una pastilla con el color primario
@@ -1438,7 +1459,12 @@ class CoreShell extends StatelessWidget {
     // Hospitalizacion seria mentira. Sin coincidencia se cae a Inicio, que es
     // la raiz; a esas pantallas se llega por el cajon.
     final respaldo = destinations.indexWhere((entry) => entry.$1 == 'Más');
-    return NavigationBar(
+    final neu = _neu(context);
+    final bar = NavigationBar(
+      height: neu ? 72 : null,
+      backgroundColor: neu ? Colors.transparent : null,
+      surfaceTintColor: neu ? Colors.transparent : null,
+      elevation: neu ? 0 : null,
       labelBehavior: _compactHeader(context)
           ? NavigationDestinationLabelBehavior.alwaysHide
           : NavigationDestinationLabelBehavior.alwaysShow,
@@ -1466,6 +1492,7 @@ class CoreShell extends StatelessWidget {
           ),
       ],
     );
+    return neu ? GlassDock(child: bar) : bar;
   }
 
   LocalAction? get localLaunch => model.launchFor(auth?.active);
@@ -1861,7 +1888,10 @@ class CoreShell extends StatelessWidget {
         // botones de cabecera de las referencias.
         iconBuilder: (context, _) => _neu(context)
             ? Container(
-                padding: const EdgeInsets.all(8),
+                key: const ValueKey('shell-notice-plate'),
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: Theme.of(context).scaffoldBackgroundColor,
                   borderRadius: BorderRadius.circular(14),
@@ -1870,7 +1900,11 @@ class CoreShell extends StatelessWidget {
                     depth: .5,
                   ),
                 ),
-                child: BrandGradientIcon(VetIcons.bell),
+                child: BrandGradientIcon(
+                  VetIcons.bell,
+                  size: 20,
+                  background: Theme.of(context).scaffoldBackgroundColor,
+                ),
               )
             : BrandGradientIcon(VetIcons.bell),
       ),
@@ -1878,7 +1912,10 @@ class CoreShell extends StatelessWidget {
 
   List<Widget> _sizedHeaderActions(BuildContext context) => [
     for (final action in _headerActions(context))
-      SizedBox.square(dimension: 48, child: action),
+      SizedBox(
+        width: 48,
+        child: Center(child: SizedBox.square(dimension: 48, child: action)),
+      ),
   ];
 
   Widget _buildShell(BuildContext context) => PopScope(
@@ -2018,16 +2055,22 @@ class CoreShell extends StatelessWidget {
           ),
         ),
       ),
+      extendBody: _neu(context),
       bottomNavigationBar: bottomNavigation(context),
       floatingActionButton: _calculationActionButton(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      body: AssistantStage(reserveShortcut: _showsCalculationAction, child: _sheet(
+      body: AssistantStage(
+        reserveShortcut: _showsCalculationAction,
+        reserveDock: _neu(context),
+        child: _sheet(
         context,
         SafeArea(
+        bottom: !_neu(context),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1100),
-            child: ListView(
+            child: Builder(
+              builder: (bodyContext) => ListView(
               key: ValueKey((
                 auth?.active?.userId,
                 auth?.active?.clinicId,
@@ -2040,7 +2083,8 @@ class CoreShell extends StatelessWidget {
                 24,
                 24,
                 24,
-                _showsCalculationAction ? 96 : 24,
+                (_showsCalculationAction ? 96.0 : 24.0) +
+                    (_neu(context) ? MediaQuery.paddingOf(bodyContext).bottom : 0),
               ),
               // One page owns these stateful sections and their models. Keep
               // them mounted while scrolling instead of lazily disposing a
@@ -2109,6 +2153,7 @@ class CoreShell extends StatelessWidget {
                   'Dashboard Exóticos',
                 ].contains(model.screen))
                   DropdownButtonFormField<ClinicalBranch>(
+                    borderRadius: neuDropdownRadius(context),
                     initialValue: selectedBranch,
                     key: ValueKey(selectedBranch),
                     isExpanded: true,
@@ -2803,6 +2848,7 @@ class CoreShell extends StatelessWidget {
                 ),
               ],
             ),
+            ),
           ),
         ),
         ),
@@ -3248,6 +3294,7 @@ class CoreShell extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             DropdownButtonFormField<String>(
+              borderRadius: neuDropdownRadius(context),
               isExpanded: true,
               initialValue: model.settings.brightness,
               key: ValueKey(model.settings.brightness),

@@ -1,3 +1,4 @@
+import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/species_icons.dart';
 import '../../../core/widgets/calculator_surface.dart';
 import 'package:flutter/foundation.dart';
@@ -560,6 +561,7 @@ class _CommercialPackageDoseScreenState
                 helper: 'Ejemplo: 10',
               ),
               DropdownButtonFormField<CommercialPackageUnit>(
+                borderRadius: neuDropdownRadius(context),
                 key: ValueKey((unit, preloadedUnitMissing)),
                 initialValue: unit,
                 isExpanded: true,
@@ -618,6 +620,7 @@ class _CommercialPackageDoseScreenState
                 ),
                 if (tabletSplitAllowedByLabel)
                   DropdownButtonFormField<int>(
+                    borderRadius: neuDropdownRadius(context),
                     key: ValueKey(tabletParts),
                     initialValue: tabletParts,
                     decoration: const InputDecoration(
