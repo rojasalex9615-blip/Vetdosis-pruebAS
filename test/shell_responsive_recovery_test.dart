@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetdosis_pro/core/app.dart';
+import 'package:vetdosis_pro/core/widgets/glass_surface.dart';
 import 'package:vetdosis_pro/core/widgets/screen_title.dart';
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
 import 'package:vetdosis_pro/modules/auth/presentation/auth_view_model.dart';
@@ -178,13 +179,33 @@ void main() {
       final list = find.byType(ListView).first;
       final shell = tester.widget<Scaffold>(find.byType(Scaffold).first);
       expect(shell.floatingActionButton, isNotNull);
-      expect(shell.bottomNavigationBar, isA<NavigationBar>());
+      expect(shell.bottomNavigationBar, isA<GlassDock>());
+      expect(shell.extendBody, isTrue);
+      final dockSurface = find.descendant(
+        of: find.byType(GlassDock),
+        matching: find.byType(GlassSurface),
+      );
+      expect(dockSurface, findsOneWidget);
+      final dock = tester.getRect(dockSurface);
+      expect(dock.left, greaterThan(0));
+      expect(dock.right, lessThan(320));
+      expect(tester.getRect(ray).bottom, lessThanOrEqualTo(dock.top));
+      expect(
+        find.descendant(
+          of: dockSurface,
+          matching: find.byType(BackdropFilter),
+        ),
+        findsOneWidget,
+      );
       expect(
         tester.getBottomLeft(list).dy,
         greaterThan(tester.getTopLeft(ray).dy),
       );
       final padding = tester.widget<ListView>(list).padding! as EdgeInsets;
-      expect(padding.bottom, greaterThanOrEqualTo(tester.getSize(ray).height));
+      expect(
+        padding.bottom,
+        greaterThanOrEqualTo(tester.getSize(ray).height + dock.height),
+      );
       await tester.pumpWidget(const SizedBox());
       core.dispose();
       auth.dispose();

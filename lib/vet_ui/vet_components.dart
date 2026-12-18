@@ -12,6 +12,20 @@ enum VetActionStyle { primary, secondary, neutral, destructive }
 
 enum VetBadgeKind { information, success, warning, danger, unverified }
 
+/// The clinical calculator reference uses soft pastel icon plates in light Neu.
+/// Keep the dark and classic icon colors exactly as before.
+bool _pastelNeuIcon(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.brightness == Brightness.light &&
+      theme.extension<WorkspaceStyle>()?.neumorphic == true;
+}
+
+Color _pastelIconPlate(Color accent, Color surface) =>
+    Color.alphaBlend(accent.withValues(alpha: .26), surface);
+
+Color _pastelIconInk(Color accent, Color plate) =>
+    readableOn(Color.lerp(accent, const Color(0xFF445362), .32)!, plate);
+
 class VetCard extends StatelessWidget {
   const VetCard({
     super.key,
@@ -210,10 +224,12 @@ class VetModuleTile extends StatelessWidget {
   final bool highContrastIcon;
   final VoidCallback? onTap;
 
-  Color _iconPlate(BuildContext context) => Color.alphaBlend(
-    accent.withValues(alpha: .15),
-    Theme.of(context).colorScheme.surface,
-  );
+  Color _iconPlate(BuildContext context) => _pastelNeuIcon(context)
+      ? _pastelIconPlate(accent, Theme.of(context).colorScheme.surface)
+      : Color.alphaBlend(
+          accent.withValues(alpha: .15),
+          Theme.of(context).colorScheme.surface,
+        );
 
   @override
   Widget build(BuildContext context) => VetCard(
@@ -240,7 +256,7 @@ class VetModuleTile extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: highContrastIcon
+                      color: highContrastIcon || _pastelNeuIcon(context)
                           ? _iconPlate(context)
                           : accent.withValues(alpha: .15),
                       borderRadius: BorderRadius.circular(14),
@@ -265,7 +281,9 @@ class VetModuleTile extends StatelessWidget {
                     ),
                     child: Icon(
                       icon,
-                      color: highContrastIcon
+                      color: _pastelNeuIcon(context)
+                          ? _pastelIconInk(accent, _iconPlate(context))
+                          : highContrastIcon
                           ? readableOn(vividAccent(accent), _iconPlate(context))
                           : vividAccent(accent),
                     ),
@@ -414,8 +432,13 @@ class VetIconBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surface = Theme.of(context).colorScheme.surface;
-    final plate = Color.alphaBlend(accent.withValues(alpha: .18), surface);
-    final vivid = readableOn(vividAccent(accent), plate);
+    final pastel = _pastelNeuIcon(context);
+    final plate = pastel
+        ? _pastelIconPlate(accent, surface)
+        : Color.alphaBlend(accent.withValues(alpha: .18), surface);
+    final vivid = pastel
+        ? _pastelIconInk(accent, plate)
+        : readableOn(vividAccent(accent), plate);
     return AccentGlow(
       color: accent,
       radius: size * .32,

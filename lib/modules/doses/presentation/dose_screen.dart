@@ -1,3 +1,4 @@
+import '../../../core/widgets/glass_surface.dart';
 import 'farmacologico_dose_screen.dart';
 import '../../../core/widgets/calculator_surface.dart';
 
@@ -706,6 +707,7 @@ class _DoseScreenState extends State<DoseScreen> {
                 ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
+                borderRadius: neuDropdownRadius(context),
                 key: ValueKey((
                   'species',
                   origin,
@@ -770,6 +772,7 @@ class _DoseScreenState extends State<DoseScreen> {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<Presentation>(
+                  borderRadius: neuDropdownRadius(context),
                   key: ObjectKey(selected),
                   initialValue: model.presentation,
                   isExpanded: true,

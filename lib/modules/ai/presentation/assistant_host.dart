@@ -218,8 +218,14 @@ class AssistantHostState extends State<AssistantHost>
 }
 
 class AssistantStage extends StatelessWidget {
-  const AssistantStage({super.key, required this.child, this.reserveShortcut = false});
+  const AssistantStage({
+    super.key,
+    required this.child,
+    this.reserveShortcut = false,
+    this.reserveDock = false,
+  });
   final bool reserveShortcut;
+  final bool reserveDock;
   final Widget child;
   @override
   Widget build(BuildContext context) {
@@ -232,7 +238,8 @@ class AssistantStage extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, bounds) {
         const size = 48.0;
-        final w = bounds.maxWidth, h = bounds.maxHeight;
+        final dockInset = reserveDock ? MediaQuery.paddingOf(context).bottom : 0.0;
+        final w = bounds.maxWidth, h = math.max(0.0, bounds.maxHeight - dockInset);
         final bottomSpace = reserveShortcut ? 80.0 : 0.0;
         final dx = math.max(1.0, w - size - 16),
             dy = math.max(1.0, h - size - 24 - bottomSpace);
@@ -289,7 +296,7 @@ class AssistantStage extends StatelessWidget {
               Positioned(
                 key: const ValueKey("assistant-chat"),
                 right: full ? 0 : 8,
-                bottom: full ? 0 : 8,
+                bottom: dockInset + (full ? 0 : 8),
                 width: panelWidth,
                 height: panelHeight,
                 child: Offstage(
@@ -301,6 +308,7 @@ class AssistantStage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(full ? 0 : 22),
                       clipBehavior: Clip.antiAlias,
                       child: SafeArea(
+                        bottom: !reserveDock,
                         child: Column(
                           children: [
                             if (!host.main && h >= 110)
