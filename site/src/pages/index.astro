@@ -1,4 +1,7 @@
 ---
+import { getImage } from "astro:assets";
+import huella from "../brand/huella.png";
+const favicon = await getImage({src:huella,width:96,format:"png"});
 import "../styles/global.css";
 import Tour from '../components/Tour.astro';
 import Platforms from "../components/Platforms.astro";
@@ -35,7 +38,7 @@ const comingSoon = [
     <meta name="theme-color" content="#f7f5fb" />
     <meta name="description" content="VetDosis Pro: herramientas digitales para organizar la práctica veterinaria." />
     <title>VetDosis Pro — Tu espacio veterinario</title>
-    <link rel="icon" href="/app/favicon.png" />
+    <link rel="icon" href={favicon.src} type="image/png" />
   </head>
   <body>
     <header class="header">
@@ -162,6 +165,6 @@ const comingSoon = [
         <small><a href="mailto:provetdosis@gmail.com">provetdosis@gmail.com</a></small>
       </section>
     </main>
-    <footer><a class="brand" href="/"> <Brand /> </a><span>Herramientas digitales para la práctica veterinaria.</span><span>© {new Date().getFullYear()} VetDosis Pro</span></footer>
+    <footer><a class="brand" href="/"> <Brand stacked /> </a><span>Herramientas digitales para la práctica veterinaria.</span><span>© {new Date().getFullYear()} VetDosis Pro</span></footer>
   </body>
 </html>

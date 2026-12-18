@@ -1,4 +1,7 @@
 ---
+import { getImage } from "astro:assets";
+import huella from "../brand/huella.png";
+const favicon = await getImage({src:huella,width:96,format:"png"});
 import "../styles/global.css";
 import Brand from "../components/Brand.astro";
 
@@ -31,7 +34,7 @@ const count = groups.reduce((total, [, pages]) => total + pages.length, 0);
     <meta name="theme-color" content="#f7f5fb" />
     <meta name="description" content="Conoce las áreas de trabajo y los módulos de VetDosis Pro para tu clínica." />
     <title>Mapa — VetDosis Pro</title>
-    <link rel="icon" href="/app/favicon.png" />
+    <link rel="icon" href={favicon.src} type="image/png" />
   </head>
   <body>
     <header class="header">
@@ -62,6 +65,6 @@ const count = groups.reduce((total, [, pages]) => total + pages.length, 0);
         <small><a href="mailto:provetdosis@gmail.com">provetdosis@gmail.com</a></small>
       </section>
     </main>
-    <footer><a class="brand" href="/"> <Brand /> </a><span>Herramientas digitales para la práctica veterinaria.</span><span>© {new Date().getFullYear()} VetDosis Pro</span></footer>
+    <footer><a class="brand" href="/"> <Brand stacked /> </a><span>Herramientas digitales para la práctica veterinaria.</span><span>© {new Date().getFullYear()} VetDosis Pro</span></footer>
   </body>
 </html>
