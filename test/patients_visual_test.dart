@@ -225,8 +225,8 @@ void main() {
       await tester.tap(find.text('Lúna DEMO'));
       await tester.pumpAndSettle();
       expect(find.byType(PatientIdentity), findsOneWidget);
-      // Brief alert and original chronological entry remain visible.
-      expect(find.textContaining('Alergia DEMO'), findsNWidgets(2));
+      // The summary retains the alert without duplicating the timeline.
+      expect(find.textContaining('Alergia DEMO'), findsOneWidget);
       expect(find.textContaining('Tutor reservado'), findsNothing);
       expect(find.text('Nuevo paciente'), findsNothing);
       expect(repo.ownerReads, 0);
@@ -235,7 +235,15 @@ void main() {
       await tester.ensureVisible(find.text('Historial'));
       await tester.tap(find.text('Historial'));
       await tester.pumpAndSettle();
-      expect(find.text('Historial clínico').hitTestable(), findsOneWidget);
+      expect(find.text('Historial clínico'), findsOneWidget);
+      expect(find.textContaining('Alergia DEMO'), findsNWidgets(2));
+      expect(find.text('Documentos'), findsNothing);
+      await tester.ensureVisible(find.text('Preventiva'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preventiva'));
+      await tester.pumpAndSettle();
+      expect(find.text('Agregar vacuna / desparasitación'), findsOneWidget);
+      expect(find.textContaining('Alergia DEMO'), findsOneWidget);
       await tester.ensureVisible(find.text('Volver a pacientes'));
       await tester.tap(find.text('Volver a pacientes'));
       await tester.pumpAndSettle();

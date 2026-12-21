@@ -88,6 +88,9 @@ void main() {
       );
       await t.pumpAndSettle();
       await press(t, find.text(patient.name));
+      await press(t, find.text('Documentos'));
+      expect(find.text('Agregar consentimiento'), findsOneWidget);
+      await press(t, find.text('Tratamientos'));
       final shortcut = find.text('Registro de medicación / Grupo I');
       for (var i = 0; i < 6 && shortcut.hitTestable().evaluate().isEmpty; i++) {
         await t.dragFrom(const Offset(194, 620), const Offset(0, -350));

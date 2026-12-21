@@ -1,3 +1,4 @@
+import 'cage_board.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../data/hospital_draft_store.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -68,6 +69,8 @@ class HospitalScreen extends StatefulWidget {
   State<HospitalScreen> createState() => _HospitalScreenState();
 }
 
+enum _HospitalView { cards, board, hours }
+
 class _HospitalScreenState extends State<HospitalScreen> {
   late final HospitalViewModel model;
   HospitalIsolationActions get isolationActions => HospitalIsolationActions(
@@ -75,7 +78,20 @@ class _HospitalScreenState extends State<HospitalScreen> {
     () => mounted && (widget.contextIsCurrent?.call(widget.member) ?? true),
   );
   DateTime day = DateTime.now();
-  bool table = false;
+  _HospitalView view = _HospitalView.cards;
+  String? boardStay;
+  final viewStart = GlobalKey();
+
+  void changeView(_HospitalView next, {String? stayId}) {
+    setState(() {
+      view = next;
+      boardStay = stayId;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = viewStart.currentContext;
+      if (mounted && target != null) Scrollable.ensureVisible(target);
+    });
+  }
 
   Widget taskSummary(BuildContext context, List<HospitalTask> pending) {
     final now = model.now();
@@ -1026,24 +1042,41 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 icon: const Icon(VetIcons.calendar, size: 18),
                 label: Text('Fecha: ${day.toIso8601String().substring(0, 10)}'),
               ),
-              const SizedBox(width: 8),
-              glowChip(
-                ChoiceChip(
-                  label: const Text('Fichas por jaula'),
-                  selected: !table,
-                  onSelected: (_) => setState(() => table = false),
-                ),
-              ),
-              const SizedBox(width: 8),
-              glowChip(
-                ChoiceChip(
-                  label: const Text('Paciente × hora'),
-                  selected: table,
-                  onSelected: (_) => setState(() => table = true),
-                ),
-              ),
             ],
           ),
+          Wrap(
+            key: viewStart,
+            spacing: 8,
+            children: [
+              for (final option in const [
+                (_HospitalView.board, 'Tablero de jaulas'),
+                (_HospitalView.cards, 'Fichas por jaula'),
+                (_HospitalView.hours, 'Paciente × hora'),
+              ])
+                glowChip(
+                  ChoiceChip(
+                    label: Text(option.$2),
+                    selected: view == option.$1,
+                    onSelected: (_) => changeView(option.$1),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (boardStay != null) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => changeView(_HospitalView.board),
+                icon: const Icon(Icons.arrow_back_rounded),
+                label: const Text('Volver al tablero'),
+              ),
+            ),
+            if (!visibleStays.any((stay) => stay.id == boardStay) &&
+                !model.busy &&
+                model.error == null)
+              const Text('La estancia seleccionada ya no está disponible.'),
+          ],
           if (visibleStays.isEmpty && !model.busy && model.error == null)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -1051,7 +1084,17 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 'No hay estancias activas disponibles para esta selección.',
               ),
             ),
-          if (table && hours.isNotEmpty)
+          if (view == _HospitalView.board) ...[
+            if (!model.busy && model.error == null && visibleStays.isNotEmpty)
+              CageBoard(
+                stays: visibleStays.toList(),
+                snapshot: model.snapshot,
+                pending: pending,
+                now: model.now(),
+                onOpen: (stay) =>
+                    changeView(_HospitalView.cards, stayId: stay.id),
+              ),
+          ] else if (view == _HospitalView.hours && hours.isNotEmpty)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Table(
@@ -1101,11 +1144,14 @@ class _HospitalScreenState extends State<HospitalScreen> {
               ),
             )
           else
-            for (final stay in visibleStays)
+            for (final stay in visibleStays.where(
+              (stay) => boardStay == null || stay.id == boardStay,
+            ))
               // Cada paciente internado abre con su franja de cabecera, como
               // las tarjetas de «Hospitalizacion» de las referencias: jaula
               // y nombre arriba, y debajo lo que ya se mostraba.
               NeuHeaderCard(
+                key: ValueKey(stay.id),
                 title: 'Jaula ${stay.cageLabel} · ${stay.patientName}',
                 icon: VetIcons.paw,
                 color: sectionAccent('Hospitalización'),
