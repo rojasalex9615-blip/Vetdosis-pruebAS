@@ -30,6 +30,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
   BetaMfaSetup? setup;
   bool busy = false;
   String? error;
+  int loadRevision = 0;
   @override
   void initState() {
     super.initState();
@@ -39,6 +40,11 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
   @override
   void didUpdateWidget(covariant PlatformBetaScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.mfaReady && !widget.mfaReady) {
+      loadRevision++;
+      data = null;
+      error = null;
+    }
     if (!oldWidget.mfaReady && widget.mfaReady) {
       setup = null;
       code.clear();
@@ -48,6 +54,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
 
   @override
   void dispose() {
+    loadRevision++;
     email.dispose();
     reason.dispose();
     code.dispose();
@@ -75,15 +82,23 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
   }
 
   Future<void> load() async {
+    if (!widget.mfaReady) return;
+    final request = ++loadRevision;
     try {
       final value = await widget.repository.administration();
-      if (mounted) setState(() => data = value);
+      if (mounted && widget.mfaReady && request == loadRevision) {
+        setState(() {
+          data = value;
+          error = null;
+        });
+      }
     } catch (_) {
-      if (mounted) {
-        setState(
-          () => error =
-              'No se pudo consultar la administración. Verifica 2FA y acceso.',
-        );
+      if (mounted && widget.mfaReady && request == loadRevision) {
+        setState(() {
+          data = null;
+          error =
+              'No se pudo consultar la administración. Verifica 2FA y acceso.';
+        });
       }
     }
   }
@@ -128,6 +143,12 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
     appBar: AppBar(
       title: const Text('Administración de plataforma'),
       actions: [
+        if (widget.mfaReady)
+          IconButton(
+            tooltip: 'Actualizar estadísticas',
+            icon: const Icon(Icons.refresh),
+            onPressed: busy ? null : () => run(load),
+          ),
         TextButton(
           onPressed: busy ? null : widget.onSignOut,
           child: const Text('Salir'),
