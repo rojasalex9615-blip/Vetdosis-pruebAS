@@ -23,6 +23,8 @@ class PlatformGrowthPanel extends StatelessWidget {
     final newUsers = _metric('new_7d');
     final betaUsers = _metric('linked_users_7d');
     final daily = _dailyRegistrations();
+    final rawCut = growth?['measured_at'];
+    final measuredAt = rawCut is String ? DateTime.tryParse(rawCut)?.toUtc() : null;
     final loginWindows = [
       ('24 horas', _metric('last_login_24h')),
       ('7 días', _metric('last_login_7d')),
@@ -44,6 +46,11 @@ class PlatformGrowthPanel extends StatelessWidget {
           'Toda la plataforma · datos agregados de Auth',
           style: theme.textTheme.bodySmall,
         ),
+        if (measuredAt != null)
+          Text(
+            'Corte: ${measuredAt.toIso8601String().substring(0, 16).replaceFirst('T', ' ')} UTC',
+            style: theme.textTheme.bodySmall,
+          ),
         const SizedBox(height: 12),
         if (growth == null)
           const Text('Estadísticas no disponibles. No significa cero actividad.')
