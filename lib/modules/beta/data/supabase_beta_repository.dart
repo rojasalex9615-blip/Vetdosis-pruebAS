@@ -62,8 +62,20 @@ class SupabaseBetaRepository
   }
 
   @override
-  Future<Map<String, dynamic>> administration() async =>
-      Map<String, dynamic>.from(await client.rpc('platform_beta_list'));
+  Future<Map<String, dynamic>> administration() async {
+    final result = Map<String, dynamic>.from(
+      await client.rpc('platform_beta_list'),
+    );
+    try {
+      result['growth'] = Map<String, dynamic>.from(
+        await client.rpc('platform_growth_stats'),
+      );
+    } catch (_) {
+      // Keep administration available for older servers or a failed metric.
+      result['growth'] = null;
+    }
+    return result;
+  }
   @override
   Future<void> setEmail(String email, bool enabled, String reason) async {
     await client.rpc(
