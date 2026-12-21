@@ -215,16 +215,18 @@ class HomePracticeSelector extends StatelessWidget {
                                     MediaQuery.disableAnimationsOf(context)
                                     ? Duration.zero
                                     : const Duration(milliseconds: 180),
-                                child: VetIconBox(
-                                  size: 36,
-                                  icon: switch (branch) {
+                                child: Icon(
+                                  switch (branch) {
                                     ClinicalBranch.small => VetIcons.dogSitting,
                                     ClinicalBranch.exotic => VetIcons.rabbit,
                                     _ => VetIcons.cowSpotted,
                                   },
-                                  accent: branch == selected
+                                  size: 32,
+                                  color: branch == selected
                                       ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context).colorScheme.secondary,
+                                      : Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               const SizedBox.square(dimension: 10),
