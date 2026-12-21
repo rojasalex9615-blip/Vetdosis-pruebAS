@@ -174,87 +174,90 @@ class HomePracticeSelector extends StatelessWidget {
           final columns = largeText || constraints.maxWidth < 310
               ? 1
               : workAreas.length.clamp(1, 3);
-          return Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final branch in ClinicalBranch.values.where(
-                (b) =>
-                    b != ClinicalBranch.management &&
-                    workAreas.contains(b.areaId),
-              ))
-                SizedBox(
-                  width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
-                  child: Semantics(
+          final cards = <Widget>[
+            for (final branch in ClinicalBranch.values.where(
+              (b) =>
+                  b != ClinicalBranch.management &&
+                  workAreas.contains(b.areaId),
+            ))
+              SizedBox(
+                width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
+                child: Semantics(
+                  selected: branch == selected,
+                  button: true,
+                  child: HomeSurface(
+                    padding: EdgeInsets.zero,
                     selected: branch == selected,
-                    button: true,
-                    child: HomeSurface(
-                      padding: EdgeInsets.zero,
-                      selected: branch == selected,
-                      child: InkWell(
-                        onTap: () => onChanged(branch),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 10,
+                    child: InkWell(
+                      onTap: () => onChanged(branch),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: columns == 1 ? 42 : 104,
                           ),
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minHeight: columns == 1 ? 42 : 116,
-                            ),
-                            child: Flex(
-                              direction: columns == 1
-                                  ? Axis.horizontal
-                                  : Axis.vertical,
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AnimatedScale(
-                                  scale: branch == selected ? 1.08 : 1,
-                                  duration:
-                                      MediaQuery.disableAnimationsOf(context)
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 180),
-                                  child: VetIconBox(
-                                    size: 36,
-                                    icon: switch (branch) {
-                                      ClinicalBranch.small =>
-                                        VetIcons.dogSitting,
-                                      ClinicalBranch.exotic => VetIcons.rabbit,
-                                      _ => VetIcons.cowSpotted,
-                                    },
-                                    accent: branch == selected
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Theme.of(
-                                            context,
-                                          ).colorScheme.secondary,
-                                  ),
+                          child: Flex(
+                            direction: columns == 1
+                                ? Axis.horizontal
+                                : Axis.vertical,
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: columns == 1
+                                ? MainAxisAlignment.center
+                                : MainAxisAlignment.start,
+                            children: [
+                              if (columns > 1) const SizedBox(height: 4),
+                              AnimatedScale(
+                                scale: branch == selected ? 1.08 : 1,
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 180),
+                                child: VetIconBox(
+                                  size: 36,
+                                  icon: switch (branch) {
+                                    ClinicalBranch.small => VetIcons.dogSitting,
+                                    ClinicalBranch.exotic => VetIcons.rabbit,
+                                    _ => VetIcons.cowSpotted,
+                                  },
+                                  accent: branch == selected
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context).colorScheme.secondary,
                                 ),
-                                const SizedBox.square(dimension: 10),
-                                Flexible(
-                                  fit: FlexFit.loose,
-                                  child: Text(
-                                    switch (branch) {
-                                      ClinicalBranch.small =>
-                                        'Pequeñas especies',
-                                      ClinicalBranch.exotic => 'Exóticos',
-                                      _ => 'Producción y grandes especies',
-                                    },
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.labelLarge,
-                                  ),
+                              ),
+                              const SizedBox.square(dimension: 10),
+                              Flexible(
+                                fit: FlexFit.loose,
+                                child: Text(
+                                  switch (branch) {
+                                    ClinicalBranch.small => 'Pequeñas especies',
+                                    ClinicalBranch.exotic => 'Exóticos',
+                                    _ => 'Producción y grandes especies',
+                                  },
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.labelLarge,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-            ],
+              ),
+          ];
+          if (columns == 1) {
+            return Wrap(runSpacing: 10, children: cards);
+          }
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: cards,
+            ),
           );
         },
       ),
@@ -382,18 +385,13 @@ class HomeModuleGrid extends StatelessWidget {
   );
 }
 
-/// Fondo real de la tarjeta de un modulo: su color de marca, translucido,
-/// compuesto sobre la superficie. El contraste del icono se mide contra esto.
-Color _placa(BuildContext context, Color color) => composite(
-  color,
-  Theme.of(context).brightness == Brightness.dark ? .14 : .10,
-  Theme.of(context).colorScheme.surface,
-);
+/// Las cifras se apoyan en placas neutras. El color identifica al módulo
+/// únicamente en el icono, separado del fondo del panel.
+Color _metricSurface(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? VetColors.darkRaised
+    : VetColors.raised;
 
-/// Resumen del Inicio: las cifras del espacio y el grafico de la semana.
-///
-/// Cada cifra lleva el color de su modulo, retocado si hiciera falta para
-/// que el icono se distinga sobre su propia tarjeta tenida.
 class HomeSummary extends StatelessWidget {
   const HomeSummary({
     super.key,
@@ -413,7 +411,9 @@ class HomeSummary extends StatelessWidget {
   final GlowPeriodSelector? activitySelector;
   @override
   Widget build(BuildContext context) => HomeSurface(
-    accent: VetColors.brandAqua,
+    accent: Theme.of(context).brightness == Brightness.dark
+        ? VetColors.darkHighlight
+        : VetColors.softShadow,
     glassPanel: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -449,18 +449,19 @@ class HomeSummary extends StatelessWidget {
                     width:
                         (constraints.maxWidth - 12 * (columns - 1)) / columns,
                     child: Container(
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        // Cada modulo lleva su color de la paleta de marca en
-                        // lugar de un unico primary, para distinguirlos de un
-                        // vistazo igual que en el prototipo.
-                        color: _placa(context, metric.$4),
+                        color: _metricSurface(context),
+                        border: Border.all(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: .12),
+                        ),
                         borderRadius: BorderRadius.circular(18),
                       ),
-                      // Centrada y con el icono dentro de su cuadrado
-                      // redondeado, igual que los modulos de abajo: antes el
-                      // glifo iba suelto y todo alineado a la izquierda, y las
-                      // dos rejillas de Inicio no se parecian entre si.
                       child: Column(
                         children: [
                           Builder(
@@ -472,12 +473,12 @@ class HomeSummary extends StatelessWidget {
                               // contra ese fondo real: medir contra la placa
                               // dejaba el icono por debajo de 3:1 encima del
                               // cuadrado que de verdad tiene detras.
-                              final placa = _placa(context, metric.$4);
+                              final placa = _metricSurface(context);
                               final caja = composite(metric.$4, .18, placa);
                               return AccentGlow(
                                 color: metric.$4,
                                 radius: 13,
-                                emphasis: .8,
+                                emphasis: .35,
                                 child: Container(
                                   width: 40,
                                   height: 40,
@@ -498,7 +499,8 @@ class HomeSummary extends StatelessWidget {
                           Text(
                             metric.$2,
                             textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleSmall,
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                           Text(
                             metric.$1,

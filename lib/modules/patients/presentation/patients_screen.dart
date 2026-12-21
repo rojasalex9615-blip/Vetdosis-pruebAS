@@ -1,5 +1,4 @@
 import '../../../core/widgets/neu_header_card.dart';
-import '../../../core/widgets/horizontal_choice_strip.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/accent_glow.dart';
@@ -373,12 +372,14 @@ class _PatientsScreenState extends State<PatientsScreen>
               if (snapshot != null) ...[
                 const SizedBox(height: 6),
                 Text(
-                  'Incluye hospitalización activa y atenciones pendientes de días anteriores. Contadores de pacientes cargados, sin duplicados.',
+                  'Incluye hospitalizaciones y atenciones pendientes de días anteriores. Cada paciente se cuenta una vez.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                HorizontalChoiceStrip(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     glowChip(
                       ChoiceChip(
@@ -429,7 +430,9 @@ class _PatientsScreenState extends State<PatientsScreen>
                 model.error == null &&
                 model.patients.isNotEmpty) ...[
               const SizedBox(height: 12),
-              HorizontalChoiceStrip(
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   glowChip(
                     ChoiceChip(
@@ -475,6 +478,7 @@ class _PatientsScreenState extends State<PatientsScreen>
               ],
             ],
             for (final p in matches) ...[
+              const SizedBox(height: 10),
               PatientCatalogTile(
                 patient: p,
                 selected: patient?.id == p.id,
@@ -504,7 +508,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                     dense: true,
                     title: Text('${item.kind.label} · ${item.detail}'),
                     subtitle: Text(
-                      '${item.kind == PatientActivityKind.hospitalized ? 'Ingreso' : 'Cita'}: ${item.localTime} · ${snapshot.timezone}${item.responsible.isEmpty ? '' : ' · Responsable: ${item.responsible}'}',
+                      '${item.kind == PatientActivityKind.hospitalized ? 'Ingreso' : 'Cita'}: ${item.localTime} · ${VetFormat.timezone(snapshot.timezone)}${item.responsible.isEmpty ? '' : ' · Responsable: ${item.responsible}'}',
                     ),
                     trailing:
                         (widget.onOpenActivity == null ||

@@ -407,7 +407,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'En hospital',
         model.ward == null ? '—' : '${model.ward!.stays.length}',
         VetIcons.hospital,
-        VetColors.cyan,
+        VetColors.brandSky,
       ),
     if (model.member != null &&
         !model.member!.isPersonal &&
@@ -417,7 +417,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'Tareas visibles',
         model.agenda == null ? '—' : '${model.pendingTasks.length}',
         VetIcons.checkCircle,
-        VetColors.lilac,
+        const Color(0xFFAE639C),
       ),
   ];
 
@@ -566,7 +566,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             HomeSummary(
               metrics: summaryMetrics,
               activity: activity,
-              activityTitle: 'Citas consultadas · ${activityPeriod.label}',
+              activityTitle: 'Citas consultadas',
               activitySelector: GlowPeriodSelector(
                 value: activityPeriod,
                 onChanged: (value) =>
