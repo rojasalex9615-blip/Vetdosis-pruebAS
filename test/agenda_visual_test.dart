@@ -72,6 +72,71 @@ void main() {
       },
     );
   }
+  testWidgets(
+    'Mobile week and first visit fit, time order does not change source rows',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 620);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final fake = PermissionAgendaFake();
+      final day = DateUtils.dateOnly(DateTime.now());
+      fake.response['sections'] = {
+        'appointments': true,
+        'tasks': true,
+        'notices': true,
+      };
+      final rows = [
+        for (final hour in [11, 9])
+          {
+            'id': 'visit-$hour',
+            'patient_name': 'Paciente $hour',
+            'kind': 'consulta',
+            'patient_id': null,
+            'starts_at': day.add(Duration(hours: hour)).toIso8601String(),
+            'state': 'agendado',
+            'version': 1,
+          },
+      ];
+      fake.response['appointments'] = rows;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: OperationsScreen(
+                repository: fake,
+                member: const ClinicMembership(
+                  clinicId: 'c1',
+                  clinicName: 'Demo',
+                  userId: 'u1',
+                  role: ClinicRole.admin,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final monday = DateTime(day.year, day.month, day.day - day.weekday + 1);
+      for (var i = 0; i < 7; i++) {
+        final date = DateTime(monday.year, monday.month, monday.day + i);
+        expect(find.text('${date.day}').hitTestable(), findsOneWidget);
+      }
+      expect(find.text('Paciente 9').hitTestable(), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Paciente 9')).dy,
+        lessThan(tester.getTopLeft(find.text('Paciente 11')).dy),
+      );
+      expect(find.text('Consulta'), findsNWidgets(2));
+      expect(rows.first['id'], 'visit-11');
+      await tester.tap(find.byTooltip('Cambiar sección'));
+      await tester.pumpAndSettle();
+      expect(find.text('Avisos'), findsOneWidget);
+      expect(find.text('Servicios'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Status and date filters compose without changing appointments', (
     tester,
   ) async {
@@ -111,19 +176,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('2 citas para hoy · 3 citas cargadas'), findsOneWidget);
+    await tester.ensureVisible(find.text('Filtros'));
+    await tester.tap(find.text('Filtros'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('En atención (2)'));
     await tester.tap(find.text('En atención (2)'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Hoy agendada · Consulta'), findsNothing);
-    expect(find.textContaining('Hoy atención · Consulta'), findsOneWidget);
-    expect(find.textContaining('Mañana atención · Consulta'), findsOneWidget);
+    expect(find.textContaining('Hoy agendada'), findsNothing);
+    expect(find.textContaining('Hoy atención'), findsOneWidget);
+    expect(find.textContaining('Mañana atención'), findsOneWidget);
     final todayButton = find.widgetWithText(TextButton, 'Hoy');
     await tester.ensureVisible(todayButton);
     await tester.tap(todayButton);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Hoy atención · Consulta'), findsOneWidget);
-    expect(find.textContaining('Mañana atención · Consulta'), findsNothing);
-    expect(find.textContaining('Hoy agendada · Consulta'), findsNothing);
+    expect(find.textContaining('Hoy atención'), findsOneWidget);
+    expect(find.textContaining('Mañana atención'), findsNothing);
+    expect(find.textContaining('Hoy agendada'), findsNothing);
     await tester.ensureVisible(find.text('Calendario'));
     await tester.tap(find.text('Calendario'));
     await tester.pumpAndSettle();
@@ -131,7 +199,7 @@ void main() {
         .widget<AppointmentCalendar>(find.byType(AppointmentCalendar))
         .onDateChanged(today);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Mañana atención · Consulta'), findsNothing);
+    expect(find.textContaining('Mañana atención'), findsNothing);
     await tester.ensureVisible(find.text('Canceladas (0)'));
     await tester.tap(find.text('Canceladas (0)'));
     await tester.pumpAndSettle();

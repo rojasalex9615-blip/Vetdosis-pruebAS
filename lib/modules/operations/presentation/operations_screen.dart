@@ -1,3 +1,5 @@
+import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/species_icons.dart';
 import '../domain/appointment_draft.dart';
 import '../../patients/presentation/patient_catalog.dart'
     show patientSearchText;
@@ -5,7 +7,6 @@ import '../../../core/widgets/glow_period_selector.dart';
 import '../domain/booking_calendar.dart';
 import 'appointment_booking_panel.dart';
 import 'appointment_calendar.dart';
-import '../../../core/widgets/horizontal_choice_strip.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/accent_glow.dart';
 import 'staff_medical_screen.dart';
@@ -80,6 +81,15 @@ class _OperationsScreenState extends State<OperationsScreen>
   String section = 'appointments', filter = 'pendientes';
   DateTime? calendarDay;
 
+  bool calendarOpen = false;
+  bool filtersOpen = false;
+
+  void chooseDay(DateTime date) => setState(() {
+    calendarDay = date;
+    period = null;
+    careDay = false;
+  });
+
   Widget weekStrip(BuildContext context) {
     final today = DateTime.now();
     final anchor = calendarDay ?? today;
@@ -88,81 +98,125 @@ class _OperationsScreenState extends State<OperationsScreen>
       anchor.month,
       anchor.day - anchor.weekday + 1,
     );
-    final local = MaterialLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                local.formatMonthYear(anchor),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-            TextButton(
-              onPressed: () => chooseDay(DateUtils.dateOnly(today)),
-              child: const Text('Hoy'),
-            ),
-          ],
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (var i = 0; i < 7; i++)
-                dayButton(
-                  context,
-                  DateTime(first.year, first.month, first.day + i),
-                  today,
+    const months = [
+      'Enero',
+      'Febrero',
+      'Marzo',
+      'Abril',
+      'Mayo',
+      'Junio',
+      'Julio',
+      'Agosto',
+      'Septiembre',
+      'Octubre',
+      'Noviembre',
+      'Diciembre',
+    ];
+    final colors = Theme.of(context).colorScheme;
+    return GlassSurface(
+      padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  '${months[anchor.month - 1]} ${anchor.year}',
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
-            ],
+                TextButton(
+                  onPressed: () => chooseDay(DateUtils.dateOnly(today)),
+                  child: const Text('Hoy'),
+                ),
+                TextButton.icon(
+                  icon: Icon(
+                    calendarOpen
+                        ? Icons.expand_less
+                        : Icons.calendar_month_outlined,
+                    size: 18,
+                  ),
+                  onPressed: () => setState(() => calendarOpen = !calendarOpen),
+                  label: const Text('Calendario'),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-      ],
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final split =
+                  bounds.maxWidth < 252 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 20;
+              return Wrap(
+                alignment: WrapAlignment.center,
+                runSpacing: 4,
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    SizedBox(
+                      width: bounds.maxWidth / (split ? 4 : 7),
+                      child: dayButton(
+                        context,
+                        DateTime(first.year, first.month, first.day + i),
+                        today,
+                        colors,
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 
-  void chooseDay(DateTime date) => setState(() {
-    calendarDay = date;
-    period = null;
-    careDay = false;
-  });
-
-  Widget dayButton(BuildContext context, DateTime date, DateTime today) {
-    final local = MaterialLocalizations.of(context);
-    final color = Theme.of(context).colorScheme;
+  Widget dayButton(
+    BuildContext context,
+    DateTime date,
+    DateTime today,
+    ColorScheme colors,
+  ) {
     final selected = DateUtils.isSameDay(date, calendarDay);
+    final current = DateUtils.isSameDay(date, today);
+    final ink = selected ? colors.onPrimary : colors.onSurface;
     return Semantics(
       selected: selected,
-      label: local.formatFullDate(date),
+      label: MaterialLocalizations.of(context).formatFullDate(date),
       child: Padding(
-        padding: const EdgeInsets.only(right: 4),
-        child: TextButton(
-          style: TextButton.styleFrom(
-            minimumSize: const Size(48, 56),
-            padding: const EdgeInsets.all(6),
-            backgroundColor: selected
-                ? color.primary
-                : color.surfaceContainerHigh,
-            foregroundColor: selected ? color.onPrimary : color.onSurface,
-            side: DateUtils.isSameDay(date, today)
-                ? BorderSide(color: color.primary)
-                : null,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-          onPressed: () => chooseDay(date),
-          child: Column(
-            children: [
-              Text(local.narrowWeekdays[date.weekday % 7]),
-              Text(
-                '${date.day}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+        padding: const EdgeInsets.symmetric(horizontal: 1),
+        child: AccentGlow(
+          color: colors.primary,
+          enabled: selected,
+          radius: 14,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 56),
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              backgroundColor: selected ? colors.primary : Colors.transparent,
+              foregroundColor: ink,
+              side: current && !selected
+                  ? BorderSide(color: colors.primary)
+                  : null,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
-            ],
+            ),
+            onPressed: () => chooseDay(date),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'LMXJVSD'[date.weekday - 1],
+                  style: TextStyle(fontSize: 11, color: ink),
+                ),
+                Text(
+                  '${date.day}',
+                  style: TextStyle(fontWeight: FontWeight.w800, color: ink),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -204,7 +258,7 @@ class _OperationsScreenState extends State<OperationsScreen>
     // CodeRabbit, PR #146, linea 91: professionalIds se recalculaba por
     // cada cita dentro del predicado; se calcula una sola vez por llamada.
     final multipleProfessionals = professionalIds.length >= 2;
-    return patientAppointments
+    final rows = patientAppointments
         .where(
           (a) =>
               (!careEnabled ||
@@ -235,6 +289,12 @@ class _OperationsScreenState extends State<OperationsScreen>
                   )),
         )
         .toList();
+    rows.sort(
+      (a, b) => DateTime.parse(
+        a['starts_at'] as String,
+      ).compareTo(DateTime.parse(b['starts_at'] as String)),
+    );
+    return rows;
   }
 
   bool get admin => widget.member.role == ClinicRole.admin;
@@ -708,10 +768,80 @@ class _OperationsScreenState extends State<OperationsScreen>
     );
   }
 
+  Widget sectionPicker(BuildContext context) {
+    final sections = {
+      for (final entry in {
+        'appointments': 'Agenda y citas',
+        'services': 'Servicios',
+        if (!widget.member.isPersonal) 'tasks': 'Pendientes',
+        if (!widget.member.isPersonal) 'notices': 'Avisos',
+        if (!widget.member.isPersonal) 'messages': 'Grupo',
+        if (!widget.member.isPersonal) 'private_messages': 'Privados',
+        'acts': 'Desempeño',
+      }.entries)
+        if (!model.explicitPermissions || model.sectionAllowed(entry.key))
+          entry.key: entry.value,
+    };
+    if (sections.isEmpty) return const SizedBox.shrink();
+    if (sections.length > 1 &&
+        (MediaQuery.sizeOf(context).width < 650 ||
+            MediaQuery.textScalerOf(context).scale(14) > 20)) {
+      return PopupMenuButton<String>(
+        tooltip: 'Cambiar sección',
+        initialValue: sections.containsKey(section) ? section : null,
+        onSelected: (value) => setState(() => section = value),
+        itemBuilder: (_) => [
+          for (final entry in sections.entries)
+            PopupMenuItem(value: entry.key, child: Text(entry.value)),
+        ],
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: .09),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  sections[section] ?? 'Secciones',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ),
+              const Icon(Icons.expand_more_rounded),
+            ],
+          ),
+        ),
+      );
+    }
+    return Wrap(
+      spacing: 6,
+      children: [
+        for (final entry in sections.entries)
+          glowChip(
+            ChoiceChip(
+              label: Text(entry.value),
+              selected: section == entry.key,
+              onSelected: (_) => setState(() => section = entry.key),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: model,
-    builder: (context, _) => Column(
+    builder: (context, _) => _content(context),
+  );
+
+  Widget _content(BuildContext context) {
+    final appointments = activeSection == 'appointments'
+        ? visibleAppointments
+        : const <Map<String, dynamic>>[];
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppPageHeading(
@@ -726,82 +856,69 @@ class _OperationsScreenState extends State<OperationsScreen>
             },
           },
         ),
-        const Text(
+        Text(
           'La agenda y los servicios no autorizan procedimientos ni sustituyen el registro clínico.',
+          style: Theme.of(context).textTheme.bodySmall,
         ),
-        if (widget.onOpenDuty != null && !widget.member.isPersonal)
-          OutlinedButton.icon(
-            onPressed: widget.onOpenDuty,
-            icon: const Icon(VetIcons.clock),
-            label: const Text('Horarios, faltas y coberturas'),
-          ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            HorizontalChoiceStrip(
-              children: [
-                for (final e in {
-                  'appointments': 'Agenda y citas',
-                  'services': 'Servicios',
-                  if (!widget.member.isPersonal) 'tasks': 'Pendientes',
-                  if (!widget.member.isPersonal) 'notices': 'Avisos',
-                  if (!widget.member.isPersonal) 'messages': 'Grupo',
-                  if (!widget.member.isPersonal) 'private_messages': 'Privados',
-                  'acts': 'Desempeño',
-                }.entries)
-                  if (!model.explicitPermissions || model.sectionAllowed(e.key))
-                    glowChip(
-                      ChoiceChip(
-                        label: Text(e.value),
-                        selected: section == e.key,
-                        onSelected: (_) => setState(() => section = e.key),
-                      ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              sectionPicker(context),
+              Wrap(
+                children: [
+                  if (widget.onOpenDuty != null && !widget.member.isPersonal)
+                    IconButton(
+                      onPressed: widget.onOpenDuty,
+                      icon: const Icon(VetIcons.clock),
+                      tooltip: 'Horarios, faltas y coberturas',
                     ),
-              ],
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton(
-                  onPressed: model.busy
-                      ? null
-                      : () => form(
-                          'Mi nombre visible en la clínica',
-                          'display_name',
-                          const [
-                            RxField(
-                              'name',
-                              'Nombre que verán los integrantes de esta clínica',
-                              required: true,
-                            ),
-                          ],
-                          initial: {
-                            'name':
-                                model
-                                    .rows('people')
-                                    .where(
-                                      (p) =>
-                                          p['user_id'] == widget.member.userId,
-                                    )
-                                    .firstOrNull?['display_name'] ??
-                                '',
-                          },
-                        ),
-                  child: const Text('Mi nombre en el equipo'),
-                ),
-                if (!model.explicitPermissions)
-                  TextButton(
-                    onPressed: model.busy ? null : medical,
-                    child: const Text('Ficha médica privada'),
+                  IconButton(
+                    onPressed: model.busy
+                        ? null
+                        : () => form(
+                            'Mi nombre visible en la clínica',
+                            'display_name',
+                            const [
+                              RxField(
+                                'name',
+                                'Nombre que verán los integrantes de esta clínica',
+                                required: true,
+                              ),
+                            ],
+                            initial: {
+                              'name':
+                                  model
+                                      .rows('people')
+                                      .where(
+                                        (p) =>
+                                            p['user_id'] ==
+                                            widget.member.userId,
+                                      )
+                                      .firstOrNull?['display_name'] ??
+                                  '',
+                            },
+                          ),
+                    tooltip: 'Mi nombre en el equipo',
+                    icon: const Icon(Icons.badge_outlined),
                   ),
-                IconButton(
-                  tooltip: 'Actualizar registros',
-                  onPressed: model.busy ? null : model.load,
-                  icon: const Icon(VetIcons.refresh),
-                ),
-              ],
-            ),
-          ],
+                  if (!model.explicitPermissions)
+                    IconButton(
+                      onPressed: model.busy ? null : medical,
+                      tooltip: 'Ficha médica privada',
+                      icon: const Icon(Icons.medical_information_outlined),
+                    ),
+                  IconButton(
+                    tooltip: 'Actualizar registros',
+                    onPressed: model.busy ? null : model.load,
+                    icon: const Icon(VetIcons.refresh),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
         if (model.busy) const LinearProgressIndicator(),
         if (model.error != null)
@@ -888,6 +1005,57 @@ class _OperationsScreenState extends State<OperationsScreen>
               ),
             ),
           if (!model.busy && model.error == null) weekStrip(context),
+          if (calendarOpen && !model.busy && model.error == null) ...[
+            if (widget.repository is AppointmentBookingRepository)
+              AppointmentBookingPanel(
+                repository: widget.repository as AppointmentBookingRepository,
+                clinic: widget.member.clinicId,
+                people: people,
+                appointments: model.rows('appointments'),
+                selectedDay: calendarDay,
+                onDateChanged: chooseDay,
+              )
+            else
+              AppointmentCalendar(
+                selectedDay: calendarDay,
+                unavailable: model.busy || model.error != null,
+                appointments: patientAppointments
+                    .where(
+                      (a) =>
+                          (widget.initialPatientId == null ||
+                              a['patient_id'] == widget.initialPatientId) &&
+                          (filterProfessional == null ||
+                              professionalIds.length < 2 ||
+                              a['professional_id'] == filterProfessional),
+                    )
+                    .toList(),
+                firstDate: DateTime.now().subtract(const Duration(days: 90)),
+                lastDate: DateTime(DateTime.now().year + 5, 12, 31),
+                onDateChanged: chooseDay,
+              ),
+            TextButton(
+              onPressed: () => setState(() {
+                calendarDay = null;
+                patientFilter = '';
+                period = null;
+                careDay = false;
+              }),
+              child: const Text('Mostrar todas las citas'),
+            ),
+          ],
+          const SizedBox(height: 10),
+          if (proposal == null)
+            FilledButton.icon(
+              label: const Text('Agendar cita'),
+              icon: const Icon(VetIcons.add),
+              onPressed:
+                  model.busy ||
+                      (model.explicitPermissions &&
+                          !model.allowed('appointment.manage'))
+                  ? null
+                  : newAppointment,
+            ),
+          const SizedBox(height: 8),
           if (patientFilter.isNotEmpty || calendarDay != null)
             Wrap(
               spacing: 8,
@@ -914,32 +1082,26 @@ class _OperationsScreenState extends State<OperationsScreen>
           if (!model.busy && model.error == null)
             AppointmentSummary(
               rows: patientAppointments,
+              expanded: filtersOpen,
+              additionalFilters: period != null || filterProfessional != null,
+              onToggle: () => setState(() => filtersOpen = !filtersOpen),
               selectedState: appointmentState,
               onStateChanged: (value) =>
                   setState(() => appointmentState = value),
             ),
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text(
-              period == null && filterProfessional == null
-                  ? 'Más filtros'
-                  : 'Filtros activos',
+          if (filtersOpen) ...[
+            if (!model.busy && model.error == null) _professionalFilter(),
+            GlowPeriodSelector(
+              value: period,
+              allowAll: true,
+              onChanged: (value) => setState(() {
+                period = value;
+                calendarDay = null;
+                if (value != null) careDay = false;
+              }),
             ),
-            initiallyExpanded: period != null || filterProfessional != null,
-            children: [
-              if (!model.busy && model.error == null) _professionalFilter(),
-              GlowPeriodSelector(
-                value: period,
-                allowAll: true,
-                onChanged: (value) => setState(() {
-                  period = value;
-                  calendarDay = null;
-                  if (value != null) careDay = false;
-                }),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 6),
           if (careEnabled) ...[
             glowChip(
               FilterChip(
@@ -956,7 +1118,7 @@ class _OperationsScreenState extends State<OperationsScreen>
             ),
             if (model.careWindow != null && careDay)
               Text(
-                '${VetFormat.dateFromIso(model.careWindow!['day'])} · ${VetFormat.timezone(model.careWindow!['timezone'] as String?)} · ${VetFormat.plural(visibleAppointments.length, 'cita', 'citas')}',
+                '${VetFormat.dateFromIso(model.careWindow!['day'])} · ${VetFormat.timezone(model.careWindow!['timezone'] as String?)} · ${VetFormat.plural(appointments.length, 'cita', 'citas')}',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -965,94 +1127,37 @@ class _OperationsScreenState extends State<OperationsScreen>
           ],
           // Do not hide the failure message when care mode falls back.
           if (model.careError != null) Text(model.careError!),
-          if (proposal == null)
-            VetActionButton(
-              label: 'Agendar cita',
-              icon: VetIcons.add,
-              onPressed:
-                  model.busy ||
-                      (model.explicitPermissions &&
-                          !model.allowed('appointment.manage'))
-                  ? null
-                  : newAppointment,
-            ),
-          const SizedBox(height: 14),
-          VetCard(
-            padding: EdgeInsets.zero,
-            child: ExpansionTile(
-              shape: const Border(),
-              collapsedShape: const Border(),
-              title: const Text('Calendario'),
-              children: [
-                if (widget.repository is AppointmentBookingRepository)
-                  AppointmentBookingPanel(
-                    repository:
-                        widget.repository as AppointmentBookingRepository,
-                    clinic: widget.member.clinicId,
-                    people: people,
-                    appointments: model.rows('appointments'),
-                    selectedDay: calendarDay,
-                    onDateChanged: (d) => setState(() {
-                      calendarDay = d;
-                      period = null;
-                      careDay = false;
-                    }),
-                  )
-                else
-                  AppointmentCalendar(
-                    selectedDay: calendarDay,
-                    unavailable: model.busy || model.error != null,
-                    appointments: patientAppointments
-                        .where(
-                          (a) =>
-                              (widget.initialPatientId == null ||
-                                  a['patient_id'] == widget.initialPatientId) &&
-                              (filterProfessional == null ||
-                                  professionalIds.length < 2 ||
-                                  a['professional_id'] == filterProfessional),
-                        )
-                        .toList(),
-                    firstDate: DateTime.now().subtract(
-                      const Duration(days: 90),
+          if (!model.busy && model.error == null && appointments.isEmpty)
+            VetCard(
+              child: Row(
+                children: [
+                  const Icon(Icons.event_available_outlined),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      appointmentState != null
+                          ? 'No hay citas con ese estado para la selección actual.'
+                          : patientFilter.isNotEmpty
+                          ? 'No hay citas que coincidan con el filtro.'
+                          : calendarDay == null
+                          ? 'No hay citas registradas.'
+                          : 'No hay citas para el día seleccionado.',
                     ),
-                    lastDate: DateTime(DateTime.now().year + 5, 12, 31),
-                    onDateChanged: (d) => setState(() {
-                      calendarDay = d;
-                      period = null;
-                      careDay = false;
-                    }),
                   ),
-                TextButton(
-                  onPressed: () => setState(() {
-                    calendarDay = null;
-                    patientFilter = '';
-                    period = null;
-                    careDay = false;
-                  }),
-                  child: const Text('Mostrar todas las citas'),
-                ),
-              ],
-            ),
-          ),
-          if (!model.busy && model.error == null && visibleAppointments.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                appointmentState != null
-                    ? 'No hay citas con ese estado para la selección actual.'
-                    : patientFilter.isNotEmpty
-                    ? 'No hay citas que coincidan con el filtro.'
-                    : calendarDay == null
-                    ? 'No hay citas registradas.'
-                    : 'No hay citas para el día seleccionado.',
+                ],
               ),
             ),
-          for (final a in visibleAppointments)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+          for (final a in appointments)
+            AppointmentTimelineEntry(
+              key: a['id'] == null ? null : ValueKey(a['id']),
+              appointment: a,
               child: VetCard(
                 padding: EdgeInsets.zero,
                 child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   onTap:
                       a['patient_id'] != null &&
                           widget.onOpenPatient != null &&
@@ -1061,12 +1166,39 @@ class _OperationsScreenState extends State<OperationsScreen>
                       ? () => openPatient(a['patient_id'] as String)
                       : null,
                   title: Text(
-                    '${a['patient_name'] as String? ?? 'Sin nombre'} · ${appointmentKindLabel(a['kind'])}${a['patient_id'] == null ? '' : ' · Vinculado al expediente'}',
-                    style: Theme.of(context).textTheme.titleSmall,
+                    a['patient_name'] as String? ?? 'Sin nombre',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Wrap(
+                        spacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if ((a['patient_species'] ?? a['species'])
+                              case final String species)
+                            if (species.trim().isNotEmpty)
+                              Tooltip(
+                                message: species,
+                                child: Icon(
+                                  indicatedSpeciesIcons([
+                                        species,
+                                      ]).firstOrNull?.$2 ??
+                                      VetIcons.paw,
+                                  size: 18,
+                                ),
+                              ),
+                          Text(appointmentKindLabel(a['kind'])),
+                        ],
+                      ),
+                      if (a['patient_id'] != null)
+                        Text(
+                          'Vinculado al expediente',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       AppointmentDetails(
                         appointment: a,
                         stateLabel: appointmentStateLabel(a['state'] as String),
@@ -1725,12 +1857,10 @@ class _OperationsScreenState extends State<OperationsScreen>
             padding: EdgeInsets.all(16),
             child: Text('Sin registros visibles en esta sección.'),
           ),
-        // Espacio libre al final para que el botón flotante del
-        // escáner no tape el último elemento de la lista.
-        const SizedBox(height: 100),
+        const SizedBox(height: 20),
       ],
-    ),
-  );
+    );
+  }
 
   Map<String, List<Money>> get performance {
     final sums = <String, List<Money>>{};
