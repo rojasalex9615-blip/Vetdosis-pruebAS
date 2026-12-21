@@ -1,16 +1,18 @@
 ---
+const { lang = "es" } = Astro.props;
+const t = (es: string, en: string) => lang === "en" ? en : es;
 ---
 <section class="commercial" id="comercial" aria-labelledby="commercial-title">
   <div class="commercial-copy">
-    <h2 id="commercial-title">VetDosis Pro <em>en acción.</em></h2>
-    <p>Conoce en 46 segundos cómo se organiza la agenda, se consultan los recordatorios y se accede a las herramientas de cálculo.</p>
-    <p class="commercial-note">Demostración de la versión de prueba con datos ficticios.</p>
+    <h2 id="commercial-title">VetDosis Pro <em>{t("en acción.", "in action.")}</em></h2>
+    <p>{t("Conoce en 46 segundos cómo se organiza la agenda, se consultan los recordatorios y se accede a las herramientas de cálculo.", "See in 46 seconds how to manage appointments, check reminders and access calculation tools.")}</p>
+    <p class="commercial-note">{t("Demostración de la versión de prueba con datos ficticios.", "Demonstration of the test version with fictional data. Video and interface are in Spanish.")}</p>
   </div>
   <figure>
     <video controls playsinline preload="none" poster="/media/vetdosis-pro-comercial.webp"
-      width="720" height="1600" aria-label="Comercial de VetDosis Pro">
+      width="720" height="1600" aria-label={t("Comercial de VetDosis Pro", "VetDosis Pro promotional video (Spanish)")}>
       <source src="/media/vetdosis-pro-comercial.mp4" type="video/mp4" />
-      Tu navegador no reproduce este video. <a href="/media/vetdosis-pro-comercial.mp4">Abrir el comercial</a>.
+      {t("Tu navegador no reproduce este video. ", "Your browser cannot play this video. ")}<a href="/media/vetdosis-pro-comercial.mp4">{t("Abrir el comercial", "Open the video")}</a>.
     </video>
   </figure>
 </section>
