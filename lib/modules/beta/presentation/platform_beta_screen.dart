@@ -1,5 +1,6 @@
 import 'platform_catalog_supervisor_screen.dart';
 import 'platform_professional_screen.dart';
+import 'platform_growth_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -136,7 +137,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+          constraints: BoxConstraints(maxWidth: widget.mfaReady ? 920 : 640),
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
@@ -199,6 +200,17 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
                 ],
               ] else ...[
                 const SizedBox(height: 16),
+                PlatformGrowthPanel(
+                  growth: data?['growth'] is Map
+                      ? Map<String, dynamic>.from(data!['growth'] as Map)
+                      : null,
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'Gestión de acceso',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: email,
                   keyboardType: TextInputType.emailAddress,
@@ -288,37 +300,6 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
                           ),
                     icon: const Icon(VetIcons.verified),
                     label: const Text('Supervisores del catálogo'),
-                  ),
-                const Divider(),
-                Text(
-                  'Estadísticas de crecimiento',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                if (data?['growth'] is Map) ...[
-                  for (final metric in const {
-                    'registered': 'Cuentas registradas',
-                    'confirmed': 'Cuentas confirmadas',
-                    'new_7d': 'Registros nuevos · 7 días',
-                    'last_login_24h': 'Último inicio de sesión · 24 horas',
-                    'last_login_7d': 'Último inicio de sesión · 7 días',
-                    'last_login_30d': 'Último inicio de sesión · 30 días',
-                    'linked_users_7d': 'Cuentas con sesión beta reciente · 7 días',
-                  }.entries)
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(metric.value),
-                      trailing: Text(
-                        '${(data!['growth'] as Map)[metric.key] ?? '—'}',
-                      ),
-                    ),
-                  const Text(
-                    'Las sesiones y los inicios de sesión no equivalen a aperturas '
-                    'de la app, descargas o dispositivos. Datos agregados de Auth.',
-                  ),
-                ] else
-                  const Text(
-                    'Estadísticas no disponibles. No significa cero actividad.',
                   ),
                 for (final section in [
                   'approvals',
