@@ -197,18 +197,15 @@ class HomePracticeSelector extends StatelessWidget {
                         ),
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
-                            minHeight: columns == 1 ? 42 : 104,
+                            minHeight: columns == 1 ? 42 : 76,
                           ),
                           child: Flex(
                             direction: columns == 1
                                 ? Axis.horizontal
                                 : Axis.vertical,
                             mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: columns == 1
-                                ? MainAxisAlignment.center
-                                : MainAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              if (columns > 1) const SizedBox(height: 4),
                               AnimatedScale(
                                 scale: branch == selected ? 1.08 : 1,
                                 duration:
@@ -234,12 +231,21 @@ class HomePracticeSelector extends StatelessWidget {
                                 fit: FlexFit.loose,
                                 child: Text(
                                   switch (branch) {
-                                    ClinicalBranch.small => 'Pequeñas especies',
+                                    ClinicalBranch.small =>
+                                      columns == 1 ? branch.label : 'Pequeñas',
                                     ClinicalBranch.exotic => 'Exóticos',
-                                    _ => 'Producción y grandes especies',
+                                    _ =>
+                                      columns == 1
+                                          ? branch.label
+                                          : 'Prod./Grand.',
                                   },
+                                  semanticsLabel: branch.label,
                                   textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.labelLarge,
+                                  style: Theme.of(context).textTheme.labelLarge
+                                      ?.copyWith(
+                                        fontSize: columns == 1 ? null : 13,
+                                        letterSpacing: 0,
+                                      ),
                                 ),
                               ),
                             ],
