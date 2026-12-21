@@ -3,12 +3,12 @@ import { Image } from "astro:assets";
 import horizontal from "../brand/horizontal.png";
 import vertical from "../brand/vertical.png";
 
-const { stacked = false } = Astro.props;
+const { stacked = false, lang = "es" } = Astro.props;
 ---
 <span class:list={["wordmark", { stacked }]}>
   <Image src={stacked ? vertical : horizontal} width={stacked ? 340 : 560}
     format="webp" quality={94} loading={stacked ? "lazy" : "eager"}
-    alt="VetDosis Pro · Tu espacio veterinario" />
+    alt={lang === "en" ? "VetDosis Pro · Your veterinary workspace" : "VetDosis Pro · Tu espacio veterinario"} />
 </span>
 <style>
   .wordmark { display:grid; place-items:center; width:clamp(134px,16vw,180px); height:64px; overflow:hidden }
