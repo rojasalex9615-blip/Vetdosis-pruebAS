@@ -280,6 +280,7 @@ class _PatientsScreenState extends State<PatientsScreen>
           : model.events;
       final selectedWeight = lastRecordedWeight(model.events);
       final snapshot = activity?.snapshot;
+      final colors = Theme.of(context).colorScheme;
       final selectedActivity =
           snapshot != null &&
               activityFilter != null &&
@@ -359,24 +360,33 @@ class _PatientsScreenState extends State<PatientsScreen>
               ),
             if (activity != null) ...[
               const SizedBox(height: 16),
-              Text(
-                snapshot == null
-                    ? 'Actividad de pacientes'
-                    : 'Actividad · ${VetFormat.dateFromIso(snapshot.day)} · ${VetFormat.timezone(snapshot.timezone)}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      snapshot == null
+                          ? 'Actividad de pacientes'
+                          : 'Actividad · ${VetFormat.dateFromIso(snapshot.day)} · ${VetFormat.timezone(snapshot.timezone)}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (snapshot != null)
+                    const Tooltip(
+                      triggerMode: TooltipTriggerMode.tap,
+                      message:
+                          'Incluye hospitalizaciones y atenciones pendientes de días anteriores. Cada paciente se cuenta una vez.',
+                      child: SizedBox.square(
+                        dimension: 48,
+                        child: Icon(Icons.info_outline_rounded, size: 19),
+                      ),
+                    ),
+                ],
               ),
               if (activity!.busy) const LinearProgressIndicator(),
               if (activity!.error != null) Text(activity!.error!),
               if (snapshot != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  'Incluye hospitalizaciones y atenciones pendientes de días anteriores. Cada paciente se cuenta una vez.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
@@ -501,34 +511,60 @@ class _PatientsScreenState extends State<PatientsScreen>
                         model.select(p);
                         reveal(recordStart);
                       },
+                activities: [
+                  if (snapshot != null)
+                    for (final item in snapshot.forPatient(p.id))
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            color:
+                                (item.kind == PatientActivityKind.hospitalized
+                                        ? colors.tertiary
+                                        : colors.primary)
+                                    .withValues(alpha: .09),
+                          ),
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                            ),
+                            titleTextStyle: Theme.of(context)
+                                .textTheme
+                                .labelLarge
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                            title: Text('${item.kind.label} · ${item.detail}'),
+                            subtitle: Text(
+                              '${item.kind == PatientActivityKind.hospitalized ? 'Ingreso' : 'Cita'}: ${item.localTime} · ${VetFormat.timezone(snapshot.timezone)}${item.responsible.isEmpty ? '' : ' · Responsable: ${item.responsible}'}',
+                            ),
+                            trailing:
+                                (widget.onOpenActivity == null ||
+                                    widget.canOpenActivity?.call(
+                                          item.destination,
+                                        ) ==
+                                        false)
+                                ? null
+                                : const Icon(VetIcons.externalLink),
+                            onTap:
+                                (widget.onOpenActivity == null ||
+                                    widget.canOpenActivity?.call(
+                                          item.destination,
+                                        ) ==
+                                        false)
+                                ? null
+                                : () async {
+                                    await widget.onOpenActivity!(
+                                      item.destination,
+                                      p.id,
+                                    );
+                                    if (mounted) await activity?.load();
+                                  },
+                          ),
+                        ),
+                      ),
+                ],
               ),
-              if (snapshot != null)
-                for (final item in snapshot.forPatient(p.id))
-                  ListTile(
-                    dense: true,
-                    title: Text('${item.kind.label} · ${item.detail}'),
-                    subtitle: Text(
-                      '${item.kind == PatientActivityKind.hospitalized ? 'Ingreso' : 'Cita'}: ${item.localTime} · ${VetFormat.timezone(snapshot.timezone)}${item.responsible.isEmpty ? '' : ' · Responsable: ${item.responsible}'}',
-                    ),
-                    trailing:
-                        (widget.onOpenActivity == null ||
-                            widget.canOpenActivity?.call(item.destination) ==
-                                false)
-                        ? null
-                        : const Icon(VetIcons.externalLink),
-                    onTap:
-                        (widget.onOpenActivity == null ||
-                            widget.canOpenActivity?.call(item.destination) ==
-                                false)
-                        ? null
-                        : () async {
-                            await widget.onOpenActivity!(
-                              item.destination,
-                              p.id,
-                            );
-                            if (mounted) await activity?.load();
-                          },
-                  ),
             ],
           ],
           if (widget.initialPatientId != null) ...[
@@ -580,14 +616,34 @@ class _PatientsScreenState extends State<PatientsScreen>
               for (final allergy in model.events.where(
                 (e) => e.kind == EventKind.allergy,
               ))
-                Text(
-                  'Alergia registrada: ${allergy.data['substance']} · ${allergy.data['reaction']}',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                    fontWeight: FontWeight.bold,
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: colors.errorContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          color: colors.onErrorContainer,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Alergia registrada: ${allergy.data['substance']} · ${allergy.data['reaction']}',
+                            style: TextStyle(
+                              color: colors.onErrorContainer,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-
             if (model.access.clinical) ...[
               const SizedBox(height: 12),
               DefaultTabController(

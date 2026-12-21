@@ -46,6 +46,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(PatientCatalogTile), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.widgetWithText(PatientCatalogTile, 'Lúna DEMO'),
+          matching: find.textContaining('Ingreso:'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Hospitalizados (1)'));
       await tester.pumpAndSettle();
       expect(find.byType(PatientCatalogTile), findsOneWidget);
