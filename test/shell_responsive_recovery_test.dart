@@ -143,7 +143,7 @@ void main() {
   }
 
   testWidgets(
-    '320 dp enlarged shell keeps the ray floating without a solid strip',
+    '320 dp enlarged shell keeps the ray inside the glass dock and clear of content',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(320, 1100);
@@ -199,9 +199,9 @@ void main() {
       expect(ray, findsOneWidget);
       final list = find.byType(ListView).first;
       final shell = tester.widget<Scaffold>(find.byType(Scaffold).first);
-      expect(shell.floatingActionButton, isNotNull);
+      expect(shell.floatingActionButton, isNull);
       expect(shell.bottomNavigationBar, isA<GlassDock>());
-      expect(shell.extendBody, isTrue);
+      expect(shell.extendBody, isFalse);
       final dockSurface = find.descendant(
         of: find.byType(GlassDock),
         matching: find.byType(GlassSurface),
@@ -210,7 +210,16 @@ void main() {
       final dock = tester.getRect(dockSurface);
       expect(dock.left, greaterThan(0));
       expect(dock.right, lessThan(320));
-      expect(tester.getRect(ray).bottom, lessThanOrEqualTo(dock.top));
+      final shortcut = tester.getRect(ray);
+      expect(dock.contains(shortcut.topLeft), isTrue);
+      expect(shortcut.bottom, lessThanOrEqualTo(dock.bottom));
+      expect(shortcut.right, lessThanOrEqualTo(dock.right));
+      expect(shortcut.shortestSide, greaterThanOrEqualTo(48));
+      expect(ray.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(NavigationBar)).right,
+        lessThanOrEqualTo(shortcut.left),
+      );
       expect(
         find.descendant(
           of: dockSurface,
@@ -218,15 +227,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        tester.getBottomLeft(list).dy,
-        greaterThan(tester.getTopLeft(ray).dy),
-      );
-      final padding = tester.widget<ListView>(list).padding! as EdgeInsets;
-      expect(
-        padding.bottom,
-        greaterThanOrEqualTo(tester.getSize(ray).height + dock.height),
-      );
+      expect(tester.getRect(list).bottom, lessThanOrEqualTo(dock.top));
       await tester.pumpWidget(const SizedBox());
       core.dispose();
       auth.dispose();
