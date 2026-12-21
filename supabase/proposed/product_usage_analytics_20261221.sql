@@ -43,8 +43,9 @@ revoke all on private.product_usage_policy, private.product_usage_consent,
 create function public.product_usage_status()
 returns jsonb language plpgsql stable security definer set search_path=''
 as $$
-declare pol private.product_usage_policy;
-declare accepted boolean;
+declare
+  pol private.product_usage_policy;
+  accepted boolean;
 begin
   if auth.uid() is null then raise exception 'authentication_required'; end if;
   select * into pol from private.product_usage_policy where singleton
@@ -67,8 +68,9 @@ create function public.product_usage_set_consent(
 )
 returns boolean language plpgsql security definer set search_path=''
 as $$
-declare subject uuid := auth.uid();
-declare pol private.product_usage_policy;
+declare
+  subject uuid := auth.uid();
+  pol private.product_usage_policy;
 begin
   if subject is null then raise exception 'authentication_required'; end if;
   if p_granted is null then raise exception 'consent_choice_required'; end if;
@@ -99,8 +101,9 @@ end $$;
 create function public.product_usage_record(p_module text,p_platform text)
 returns boolean language plpgsql security definer set search_path=''
 as $$
-declare subject uuid := auth.uid();
-declare pol private.product_usage_policy;
+declare
+  subject uuid := auth.uid();
+  pol private.product_usage_policy;
 begin
   if subject is null then return false; end if;
   if p_module is null or p_platform is null or p_module not in (
@@ -128,8 +131,9 @@ end $$;
 create function public.platform_product_usage_stats(p_days integer default 7)
 returns jsonb language plpgsql stable security definer set search_path=''
 as $$
-declare today date := (now() at time zone 'UTC')::date;
-declare result jsonb;
+declare
+  today date := (now() at time zone 'UTC')::date;
+  result jsonb;
 begin
   perform private.require_platform_admin();
   if p_days is null or p_days not in (1,7,30) then raise exception 'unsupported_usage_window'; end if;
