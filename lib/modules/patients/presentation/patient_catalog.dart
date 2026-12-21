@@ -155,7 +155,28 @@ class PatientIdentity extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Expediente abierto'),
+            Row(
+              children: [
+                VetIconBox(
+                  size: 40,
+                  icon:
+                      indicatedSpeciesIcons([
+                        patient.species,
+                      ]).firstOrNull?.$2 ??
+                      VetIcons.paw,
+                  accent: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Expediente abierto',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             Text(
               '${patient.name} · ${patient.species}',

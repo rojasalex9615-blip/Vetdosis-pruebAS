@@ -231,6 +231,16 @@ void main() {
       expect(find.text('Nuevo paciente'), findsNothing);
       expect(repo.ownerReads, 0);
       expect(repo.eventReads, 1);
+      expect(find.text('Lúna DEMO'), findsNothing);
+      await tester.ensureVisible(find.text('Historial'));
+      await tester.tap(find.text('Historial'));
+      await tester.pumpAndSettle();
+      expect(find.text('Historial clínico').hitTestable(), findsOneWidget);
+      await tester.ensureVisible(find.text('Volver a pacientes'));
+      await tester.tap(find.text('Volver a pacientes'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PatientIdentity), findsNothing);
+      expect(find.text('Lúna DEMO'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

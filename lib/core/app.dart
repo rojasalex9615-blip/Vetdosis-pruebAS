@@ -1443,32 +1443,39 @@ class CoreShell extends StatelessWidget {
         ('Más', VetIcons.grid),
     ];
     final page = switch (model.screen) {
+      'Hospitalización' when allowed('Pacientes') => 'Pacientes',
       'Cálculo rápido' ||
       'Consulta rápida de dosis' ||
       'Dosis por principio activo' ||
       'Vademécum' ||
       'Operaciones de dosis' ||
       'Cálculos clínicos' => 'Cálculos',
-      'Producción y grandes especies' || 'Dashboard Pecuario' || 'Producción pecuaria' || 'Exóticos' || 'Dashboard Exóticos' => 'Inicio',
+      'Producción y grandes especies' ||
+      'Dashboard Pecuario' ||
+      'Producción pecuaria' ||
+      'Exóticos' ||
+      'Dashboard Exóticos' => 'Inicio',
       _ => model.screen,
     };
     final selected = destinations.indexWhere((entry) => entry.$1 == page);
-    // Estar en una pantalla que no esta en la barra iluminaba el ULTIMO hueco,
-    // que era «Más» y resultaba honesto: ahi se encontraba. Ahora el ultimo es
-    // el asistente, y decir «estas en el asistente» cuando estas en
-    // Hospitalizacion seria mentira. Sin coincidencia se cae a Inicio, que es
-    // la raiz; a esas pantallas se llega por el cajon.
-    final respaldo = destinations.indexWhere((entry) => entry.$1 == 'Más');
+    // Keep the actual section highlighted even when it lives in the drawer.
+    if (selected < 0) {
+      destinations[destinations.length - 1] = ('Más', VetIcons.grid);
+    }
     final neu = _neu(context);
+    final shortcut = _calculationActionButton(context);
+    final compact =
+        _compactHeader(context) ||
+        (shortcut != null && MediaQuery.sizeOf(context).width < 460);
     final bar = NavigationBar(
       height: neu ? 72 : null,
       backgroundColor: neu ? Colors.transparent : null,
       surfaceTintColor: neu ? Colors.transparent : null,
       elevation: neu ? 0 : null,
-      labelBehavior: _compactHeader(context)
+      labelBehavior: compact
           ? NavigationDestinationLabelBehavior.alwaysHide
           : NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: selected >= 0 ? selected : (respaldo >= 0 ? respaldo : 0),
+      selectedIndex: selected >= 0 ? selected : destinations.length - 1,
       onDestinationSelected: (index) => model.navigate(destinations[index].$1),
       destinations: [
         for (final entry in destinations)
@@ -1492,7 +1499,20 @@ class CoreShell extends StatelessWidget {
           ),
       ],
     );
-    return neu ? GlassDock(child: bar) : bar;
+    final controls = shortcut == null
+        ? bar
+        : Row(
+            children: [
+              Expanded(child: bar),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: SizedBox.square(dimension: 48, child: shortcut),
+              ),
+            ],
+          );
+    return neu
+        ? GlassDock(child: controls)
+        : SafeArea(top: false, child: controls);
   }
 
   LocalAction? get localLaunch => model.launchFor(auth?.active);
@@ -2055,13 +2075,8 @@ class CoreShell extends StatelessWidget {
           ),
         ),
       ),
-      extendBody: _neu(context),
       bottomNavigationBar: bottomNavigation(context),
-      floatingActionButton: _calculationActionButton(context),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: AssistantStage(
-        reserveShortcut: _showsCalculationAction,
-        reserveDock: _neu(context),
         child: _sheet(
         context,
         SafeArea(
@@ -2077,15 +2092,7 @@ class CoreShell extends StatelessWidget {
                 selectedBranch,
                 model.screen,
               )),
-              // The list scrolls behind the floating button; its last row
-              // can still be scrolled fully above the button.
-              padding: EdgeInsets.fromLTRB(
-                24,
-                24,
-                24,
-                (_showsCalculationAction ? 96.0 : 24.0) +
-                    (_neu(context) ? MediaQuery.paddingOf(bodyContext).bottom : 0),
-              ),
+              padding: EdgeInsets.all(_compactHeader(context) ? 14 : 20),
               // One page owns these stateful sections and their models. Keep
               // them mounted while scrolling instead of lazily disposing a
               // section and reusing its already-disposed model on return.
@@ -2117,32 +2124,48 @@ class CoreShell extends StatelessWidget {
                   const SizedBox(height: 16),
                 ],
                 if (model.screen == 'Inicio') ...[
-                  if (auth?.active != null && auth!.active!.role != ClinicRole.revisor) ...[
-                    VetCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ClinicIdentity(
-                            key: ValueKey((auth!.active!.userId, auth!.active!.clinicId, auth!.active!.role)),
-                            member: auth!.active!,
-                            repository: forms,
-                            identity: identity,
+                  HomePracticeLayout(
+                    clinic: auth?.active == null || auth!.active!.role == ClinicRole.revisor
+                        ? null
+                        : VetCard(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ClinicIdentity(
+                                  key: ValueKey((
+                                    auth!.active!.userId,
+                                    auth!.active!.clinicId,
+                                    auth!.active!.role,
+                                  )),
+                                  member: auth!.active!,
+                                  repository: forms,
+                                  identity: identity,
+                                ),
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 8,
+                                  children: [
+                                    ActiveProfessional(
+                                      member: auth!.active!,
+                                      profiles: activeProfiles,
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: () => openAccount(context),
+                                      icon: const Icon(VetIcons.clinic),
+                                      label: const Text('Mi cuenta y clínicas'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                          ActiveProfessional(member: auth!.active!, profiles: activeProfiles),
-                          TextButton.icon(
-                            onPressed: () => openAccount(context),
-                            icon: const Icon(VetIcons.clinic),
-                            label: const Text('Mi cuenta y clínicas'),
-                          ),
-                        ],
-                      ),
+                    selector: HomePracticeSelector(
+                      selected: selectedBranch,
+                      workAreas: selectedWorkAreas,
+                      onChanged: model.selectBranch,
                     ),
-                    const SizedBox(height: 16),
-                  ],
-                  HomePracticeSelector(
-                    selected: selectedBranch,
-                    workAreas: selectedWorkAreas,
-                    onChanged: model.selectBranch,
                   ),
                 ] else if (![
                   'Más',

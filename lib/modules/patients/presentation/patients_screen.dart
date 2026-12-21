@@ -75,6 +75,29 @@ class _PatientsScreenState extends State<PatientsScreen>
   late final PatientViewModel model;
   final search = TextEditingController();
   final historySearch = TextEditingController();
+  bool reading = false;
+  bool showFocusedRecord = true;
+  final recordStart = GlobalKey();
+  final directory = GlobalKey();
+  final prevention = GlobalKey();
+  final history = GlobalKey();
+  final actions = GlobalKey();
+
+  void reveal(GlobalKey key) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = key.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 240),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   String query = '';
   String? species;
   String historyQuery = '';
@@ -111,9 +134,7 @@ class _PatientsScreenState extends State<PatientsScreen>
     if (!mounted || id == null || model.error != null) {
       return;
     }
-    final patient = model.patients
-        .where((p) => p.id == id)
-        .firstOrNull;
+    final patient = model.patients.where((p) => p.id == id).firstOrNull;
     if (patient == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -265,7 +286,9 @@ class _PatientsScreenState extends State<PatientsScreen>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.initialPatientId == null) ...[
+          if (widget.initialPatientId == null &&
+              (!reading || patient == null)) ...[
+            SizedBox(key: directory),
             AppPageHeading(
               title: 'Pacientes y expedientes',
               screens: const {'Pacientes'},
@@ -434,8 +457,10 @@ class _PatientsScreenState extends State<PatientsScreen>
                           historyQuery = '';
                           historySearch.clear();
                           historyKind = null;
+                          reading = true;
                         });
                         model.select(p);
+                        reveal(recordStart);
                       },
               ),
               if (snapshot != null)
@@ -485,8 +510,28 @@ class _PatientsScreenState extends State<PatientsScreen>
             const LinearProgressIndicator(),
           if (widget.initialPatientId != null && model.error != null)
             Text(model.error!),
-          if (patient != null) ...[
-            if (widget.initialPatientId == null) const Divider(height: 32),
+          if (patient != null &&
+              (reading ||
+                  widget.initialPatientId != null ||
+                  (showFocusedRecord && widget.focusPatientId != null))) ...[
+            SizedBox(key: recordStart),
+            if (widget.initialPatientId == null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: const Text('Volver a pacientes'),
+                  onPressed: () {
+                    setState(() {
+                      reading = false;
+                      showFocusedRecord = false;
+                    });
+                    reveal(directory);
+                  },
+                ),
+              ),
+            if (reading && model.busy) const LinearProgressIndicator(),
+            if (reading && model.error != null) Text(model.error!),
             PatientIdentity(
               patient: patient,
               lastWeightKg: selectedWeight?.kg,
@@ -519,7 +564,8 @@ class _PatientsScreenState extends State<PatientsScreen>
                   context,
                   MaterialPageRoute<bool>(
                     builder: (_) => PatientIdentificationScreen(
-                      repository: widget.repository as PatientIdentificationRepository,
+                      repository:
+                          widget.repository as PatientIdentificationRepository,
                       clinic: widget.member.clinicId,
                       patient: patient.id,
                     ),
@@ -561,6 +607,21 @@ class _PatientsScreenState extends State<PatientsScreen>
                 ),
               ),
             if (model.access.clinical) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final link in [
+                    ('Preventiva', prevention),
+                    ('Acciones', actions),
+                    ('Historial', history),
+                  ])
+                    ActionChip(
+                      label: Text(link.$1),
+                      onPressed: () => reveal(link.$2),
+                    ),
+                ],
+              ),
               if (model.access.canAdd(EventKind.soap))
                 OutlinedButton.icon(
                   onPressed: model.busy
@@ -589,6 +650,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                         ),
                   ],
                 ),
+              SizedBox(key: prevention),
               PreventiveBooklet(events: model.events),
               if (widget.repository is PreventiveRepository)
                 OutlinedButton.icon(
@@ -618,6 +680,14 @@ class _PatientsScreenState extends State<PatientsScreen>
                         },
                 ),
 
+              Padding(
+                key: actions,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'Atención clínica',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
               if (widget.onOpenLab != null)
                 OutlinedButton.icon(
                   icon: const Icon(Icons.science_outlined),
@@ -680,6 +750,7 @@ class _PatientsScreenState extends State<PatientsScreen>
               const SizedBox(height: 20),
               Text(
                 'Historial clínico',
+                key: history,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),

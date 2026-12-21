@@ -437,6 +437,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final pendingToday = repo.snapshot.tasks
+          .where((task) => DateUtils.isSameDay(task.dueAt.toLocal(), now))
+          .length;
+      if (pendingToday > 0) {
+        expect(
+          find.textContaining('Pendientes del día: $pendingToday'),
+          findsOneWidget,
+        );
+      }
       const suffix = 'Revisa la hoja antes de administrar.';
       if (count == 0) {
         expect(find.textContaining(suffix), findsNothing);
@@ -493,6 +502,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('actor-servidor'), findsOneWidget);
+      expect(find.textContaining('Pendientes del día:'), findsNothing);
       expect(find.text('Ingresar paciente'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.ensureVisible(find.text('Paciente × hora'));

@@ -110,6 +110,40 @@ class HomeSurface extends StatelessWidget {
 }
 
 /// Selector del area clinica en la que se esta trabajando.
+class HomePracticeLayout extends StatelessWidget {
+  const HomePracticeLayout({
+    super.key,
+    required this.clinic,
+    required this.selector,
+  });
+  final Widget? clinic;
+  final Widget selector;
+
+  @override
+  Widget build(BuildContext context) {
+    if (clinic == null) return selector;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 840 &&
+            MediaQuery.textScalerOf(context).scale(16) <= 20) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 2, child: clinic!),
+              const SizedBox(width: 24),
+              Expanded(flex: 3, child: selector),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [clinic!, const SizedBox(height: 16), selector],
+        );
+      },
+    );
+  }
+}
+
 class HomePracticeSelector extends StatelessWidget {
   const HomePracticeSelector({
     super.key,
@@ -137,7 +171,7 @@ class HomePracticeSelector extends StatelessWidget {
       LayoutBuilder(
         builder: (context, constraints) {
           final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.4;
-          final columns = largeText || constraints.maxWidth < 280
+          final columns = largeText || constraints.maxWidth < 310
               ? 1
               : workAreas.length.clamp(1, 3);
           return Wrap(
@@ -162,30 +196,55 @@ class HomePracticeSelector extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
-                            vertical: 18,
+                            vertical: 10,
                           ),
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 80),
-                            child: Column(
+                            constraints: BoxConstraints(
+                              minHeight: columns == 1 ? 42 : 116,
+                            ),
+                            child: Flex(
+                              direction: columns == 1
+                                  ? Axis.horizontal
+                                  : Axis.vertical,
+                              mainAxisSize: MainAxisSize.min,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  branch.icon,
-                                  color: branch == selected
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
+                                AnimatedScale(
+                                  scale: branch == selected ? 1.08 : 1,
+                                  duration:
+                                      MediaQuery.disableAnimationsOf(context)
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 180),
+                                  child: VetIconBox(
+                                    size: 36,
+                                    icon: switch (branch) {
+                                      ClinicalBranch.small =>
+                                        VetIcons.dogSitting,
+                                      ClinicalBranch.exotic => VetIcons.rabbit,
+                                      _ => VetIcons.cowSpotted,
+                                    },
+                                    accent: branch == selected
+                                        ? Theme.of(context).colorScheme.primary
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.secondary,
+                                  ),
                                 ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  switch (branch) {
-                                    ClinicalBranch.small => 'Pequeñas especies',
-                                    ClinicalBranch.exotic => 'Exóticos',
-                                    _ => 'Producción y grandes especies',
-                                  },
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.labelLarge,
+                                const SizedBox.square(dimension: 10),
+                                Flexible(
+                                  fit: FlexFit.loose,
+                                  child: Text(
+                                    switch (branch) {
+                                      ClinicalBranch.small =>
+                                        'Pequeñas especies',
+                                      ClinicalBranch.exotic => 'Exóticos',
+                                      _ => 'Producción y grandes especies',
+                                    },
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.labelLarge,
+                                  ),
                                 ),
                               ],
                             ),

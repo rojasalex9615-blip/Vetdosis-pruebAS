@@ -125,8 +125,11 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
     final single = rows.length == 1 && rows.single.calculable
         ? rows.single
         : null;
-    return ActionChip(
-      label: Text(
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+      leading: const VetIconBox(icon: VetIcons.pills, size: 32),
+      trailing: const Icon(VetIcons.chevronRight, size: 18),
+      title: Text(
         single == null
             ? item.nombre
             : [
@@ -135,7 +138,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                 single.dosisTexto,
               ].join(' · '),
       ),
-      onPressed: () => choose(item, single),
+      onTap: () => choose(item, single),
     );
   }
 
@@ -192,7 +195,11 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
         DropdownButtonFormField<String>(
           initialValue: species,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Especie'),
+          borderRadius: BorderRadius.circular(20),
+          decoration: const InputDecoration(
+            labelText: 'Especie',
+            prefixIcon: Icon(VetIcons.paw),
+          ),
           items: [
             for (final value
                 in locked ? pauta!.especies.toSet() : widget.catalog.especies)
@@ -244,8 +251,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
             onChanged: changeQuery,
           ),
           if (query.trim().isEmpty)
-            Wrap(
-              spacing: 6,
+            Column(
               children: [for (final item in suggestions) quickChoice(item)],
             ),
           if (drug == null && query.trim().isNotEmpty && matches.isEmpty)

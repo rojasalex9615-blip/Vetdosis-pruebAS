@@ -76,6 +76,55 @@ class _HospitalScreenState extends State<HospitalScreen> {
   );
   DateTime day = DateTime.now();
   bool table = false;
+
+  Widget taskSummary(BuildContext context, List<HospitalTask> pending) {
+    final now = model.now();
+    final urgent = pending
+        .where(
+          (t) => const {
+            TaskUrgency.due,
+            TaskUrgency.escalated,
+          }.contains(t.urgency(now)),
+        )
+        .length;
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: urgent > 0 ? colors.errorContainer : colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Icon(
+                urgent > 0 ? Icons.alarm_on_rounded : Icons.schedule_rounded,
+                color: urgent > 0
+                    ? colors.onErrorContainer
+                    : colors.onSecondaryContainer,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  [
+                    'Pendientes del día: ${pending.length}',
+                    if (urgent > 0) 'Con aviso activo: $urgent',
+                  ].join(' · '),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: urgent > 0
+                        ? colors.onErrorContainer
+                        : colors.onSecondaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Iterable<HospitalStay> get visibleStays => model.snapshot.stays.where(
     (s) =>
         (widget.initialPatientId == null ||
@@ -731,6 +780,12 @@ class _HospitalScreenState extends State<HospitalScreen> {
           )
           .length;
       final tasks = model.snapshot.tasks.where(onDay).toList();
+      final pending = <String, List<HospitalTask>>{};
+      for (final task in tasks) {
+        if (task.state == HospitalTaskState.pending) {
+          (pending[task.stayId] ??= []).add(task);
+        }
+      }
       final hours = tasks.map((t) => t.dueAt.toLocal().hour).toSet().toList()
         ..sort();
       return Column(
@@ -955,43 +1010,39 @@ class _HospitalScreenState extends State<HospitalScreen> {
               'La estancia del borrador no aparece en la hoja disponible. Revisa su estado y tus permisos antes de continuar.',
             ),
           const SizedBox(height: 16),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                TextButton.icon(
-                  onPressed: () async {
-                    final date = await showDatePicker(
-                      context: context,
-                      initialDate: day,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
-                    );
-                    if (date != null && mounted) setState(() => day = date);
-                  },
-                  icon: const Icon(VetIcons.calendar, size: 18),
-                  label: Text(
-                    'Fecha: ${day.toIso8601String().substring(0, 10)}',
-                  ),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              TextButton.icon(
+                onPressed: () async {
+                  final date = await showDatePicker(
+                    context: context,
+                    initialDate: day,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (date != null && mounted) setState(() => day = date);
+                },
+                icon: const Icon(VetIcons.calendar, size: 18),
+                label: Text('Fecha: ${day.toIso8601String().substring(0, 10)}'),
+              ),
+              const SizedBox(width: 8),
+              glowChip(
+                ChoiceChip(
+                  label: const Text('Fichas por jaula'),
+                  selected: !table,
+                  onSelected: (_) => setState(() => table = false),
                 ),
-                const SizedBox(width: 8),
-                glowChip(
-                  ChoiceChip(
-                    label: const Text('Fichas por jaula'),
-                    selected: !table,
-                    onSelected: (_) => setState(() => table = false),
-                  ),
+              ),
+              const SizedBox(width: 8),
+              glowChip(
+                ChoiceChip(
+                  label: const Text('Paciente × hora'),
+                  selected: table,
+                  onSelected: (_) => setState(() => table = true),
                 ),
-                const SizedBox(width: 8),
-                glowChip(
-                  ChoiceChip(
-                    label: const Text('Paciente × hora'),
-                    selected: table,
-                    onSelected: (_) => setState(() => table = true),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
           if (visibleStays.isEmpty && !model.busy && model.error == null)
             const Padding(
@@ -1069,6 +1120,10 @@ class _HospitalScreenState extends State<HospitalScreen> {
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (!model.busy &&
+                          model.error == null &&
+                          pending.containsKey(stay.id))
+                        taskSummary(context, pending[stay.id]!),
                       for (final isolation in model.snapshot.isolations.where(
                         (i) => i.stayId == stay.id && i.active,
                       ))

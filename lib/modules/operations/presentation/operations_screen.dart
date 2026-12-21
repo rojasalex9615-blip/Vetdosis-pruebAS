@@ -79,6 +79,96 @@ class _OperationsScreenState extends State<OperationsScreen>
   );
   String section = 'appointments', filter = 'pendientes';
   DateTime? calendarDay;
+
+  Widget weekStrip(BuildContext context) {
+    final today = DateTime.now();
+    final anchor = calendarDay ?? today;
+    final first = DateTime(
+      anchor.year,
+      anchor.month,
+      anchor.day - anchor.weekday + 1,
+    );
+    final local = MaterialLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                local.formatMonthYear(anchor),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            TextButton(
+              onPressed: () => chooseDay(DateUtils.dateOnly(today)),
+              child: const Text('Hoy'),
+            ),
+          ],
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (var i = 0; i < 7; i++)
+                dayButton(
+                  context,
+                  DateTime(first.year, first.month, first.day + i),
+                  today,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+    );
+  }
+
+  void chooseDay(DateTime date) => setState(() {
+    calendarDay = date;
+    period = null;
+    careDay = false;
+  });
+
+  Widget dayButton(BuildContext context, DateTime date, DateTime today) {
+    final local = MaterialLocalizations.of(context);
+    final color = Theme.of(context).colorScheme;
+    final selected = DateUtils.isSameDay(date, calendarDay);
+    return Semantics(
+      selected: selected,
+      label: local.formatFullDate(date),
+      child: Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: TextButton(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 56),
+            padding: const EdgeInsets.all(6),
+            backgroundColor: selected
+                ? color.primary
+                : color.surfaceContainerHigh,
+            foregroundColor: selected ? color.onPrimary : color.onSurface,
+            side: DateUtils.isSameDay(date, today)
+                ? BorderSide(color: color.primary)
+                : null,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          onPressed: () => chooseDay(date),
+          child: Column(
+            children: [
+              Text(local.narrowWeekdays[date.weekday % 7]),
+              Text(
+                '${date.day}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   late AppointmentDraft? proposal = widget.initialAppointment;
   late bool preparingReminder = widget.prepareReminder;
   bool get canBook =>
@@ -797,6 +887,7 @@ class _OperationsScreenState extends State<OperationsScreen>
                 ],
               ),
             ),
+          if (!model.busy && model.error == null) weekStrip(context),
           if (patientFilter.isNotEmpty || calendarDay != null)
             Wrap(
               spacing: 8,
@@ -827,15 +918,26 @@ class _OperationsScreenState extends State<OperationsScreen>
               onStateChanged: (value) =>
                   setState(() => appointmentState = value),
             ),
-          if (!model.busy && model.error == null) _professionalFilter(),
-          GlowPeriodSelector(
-            value: period,
-            allowAll: true,
-            onChanged: (value) => setState(() {
-              period = value;
-              calendarDay = null;
-              if (value != null) careDay = false;
-            }),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(
+              period == null && filterProfessional == null
+                  ? 'Más filtros'
+                  : 'Filtros activos',
+            ),
+            initiallyExpanded: period != null || filterProfessional != null,
+            children: [
+              if (!model.busy && model.error == null) _professionalFilter(),
+              GlowPeriodSelector(
+                value: period,
+                allowAll: true,
+                onChanged: (value) => setState(() {
+                  period = value;
+                  calendarDay = null;
+                  if (value != null) careDay = false;
+                }),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           if (careEnabled) ...[
@@ -843,7 +945,13 @@ class _OperationsScreenState extends State<OperationsScreen>
               FilterChip(
                 label: const Text('Atención del día y pendientes anteriores'),
                 selected: careDay,
-                onSelected: (value) => setState(() => careDay = value),
+                onSelected: (value) => setState(() {
+                  careDay = value;
+                  if (value) {
+                    calendarDay = null;
+                    period = null;
+                  }
+                }),
               ),
             ),
             if (model.careWindow != null && careDay)

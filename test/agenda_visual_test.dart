@@ -117,6 +117,13 @@ void main() {
     expect(find.textContaining('Hoy agendada · Consulta'), findsNothing);
     expect(find.textContaining('Hoy atención · Consulta'), findsOneWidget);
     expect(find.textContaining('Mañana atención · Consulta'), findsOneWidget);
+    final todayButton = find.widgetWithText(TextButton, 'Hoy');
+    await tester.ensureVisible(todayButton);
+    await tester.tap(todayButton);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hoy atención · Consulta'), findsOneWidget);
+    expect(find.textContaining('Mañana atención · Consulta'), findsNothing);
+    expect(find.textContaining('Hoy agendada · Consulta'), findsNothing);
     await tester.ensureVisible(find.text('Calendario'));
     await tester.tap(find.text('Calendario'));
     await tester.pumpAndSettle();
