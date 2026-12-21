@@ -289,6 +289,37 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
                     icon: const Icon(VetIcons.verified),
                     label: const Text('Supervisores del catálogo'),
                   ),
+                const Divider(),
+                Text(
+                  'Estadísticas de crecimiento',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                if (data?['growth'] is Map) ...[
+                  for (final metric in const {
+                    'registered': 'Cuentas registradas',
+                    'confirmed': 'Cuentas confirmadas',
+                    'new_7d': 'Registros nuevos · 7 días',
+                    'last_login_24h': 'Último inicio de sesión · 24 horas',
+                    'last_login_7d': 'Último inicio de sesión · 7 días',
+                    'last_login_30d': 'Último inicio de sesión · 30 días',
+                    'linked_users_7d': 'Cuentas con sesión beta reciente · 7 días',
+                  }.entries)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(metric.value),
+                      trailing: Text(
+                        '${(data!['growth'] as Map)[metric.key] ?? '—'}',
+                      ),
+                    ),
+                  const Text(
+                    'Las sesiones y los inicios de sesión no equivalen a aperturas '
+                    'de la app, descargas o dispositivos. Datos agregados de Auth.',
+                  ),
+                ] else
+                  const Text(
+                    'Estadísticas no disponibles. No significa cero actividad.',
+                  ),
                 for (final section in [
                   'approvals',
                   'invites',
