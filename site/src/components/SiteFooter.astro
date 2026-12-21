@@ -1,0 +1,10 @@
+---
+import Brand from "./Brand.astro";
+const { lang = "es" } = Astro.props;
+const en = lang === "en";
+---
+<footer>
+  <a class="brand" href={en ? "/en/" : "/"}><Brand stacked lang={lang}/></a>
+  <span>{en ? "Digital tools for veterinary practice." : "Herramientas digitales para la práctica veterinaria."}</span>
+  <span>© {new Date().getFullYear()} VetDosis Pro</span>
+</footer>
