@@ -24,6 +24,24 @@ begin
       where greatest(s.created_at,s.updated_at,s.refreshed_at) >= now() - interval '7 days'
         and (s.not_after is null or s.not_after > now())
     ),
+    'registrations_by_day', (
+      select jsonb_agg(
+        jsonb_build_object('day', daily.day, 'registrations', daily.registrations)
+        order by daily.day
+      )
+      from (
+        select d.day::date as day, count(u.id) as registrations
+        from generate_series(
+          (now() at time zone 'UTC')::date - 6,
+          (now() at time zone 'UTC')::date,
+          interval '1 day'
+        ) as d(day)
+        left join auth.users u
+          on u.created_at >= (d.day::date::timestamp at time zone 'UTC')
+         and u.created_at < ((d.day::date + 1)::timestamp at time zone 'UTC')
+        group by d.day
+      ) daily
+    ),
     'measured_at', now()
   ) into result from auth.users;
   return result;
