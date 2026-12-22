@@ -1,3 +1,5 @@
+import 'dose_metric.dart';
+import '../../../core/widgets/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -188,8 +190,23 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
       physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Elige especie y fármaco. Confirma la indicación y el peso.',
+        GlassSurface(
+          child: Row(
+            children: [
+              Icon(
+                VetIcons.calculator,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  locked
+                      ? 'Confirma la especie, la pauta y el peso.'
+                      : 'Elige especie y fármaco. Confirma la indicación y el peso.',
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
@@ -324,6 +341,8 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
               ),
               decoration: InputDecoration(
                 labelText: 'Peso en kg',
+                prefixIcon: const Icon(VetIcons.scale),
+                errorMaxLines: 4,
                 errorText: weight.text.isNotEmpty && kg == null
                     ? 'Ingresa un peso positivo en kg.'
                     : null,
@@ -342,10 +361,13 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    result.texto,
-                    style: Theme.of(context).textTheme.headlineMedium,
+                  DoseMetric(
+                    label: 'Dosis calculada',
+                    value: result.texto,
+                    icon: VetIcons.calculator,
+                    highlight: true,
                   ),
+                  const SizedBox(height: 12),
                   Text('Pauta original: ${pauta!.dosisTexto}'),
                   if (pauta!.via case final via?
                       when via.isNotEmpty && via != '--')
@@ -376,6 +398,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                         concentration.clear();
                       }),
                     ),
+                    if (convert) const SizedBox(height: 12),
                     if (convert)
                       TextField(
                         controller: concentration,
@@ -384,6 +407,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                         ),
                         decoration: InputDecoration(
                           labelText: 'Concentración del envase (mg/mL)',
+                          errorMaxLines: 4,
                           errorText:
                               concentration.text.isNotEmpty && strength == null
                               ? 'Ingresa una concentración positiva.'
@@ -396,9 +420,14 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                         'El volumen es menor que la precisión disponible. Revisa la concentración.',
                       ),
                     if (volume != null)
-                      Text(
-                        volume.texto,
-                        style: Theme.of(context).textTheme.headlineSmall,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: DoseMetric(
+                          label: 'Volumen calculado',
+                          value: volume.texto,
+                          icon: Icons.water_drop_outlined,
+                          highlight: true,
+                        ),
                       ),
                     const SizedBox(height: 8),
                   ],
