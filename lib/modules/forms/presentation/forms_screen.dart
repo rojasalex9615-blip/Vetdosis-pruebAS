@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_pastels.dart';
 import '../../doses/data/personal_dose_repository.dart';
 import '../../calculations/data/reference_library_repository.dart';
 import '../../../core/widgets/app_heading_scope.dart';
@@ -293,14 +294,19 @@ class _FormsScreenState extends State<FormsScreen> {
             'El administrador edita plantillas y consulta documentos. Para emitir clínicamente como administrador también necesita habilitación profesional vigente del servidor.',
           ),
         OutlinedButton.icon(
+          style: ActionPastel.sky.inTheme(context),
           onPressed: model.busy ? null : model.load,
           icon: const Icon(VetIcons.refresh),
           label: const Text('Actualizar'),
         ),
         if (model.canBrand)
-          TextButton(
-            onPressed: model.busy ? null : branding,
-            child: const Text('Membrete y logo de la clínica'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: OutlinedButton(
+              style: ActionPastel.lilac.inTheme(context),
+              onPressed: model.busy ? null : branding,
+              child: const Text('Membrete y logo de la clínica'),
+            ),
           ),
         if (model.busy) const LinearProgressIndicator(),
         if (model.error != null) Text(model.error!),
@@ -417,13 +423,18 @@ class _FormsScreenState extends State<FormsScreen> {
             !model.templates.any(canCreate))
           const Text('No hay formatos aprobados disponibles para llenar.'),
         for (final version in model.templates.where(canCreate))
-          Card(
+          VetCard(
+            padding: EdgeInsets.zero,
             child: ListTile(
               title: Text(version.schema['title']),
               subtitle: Text(
                 'Versión ${version.version} · aprobada para uso por la clínica',
               ),
-              trailing: const Icon(VetIcons.noteEdit),
+              trailing: VetIconBox(
+                icon: VetIcons.noteEdit,
+                size: 36,
+                accent: Theme.of(context).colorScheme.primary,
+              ),
               onTap: model.busy ? null : () => create(version),
             ),
           ),

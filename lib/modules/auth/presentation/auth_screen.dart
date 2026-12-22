@@ -77,19 +77,22 @@ class _AuthScreenState extends State<AuthScreen> {
     return AccessBackdrop(
       child: Scaffold(
         backgroundColor: veiled ? Colors.transparent : null,
-        appBar: AppBar(
-          // Con el velo de acceso la marca ya va en el bloque central: repetirla
-          // en la barra duplicaba «VetDosis Pro» y robaba alto a la pantalla.
-          title: veiled ? null : const Text('VetDosis Pro'),
-          backgroundColor: veiled ? Colors.transparent : null,
-          scrolledUnderElevation: veiled ? 0 : null,
-        ),
+        appBar: veiled && !Navigator.canPop(context)
+            ? null
+            : AppBar(
+                // Con el velo de acceso la marca ya va en el bloque central: repetirla
+                // en la barra duplicaba «VetDosis Pro» y robaba alto a la pantalla.
+                title: veiled ? null : const Text('VetDosis Pro'),
+                backgroundColor: veiled ? Colors.transparent : null,
+                scrolledUnderElevation: veiled ? 0 : null,
+              ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                shrinkWrap: veiled && entering,
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
                 children: [
                   const VetDosisBrand(large: true),
                   const SizedBox(height: 10),
@@ -102,9 +105,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ? 'Registro de usuario'
                         : 'Inicio de sesión',
                     textAlign: veiled && entering ? TextAlign.center : null,
-                    // Un paso por debajo de titleLarge: el título acompañaba
-                    // al formulario, no competía con él.
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -117,8 +118,6 @@ class _AuthScreenState extends State<AuthScreen> {
                         : _register
                         ? 'Crea tu cuenta para empezar a usar VetDosis Pro.'
                         : 'Ingresa tu correo y contraseña',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     textAlign: veiled && entering ? TextAlign.center : null,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -270,14 +269,29 @@ class _AuthScreenState extends State<AuthScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    if (!_reset && model.recoveryAvailable)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: model.busy
+                              ? null
+                              : () => setState(() {
+                                  _reset = true;
+                                  _register = false;
+                                  _password.clear();
+                                }),
+                          child: const Text('Olvidé mi contraseña'),
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 18),
                     FilledButton(
                       onPressed: model.busy ? null : submitAccess,
-                      // Sin alto forzado: el de Material 3 son 40, y a 48 el
-                      // boton se veia hinchado frente a los campos. El area
-                      // tactil sigue siendo de 48 porque los botones usan
-                      // MaterialTapTargetSize.padded, asi que no se pierde
-                      // accesibilidad al dejar la altura visual en 40.
+                      style: veiled
+                          ? FilledButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            )
+                          : null,
                       child: Text(
                         _reset
                             ? 'Enviar enlace de recuperación'
@@ -288,17 +302,19 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     if (!_reset && model.googleEnabled) ...[
                       const SizedBox(height: 14),
-                      const Row(
-                        children: [
-                          Expanded(child: Divider()),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 10),
-                            child: Text('O ingresa con'),
-                          ),
-                          Expanded(child: Divider()),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
+                      if (!veiled) ...[
+                        const Row(
+                          children: [
+                            Expanded(child: Divider()),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 10),
+                              child: Text('O ingresa con'),
+                            ),
+                            Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       OutlinedButton(
                         onPressed: model.busy ? null : model.googleSignIn,
                         // En Neu el acceso con Google va en placa oscura, como
@@ -307,7 +323,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         style: veiled
                             ? OutlinedButton.styleFrom(
                                 backgroundBuilder: plainButtonLayer,
-                                backgroundColor: const Color(0xFF2B2B31),
+                                minimumSize: const Size(0, 48),
+                                backgroundColor: const Color(0xFF111119),
                                 foregroundColor: Colors.white,
                                 disabledBackgroundColor: const Color(
                                   0x662B2B31,
@@ -345,17 +362,6 @@ class _AuthScreenState extends State<AuthScreen> {
                             : 'Crear una cuenta',
                       ),
                     ),
-                    if (!_reset && model.recoveryAvailable)
-                      TextButton(
-                        onPressed: model.busy
-                            ? null
-                            : () => setState(() {
-                                _reset = true;
-                                _register = false;
-                                _password.clear();
-                              }),
-                        child: const Text('Olvidé mi contraseña'),
-                      ),
                     const LegalSmallPrint(preLogin: true),
                   ] else ...[
                     if (model.error == null) ...[

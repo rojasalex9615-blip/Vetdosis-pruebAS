@@ -1,5 +1,4 @@
 import '../../../core/widgets/glass_surface.dart';
-import '../../../core/widgets/accent_glow.dart';
 import '../../../vet_ui/vet_components.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/species_icons.dart';
@@ -123,7 +122,7 @@ class CageBoard extends StatelessWidget {
     final accent = alert
         ? colors.error
         : tasks.isEmpty
-        ? colors.onSurfaceVariant
+        ? colors.tertiary
         : colors.primary;
     final name = stay.cage.trim().isEmpty
         ? 'Sin asignar'
@@ -152,22 +151,28 @@ class CageBoard extends StatelessWidget {
       child: InkWell(
         key: ValueKey('stay-${stay.id}'),
         onTap: () => onOpen(stay),
-        child: Padding(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: accent.withValues(alpha: .48)),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                accent.withValues(
+                  alpha: theme.brightness == Brightness.dark ? .19 : .1,
+                ),
+                accent.withValues(alpha: 0),
+              ],
+            ),
+          ),
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  AccentGlow(
-                    color: accent,
-                    enabled: alert,
-                    child: CircleAvatar(
-                      radius: 22,
-                      backgroundColor: accent.withValues(alpha: .11),
-                      child: Icon(staySpeciesIcon(stay), color: accent),
-                    ),
-                  ),
+                  VetIconBox(icon: staySpeciesIcon(stay), accent: accent),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -223,19 +228,29 @@ class CageBoard extends StatelessWidget {
                   ),
                 ),
               ],
-              const Divider(height: 22),
-              Column(
-                spacing: 6,
-                children: [
-                  line(Icons.checklist_rounded, 'Pendientes: ${tasks.length}'),
-                  if (paused > 0)
-                    line(Icons.snooze_rounded, 'Pospuestas: $paused'),
-                  if (upcoming.isNotEmpty)
+              const SizedBox(height: 12),
+              Container(
+                decoration: BoxDecoration(
+                  color: colors.surface.withValues(alpha: .78),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  spacing: 6,
+                  children: [
                     line(
-                      Icons.schedule_rounded,
-                      'Próxima tarea: ${TimeOfDay.fromDateTime(upcoming.first.dueAt.toLocal()).format(context)}',
+                      Icons.checklist_rounded,
+                      'Pendientes: ${tasks.length}',
                     ),
-                ],
+                    if (paused > 0)
+                      line(Icons.snooze_rounded, 'Pospuestas: $paused'),
+                    if (upcoming.isNotEmpty)
+                      line(
+                        Icons.schedule_rounded,
+                        'Próxima tarea: ${TimeOfDay.fromDateTime(upcoming.first.dueAt.toLocal()).format(context)}',
+                      ),
+                  ],
+                ),
               ),
             ],
           ),

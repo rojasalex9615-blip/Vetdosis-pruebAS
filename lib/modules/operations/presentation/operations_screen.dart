@@ -1526,24 +1526,39 @@ class _OperationsScreenState extends State<OperationsScreen>
                         filter == 'todas' ||
                         (filter == 'pendientes') == (t['completed_at'] == null),
                   ))
-            ListTile(
-              title: Text('${t['title']} · ${t['priority']}'),
-              subtitle: Text(
-                '${t['assigned_to'] == null ? 'Todos' : person(t['assigned_to'] as String)}${(t['mentioned_user_ids'] as List? ?? []).isEmpty ? '' : ' · Etiquetas: ${(t['mentioned_user_ids'] as List).map((id) => person('$id')).join(', ')}'}',
-              ),
-              trailing:
-                  t['completed_at'] == null &&
-                      canWrite('team.manage', legacy: !widget.member.isPersonal)
-                  ? IconButton(
-                      icon: const Icon(VetIcons.check),
-                      onPressed: () => form(
-                        'Completar pendiente',
-                        'task_complete',
-                        const [],
-                        initial: {'id': t['id']},
+            VetCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                title: Text('${t['title']} · ${t['priority']}'),
+                subtitle: Text(
+                  '${t['assigned_to'] == null ? 'Todos' : person(t['assigned_to'] as String)}${(t['mentioned_user_ids'] as List? ?? []).isEmpty ? '' : ' · Etiquetas: ${(t['mentioned_user_ids'] as List).map((id) => person('$id')).join(', ')}'}',
+                ),
+                trailing:
+                    t['completed_at'] == null &&
+                        canWrite(
+                          'team.manage',
+                          legacy: !widget.member.isPersonal,
+                        )
+                    ? IconButton(
+                        tooltip: 'Completar pendiente',
+                        icon: const Icon(VetIcons.check),
+                        onPressed: () => form(
+                          'Completar pendiente',
+                          'task_complete',
+                          const [],
+                          initial: {'id': t['id']},
+                        ),
+                      )
+                    : t['completed_at'] == null
+                    ? const Icon(
+                        Icons.schedule_rounded,
+                        semanticLabel: 'Pendiente',
+                      )
+                    : const Icon(
+                        VetIcons.checkDouble,
+                        semanticLabel: 'Completada',
                       ),
-                    )
-                  : const Icon(VetIcons.checkDouble),
+              ),
             ),
         ],
         if (activeSection == 'messages' || activeSection == 'notices') ...[
@@ -1595,10 +1610,18 @@ class _OperationsScreenState extends State<OperationsScreen>
                         (m['category'] == 'aviso') ==
                         (activeSection == 'notices'),
                   ))
-            ListTile(
-              title: Text('${m['category']} · ${m['body']}'),
-              subtitle: Text(
-                '${person(m['author_id'] as String)} · ${m['created_at']}${(m['mentioned_user_ids'] as List? ?? []).isEmpty ? '' : ' · Etiquetas: ${(m['mentioned_user_ids'] as List).map((id) => person('$id')).join(', ')}'}',
+            VetCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: VetIconBox(
+                  icon: Icons.campaign_outlined,
+                  size: 36,
+                  accent: Theme.of(context).colorScheme.primary,
+                ),
+                title: Text('${m['category']} · ${m['body']}'),
+                subtitle: Text(
+                  '${person(m['author_id'] as String)} · ${m['created_at']}${(m['mentioned_user_ids'] as List? ?? []).isEmpty ? '' : ' · Etiquetas: ${(m['mentioned_user_ids'] as List).map((id) => person('$id')).join(', ')}'}',
+                ),
               ),
             ),
         ],
@@ -1620,12 +1643,20 @@ class _OperationsScreenState extends State<OperationsScreen>
             child: const Text('Escribir mensaje privado'),
           ),
           for (final m in model.rows('private_messages'))
-            ListTile(
-              title: Text('${m['body']}'),
-              subtitle: Text(
-                m['author_id'] == widget.member.userId
-                    ? 'Para ${person(m['recipient_id'] as String)} · ${m['created_at']}'
-                    : 'De ${person(m['author_id'] as String)} · ${m['created_at']}',
+            VetCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: VetIconBox(
+                  icon: Icons.lock_outline,
+                  size: 36,
+                  accent: Theme.of(context).colorScheme.tertiary,
+                ),
+                title: Text('${m['body']}'),
+                subtitle: Text(
+                  m['author_id'] == widget.member.userId
+                      ? 'Para ${person(m['recipient_id'] as String)} · ${m['created_at']}'
+                      : 'De ${person(m['author_id'] as String)} · ${m['created_at']}',
+                ),
               ),
             ),
         ],
