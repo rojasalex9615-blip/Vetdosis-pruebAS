@@ -3238,29 +3238,29 @@ class CoreShell extends StatelessWidget {
   List<Widget> settings(BuildContext context) {
     final theme = Theme.of(context);
     return [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const AccentIcon(VetIcons.sliders, size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Ajustes', style: theme.textTheme.headlineMedium),
-                const SizedBox(height: 4),
-                Text(
-                  'Personaliza la interfaz visual, gestiona tu cuenta y configura tus herramientas.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+      GlassSurface(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const AccentIcon(VetIcons.sliders, size: 28),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Ajustes', style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Personaliza la apariencia, tu cuenta y tus herramientas.',
+                    style: theme.textTheme.bodyMedium,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 16),
       const AssistantPreferences(),
       if (canCustomizeDashboard) ...[
         VetCard(
@@ -3280,7 +3280,7 @@ class CoreShell extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(VetIcons.palette, size: 20, color: VetColors.violet),
+                const AccentIcon(VetIcons.palette, size: 22),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -3313,7 +3313,7 @@ class CoreShell extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            Text('Elige tu tema', style: theme.textTheme.titleLarge),
+            Text('Elige tu tema', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -3322,7 +3322,17 @@ class CoreShell extends StatelessWidget {
                 for (var index = 0; index < paletteNames.length; index++)
                   glowChip(
                     ChoiceChip(
-                      label: Text(paletteNames[index]),
+                      showCheckmark: false,
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(paletteNames[index]),
+                          if (model.settings.palette == index) ...[
+                            const SizedBox(width: 6),
+                            const Icon(Icons.check_rounded, size: 18),
+                          ],
+                        ],
+                      ),
                       avatar: CircleAvatar(
                         backgroundColor: paletteColors[index],
                         radius: 8,
@@ -3374,7 +3384,7 @@ class CoreShell extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(VetIcons.paw, size: 20, color: VetColors.mint),
+                const AccentIcon(VetIcons.paw, size: 22),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

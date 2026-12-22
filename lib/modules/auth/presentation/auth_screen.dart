@@ -640,74 +640,66 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     const SizedBox(height: 8),
                   ],
                   for (final member in model.memberships) ...[
-                    VetCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      child: InkWell(
-                        onTap: model.busy
-                            ? null
-                            : () => model.selectClinic(member),
-                        borderRadius: BorderRadius.circular(16),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color:
-                                    (model.active == member
-                                            ? VetColors.success
-                                            : theme.colorScheme.primary)
-                                        .withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
+                    Semantics(
+                      selected: model.active == member,
+                      child: VetCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        child: InkWell(
+                          onTap: model.busy
+                              ? null
+                              : () => model.selectClinic(member),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Row(
+                            children: [
+                              AccentIcon(
                                 member.isPersonal
                                     ? VetIcons.userCircle
                                     : VetIcons.hospital,
+                                enabled: model.active == member,
                                 color: model.active == member
-                                    ? VetColors.success
-                                    : theme.colorScheme.primary,
-                                size: 22,
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurfaceVariant,
+                                size: 26,
                               ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    member.displayName,
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    member.isPersonal
-                                        ? 'Pacientes y dosis propios, sin equipo'
-                                        : member.role.label,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      member.displayName,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      member.isPersonal
+                                          ? 'Pacientes y dosis propios, sin equipo'
+                                          : member.role.label,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            if (model.active == member) ...[
-                              const VetStatusBadge(
-                                label: 'Activa',
-                                kind: VetBadgeKind.success,
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(
-                                VetIcons.checkCircle,
-                                color: VetColors.success,
-                                size: 20,
-                              ),
+                              if (model.active == member)
+                                const VetStatusBadge(
+                                  label: 'Activa',
+                                  kind: VetBadgeKind.success,
+                                )
+                              else
+                                const Icon(VetIcons.chevronRight, size: 18),
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
