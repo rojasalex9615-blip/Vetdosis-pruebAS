@@ -61,7 +61,7 @@ class HomeSurface extends StatelessWidget {
     return AccentGlow(
       color: finish == null ? theme.colorScheme.primary : accent!,
       enabled: selected || finish != null,
-      emphasis: glassPanel || selected ? .65 : .42,
+      emphasis: glassPanel || selected ? .65 : (dark ? .07 : .42),
       radius: 24,
       child: Container(
         decoration: BoxDecoration(

@@ -69,11 +69,11 @@ VetAccentSurfaceStyle? vetAccentSurfaceStyle(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        tint(accent, dark ? .20 : .19),
-        tint(panel ? VetColors.brandLilac : accent, dark ? .10 : .08),
+        tint(accent, dark ? (panel ? .20 : .045) : .19),
+        tint(panel ? VetColors.brandLilac : accent, dark ? (panel ? .10 : .015) : .08),
       ],
     ),
-    accent.withValues(alpha: dark ? .53 : .32),
+    accent.withValues(alpha: dark ? (panel ? .53 : .08) : .32),
   );
 }
 
@@ -173,7 +173,7 @@ class VetCard extends StatelessWidget {
         : AccentGlow(
             color: accent!,
             radius: radius,
-            emphasis: .42,
+            emphasis: dark ? .07 : .42,
             child: card,
           );
   }
@@ -279,6 +279,20 @@ class VetStatusBadge extends StatelessWidget {
   }
 }
 
+/// Luz concentrada en el glifo, dentro del halo exterior de la placa.
+List<Shadow>? _glyphGlow(BuildContext context, Color accent) {
+  final theme = Theme.of(context);
+  if (theme.brightness != Brightness.dark ||
+      theme.extension<AccentGlowStyle>()?.enabled != true) {
+    return null;
+  }
+  final light = vividAccent(accent);
+  return [
+    Shadow(color: light.withValues(alpha: .58), blurRadius: 5),
+    Shadow(color: light.withValues(alpha: .38), blurRadius: 14),
+  ];
+}
+
 class VetModuleTile extends StatelessWidget {
   const VetModuleTile({
     super.key,
@@ -354,6 +368,7 @@ class VetModuleTile extends StatelessWidget {
                     ),
                     child: Icon(
                       icon,
+                      shadows: onTap == null ? null : _glyphGlow(context, accent),
                       color: _pastelNeuIcon(context)
                           ? _pastelIconInk(accent, _iconPlate(context))
                           : highContrastIcon
@@ -523,7 +538,12 @@ class VetIconBox extends StatelessWidget {
           color: plate,
           borderRadius: BorderRadius.circular(size * .32),
         ),
-        child: Icon(icon, color: vivid, size: size * .52),
+        child: Icon(
+          icon,
+          color: vivid,
+          size: size * .52,
+          shadows: _glyphGlow(context, accent),
+        ),
       ),
     );
   }

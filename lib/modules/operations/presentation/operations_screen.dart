@@ -209,7 +209,7 @@ class _OperationsScreenState extends State<OperationsScreen>
               children: [
                 Text(
                   'LMXJVSD'[date.weekday - 1],
-                  style: TextStyle(fontSize: 11, color: ink),
+                  style: TextStyle(fontSize: 12, color: ink),
                 ),
                 Text(
                   '${date.day}',
