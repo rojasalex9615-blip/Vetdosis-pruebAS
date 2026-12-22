@@ -105,36 +105,41 @@ class _HospitalScreenState extends State<HospitalScreen> {
         .length;
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: urgent > 0 ? colors.errorContainer : colors.secondaryContainer,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Icon(
-                urgent > 0 ? Icons.alarm_on_rounded : Icons.schedule_rounded,
-                color: urgent > 0
-                    ? colors.onErrorContainer
-                    : colors.onSecondaryContainer,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  [
-                    'Pendientes del día: ${pending.length}',
-                    if (urgent > 0) 'Con aviso activo: $urgent',
-                  ].join(' · '),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: urgent > 0
-                        ? colors.onErrorContainer
-                        : colors.onSecondaryContainer,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: AccentGlow(
+        color: colors.error,
+        enabled: urgent > 0,
+        radius: 14,
+        child: Material(
+          color: urgent > 0 ? colors.errorContainer : colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Icon(
+                  urgent > 0 ? Icons.alarm_on_rounded : Icons.schedule_rounded,
+                  color: urgent > 0
+                      ? colors.onErrorContainer
+                      : colors.onSecondaryContainer,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    [
+                      'Pendientes del día: ${pending.length}',
+                      if (urgent > 0) 'Con aviso activo: $urgent',
+                    ].join(' · '),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: urgent > 0
+                          ? colors.onErrorContainer
+                          : colors.onSecondaryContainer,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1046,6 +1051,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
           ),
           Wrap(
             key: viewStart,
+            runSpacing: 4,
             spacing: 8,
             children: [
               for (final option in const [
@@ -1153,7 +1159,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
               NeuHeaderCard(
                 key: ValueKey(stay.id),
                 title: 'Jaula ${stay.cageLabel} · ${stay.patientName}',
-                icon: VetIcons.paw,
+                icon: staySpeciesIcon(stay),
                 color: sectionAccent('Hospitalización'),
                 child: Padding(
                   padding: const EdgeInsets.all(16),

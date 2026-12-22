@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/hospital/domain/hospital_models.dart';
 import 'package:vetdosis_pro/modules/hospital/presentation/cage_board.dart';
+import 'package:vetdosis_pro/modules/hospital/domain/hospital_isolation.dart';
 import 'hospital_test.dart' show stay, task, noon;
 
 void main() {
@@ -43,7 +44,21 @@ void main() {
             body: SingleChildScrollView(
               child: CageBoard(
                 stays: stays,
-                snapshot: HospitalSnapshot(stays, tasks),
+                snapshot: HospitalSnapshot(
+                  stays,
+                  tasks,
+                  isolations: [
+                    HospitalIsolation(
+                      stayId: second.id,
+                      active: true,
+                      reference: 'demo',
+                      steps: [],
+                      reason: 'demo',
+                      changedBy: 'test',
+                      changedAt: noon,
+                    ),
+                  ],
+                ),
                 pending: {stays.first.id: tasks},
                 now: noon,
                 onOpen: (stay) => opened = stay,
@@ -57,6 +72,13 @@ void main() {
       expect(find.text('Por atender: 1'), findsOneWidget);
       expect(find.text('Pospuestas: 1'), findsOneWidget);
       expect(find.textContaining('Próxima tarea:'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('stay-b')),
+          matching: find.text('AISLAMIENTO'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Sin asignar'), findsOneWidget);
       final first = tester.getTopLeft(
         find.byKey(const ValueKey('stay-stay-a')),

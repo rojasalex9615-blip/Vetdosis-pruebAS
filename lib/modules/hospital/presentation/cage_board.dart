@@ -1,7 +1,13 @@
+import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/accent_glow.dart';
+import '../../../vet_ui/vet_components.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/species_icons.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../domain/hospital_models.dart';
+
+IconData staySpeciesIcon(HospitalStay stay) =>
+    indicatedSpeciesIcons([stay.species]).firstOrNull?.$2 ?? VetIcons.paw;
 
 /// One tile per visible stay. A missing stay is not evidence of an empty cage.
 class CageBoard extends StatelessWidget {
@@ -41,12 +47,32 @@ class CageBoard extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Estancias activas · ${stays.length}',
-              style: Theme.of(context).textTheme.titleMedium,
+            GlassSurface(
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.grid_view_rounded,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Estancias activas · ${stays.length}',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          'Pendientes de la fecha seleccionada · hora local',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 4),
-            const Text('Pendientes de la fecha seleccionada · hora local'),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -94,77 +120,125 @@ class CageBoard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final alert = urgent > 0 || isolation || cleaning;
-    final accent = alert ? colors.error : colors.primary;
+    final accent = alert
+        ? colors.error
+        : tasks.isEmpty
+        ? colors.onSurfaceVariant
+        : colors.primary;
     final name = stay.cage.trim().isEmpty
         ? 'Sin asignar'
         : 'Jaula ${stay.cageLabel}';
-    return Material(
-      color: colors.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: accent.withValues(alpha: alert ? .7 : .3)),
-      ),
-      clipBehavior: Clip.antiAlias,
+    Widget line(IconData icon, String text, {bool warning = false}) {
+      final ink = warning ? colors.onErrorContainer : colors.onSurface;
+      return Row(
+        children: [
+          Icon(icon, size: 18, color: warning ? ink : colors.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: ink,
+                fontWeight: warning ? FontWeight.bold : FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return VetCard(
+      padding: EdgeInsets.zero,
       child: InkWell(
         key: ValueKey('stay-${stay.id}'),
         onTap: () => onOpen(stay),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              color: accent.withValues(alpha: .09),
-              padding: const EdgeInsets.all(14),
-              child: Row(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
-                  Icon(
-                    indicatedSpeciesIcons([stay.species]).firstOrNull?.$2 ??
-                        VetIcons.paw,
+                  AccentGlow(
                     color: accent,
+                    enabled: alert,
+                    child: CircleAvatar(
+                      radius: 22,
+                      backgroundColor: accent.withValues(alpha: .11),
+                      child: Icon(staySpeciesIcon(stay), color: accent),
+                    ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: Text(name, style: theme.textTheme.titleMedium),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          stay.patientName,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        Text(stay.species, style: theme.textTheme.bodyMedium),
+                      ],
+                    ),
                   ),
                   const Icon(Icons.chevron_right_rounded),
                 ],
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(stay.patientName, style: theme.textTheme.titleLarge),
-                  Text(stay.species),
-                  if (alert) ...[
-                    const SizedBox(height: 8),
-                    for (final label in [
-                      if (isolation) 'AISLAMIENTO',
-                      if (cleaning) 'Área expuesta: desinfectar al desocupar',
-                      if (urgent > 0) 'Por atender: $urgent',
-                    ])
-                      Text(
-                        label,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: colors.error,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                  ],
-                  const Divider(height: 24),
-                  Text(
-                    'Pendientes: ${tasks.length}',
-                    style: theme.textTheme.titleSmall,
+              if (alert) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.errorContainer,
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  if (paused > 0) Text('Pospuestas: $paused'),
+                  child: Column(
+                    spacing: 6,
+                    children: [
+                      if (isolation)
+                        line(
+                          Icons.shield_outlined,
+                          'AISLAMIENTO',
+                          warning: true,
+                        ),
+                      if (cleaning)
+                        line(
+                          Icons.cleaning_services_outlined,
+                          'Área expuesta: desinfectar al desocupar',
+                          warning: true,
+                        ),
+                      if (urgent > 0)
+                        line(
+                          Icons.alarm_rounded,
+                          'Por atender: $urgent',
+                          warning: true,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              const Divider(height: 22),
+              Column(
+                spacing: 6,
+                children: [
+                  line(Icons.checklist_rounded, 'Pendientes: ${tasks.length}'),
+                  if (paused > 0)
+                    line(Icons.snooze_rounded, 'Pospuestas: $paused'),
                   if (upcoming.isNotEmpty)
-                    Text(
+                    line(
+                      Icons.schedule_rounded,
                       'Próxima tarea: ${TimeOfDay.fromDateTime(upcoming.first.dueAt.toLocal()).format(context)}',
                     ),
                 ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
