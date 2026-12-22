@@ -1,3 +1,5 @@
+import '../../../core/widgets/glass_surface.dart';
+import 'medication_identity.dart';
 import 'package:flutter/material.dart';
 
 import '../../../vet_ui/vet_icons.dart';
@@ -120,8 +122,11 @@ class _VademecumDrugViewState extends State<VademecumDrugView> {
             child: VetCard(
               padding: EdgeInsets.zero,
               child: ListTile(
-                leading: const VetIconBox(icon: VetIcons.pills, size: 38),
-                title: Text(ingredient.name),
+                leading: const MedicationIcon(),
+                title: Text(
+                  ingredient.name,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 subtitle: Text(_marcas(ingredient)),
                 isThreeLine: true,
                 trailing: const Icon(VetIcons.chevronRight),
@@ -290,14 +295,23 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
           onChanged: _cambiarEspecie,
         ),
         const SizedBox(height: 8),
-        Text(
-          '${all.length} productos comerciales · ${filtered.length} pautas',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const Text(
-          'Consulta por nombre comercial: qué contiene la marca y qué pautas '
-          'indica el fabricante. El texto literal manda; la calculadora de '
-          'empaque solo precarga reglas proporcionales.',
+        GlassSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${all.length} productos comerciales · ${filtered.length} pautas',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Consulta por nombre comercial: qué contiene la marca y qué pautas '
+                'indica el fabricante. El texto literal manda; la calculadora de '
+                'empaque solo precarga reglas proporcionales.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         if (needle.isEmpty && all.isNotEmpty)
@@ -316,11 +330,11 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const VetIconBox(
-                      icon: VetIcons.medicineBottle,
-                      size: 38,
+                    leading: const MedicationIcon(commercial: true),
+                    title: Text(
+                      group.name,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    title: Text(group.name),
                     subtitle: Text(
                       '${group.manufacturer}\n'
                       '${group.pautas.length} pauta(s) · '

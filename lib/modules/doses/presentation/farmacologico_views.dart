@@ -1,3 +1,5 @@
+import '../../../core/widgets/glass_surface.dart';
+import 'medication_identity.dart';
 import '../../../core/widgets/species_icons.dart';
 import '../../../vet_ui/vet_components.dart';
 import 'rapid_documented_dose_screen.dart';
@@ -138,14 +140,23 @@ class _VademecumFarmacologicoViewState
           onChanged: _cambiarEspecie,
         ),
         const SizedBox(height: 8),
-        Text(
-          '${principios.length} principios activos · $totalPautas pautas',
-          style: theme.textTheme.titleMedium,
-        ),
-        const Text(
-          'Cada pauta indica su autor, edición y página. Las marcas que '
-          'aparecen en la ficha sirven para reconocer el producto; la dosis '
-          'sale siempre de la pauta, no de la presentación comercial.',
+        GlassSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${principios.length == 1 ? '1 principio activo' : '${principios.length} principios activos'} · ${totalPautas == 1 ? '1 pauta' : '$totalPautas pautas'}',
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Cada pauta indica su autor, edición y página. Las marcas que '
+                'aparecen en la ficha sirven para reconocer el producto; la dosis '
+                'sale siempre de la pauta, no de la presentación comercial.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
         if (widget.onOpenDrugCalculator != null) ...[
           const SizedBox(height: 8),
@@ -239,7 +250,7 @@ class _PrincipioCard extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(16) > 20;
     final especies = {for (final p in pautas) ...p.especies}.toList()..sort();
     final detalle = [
-      '${pautas.length} pauta(s)',
+      pautas.length == 1 ? '1 pauta' : '${pautas.length} pautas',
       if (especies.isNotEmpty) especies.join(', '),
       if (marcas.isNotEmpty) '${marcas.length} marca(s)',
     ].join(' · ');
@@ -248,8 +259,11 @@ class _PrincipioCard extends StatelessWidget {
       child: VetCard(
         padding: EdgeInsets.zero,
         child: ListTile(
-          leading: const VetIconBox(icon: VetIcons.pills, size: 38),
-          title: Text(principio.nombre),
+          leading: const MedicationIcon(),
+          title: Text(
+            principio.nombre,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -326,10 +340,16 @@ class PrincipioActivoScreen extends StatelessWidget {
               child: Text('Este principio no tiene pautas cargadas.'),
             ),
           for (final especie in especies) ...[
-            SpeciesIcons(species: [especie]),
             Padding(
               padding: const EdgeInsets.only(top: 16, bottom: 4),
-              child: Text(especie, style: theme.textTheme.titleSmall),
+              child: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SpeciesIcons(species: [especie]),
+                  Text(especie, style: theme.textTheme.titleMedium),
+                ],
+              ),
             ),
             for (final pauta in porEspecie[especie]!)
               _PautaCard(
@@ -394,7 +414,12 @@ class _PautaCard extends StatelessWidget {
             if (pauta.indicacion.isNotEmpty)
               Text(pauta.indicacion, style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
-            Text(pauta.dosisTexto, style: theme.textTheme.headlineSmall),
+            PublishedDosePanel(
+              child: Text(
+                pauta.dosisTexto,
+                style: theme.textTheme.headlineSmall,
+              ),
+            ),
             if (pauta.unidadOriginal == null ||
                 pauta.unidadOriginal!.trim().isEmpty)
               Text(
@@ -413,18 +438,10 @@ class _PautaCard extends StatelessWidget {
                 pauta.contraindicaciones!.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  'Precauciones: ${pauta.contraindicaciones}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-            if (onCalculate != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: FilledButton.icon(
-                  icon: const Icon(VetIcons.calculator),
-                  label: const Text('Calcular dosis'),
-                  onPressed: onCalculate,
+                child: VetNotice(
+                  icon: VetIcons.alertOctagon,
+                  kind: VetBadgeKind.warning,
+                  text: 'Precauciones: ${pauta.contraindicaciones}',
                 ),
               ),
             if (!pauta.calculable)
@@ -450,6 +467,15 @@ class _PautaCard extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            if (onCalculate != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: FilledButton.icon(
+                  icon: const Icon(VetIcons.calculator),
+                  label: const Text('Calcular dosis'),
+                  onPressed: onCalculate,
+                ),
+              ),
           ],
         ),
       ),
