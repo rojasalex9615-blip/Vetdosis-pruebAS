@@ -196,6 +196,8 @@ class VetActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final branded = style == VetActionStyle.primary &&
+        Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true;
     final (background, foreground) = switch (style) {
       VetActionStyle.primary => (colors.primary, colors.onPrimary),
       VetActionStyle.secondary => (
@@ -212,11 +214,11 @@ class VetActionButton extends StatelessWidget {
       child: FilledButton(
         onPressed: loading ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: background,
-          backgroundBuilder: plainButtonLayer,
+          backgroundColor: branded ? null : background,
+          backgroundBuilder: branded ? null : plainButtonLayer,
           elevation: 0,
           shadowColor: Colors.transparent,
-          foregroundColor: foreground,
+          foregroundColor: branded ? null : foreground,
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: const StadiumBorder(),
@@ -277,6 +279,28 @@ class VetStatusBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Luz dentro de la placa, limitada por el contraste con el símbolo.
+RadialGradient? iconPlateGlow(BuildContext context, Color plate, Color ink) {
+  final theme = Theme.of(context);
+  if (theme.brightness != Brightness.dark ||
+      theme.extension<AccentGlowStyle>()?.enabled != true) {
+    return null;
+  }
+  var strength = .32;
+  while (strength > .01) {
+    final center = Color.lerp(plate, ink, strength)!;
+    if (contrastRatio(ink, center) >= 3) {
+      return RadialGradient(
+        radius: .68,
+        colors: [center, Color.lerp(plate, center, .68)!, plate],
+        stops: const [0, .48, 1],
+      );
+    }
+    strength *= .8;
+  }
+  return null;
 }
 
 /// Luz concentrada en el glifo, dentro del halo exterior de la placa.
@@ -346,6 +370,15 @@ class VetModuleTile extends StatelessWidget {
                       color: highContrastIcon || _pastelNeuIcon(context)
                           ? _iconPlate(context)
                           : accent.withValues(alpha: .15),
+                      gradient: onTap == null
+                          ? null
+                          : iconPlateGlow(
+                              context,
+                              _iconPlate(context),
+                              highContrastIcon
+                                  ? readableOn(vividAccent(accent), _iconPlate(context))
+                                  : vividAccent(accent),
+                            ),
                       borderRadius: BorderRadius.circular(14),
                       // Neu ya pinta su halo en AccentGlow. No sumar otro
                       // resplandor fijo que haga el claro tan fuerte como el
@@ -536,6 +569,7 @@ class VetIconBox extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           color: plate,
+          gradient: iconPlateGlow(context, plate, vivid),
           borderRadius: BorderRadius.circular(size * .32),
         ),
         child: Icon(

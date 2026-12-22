@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_pastels.dart';
 import 'cage_board.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../data/hospital_draft_store.dart';
@@ -876,6 +877,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 label: const Text('Ingresar paciente'),
               );
               final refresh = OutlinedButton.icon(
+                style: ActionPastel.sky.inTheme(context),
                 onPressed: model.busy ? null : () => model.refresh(),
                 icon: const Icon(VetIcons.refresh),
                 label: const Text('Actualizar hoja'),
@@ -910,6 +912,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
               children: [
                 if (widget.alerts.backend.supported) ...[
                   OutlinedButton.icon(
+                    style: ActionPastel.peach.inTheme(context),
                     onPressed: () async {
                       await widget.alerts.enable();
                       await model.refresh();
@@ -930,6 +933,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 if (model.snapshot.automationEnabled &&
                     widget.repository is HospitalAutomationRepository) ...[
                   OutlinedButton.icon(
+                    style: ActionPastel.lilac.inTheme(context),
                     onPressed: model.busy ? null : () => automation(null),
                     icon: const Icon(VetIcons.checklist, size: 16),
                     label: const Text('Órdenes diarias'),
@@ -939,6 +943,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 if (model.snapshot.isolationEnabled &&
                     widget.repository is HospitalIsolationRepository) ...[
                   OutlinedButton.icon(
+                    style: ActionPastel.mint.inTheme(context),
                     onPressed: model.busy
                         ? null
                         : () => isolationActions.history(context, null),
@@ -950,6 +955,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 if (model.snapshot.careResultsEnabled &&
                     widget.repository is HospitalCareResultRepository) ...[
                   OutlinedButton.icon(
+                    style: ActionPastel.sky.inTheme(context),
                     onPressed: model.busy ? null : () => careResults(null),
                     icon: const Icon(VetIcons.history, size: 16),
                     label: const Text('Historial de cuidados'),
@@ -959,6 +965,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 if (widget.repository is HospitalHistoryRepository &&
                     model.snapshot.permissions?['hospital.read'] == true) ...[
                   OutlinedButton.icon(
+                    style: ActionPastel.lilac.inTheme(context),
                     onPressed: model.busy
                         ? null
                         : () => Navigator.push(

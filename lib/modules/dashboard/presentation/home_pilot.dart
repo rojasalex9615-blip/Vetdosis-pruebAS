@@ -483,6 +483,7 @@ class HomeSummary extends StatelessWidget {
                               // cuadrado que de verdad tiene detras.
                               final placa = _metricSurface(context);
                               final caja = composite(metric.$4, .18, placa);
+                              final ink = readableOn(metric.$4, caja);
                               return AccentGlow(
                                 color: metric.$4,
                                 radius: 13,
@@ -492,11 +493,12 @@ class HomeSummary extends StatelessWidget {
                                   height: 40,
                                   decoration: BoxDecoration(
                                     color: caja,
+                                    gradient: iconPlateGlow(context, caja, ink),
                                     borderRadius: BorderRadius.circular(13),
                                   ),
                                   child: Icon(
                                     metric.$3,
-                                    color: readableOn(metric.$4, caja),
+                                    color: ink,
                                     size: 22,
                                   ),
                                 ),

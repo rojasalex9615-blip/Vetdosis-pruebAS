@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_pastels.dart';
 import '../../../core/widgets/neu_header_card.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../../core/widgets/app_heading_scope.dart';
@@ -338,6 +339,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                     label: const Text('Nuevo paciente'),
                   ),
                 OutlinedButton.icon(
+                  style: ActionPastel.sky.inTheme(context),
                   onPressed: model.busy
                       ? null
                       : () async {
@@ -730,6 +732,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                 WeightChart(events: model.events),
                 if (model.access.canAdd(EventKind.soap))
                   OutlinedButton.icon(
+                    style: ActionPastel.lilac.inTheme(context),
                     onPressed: model.busy
                         ? null
                         : () => add(EventKind.soap, history: true),
@@ -761,6 +764,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                 PreventiveBooklet(events: model.events),
                 if (widget.repository is PreventiveRepository)
                   OutlinedButton.icon(
+                    style: ActionPastel.mint.inTheme(context),
                     icon: const Icon(VetIcons.book),
                     label: const Text(
                       'Abrir carnet · comprobantes y próximas citas',
@@ -790,6 +794,7 @@ class _PatientsScreenState extends State<PatientsScreen>
               if (tab == _RecordTab.lab) ...[
                 if (widget.onOpenLab != null)
                   OutlinedButton.icon(
+                    style: ActionPastel.lilac.inTheme(context),
                     icon: const Icon(Icons.science_outlined),
                     label: const Text('Analíticas de laboratorio'),
                     onPressed: model.busy
@@ -803,6 +808,7 @@ class _PatientsScreenState extends State<PatientsScreen>
               if (tab == _RecordTab.treatment) ...[
                 if (widget.onOpenMedicationRegister != null)
                   OutlinedButton.icon(
+                    style: ActionPastel.mint.inTheme(context),
                     icon: const Icon(VetIcons.medicineBottle),
                     label: const Text('Registro de medicación / Grupo I'),
                     onPressed: model.busy
@@ -811,6 +817,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                   ),
                 if (widget.onOpenDoseCalculations != null)
                   OutlinedButton.icon(
+                    style: ActionPastel.sky.inTheme(context),
                     icon: const Icon(VetIcons.calculator),
                     label: const Text('Dosis e historial de cálculos'),
                     onPressed: model.busy
@@ -865,6 +872,13 @@ class _PatientsScreenState extends State<PatientsScreen>
                               vertical: 8,
                             ),
                             tapTargetSize: MaterialTapTargetSize.padded,
+                          ).merge(
+                            switch (kind) {
+                              EventKind.weight => ActionPastel.mint,
+                              EventKind.allergy => ActionPastel.peach,
+                              EventKind.preventive => ActionPastel.lilac,
+                              _ => ActionPastel.sky,
+                            }.inTheme(context),
                           ),
                           onPressed: model.busy ? null : () => add(kind),
                           child: Text('Agregar ${kind.label.toLowerCase()}'),

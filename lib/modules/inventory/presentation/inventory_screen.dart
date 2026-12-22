@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_pastels.dart';
 import 'cash_summary.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../../core/widgets/app_heading_scope.dart';
@@ -1292,14 +1293,17 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   alignment: WrapAlignment.center,
                   children: [
                     OutlinedButton(
+                      style: ActionPastel.mint.inTheme(context),
                       onPressed: model.canMoveCash ? cashMove : null,
                       child: const Text('Ingreso / retiro / gasto'),
                     ),
                     OutlinedButton(
+                      style: ActionPastel.sky.inTheme(context),
                       onPressed: () => cut(model.ownShift!['id']),
                       child: const Text('Revisar corte actual'),
                     ),
                     OutlinedButton(
+                      style: ActionPastel.lilac.inTheme(context),
                       onPressed: model.canCollect ? closeShift : null,
                       child: const Text('Contar y cerrar turno'),
                     ),
@@ -1307,6 +1311,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         model.canCollect &&
                         model.canReadFinance)
                       OutlinedButton(
+                        style: ActionPastel.peach.inTheme(context),
                         onPressed: creditAccounts,
                         child: const Text('Cuentas y abonos'),
                       ),

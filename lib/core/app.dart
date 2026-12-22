@@ -27,6 +27,7 @@ import '../modules/hospital/presentation/hospital_calculation_access.dart';
 import '../modules/about/presentation/app_info_screen.dart';
 import 'widgets/accent_glow.dart';
 import 'widgets/brand_gradient.dart';
+import 'widgets/action_pastels.dart';
 import 'widgets/glass_surface.dart';
 import 'widgets/contrast.dart';
 import 'widgets/screen_title.dart';
@@ -562,13 +563,9 @@ class VetDosisApp extends StatelessWidget {
       // teclado o con mando.
       outlinedButtonTheme: neumorphic
           ? OutlinedButtonThemeData(
-              style: neuButtonStyle(dark, base: neuRaised(dark, surface))
-                  .copyWith(
-                    side: WidgetStateProperty.resolveWith(_neuSide(primary)),
-                    backgroundColor: WidgetStatePropertyAll(
-                      neuRaised(dark, surface),
-                    ),
-                  ),
+              style: ActionPastel.sky.style(dark).copyWith(
+                side: WidgetStateProperty.resolveWith(_neuSide(primary)),
+              ),
             )
           : null,
       // Los botones de linea y los chips llevaban un borde gris fijo que los
