@@ -1,3 +1,5 @@
+import '../../../core/widgets/accent_glow.dart';
+import '../../../core/widgets/contrast.dart';
 import '../../doses/presentation/commercial_package_dose_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -39,6 +41,7 @@ class SectionMenu extends StatefulWidget {
     this.experience,
     this.onAccount,
     this.initialGroup,
+    this.currentPage,
     this.workAreas = defaultWorkAreas,
     this.includeAdmin = true,
     this.hideWorkAreaGroups = false,
@@ -49,6 +52,7 @@ class SectionMenu extends StatefulWidget {
   final ClinicExperience? experience;
   final VoidCallback? onAccount;
   final String? initialGroup;
+  final String? currentPage;
   final Set<String> workAreas;
   final bool includeAdmin;
   final bool hideWorkAreaGroups;
@@ -61,6 +65,17 @@ class _SectionMenuState extends State<SectionMenu> {
   @override
   Widget build(BuildContext context) {
     final filtered = <SectionGroup>[];
+    final colors = Theme.of(context).colorScheme;
+    Color groupColor(SectionGroup group) {
+      final index = sectionGroups.indexWhere(
+        (item) => item.title == group.title,
+      );
+      return readableOn(
+        _groupAccents[index % _groupAccents.length],
+        colors.surface,
+      );
+    }
+
     for (final group in sectionGroups) {
       // Producción animal y Exóticos ya se eligen arriba, en el Área de
       // trabajo del cajón: repetirlos aquí como grupos de sección confunde.
@@ -122,7 +137,7 @@ class _SectionMenuState extends State<SectionMenu> {
             text: 'No hay secciones disponibles para esa búsqueda.',
             icon: VetIcons.searchOff,
           ),
-        for (final (index, group) in filtered.indexed)
+        for (final group in filtered)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: VetCard(
@@ -133,16 +148,20 @@ class _SectionMenuState extends State<SectionMenu> {
                 ).copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   key: ValueKey((group.title, query, widget.initialGroup)),
-                  leading: VetIconBox(
-                    icon: sectionGroupIcon(group.title),
-                    accent: _groupAccents[index % _groupAccents.length],
+                  leading: AccentIcon(
+                    sectionGroupIcon(group.title),
+                    size: 26,
+                    color: groupColor(group),
+                    enabled: group.pages.contains(widget.currentPage),
                   ),
                   title: Text(
                     group.title,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   subtitle: Text(
-                    '${group.pages.length + group.planned.length} secciones',
+                    group.pages.contains(widget.currentPage)
+                        ? 'En uso · ${widget.currentPage}'
+                        : '${group.pages.length + group.planned.length} secciones',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   initiallyExpanded:
@@ -164,21 +183,25 @@ class _SectionMenuState extends State<SectionMenu> {
                       ),
                     for (final page in group.pages)
                       ListTile(
+                        selected: widget.currentPage == page,
+                        selectedTileColor: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: .12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        // Solo el icono coloreado, sin el cuadro tintado:
-                        // los principales (del grupo) conservan su VetIconBox.
                         leading: Icon(
                           sectionIcon(page),
-                          color: _groupAccents[index % _groupAccents.length],
+                          color: groupColor(group),
                           size: 24,
                         ),
                         title: Text(page),
-                        trailing: const Icon(
-                          VetIcons.chevronRight,
-                          color: VetColors.muted,
-                        ),
+                        trailing: widget.currentPage == page
+                            ? const Icon(Icons.check_rounded)
+                            : const Icon(
+                                VetIcons.chevronRight,
+                                color: VetColors.muted,
+                              ),
                         onTap: page == 'Mi cuenta y clínicas'
                             ? widget.onAccount
                             : () => widget.onNavigate(page),

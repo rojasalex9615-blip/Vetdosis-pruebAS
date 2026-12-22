@@ -1468,7 +1468,8 @@ class CoreShell extends StatelessWidget {
         _compactHeader(context) ||
         (shortcut != null && MediaQuery.sizeOf(context).width < 460);
     final bar = NavigationBar(
-      height: neu ? 72 : null,
+      height: neu ? (compact ? 60 : 72) : null,
+      indicatorColor: neu ? Theme.of(context).colorScheme.primary : null,
       backgroundColor: neu ? Colors.transparent : null,
       surfaceTintColor: neu ? Colors.transparent : null,
       elevation: neu ? 0 : null,
@@ -1481,15 +1482,10 @@ class CoreShell extends StatelessWidget {
         for (final entry in destinations)
           NavigationDestination(
             icon: Icon(entry.$2),
-            selectedIcon:
-                Theme.of(context).extension<WorkspaceStyle>()?.neumorphic ==
-                    true
-                ? AccentIcon(
-                    entry.$2,
-                    color: Theme.of(context).colorScheme.primary,
-                    emphasis: .75,
-                  )
-                : Icon(entry.$2),
+            selectedIcon: Icon(
+              entry.$2,
+              color: neu ? Theme.of(context).colorScheme.onPrimary : null,
+            ),
             // «Asistente IA» no cabe en el hueco de 72 px de un telefono y
             // se recortaba contra el borde de la pantalla. El destino es el
             // mismo; solo cambia la etiqueta visible, y el tooltip conserva
@@ -2024,35 +2020,57 @@ class CoreShell extends StatelessWidget {
                     openPendingCenter(context);
                   },
                 )),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text('Área de trabajo'),
-              ),
-              for (final branch in ClinicalBranch.values.where(
-                (b) => b != ClinicalBranch.management && branchEnabled(b),
-              ))
-                ListTile(
-                  leading: Icon(branch.icon),
-                  title: Text(branch.label),
-                  selected: selectedBranch == branch,
-                  onTap: () {
-                    Navigator.pop(context);
-                    model.selectBranch(branch);
-                  },
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+                child: GlassSurface(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                        child: Text(
+                          'Área de trabajo',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      for (final branch in ClinicalBranch.values.where(branchEnabled))
+                        ListTile(
+                          dense: true,
+                          minTileHeight: 48,
+                          minLeadingWidth: 24,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          leading: AccentIcon(
+                            branch.icon,
+                            enabled: selectedBranch == branch,
+                            color: selectedBranch == branch
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                          title: Text(branch.label),
+                          selected: selectedBranch == branch,
+                          selectedTileColor: Theme.of(context)
+                              .colorScheme.primary.withValues(alpha: .12),
+                          trailing: selectedBranch == branch
+                              ? const Icon(Icons.check_rounded)
+                              : null,
+                          onTap: () {
+                            Navigator.pop(context);
+                            model.selectBranch(branch);
+                          },
+                        ),
+                    ],
+                  ),
                 ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(VetIcons.clinic),
-                title: const Text('Gestión clínica'),
-                onTap: () {
-                  Navigator.pop(context);
-                  model.selectBranch(ClinicalBranch.management);
-                },
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: SectionMenu(
                   hideWorkAreaGroups: true,
+                  currentPage: model.screen,
                   member: auth?.active,
                   access: moduleAccess,
                   experience: experience,
