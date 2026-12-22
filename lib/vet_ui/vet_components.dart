@@ -288,7 +288,7 @@ RadialGradient? iconPlateGlow(BuildContext context, Color plate, Color ink) {
       theme.extension<AccentGlowStyle>()?.enabled != true) {
     return null;
   }
-  var strength = .32;
+  var strength = .25;
   while (strength > .01) {
     final center = Color.lerp(plate, ink, strength)!;
     if (contrastRatio(ink, center) >= 3) {
@@ -312,8 +312,8 @@ List<Shadow>? _glyphGlow(BuildContext context, Color accent) {
   }
   final light = vividAccent(accent);
   return [
-    Shadow(color: light.withValues(alpha: .58), blurRadius: 5),
-    Shadow(color: light.withValues(alpha: .38), blurRadius: 14),
+    Shadow(color: light.withValues(alpha: .48), blurRadius: 5),
+    Shadow(color: light.withValues(alpha: .29), blurRadius: 14),
   ];
 }
 
@@ -361,7 +361,7 @@ class VetModuleTile extends StatelessWidget {
                 AccentGlow(
                   color: accent,
                   radius: 14,
-                  emphasis: 1,
+                  emphasis: Theme.of(context).brightness == Brightness.dark ? .76 : 1,
                   enabled: onTap != null,
                   child: Container(
                     width: 44,
@@ -563,7 +563,7 @@ class VetIconBox extends StatelessWidget {
     return AccentGlow(
       color: accent,
       radius: size * .32,
-      emphasis: 1,
+      emphasis: Theme.of(context).brightness == Brightness.dark ? .76 : 1,
       child: Container(
         width: size,
         height: size,
