@@ -256,6 +256,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Producto ficticio'), findsOneWidget);
       expect(find.textContaining('alerta 30 días'), findsOneWidget);
+      expect(find.text('Caducidad: 2026-10-20'), findsOneWidget);
+      expect(find.text('2 unidad'), findsOneWidget);
+      expect(find.text('Total: 3 unidad'), findsOneWidget);
+      expect(find.text('Revisar resurtimiento'), findsOneWidget);
       expect(find.text('Nuevo producto'), findsNothing);
       expect(find.text('Foto con cámara'), findsNothing);
       await tester.enterText(find.byType(TextField).first, 'sin coincidencia');

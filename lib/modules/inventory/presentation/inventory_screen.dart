@@ -2,7 +2,7 @@ import '../../../vet_ui/vet_format.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import 'credit_accounts_screen.dart';
 import 'partial_return_screen.dart';
-import '../../../core/widgets/neu_record_card.dart';
+import 'stock_details.dart';
 import '../../../core/widgets/neu_pos.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
@@ -943,57 +943,57 @@ class _InventoryScreenState extends State<InventoryScreen> {
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+              children: [
                 const Text(
                   'Acciones del inventario',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
-                onPressed: model.busy ? null : model.load,
+                  onPressed: model.busy ? null : model.load,
                   icon: const Icon(VetIcons.refresh, size: 18),
-                label: const Text('Actualizar'),
-              ),
+                  label: const Text('Actualizar'),
+                ),
                 if (model.canPrepareOrder || model.canReadFinance) ...[
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
-                  onPressed: inventoryIdeas,
+                    onPressed: inventoryIdeas,
                     icon: const Icon(VetIcons.sparkles, size: 18),
-                  label: const Text(
-                    'Analizar existencias, caducidades y ventas',
+                    label: const Text(
+                      'Analizar existencias, caducidades y ventas',
+                    ),
                   ),
-                ),
                 ],
                 if (model.canManage) ...[
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     icon: const Icon(VetIcons.clock, size: 18),
-                  onPressed: model.busy
-                      ? null
-                      : () => entry(
-                          'Zona horaria de la clínica',
-                          [
-                            const RxField(
-                              'timezone',
-                              'Zona IANA (ej. America/Mexico_City)',
-                              required: true,
-                            ),
-                          ],
-                          (d, _) async {
-                            await widget.repository.write('inv_settings', {
-                              'p_clinic': widget.member.clinicId,
-                              'p_timezone': d['timezone'],
-                            });
-                          },
-                          initial: {
-                            'timezone':
-                                model.dashboard?['timezone'] ??
-                                'America/Mexico_City',
-                          },
-                        ),
-                  label: const Text('Zona horaria'),
-                ),
-            ],
+                    onPressed: model.busy
+                        ? null
+                        : () => entry(
+                            'Zona horaria de la clínica',
+                            [
+                              const RxField(
+                                'timezone',
+                                'Zona IANA (ej. America/Mexico_City)',
+                                required: true,
+                              ),
+                            ],
+                            (d, _) async {
+                              await widget.repository.write('inv_settings', {
+                                'p_clinic': widget.member.clinicId,
+                                'p_timezone': d['timezone'],
+                              });
+                            },
+                            initial: {
+                              'timezone':
+                                  model.dashboard?['timezone'] ??
+                                  'America/Mexico_City',
+                            },
+                          ),
+                    label: const Text('Zona horaria'),
+                  ),
+                ],
                 const SizedBox(height: 8),
               ],
             ),
@@ -1143,30 +1143,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 }
                 return true;
               }))
-                NeuRecordCard(
-                  color: const Color(0xFF51BAC6),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: VetCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${p['nombre']} · ${p['presentacion']}',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(
-                          'Total: ${p['stock']} ${p['stock_unit']} · Disponible: ${p['available_stock'] ?? p['stock']} · Mínimo: ${p['stock_minimo']} · Reorden: ${p['reorder_point']}',
-                        ),
+                        StockSummary(product: p),
                         Text(
                           'Precio: ${displayMoney(p['precio_venta'])} · Código: ${p['codigo_barras'] ?? 'sin capturar'}',
                         ),
-                        if (p['low_stock'] == true || p['reorder'] == true)
-                          Text(
-                            'Revisar resurtimiento',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
                         if (p['m8_enabled'] != true)
                           const Text(
                             'Registro anterior: necesita revisión de saldos y clasificación antes de usarlo.',
@@ -1210,28 +1196,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
                             child: const Text('Ver foto privada'),
                           ),
                         for (final l in (p['lots'] as List).cast<Map>())
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              'Lote ${l['lote']} · ${l['cantidad']} ${p['stock_unit']}',
-                            ),
-                            subtitle: Text(
-                              expiryLabel(Map<String, dynamic>.from(l)),
-                              style: TextStyle(
-                                color:
-                                    l['expired'] == true ||
-                                        l['days'] is int &&
-                                            (l['days'] as int) <= 30
-                                    ? Theme.of(context).colorScheme.error
-                                    : null,
-                              ),
-                            ),
-                            trailing: model.canAdjust && p['m8_enabled'] == true
-                                ? IconButton(
-                                    onPressed: () =>
-                                        adjust(Map<String, dynamic>.from(l)),
-                                    icon: const Icon(VetIcons.noteEdit),
-                                  )
+                          StockLot(
+                            lot: Map<String, dynamic>.from(l),
+                            unit: p['stock_unit'].toString(),
+                            onAdjust: model.canAdjust && p['m8_enabled'] == true
+                                ? () => adjust(Map<String, dynamic>.from(l))
                                 : null,
                           ),
                       ],
@@ -1373,9 +1342,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     totals(
-                      Map<String, dynamic>.from(
-                        model.dashboard!['day_totals'],
-                      ),
+                      Map<String, dynamic>.from(model.dashboard!['day_totals']),
                     ),
                   ],
                 ),
