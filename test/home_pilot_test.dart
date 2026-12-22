@@ -134,6 +134,15 @@ void main() {
         of: chartHeader,
         matching: find.byTooltip('Periodo: Semana'),
       );
+      expect(find.text('Resumen de tu espacio'), findsOneWidget);
+      expect(
+        tester.getTopLeft(chartTitle).dy,
+        lessThan(tester.getTopLeft(find.text('Citas por venir')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('Módulos principales')).dy,
+        lessThan(tester.getTopLeft(find.text('Citas de hoy')).dy),
+      );
       expect(chartTitle, findsOneWidget);
       expect(
         tester.getCenter(chartTitle).dy,

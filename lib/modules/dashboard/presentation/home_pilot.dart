@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 
+import '../../../core/widgets/brand_gradient.dart';
+import '../../../core/widgets/glass_surface.dart';
+
 import '../../../vet_ui/vet_components.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/contrast.dart';
@@ -314,82 +317,90 @@ class HomeModuleGrid extends StatelessWidget {
           : constraints.maxWidth >= 260 && scale < 1.8
           ? 2
           : 1;
-      return Wrap(
+      return Column(
         spacing: 12,
-        runSpacing: 16,
         children: [
-          for (var i = 0; i < actions.length; i++)
-            SizedBox(
-              width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
-              child: HomeSurface(
-                padding: EdgeInsets.zero,
-                accent: sectionAccent(actions[i].$2),
-                child: InkWell(
-                  onTap: () => onNavigate(actions[i].$2),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 132),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 16,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          VetIconBox(
-                            icon: sectionIcon(actions[i].$2),
-                            accent: sectionAccent(actions[i].$2),
-                            size: 48,
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  actions[i].$1,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.labelLarge
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                              if (favorites.contains(actions[i].$2)) ...[
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.star_rounded,
-                                  size: 16,
-                                  color: Theme.of(context).colorScheme.primary,
-                                  semanticLabel: 'Favorito',
-                                ),
-                              ],
-                            ],
-                          ),
-                          if (details[actions[i].$2] != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                details[actions[i].$2]!,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                            ),
-                        ],
-                      ),
+          for (var start = 0; start < actions.length; start += columns)
+            IntrinsicHeight(
+              child: Row(
+                spacing: 12,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = start; i < start + columns; i++)
+                    Expanded(
+                      child: i >= actions.length
+                          ? const SizedBox.shrink()
+                          : _module(context, i),
                     ),
-                  ),
-                ),
+                ],
               ),
             ),
         ],
       );
     },
+  );
+
+  Widget _module(BuildContext context, int i) => HomeSurface(
+    padding: EdgeInsets.zero,
+    accent: sectionAccent(actions[i].$2),
+    child: InkWell(
+      onTap: () => onNavigate(actions[i].$2),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 112),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          child: Column(
+            mainAxisAlignment: details.isEmpty
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
+            children: [
+              VetIconBox(
+                icon: sectionIcon(actions[i].$2),
+                accent: sectionAccent(actions[i].$2),
+                size: 40,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      actions[i].$1,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (favorites.contains(actions[i].$2)) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.star_rounded,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.primary,
+                      semanticLabel: 'Favorito',
+                    ),
+                  ],
+                ],
+              ),
+              if (details[actions[i].$2] != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    details[actions[i].$2]!,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -418,108 +429,276 @@ class HomeSummary extends StatelessWidget {
   final String activityTitle;
   final GlowPeriodSelector? activitySelector;
   @override
-  Widget build(BuildContext context) => HomeSurface(
-    accent: Theme.of(context).brightness == Brightness.dark
-        ? VetColors.darkHighlight
-        : VetColors.softShadow,
-    glassPanel: true,
-    child: Column(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
+    final hasChart = activity != null && neu;
+    final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Tu espacio en cifras',
-          style: Theme.of(context).textTheme.titleMedium,
+          activity == null ? 'Tu espacio en cifras' : 'Resumen de tu espacio',
+          style: theme.textTheme.titleLarge,
         ),
         const SizedBox(height: 4),
         Text(
           'Datos consultados · según tus permisos',
-          style: Theme.of(context).textTheme.bodySmall,
+          style: theme.textTheme.bodySmall,
         ),
-        const SizedBox(height: 16),
-        if (metrics.isEmpty)
-          const Text('Elige un espacio con acceso para consultar su resumen.'),
+      ],
+    );
+    if (!hasChart) {
+      return HomeSurface(
+        accent: theme.brightness == Brightness.dark
+            ? VetColors.darkHighlight
+            : VetColors.softShadow,
+        glassPanel: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading,
+            if (activity != null) ...[
+              const SizedBox(height: 12),
+              _chart(context),
+            ],
+            _metrics(context),
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Stack(
+          children: [
+            Positioned.fill(
+              child: FractionallySizedBox(
+                alignment: Alignment.topCenter,
+                heightFactor: .68,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: screenHeaderGradient(theme),
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: heading,
+                  ),
+                  const SizedBox(height: 12),
+                  GlassSurface(radius: 22, child: _chart(context)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        _metrics(context),
+      ],
+    );
+  }
+
+  Widget _metrics(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: metrics.isEmpty
+        ? const Text('Elige un espacio con acceso para consultar su resumen.')
+        : LayoutBuilder(
+            builder: (context, bounds) {
+              final minWidth = MediaQuery.textScalerOf(context).scale(140);
+              final columns = ((bounds.maxWidth + 8) / (minWidth + 8))
+                  .floor()
+                  .clamp(1, 4);
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final metric in metrics)
+                    SizedBox(
+                      width: (bounds.maxWidth - 8 * (columns - 1)) / columns,
+                      child: _metric(context, metric),
+                    ),
+                ],
+              );
+            },
+          ),
+  );
+
+  Widget _metric(
+    BuildContext context,
+    (String, String, IconData, Color) metric,
+  ) {
+    final theme = Theme.of(context);
+    final plate = _metricSurface(context);
+    final box = composite(metric.$4, .18, plate);
+    final ink = readableOn(metric.$4, box);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+      decoration: BoxDecoration(
+        color: plate,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          AccentGlow(
+            color: metric.$4,
+            radius: 12,
+            emphasis: .35,
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: box,
+                gradient: iconPlateGlow(context, box, ink),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(metric.$3, color: ink, size: 18),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  metric.$2,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  metric.$1,
+                  style: theme.textTheme.bodySmall?.copyWith(letterSpacing: 0),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chart(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (activitySelector case final selector?)
+        LayoutBuilder(
+          builder: (context, constraints) => Wrap(
+            key: const ValueKey('home-activity-period-line'),
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Text(activityTitle, style: Theme.of(context).textTheme.bodySmall),
+              SizedBox(
+                width: math.min(
+                  selector.preferredWidth(context),
+                  constraints.maxWidth,
+                ),
+                child: selector,
+              ),
+            ],
+          ),
+        )
+      else
+        Text(activityTitle, style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 12),
+      if (activity!.every((day) => day.$2 == 0))
+        Text(
+          'Sin citas en los datos consultados de este periodo.',
+          style: Theme.of(context).textTheme.bodySmall,
+        )
+      else
         LayoutBuilder(
           builder: (context, constraints) {
-            final columns =
-                constraints.maxWidth >= 380 &&
-                    MediaQuery.textScalerOf(context).scale(1) < 1.25
-                ? 4
-                : constraints.maxWidth >= 240 &&
-                      MediaQuery.textScalerOf(context).scale(1) < 1.6
-                ? 2
-                : 1;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
+            if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
+              return Wrap(
+                spacing: 12,
+                children: [
+                  for (final day in activity!) Text('${day.$1}: ${day.$2}'),
+                ],
+              );
+            }
+            final max = activity!
+                .map((e) => e.$2)
+                .reduce((a, b) => a > b ? a : b);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                for (final metric in metrics)
-                  SizedBox(
-                    width:
-                        (constraints.maxWidth - 12 * (columns - 1)) / columns,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _metricSurface(context),
-                        border: Border.all(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: .12),
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Column(
-                        children: [
-                          Builder(
-                            builder: (context) {
-                              // El glifo ya no se apoya en la placa de la
-                              // tarjeta sino en su propio cuadrado, que lleva
-                              // un paso mas de tinte. El fondo se compone
-                              // opaco sobre la placa, y la tinta se mide
-                              // contra ese fondo real: medir contra la placa
-                              // dejaba el icono por debajo de 3:1 encima del
-                              // cuadrado que de verdad tiene detras.
-                              final placa = _metricSurface(context);
-                              final caja = composite(metric.$4, .18, placa);
-                              final ink = readableOn(metric.$4, caja);
-                              return AccentGlow(
-                                color: metric.$4,
-                                radius: 13,
-                                emphasis: .35,
-                                child: Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: caja,
-                                    gradient: iconPlateGlow(context, caja, ink),
-                                    borderRadius: BorderRadius.circular(13),
-                                  ),
-                                  child: Icon(
-                                    metric.$3,
-                                    color: ink,
-                                    size: 22,
-                                  ),
+                for (final day in activity!)
+                  Expanded(
+                    child: Semantics(
+                      label: '${day.$1}: ${day.$2} citas',
+                      child: ExcludeSemantics(
+                        child: Column(
+                          children: [
+                            Text(
+                              '${day.$2}',
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                            const SizedBox(height: 4),
+                            // Barra ancha y redondeada con el
+                            // recorrido de marca; el dia de mas citas va
+                            // a pleno y el resto algo mas tenue. Los dias
+                            // sin citas dejan solo una marca palida.
+                            AccentGlow(
+                              color: day.$2 == max
+                                  ? VetColors.violet
+                                  : VetColors.turquoise,
+                              radius: 9,
+                              enabled: day.$2 > 0,
+                              emphasis: day.$2 == max ? .9 : .55,
+                              child: Container(
+                                width: 18,
+                                height: day.$2 == 0 ? 3 : 96 * day.$2 / max,
+                                decoration: BoxDecoration(
+                                  color: day.$2 == 0
+                                      ? Theme.of(context)
+                                            .colorScheme
+                                            .outlineVariant
+                                            .withValues(alpha: .55)
+                                      : null,
+                                  gradient: day.$2 == 0
+                                      ? null
+                                      : LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            for (final tono in const [
+                                              VetColors.turquoise,
+                                              VetColors.brandSky,
+                                              VetColors.violet,
+                                            ])
+                                              tono.withValues(
+                                                alpha: day.$2 == max ? 1 : .72,
+                                              ),
+                                          ],
+                                        ),
+                                  borderRadius: BorderRadius.circular(9),
                                 ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            metric.$2,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                          Text(
-                            metric.$1,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(
-                              context,
-                            ).textTheme.bodySmall?.copyWith(letterSpacing: 0),
-                          ),
-                        ],
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              day.$1,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    fontWeight: day.$2 == max && max > 0
+                                        ? FontWeight.w800
+                                        : null,
+                                    color: day.$2 == max && max > 0
+                                        ? Theme.of(context).colorScheme.primary
+                                        : null,
+                                  ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -527,140 +706,7 @@ class HomeSummary extends StatelessWidget {
             );
           },
         ),
-        if (activity != null) ...[
-          const SizedBox(height: 20),
-          if (activitySelector case final selector?)
-            LayoutBuilder(
-              builder: (context, constraints) => Wrap(
-                key: const ValueKey('home-activity-period-line'),
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    activityTitle,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  SizedBox(
-                    width: math.min(
-                      selector.preferredWidth(context),
-                      constraints.maxWidth,
-                    ),
-                    child: selector,
-                  ),
-                ],
-              ),
-            )
-          else
-            Text(activityTitle, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
-          if (activity!.every((day) => day.$2 == 0))
-            Text(
-              'Sin citas en los datos consultados de este periodo.',
-              style: Theme.of(context).textTheme.bodySmall,
-            )
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
-                  return Wrap(
-                    spacing: 12,
-                    children: [
-                      for (final day in activity!) Text('${day.$1}: ${day.$2}'),
-                    ],
-                  );
-                }
-                final max = activity!
-                    .map((e) => e.$2)
-                    .reduce((a, b) => a > b ? a : b);
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final day in activity!)
-                      Expanded(
-                        child: Semantics(
-                          label: '${day.$1}: ${day.$2} citas',
-                          child: ExcludeSemantics(
-                            child: Column(
-                              children: [
-                                Text(
-                                  '${day.$2}',
-                                  style: Theme.of(context).textTheme.labelSmall,
-                                ),
-                                const SizedBox(height: 4),
-                                // Barra ancha y redondeada con el
-                                // recorrido de marca; el dia de mas citas va
-                                // a pleno y el resto algo mas tenue. Los dias
-                                // sin citas dejan solo una marca palida.
-                                AccentGlow(
-                                  color: day.$2 == max
-                                      ? VetColors.violet
-                                      : VetColors.turquoise,
-                                  radius: 9,
-                                  enabled: day.$2 > 0,
-                                  emphasis: day.$2 == max ? .9 : .55,
-                                  child: Container(
-                                    width: 18,
-                                    height: day.$2 == 0
-                                        ? 8
-                                        : 18 + 78 * day.$2 / max,
-                                    decoration: BoxDecoration(
-                                      color: day.$2 == 0
-                                          ? Theme.of(context)
-                                                .colorScheme
-                                                .outlineVariant
-                                                .withValues(alpha: .55)
-                                          : null,
-                                      gradient: day.$2 == 0
-                                          ? null
-                                          : LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: [
-                                                for (final tono in const [
-                                                  VetColors.violet,
-                                                  VetColors.brandSky,
-                                                  VetColors.turquoise,
-                                                ])
-                                                  tono.withValues(
-                                                    alpha: day.$2 == max
-                                                        ? 1
-                                                        : .72,
-                                                  ),
-                                              ],
-                                            ),
-                                      borderRadius: BorderRadius.circular(9),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  day.$1,
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                        fontWeight: day.$2 == max && max > 0
-                                            ? FontWeight.w800
-                                            : null,
-                                        color: day.$2 == max && max > 0
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.primary
-                                            : null,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-        ],
-      ],
-    ),
+    ],
   );
 }
 

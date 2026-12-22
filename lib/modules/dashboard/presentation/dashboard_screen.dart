@@ -201,6 +201,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return '${VetFormat.date(DateTime(d.year, d.month, d.day))} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
   }
 
+  String appointmentDate(DateTime date) {
+    final d = model.localTime(date);
+    return VetFormat.date(DateTime(d.year, d.month, d.day));
+  }
+
   /// Solo la hora, para la etiqueta de las citas de hoy.
   String hour(DateTime date) {
     final d = model.localTime(date);
@@ -276,6 +281,75 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } catch (_) {
       return 'No disponible';
     }
+  }
+
+  bool get showAppointments =>
+      model.canSummarize('agenda') && routeVisible('Agenda');
+
+  Widget _appointmentsPanel() {
+    final m = model;
+    final appointments = periodAppointments;
+    return panel(
+      appointmentsPeriod == ViewPeriod.today ? 'Citas de hoy' : 'Citas del periodo',
+      'Agenda',
+      [
+        Row(
+          children: [
+            Expanded(
+              flex: 5,
+              child: Text(
+                m.clinicTimezone == null
+                    ? 'Día y horas del teléfono'
+                    : VetFormat.timezone(m.clinicTimezone),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              flex: 4,
+              child: GlowPeriodSelector(
+                value: appointmentsPeriod,
+                onChanged: (value) => setState(
+                  () => appointmentsPeriod = value ?? ViewPeriod.today,
+                ),
+              ),
+            ),
+          ],
+        ),
+        unavailable(
+          'Agenda',
+          m.agenda != null,
+          Column(
+            children: [
+              if (appointments.isEmpty)
+                const VetEmptyState(
+                  text:
+                      'No hay citas en los datos consultados de este periodo.',
+                  icon: VetIcons.calendar,
+                ),
+              for (final a in appointments.take(4))
+                HomeAppointmentRow(
+                  title: '${a['patient_name']}',
+                  subtitle: [
+                    appointmentDate(m.starts(a)!),
+                    if (a['kind'] != null) a['kind'],
+                  ].join(' · '),
+                  tag: hour(m.starts(a)!),
+                  color: sectionColor('Agenda'),
+                  onTap: () => openPage('Agenda'),
+                ),
+              if (appointments.length > 4)
+                Text(
+                  '4 de ${appointments.length} citas; abre Agenda para verlas todas.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   List<Map<String, dynamic>> get periodAppointments {
@@ -585,6 +659,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 spacing: 12,
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   Text(
                     'Módulos principales',
@@ -677,6 +752,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                 ],
               ),
+            if (widget.homePilot && showAppointments) _appointmentsPanel(),
             if (widget.homePilot && routeVisible('Estadísticas'))
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 4),
@@ -881,62 +957,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ],
               ),
-            if (m.canSummarize('agenda') && routeVisible('Agenda')) ...[
-              panel('Citas del periodo', 'Agenda', [
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: Text(
-                        m.clinicTimezone == null
-                            ? 'Día y horas del teléfono'
-                            : VetFormat.timezone(m.clinicTimezone),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      flex: 4,
-                      child: GlowPeriodSelector(
-                        value: appointmentsPeriod,
-                        onChanged: (value) => setState(
-                          () => appointmentsPeriod = value ?? ViewPeriod.today,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                unavailable(
-                  'Agenda',
-                  m.agenda != null,
-                  Column(
-                    children: [
-                      if (periodAppointments.isEmpty)
-                        const VetEmptyState(
-                          text:
-                              'No hay citas en los datos consultados de este periodo.',
-                          icon: VetIcons.calendar,
-                        ),
-                      for (final a in periodAppointments.take(4))
-                        HomeAppointmentRow(
-                          title: '${a['patient_name']}',
-                          subtitle: '${time(m.starts(a)!)} · ${a['kind']}',
-                          tag: hour(m.starts(a)!),
-                          color: sectionColor('Agenda'),
-                          onTap: () => openPage('Agenda'),
-                        ),
-                      if (periodAppointments.length > 4)
-                        Text(
-                          '4 de ${periodAppointments.length} citas; abre Agenda para verlas todas.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                    ],
-                  ),
-                ),
-              ]),
-            ],
+            if (!widget.homePilot && showAppointments) _appointmentsPanel(),
             if (m.canSummarize('inventory') &&
                 (routeVisible('Inventario') || routeVisible('Caja'))) ...[
               if (routeVisible('Inventario'))
