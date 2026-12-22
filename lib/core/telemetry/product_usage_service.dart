@@ -36,15 +36,25 @@ class ProductUsageService {
   final String? _owner;
   final UsagePlatform platform;
   bool _granted = false;
+  bool _withdrawalPending = false;
+  Future<void> _tail = Future<void>.value();
+
+  Future<bool> _serialize(Future<bool> Function() action) {
+    final next = _tail.then((_) => action());
+    _tail = next.then<void>((_) {}, onError: (Object e, StackTrace s) {});
+    return next;
+  }
   bool _disposed = false;
   int _generation = 0;
   bool get _valid => !_disposed && _owner != null && _accountId() == _owner;
-  bool get granted => _valid && _granted;
+  bool get granted => _valid && _granted && !_withdrawalPending;
 
-  Future<bool> refresh() async {
+  Future<bool> refresh() => _serialize(_refresh);
+
+  Future<bool> _refresh() async {
     final generation = ++_generation;
     _granted = false;
-    if (!_valid) return false;
+    if (!_valid || _withdrawalPending) return false;
     try {
       final status = await _rpc('product_usage_status', {});
       if (_valid && generation == _generation && status is Map) {
@@ -55,10 +65,15 @@ class ProductUsageService {
   }
 
   /// Call only from explicit consent UI with the notice actually displayed.
-  Future<bool> accept({required String version, required String hash}) async {
+  Future<bool> accept({required String version, required String hash}) {
+    if (_withdrawalPending) return Future.value(false);
+    return _serialize(() => _accept(version, hash));
+  }
+
+  Future<bool> _accept(String version, String hash) async {
     final generation = ++_generation;
     _granted = false;
-    if (!_valid || version.isEmpty || hash.isEmpty) return false;
+    if (!_valid || _withdrawalPending || version.isEmpty || hash.isEmpty) return false;
     try {
       final result = await _rpc('product_usage_set_consent', {
         'p_granted': true, 'p_notice_version': version, 'p_notice_hash': hash,
@@ -70,15 +85,22 @@ class ProductUsageService {
 
   /// Returns false on transport failure; UI must show withdrawal not synced
   /// and retry explicitly. Local capture stops immediately regardless.
-  Future<bool> withdraw() async {
+  Future<bool> withdraw() {
     ++_generation;
     _granted = false;
+    _withdrawalPending = true;
+    return _serialize(_withdraw);
+  }
+
+  Future<bool> _withdraw() async {
     if (!_valid) return false;
     try {
       final result = await _rpc('product_usage_set_consent', {
         'p_granted': false, 'p_notice_version': null, 'p_notice_hash': null,
       });
-      return _valid && result == false;
+      final synced = _valid && result == false;
+      if (synced) _withdrawalPending = false;
+      return synced;
     } catch (_) { return false; }
   }
 
