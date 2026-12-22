@@ -1,4 +1,5 @@
 // Candidate only: no automatic instrumentation or activation.
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 enum UsageModule {
@@ -21,15 +22,29 @@ typedef UsageRpc = Future<dynamic> Function(String name, Map<String, dynamic> pa
 /// collection. Instantiate per authenticated account and dispose on logout.
 class ProductUsageService {
   ProductUsageService({required UsageRpc rpc, required this.platform,
-    required String? Function() accountId})
-      : _rpc = rpc, _accountId = accountId, _owner = accountId();
+    required String? Function() accountId,
+    SharedPreferencesAsync? preferences})
+      : _rpc = rpc, _accountId = accountId, _owner = accountId(), _preferences = preferences;
 
   factory ProductUsageService.supabase(SupabaseClient client, UsagePlatform platform) =>
       ProductUsageService(
         rpc: (name, params) async => await client.rpc(name, params: params),
         platform: platform,
+        preferences: SharedPreferencesAsync(),
         accountId: () => client.auth.currentUser?.id,
       );
+
+  final SharedPreferencesAsync? _preferences;
+  String get _withdrawalKey => 'product_usage.withdrawal_pending.$_owner';
+
+  Future<bool> _restorePending() async {
+    try {
+      if (await _preferences?.getBool(_withdrawalKey) == true) {
+        _withdrawalPending = true;
+      }
+      return true;
+    } catch (_) { return false; }
+  }
 
   final UsageRpc _rpc;
   final String? Function() _accountId;
@@ -54,7 +69,11 @@ class ProductUsageService {
   Future<bool> _refresh() async {
     final generation = ++_generation;
     _granted = false;
-    if (!_valid || _withdrawalPending) return false;
+    if (!_valid || !await _restorePending() || !_valid) return false;
+    if (_withdrawalPending) {
+      await _withdraw();
+      return false;
+    }
     try {
       final status = await _rpc('product_usage_status', {});
       if (_valid && generation == _generation && status is Map) {
@@ -73,7 +92,8 @@ class ProductUsageService {
   Future<bool> _accept(String version, String hash) async {
     final generation = ++_generation;
     _granted = false;
-    if (!_valid || _withdrawalPending || version.isEmpty || hash.isEmpty) return false;
+    if (!_valid || !await _restorePending() || !_valid ||
+        _withdrawalPending || version.isEmpty || hash.isEmpty) return false;
     try {
       final result = await _rpc('product_usage_set_consent', {
         'p_granted': true, 'p_notice_version': version, 'p_notice_hash': hash,
@@ -89,7 +109,20 @@ class ProductUsageService {
     ++_generation;
     _granted = false;
     _withdrawalPending = true;
-    return _serialize(_withdraw);
+    // Start the durable write immediately, before waiting for prior RPCs.
+    final persisted = _persistWithdrawal();
+    return _serialize(() async {
+      final saved = await persisted;
+      final synced = await _withdraw();
+      return saved && synced;
+    });
+  }
+
+  Future<bool> _persistWithdrawal() async {
+    try {
+      await _preferences?.setBool(_withdrawalKey, true);
+      return true;
+    } catch (_) { return false; }
   }
 
   Future<bool> _withdraw() async {
@@ -99,7 +132,10 @@ class ProductUsageService {
         'p_granted': false, 'p_notice_version': null, 'p_notice_hash': null,
       });
       final synced = _valid && result == false;
-      if (synced) _withdrawalPending = false;
+      if (synced) {
+        await _preferences?.remove(_withdrawalKey);
+        _withdrawalPending = false;
+      }
       return synced;
     } catch (_) { return false; }
   }
