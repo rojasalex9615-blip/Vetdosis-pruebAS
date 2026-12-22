@@ -1,3 +1,4 @@
+import 'cash_summary.dart';
 import '../../../core/widgets/neu_pos.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
@@ -216,20 +217,23 @@ class _SaleScreenState extends State<SaleScreen> {
   final received = TextEditingController();
 
   /// El cambio a entregar, o cuanto falta, segun lo tecleado.
-  String get changeLabel {
-    if (received.text.isEmpty) return 'Teclea lo que entrega el cliente.';
+  (String, bool) get cashFeedback {
+    if (received.text.isEmpty) {
+      return ('Teclea lo que entrega el cliente.', false);
+    }
     try {
       final typed = received.text.endsWith('.')
           ? received.text.substring(0, received.text.length - 1)
           : received.text;
       final difference = Money.parse(typed) - total;
       return difference.cents.isNegative
-          ? 'Faltan ${Money(-difference.cents).display}'
-          : 'Cambio: ${difference.display}';
+          ? ('Faltan ${Money(-difference.cents).display}', true)
+          : ('Cambio: ${difference.display}', false);
     } on FormatException {
-      return 'Importe no válido.';
+      return ('Importe no válido.', true);
     }
   }
+
   String? creditRetryKey, creditOperation;
   List<Map<String, dynamic>>? creditRetryLines;
   String? creditRetryMethod, creditRetryInitialAmount, creditRetryDebtor;
@@ -1140,21 +1144,12 @@ class _SaleScreenState extends State<SaleScreen> {
               ),
             ),
           const SizedBox(height: 12),
-          VetCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Total a pagar: ${total.display}',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Las comisiones son internas; no se suman al total del cliente.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
+          CashSummary(
+            icon: VetIcons.receipt,
+            title: 'Total a pagar: ${total.display}',
+            details: const [
+              'Las comisiones son internas y no se suman al total del cliente.',
+            ],
           ),
           const SizedBox(height: 16),
           if (widget.creditSupported && widget.actor != null) ...[
@@ -1247,13 +1242,46 @@ class _SaleScreenState extends State<SaleScreen> {
                     key: const ValueKey('efectivo-recibido'),
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
-                  Text(
-                    changeLabel,
-                    key: const ValueKey('cambio'),
-                    style: Theme.of(context).textTheme.bodyMedium,
+                  Builder(
+                    builder: (context) {
+                      final (label, warning) = cashFeedback;
+                      final theme = Theme.of(context);
+                      final ink = warning
+                          ? theme.colorScheme.error
+                          : theme.colorScheme.primary;
+                      return Container(
+                        margin: const EdgeInsets.symmetric(vertical: 8),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: ink.withValues(alpha: .08),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              warning
+                                  ? Icons.error_outline_rounded
+                                  : VetIcons.banknote,
+                              color: ink,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                label,
+                                key: const ValueKey('cambio'),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                  const Text(
+                  Text(
                     'Solo para calcular el cambio; no se guarda en la venta.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
                   NeuKeypad(

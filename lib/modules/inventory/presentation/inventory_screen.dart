@@ -1,3 +1,4 @@
+import 'cash_summary.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import 'credit_accounts_screen.dart';
@@ -1224,26 +1225,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   title: 'Resumen del día',
                   subtitle: 'Todas las cajas de la clínica',
                 ),
-                NeuStatRow(
-                  children: [
-                    NeuStatTile(
-                      icon: VetIcons.coins,
-                      color: VetColors.turquoise,
-                      label: 'Ventas netas',
-                      value: dayAmount('gross'),
-                    ),
-                    NeuStatTile(
-                      icon: VetIcons.receipt,
-                      color: VetColors.pink,
-                      label: 'Gastos en efectivo',
-                      value: dayAmount('expense'),
-                    ),
-                    NeuStatTile(
-                      icon: VetIcons.wallet,
-                      color: VetColors.violet,
-                      label: 'Resultado capturado',
-                      value: dayAmount('recorded_net'),
-                    ),
+                CashSummary(
+                  icon: VetIcons.coins,
+                  title: "Ventas netas: ${dayAmount('gross')}",
+                  details: [
+                    "Gastos en efectivo: ${dayAmount('expense')}",
+                    "Resultado capturado: ${dayAmount('recorded_net')}",
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -1277,8 +1264,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
               ],
               const VetSectionHeader(title: 'Transacción'),
               if (model.ownShift == null) ...[
-                const Text(
-                  'Tu caja está cerrada. Abre tu turno para registrar ventas.',
+                const VetNotice(
+                  icon: Icons.lock_outline_rounded,
+                  kind: VetBadgeKind.information,
+                  text:
+                      'Tu caja está cerrada. Abre tu turno para registrar ventas.',
                 ),
                 const SizedBox(height: 12),
                 if (model.canCollect)
