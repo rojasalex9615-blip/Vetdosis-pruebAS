@@ -211,14 +211,15 @@ void main() {
       expect(dock.left, greaterThan(0));
       expect(dock.right, lessThan(320));
       final shortcut = tester.getRect(ray);
-      expect(dock.contains(shortcut.topLeft), isTrue);
+      expect(dock.top - shortcut.top, closeTo(12, 1));
+      expect(tester.getRect(list).bottom, lessThanOrEqualTo(shortcut.top));
       expect(shortcut.bottom, lessThanOrEqualTo(dock.bottom));
       expect(shortcut.right, lessThanOrEqualTo(dock.right));
       expect(shortcut.shortestSide, greaterThanOrEqualTo(48));
       expect(ray.hitTestable(), findsOneWidget);
       expect(
-        tester.getRect(find.byType(NavigationBar)).right,
-        lessThanOrEqualTo(shortcut.left),
+        tester.getCenter(find.byType(NavigationBar)).dx,
+        closeTo(shortcut.center.dx, 1),
       );
       expect(
         find.descendant(

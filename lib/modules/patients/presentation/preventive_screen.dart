@@ -1,3 +1,4 @@
+import '../../../core/widgets/brand_progress.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -301,7 +302,7 @@ class _PreventiveScreenState extends State<PreventiveScreen>
     body: ListenableBuilder(
       listenable: model,
       builder: (context, _) {
-        if (model.busy) return const Center(child: CircularProgressIndicator());
+        if (model.busy) return const Center(child: PawProgress());
         if (model.data == null) {
           return Center(child: Text(model.error ?? 'Carnet no disponible.'));
         }

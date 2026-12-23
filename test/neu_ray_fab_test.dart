@@ -54,7 +54,7 @@ void main() {
     final shortcut = t.getRect(find.byType(FloatingActionButton));
     expect(shortcut.top, greaterThanOrEqualTo(bar.top));
     expect(shortcut.bottom, lessThanOrEqualTo(bar.bottom));
-    expect(shortcut.left, greaterThanOrEqualTo(bar.right));
+    expect(shortcut.center.dx, closeTo(bar.center.dx, 1));
 
     core.navigate('Hospitalización');
     await t.pumpAndSettle();

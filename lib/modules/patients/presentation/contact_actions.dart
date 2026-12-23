@@ -1,3 +1,4 @@
+import '../../../core/widgets/glass_surface.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -35,7 +36,7 @@ class ContactActions extends StatelessWidget {
 
   Future<void> phoneAgenda(BuildContext context, {required bool insert}) async {
     if (insert) {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showGlassDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('Guardar contacto en el teléfono'),

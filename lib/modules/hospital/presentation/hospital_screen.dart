@@ -1,3 +1,5 @@
+import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/action_pastels.dart';
 import 'cage_board.dart';
 import '../../../core/widgets/app_heading_scope.dart';
@@ -245,7 +247,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
       final rows = await (widget.repository as HospitalLocationRepository)
           .cageHistory(widget.member.clinicId, stay.id);
       if (!mounted) return;
-      await showDialog<void>(
+      await showGlassDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
           title: Text('Ubicación · ${stay.patientName}'),
@@ -397,7 +399,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
   Future<String?> reason(String title) async {
     final controller = TextEditingController();
     String? error;
-    final result = await showDialog<String>(
+    final result = await showGlassDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
@@ -498,7 +500,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
       return;
     }
     bool checked = false;
-    final yes = await showDialog<bool>(
+    final yes = await showGlassDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
@@ -611,7 +613,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
 
   Future<void> snooze(HospitalTask task) async {
     int? minutes;
-    final amount = await showDialog<int>(
+    final amount = await showGlassDialog<int>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
@@ -1020,7 +1022,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 ),
               ),
             ),
-          if (model.busy) const LinearProgressIndicator(),
+          if (model.busy) const BrandProgressBar(),
           if (model.error != null)
             Text(
               model.error!,

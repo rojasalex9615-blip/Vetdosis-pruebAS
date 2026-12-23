@@ -254,7 +254,13 @@ void main() {
                   (widget.decoration! as BoxDecoration).gradient != null,
             ),
           );
-          expect(tinted, neu ? findsOneWidget : findsNothing);
+          expect(tinted, neu && type == HomeSummary ? findsOneWidget : findsNothing);
+          if (type == HomeModuleGrid) {
+            final grid = find.byType(HomeModuleGrid);
+            final card = tester.widget<HomeSurface>(find.descendant(of: grid,matching:find.byType(HomeSurface)));
+            expect(card.accent,isNull);
+            expect(find.descendant(of:grid,matching:find.byType(VetIconBox)),findsOneWidget);
+          }
         }
         await tester.tap(find.text('Ventas'));
         await tester.ensureVisible(find.text('Agenda'));

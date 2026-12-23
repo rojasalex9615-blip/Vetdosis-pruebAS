@@ -97,6 +97,18 @@ class NeuInputBorder extends OutlineInputBorder {
   );
 
   @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is NeuInputBorder
+      ? copyWith(
+          borderSide: BorderSide.lerp(a.borderSide, borderSide, t),
+          borderRadius: BorderRadius.lerp(a.borderRadius, borderRadius, t),
+        )
+      : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) =>
+      b is NeuInputBorder ? b.lerpFrom(this, t) : super.lerpTo(b, t);
+
+  @override
   void paint(
     Canvas canvas,
     Rect rect, {
@@ -136,6 +148,19 @@ class NeuInputBorder extends OutlineInputBorder {
         Paint()
           ..color = entry.$2
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4 * depth),
+      );
+    }
+    if (borderSide.style != BorderStyle.none && borderSide.width > 0) {
+      // Inside the cutout so a floating label stays legible during focus.
+      canvas.drawRRect(
+        shape,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = borderSide.width * 3
+          ..color = borderSide.color.withValues(
+            alpha: borderSide.color.a * (dark ? .56 : .32),
+          )
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
       );
     }
     canvas.restore();
@@ -287,7 +312,12 @@ class _NeuPrimaryButtonState extends State<NeuPrimaryButton> {
                 statesController: states,
                 style: FilledButton.styleFrom(
                   elevation: 0,
-                  backgroundBuilder: plainButtonLayer,
+                  backgroundBuilder: (context, states, child) => neuPressLayer(
+                    context,
+                    states,
+                    widget.dense ? 24 : 32,
+                    child ?? const SizedBox(),
+                  ),
                   backgroundColor: Colors.transparent,
                   shadowColor: Colors.transparent,
                   // El umbral .4 mandaba a blanco los tonos medios de las
@@ -333,7 +363,8 @@ class _NeuPrimaryButtonState extends State<NeuPrimaryButton> {
         child: FilledButton(
           style: FilledButton.styleFrom(
             elevation: 0,
-            backgroundBuilder: plainButtonLayer,
+            backgroundBuilder: (context, states, child) =>
+                neuPressLayer(context, states, 26, child ?? const SizedBox()),
             backgroundColor: Colors.transparent,
             foregroundColor: neuInk,
             shadowColor: Colors.transparent,
@@ -475,7 +506,69 @@ ButtonStyle neuButtonStyle(
               : [lift, base],
         ),
       ),
-      child: child,
+      child: neuPressLayer(context, states, 24, child ?? const SizedBox()),
     );
   },
 );
+
+Widget neuPressLayer(
+  BuildContext context,
+  Set<WidgetState> states,
+  double radius,
+  Widget child,
+) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  if (states.contains(WidgetState.disabled)) return child;
+  final reduced = MediaQuery.disableAnimationsOf(context);
+  return TweenAnimationBuilder<double>(
+    tween: Tween(end: states.contains(WidgetState.pressed) ? 1.0 : 0.0),
+    duration: reduced ? Duration.zero : const Duration(milliseconds: 110),
+    curve: Curves.easeOut,
+    child: child,
+    builder: (context, t, content) => CustomPaint(
+      foregroundPainter: _ButtonRelief(dark, radius, t),
+      child: content,
+    ),
+  );
+}
+
+class _ButtonRelief extends CustomPainter {
+  const _ButtonRelief(this.dark, this.radius, this.amount);
+  final bool dark;
+  final double radius, amount;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    // La luz superior pasa al borde inferior al hundirse la placa.
+    final shift = 2.0 - 6.2 * amount;
+    final blur = 2.1 + 1.3 * amount;
+    canvas.save();
+    canvas.clipRRect(shape);
+    for (final (offset, color) in [
+      (shift, Colors.white.withValues(alpha: dark ? .22 : .56)),
+      (
+        -shift,
+        (dark ? Colors.black : const Color(0xff344b79)).withValues(
+          alpha: (dark ? .36 : .20) + .15 * amount,
+        ),
+      ),
+    ]) {
+      final edge = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(rect.inflate(24))
+        ..addRRect(shape.shift(Offset(offset, offset)));
+      canvas.drawPath(
+        edge,
+        Paint()
+          ..color = color
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ButtonRelief old) =>
+      old.dark != dark || old.radius != radius || old.amount != amount;
+}

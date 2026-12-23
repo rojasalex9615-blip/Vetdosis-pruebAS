@@ -1,3 +1,4 @@
+import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/action_pastels.dart';
 import '../../doses/data/personal_dose_repository.dart';
 import '../../calculations/data/reference_library_repository.dart';
@@ -308,7 +309,7 @@ class _FormsScreenState extends State<FormsScreen> {
               child: const Text('Membrete y logo de la clínica'),
             ),
           ),
-        if (model.busy) const LinearProgressIndicator(),
+        if (model.busy) const BrandProgressBar(),
         if (model.error != null) Text(model.error!),
         if (widget.clinical != null && model.canOpenClinical)
           OutlinedButton(

@@ -1,3 +1,4 @@
+import '../../../core/widgets/brand_progress.dart';
 import 'clinic_setup_card.dart';
 import 'team_duty_screen.dart';
 import '../domain/personal_profile_repository.dart';
@@ -189,7 +190,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: const Text('Cancelar y cerrar sesión'),
                     ),
                   ] else if (model.loadingMemberships) ...[
-                    const Center(child: CircularProgressIndicator()),
+                    const Center(child: PawProgress()),
                   ] else if (!model.signedIn) ...[
                     // En acceso, el subtítulo de arriba ya dice lo mismo. La
                     // segunda línea solo hace falta en el estilo clásico.
@@ -438,7 +439,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   if (model?.busy == true)
                     const Padding(
                       padding: EdgeInsets.all(16),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: PawProgress()),
                     ),
                   if (model?.error != null)
                     Text(
@@ -948,7 +949,7 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                 ],
                 if (model.busy) ...[
                   const SizedBox(height: 12),
-                  const LinearProgressIndicator(),
+                  const BrandProgressBar(),
                 ],
                 const SizedBox(height: 20),
                 OutlinedButton.icon(

@@ -1,3 +1,6 @@
+import '../../../core/widgets/paw_refresh.dart';
+import '../../../core/widgets/interface_motion.dart';
+import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/glow_period_selector.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/neu_header_card.dart';
@@ -139,7 +142,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (scope == null || member == null || !_preferencesReady) return;
     final eligible = _availableHomeModules;
     if (eligible.isEmpty) return;
-    await Navigator.of(context).push<bool>(
+    final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DashboardPreferencesScreen(
           member: member,
@@ -149,6 +152,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
     if (!mounted || _preferenceScope != scope) return;
+    if (saved == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: SaveConfirmation('Preferencias guardadas en este dispositivo.')),
+      );
+    }
     await _loadPersonalPreferences();
   }
 
@@ -161,6 +169,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void openPage(String page) {
     if (routeVisible(page)) widget.onNavigate(page);
+  }
+
+  PawRefreshState? refreshHost;
+
+  Future<void> _refresh() async {
+    if (mounted && !model.busy) await model.load(offline: widget.offline);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    refreshHost = context.findAncestorStateOfType<PawRefreshState>();
+    refreshHost?.reload = _refresh;
   }
 
   @override
@@ -190,6 +211,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    if (refreshHost?.reload == _refresh) refreshHost?.reload = null;
     timer?.cancel();
     search.dispose();
     model.dispose();
@@ -607,10 +629,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               IconButton(
                 tooltip: 'Actualizar resumen',
-                onPressed: m.busy
-                    ? null
-                    : () => m.load(offline: widget.offline),
-                icon: const Icon(VetIcons.refresh),
+                onPressed: m.busy ? null : _refresh,
+                icon: AnimatedRotation(
+                  turns: m.busy ? 1 : 0,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 420),
+                  child: const Icon(VetIcons.refresh),
+                ),
               ),
             ],
           ),
@@ -632,7 +658,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           if (showHeading && m.updated != null)
             Text('Última consulta: ${time(m.updated!)}', style: noteStyle),
-          if (m.busy) const LinearProgressIndicator(),
+          if (m.busy) const BrandProgressBar(),
           if (widget.statisticsOnly && routeVisible('Estadísticas'))
             statisticsPanel,
           if (widget.homePilot && !widget.statisticsOnly) ...[

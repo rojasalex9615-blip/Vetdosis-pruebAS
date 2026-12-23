@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../../../core/widgets/glass_surface.dart';
 import '../../../vet_ui/vet_components.dart';
 import 'package:flutter/material.dart';
@@ -197,12 +198,39 @@ class CageBoard extends StatelessWidget {
               ),
               if (alert) ...[
                 const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colors.errorContainer,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                TweenAnimationBuilder<double>(
+                  key: ValueKey((stay.id, isolation, cleaning, urgent)),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 1700),
+                  builder: (context, t, child) {
+                    final pulse = math
+                        .pow(math.sin(2 * math.pi * t), 2)
+                        .toDouble();
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colors.errorContainer,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: colors.error.withValues(
+                            alpha: .24 + .45 * pulse,
+                          ),
+                        ),
+                        boxShadow: [
+                          if (pulse > .01)
+                            BoxShadow(
+                              color: colors.error.withValues(
+                                alpha: .24 * pulse,
+                              ),
+                              blurRadius: 12,
+                            ),
+                        ],
+                      ),
+                      child: child,
+                    );
+                  },
                   child: Column(
                     spacing: 6,
                     children: [

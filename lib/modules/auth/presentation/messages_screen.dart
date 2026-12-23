@@ -1,3 +1,4 @@
+import '../../../core/widgets/brand_progress.dart';
 import 'package:flutter/material.dart';
 import '../domain/personal_profile.dart';
 import '../domain/team_message.dart';
@@ -181,7 +182,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
           ],
           const SizedBox(height: 16),
           Text('Bandeja', style: theme.textTheme.titleMedium),
-          if (loading) const LinearProgressIndicator(),
+          if (loading) const BrandProgressBar(),
           if (!loading && messages.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 8),
@@ -285,7 +286,7 @@ class _MessagesLoaderState extends State<MessagesLoader> {
 
   @override
   Widget build(BuildContext context) => loading
-      ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+      ? const Scaffold(body: Center(child: PawProgress()))
       : MessagesScreen(
           repository: widget.messages,
           clinicId: widget.clinicId,

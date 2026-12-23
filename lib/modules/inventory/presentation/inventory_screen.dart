@@ -1,3 +1,5 @@
+import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/action_pastels.dart';
 import 'cash_summary.dart';
 import '../../../vet_ui/vet_format.dart';
@@ -389,7 +391,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
     try {
       final url = await widget.repository.photoUrl(path);
       if (!mounted) return;
-      await showDialog<void>(
+      await showGlassDialog<void>(
         context: context,
         builder: (_) => Dialog(
           child: Padding(
@@ -521,7 +523,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               .map((e) => Map<String, dynamic>.from(e as Map))
               .toList();
       if (!mounted) return;
-      await showDialog<void>(
+      await showGlassDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Solicitudes de factura'),
@@ -1000,7 +1002,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               ],
             ),
           ),
-          if (model.busy) const LinearProgressIndicator(),
+          if (model.busy) const BrandProgressBar(),
           if (model.error != null) Text(model.error!),
           if (model.dashboard != null) ...[
             OutlinedButton.icon(

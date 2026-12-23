@@ -26,10 +26,13 @@ import '../modules/aviculture/domain/rearing_project_repository.dart';
 import '../modules/hospital/presentation/hospital_calculation_access.dart';
 import '../modules/about/presentation/app_info_screen.dart';
 import 'widgets/accent_glow.dart';
+import 'widgets/work_area_tile.dart';
 import 'widgets/brand_gradient.dart';
 import 'widgets/action_pastels.dart';
 import 'widgets/glass_surface.dart';
-import 'widgets/contrast.dart';
+import 'widgets/radial_shortcuts.dart';
+import 'widgets/interface_motion.dart';
+import 'widgets/paw_refresh.dart';
 import 'widgets/screen_title.dart';
 import '../modules/hospital/presentation/hospital_dose_patient_screen.dart';
 import '../modules/clinic_experience/domain/clinic_experience.dart';
@@ -1424,21 +1427,24 @@ class CoreShell extends StatelessWidget {
   }
 
   Widget bottomNavigation(BuildContext context) {
+    final shortcut = _calculationActionButton(context);
     final destinations = <(String, IconData)>[
       ('Inicio', VetIcons.home),
       if (allowed('Agenda')) ('Agenda', VetIcons.calendar),
       if (allowed('Pacientes')) ('Pacientes', VetIcons.paw),
-      if (allowed('Cálculos')) ('Cálculos', VetIcons.mathOps),
-      // «Más» abria SectionMenu, el MISMO widget que el cajon lateral: el
-      // quinto hueco de la barra repetia lo que el boton de hamburguesa ya
-      // daba. Lo cede al asistente, que antes solo se alcanzaba por un icono
-      // pequeño de la cabecera. Si no hay asistente (sin repositorio de IA o
-      // sin permiso) el hueco vuelve a «Más» en vez de quedarse vacio.
-      if (showsAiAction)
+      if (shortcut == null && allowed('Cálculos')) ('Cálculos', VetIcons.mathOps),
+      if (shortcut == null && showsAiAction)
         ('Asistente IA', VetIcons.sparkles)
       else
         ('Más', VetIcons.grid),
     ];
+    if (shortcut != null) {
+      // Keep both sides balanced when only one clinical destination is visible.
+      if (destinations.length.isOdd) {
+        destinations.insert(allowed('Agenda') ? 2 : 1, ('Mi cuenta', VetIcons.userCircle));
+      }
+      destinations.insert(destinations.length ~/ 2, ('Rayo', VetIcons.quickActions));
+    }
     final page = switch (model.screen) {
       'Hospitalización' when allowed('Pacientes') => 'Pacientes',
       'Cálculo rápido' ||
@@ -1460,13 +1466,16 @@ class CoreShell extends StatelessWidget {
       destinations[destinations.length - 1] = ('Más', VetIcons.grid);
     }
     final neu = _neu(context);
-    final shortcut = _calculationActionButton(context);
     final compact =
         _compactHeader(context) ||
         (shortcut != null && MediaQuery.sizeOf(context).width < 460);
+    final raised = neu && shortcut != null;
+    final soft = neu && Theme.of(context).brightness == Brightness.light &&
+        !MediaQuery.highContrastOf(context);
     final bar = NavigationBar(
-      height: neu ? (compact ? 60 : 72) : null,
-      indicatorColor: neu ? Theme.of(context).colorScheme.primary : null,
+      animationDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : null,
+      height: neu ? (raised ? 72 : (compact ? 60 : 72)) : null,
+      indicatorColor: soft ? const Color(0x3500bdb4) : neu ? Theme.of(context).colorScheme.primary : null,
       backgroundColor: neu ? Colors.transparent : null,
       surfaceTintColor: neu ? Colors.transparent : null,
       elevation: neu ? 0 : null,
@@ -1474,14 +1483,25 @@ class CoreShell extends StatelessWidget {
           ? NavigationDestinationLabelBehavior.alwaysHide
           : NavigationDestinationLabelBehavior.alwaysShow,
       selectedIndex: selected >= 0 ? selected : destinations.length - 1,
-      onDestinationSelected: (index) => model.navigate(destinations[index].$1),
+      onDestinationSelected: (index) {
+        final route = destinations[index].$1;
+        if (route == 'Mi cuenta') {
+          openAccount(context);
+        } else if (route != 'Rayo') {
+          model.navigate(route);
+        }
+      },
       destinations: [
         for (final entry in destinations)
-          NavigationDestination(
+          if (entry.$1 == 'Rayo')
+            Align(alignment: raised ? Alignment.topCenter : Alignment.center,
+                child: SizedBox.square(dimension: raised ? 52 : 48, child: shortcut))
+          else
+            NavigationDestination(
             icon: Icon(entry.$2),
             selectedIcon: Icon(
               entry.$2,
-              color: neu ? Theme.of(context).colorScheme.onPrimary : null,
+              color: soft ? const Color(0xff006562) : neu ? Theme.of(context).colorScheme.onPrimary : null,
             ),
             // «Asistente IA» no cabe en el hueco de 72 px de un telefono y
             // se recortaba contra el borde de la pantalla. El destino es el
@@ -1492,20 +1512,9 @@ class CoreShell extends StatelessWidget {
           ),
       ],
     );
-    final controls = shortcut == null
-        ? bar
-        : Row(
-            children: [
-              Expanded(child: bar),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: SizedBox.square(dimension: 48, child: shortcut),
-              ),
-            ],
-          );
     return neu
-        ? GlassDock(child: controls)
-        : SafeArea(top: false, child: controls);
+        ? GlassDock(raised: raised, child: DockSelection(bar: bar))
+        : SafeArea(top: false, child: bar);
   }
 
   LocalAction? get localLaunch => model.launchFor(auth?.active);
@@ -1641,6 +1650,10 @@ class CoreShell extends StatelessWidget {
   /// La hoja del contenido: en Neu sube con esquinas redondeadas sobre la
   /// banda de marca que continua la de la barra.
   Widget _sheet(BuildContext context, Widget child) {
+    if (model.screen == 'Inicio' && auth?.active != null &&
+        auth?.offline == false && auth?.active?.role != ClinicRole.revisor) {
+      child = PawRefresh(child: child);
+    }
     child = AppHeadingScope(screen: model.screen, child: child);
     if (!_neu(context)) return child;
     final theme = Theme.of(context);
@@ -1686,31 +1699,29 @@ class CoreShell extends StatelessWidget {
         MediaQuery.viewInsetsOf(context).bottom > 0) {
       return null;
     }
-    return AccentGlow(
-      color: VetColors.violet,
-      radius: 16,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: brandGradient(),
-        ),
-        child: FloatingActionButton(
-          heroTag: 'dose-label-scanner',
-          tooltip: 'Accesos de cálculo',
-          // El degradado lo pinta el contenedor; el botón aporta la
-          // pulsación y el foco, sin tapar ese fondo.
-          backgroundColor: Colors.transparent,
-          // El glifo se mide contra el degradado completo: en blanco
-          // se perdia sobre el extremo turquesa (1.79:1).
-          foregroundColor: inkOnGradient(brandGradientColors),
-          elevation: 0,
-          focusElevation: 0,
-          hoverElevation: 0,
-          highlightElevation: 0,
-          onPressed: () => openCalculationActions(context),
-          child: const Icon(VetIcons.quickActions),
-        ),
-      ),
+    final member = auth!.active!;
+    final scope = '${member.userId}.${member.clinicId}.${selectedBranch.name}';
+    final options = <RayItem>[
+      if (allowed('Hospitalización')) ('Hospitalización', VetIcons.hospital),
+      if (allowed('Vademécum')) ('Vademécum', VetIcons.capsule),
+      if (showsAiAction) ('Asistente IA', VetIcons.aiSpark),
+      if (allowed('Receta')) ('Receta', VetIcons.document),
+      if (allowed('Cálculos')) ('Cálculos', VetIcons.mathOps),
+      if (allowed('Inventario')) ('Inventario', VetIcons.layers),
+      if (allowed('Formatos')) ('Formatos', VetIcons.documentCheck),
+    ];
+    return RadialShortcuts(
+      key: ValueKey((scope, model.screen, auth!.accessRevision)),
+      scope: scope,
+      options: options,
+      onSelect: (route) {
+        if (!context.mounted || auth?.active != member || !_showsCalculationAction) return;
+        if (route == rayCalculations) {
+          openCalculationActions(context);
+        } else if (allowed(route)) {
+          model.navigate(route);
+        }
+      },
     );
   }
 
@@ -2032,28 +2043,10 @@ class CoreShell extends StatelessWidget {
                         ),
                       ),
                       for (final branch in ClinicalBranch.values.where(branchEnabled))
-                        ListTile(
-                          dense: true,
-                          minTileHeight: 48,
-                          minLeadingWidth: 24,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          leading: AccentIcon(
-                            branch.icon,
-                            enabled: selectedBranch == branch,
-                            color: selectedBranch == branch
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                          title: Text(branch.label),
+                        WorkAreaTile(
+                          key: ValueKey(branch),
+                          branch: branch,
                           selected: selectedBranch == branch,
-                          selectedTileColor: Theme.of(context)
-                              .colorScheme.primary.withValues(alpha: .12),
-                          trailing: selectedBranch == branch
-                              ? const Icon(Icons.check_rounded)
-                              : null,
                           onTap: () {
                             Navigator.pop(context);
                             model.selectBranch(branch);
@@ -2101,6 +2094,7 @@ class CoreShell extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 1100),
             child: Builder(
               builder: (bodyContext) => ListView(
+              physics: model.screen == 'Inicio' ? const AlwaysScrollableScrollPhysics() : null,
               key: ValueKey((
                 auth?.active?.userId,
                 auth?.active?.clinicId,

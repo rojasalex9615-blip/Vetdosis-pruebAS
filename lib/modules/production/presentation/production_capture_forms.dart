@@ -14,9 +14,12 @@
 /// cuanto alguien añadiera una métrica; uno generado desde él no puede.
 library;
 
+import '../../../core/widgets/brand_progress.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/capture_sheet.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../core/widgets/neu_identity.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../auth/domain/clinic_membership.dart';
@@ -249,7 +252,7 @@ class _LoteSheetState extends State<_LoteSheet> {
     if (_cargandoPares) {
       return const Padding(
         padding: EdgeInsets.all(40),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: PawProgress()),
       );
     }
     if (_errorPares != null) {
@@ -272,7 +275,8 @@ class _LoteSheetState extends State<_LoteSheet> {
           busy: busy,
           required: true,
           maxLength: 40,
-          help: 'Como lo identifican en la granja. No se repite dentro de la '
+          help:
+              'Como lo identifican en la granja. No se repite dentro de la '
               'misma cuenta.',
         ),
         CaptureTextField(
@@ -470,7 +474,8 @@ Future<bool> capturarRegistro(
       const MissingPrerequisiteSheet(
         title: 'Registro productivo',
         icon: VetIcons.gauge,
-        text: 'Primero da de alta un lote activo. El registro diario cuelga '
+        text:
+            'Primero da de alta un lote activo. El registro diario cuelga '
             'de un lote, y hoy no hay ninguno abierto en esta especie.',
       ),
     );
@@ -552,7 +557,8 @@ class _RegistroSheetState extends State<_RegistroSheet> {
       return MissingPrerequisiteSheet(
         title: 'Registro productivo',
         icon: VetIcons.gauge,
-        text: 'El catálogo no define métricas para '
+        text:
+            'El catálogo no define métricas para '
             '${nombreDeEspecie(_lote.especie)}, así que no hay nada que '
             'capturar todavía.',
       );
@@ -657,7 +663,8 @@ Future<bool> capturarEvento(
       const MissingPrerequisiteSheet(
         title: 'Evento de manejo',
         icon: VetIcons.calendar,
-        text: 'Primero da de alta un lote. Los eventos de manejo cuelgan de '
+        text:
+            'Primero da de alta un lote. Los eventos de manejo cuelgan de '
             'un lote y hoy no hay ninguno en esta especie.',
       ),
     );
@@ -837,30 +844,137 @@ class ProductionCaptureBar extends StatelessWidget {
     if (!puedeCapturarProduccion(member)) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 10,
+      child: ProductionActions(
         children: [
           if (puedeGestionarLotes(member))
-            VetActionButton(
+            ProductionShortcut(
               label: 'Nuevo lote',
               icon: VetIcons.layers,
+              accent: const Color(0xff8860de),
               onPressed: onNuevoLote,
             ),
-          VetActionButton(
+          ProductionShortcut(
+            tinted: true,
+            accent: VetColors.turquoise,
             label: 'Registro productivo',
             icon: VetIcons.gauge,
-            style: VetActionStyle.secondary,
             onPressed: onRegistro,
           ),
-          VetActionButton(
+          ProductionShortcut(
+            tinted: true,
+            accent: VetColors.violet,
             label: 'Evento de manejo',
             icon: VetIcons.calendar,
-            style: VetActionStyle.secondary,
             onPressed: onEvento,
           ),
         ],
       ),
+    );
+  }
+}
+
+class ProductionActions extends StatelessWidget {
+  const ProductionActions({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      if (!bounds.hasBoundedWidth ||
+          bounds.maxWidth <
+              children.length * MediaQuery.textScalerOf(context).scale(224)) {
+        return Column(
+          crossAxisAlignment: bounds.hasBoundedWidth
+              ? CrossAxisAlignment.stretch
+              : CrossAxisAlignment.start,
+          spacing: 10,
+          children: children,
+        );
+      }
+      return Row(
+        spacing: 10,
+        children: [for (final action in children) Expanded(child: action)],
+      );
+    },
+  );
+}
+
+class ProductionShortcut extends StatelessWidget {
+  const ProductionShortcut({
+    super.key,
+    this.tinted = false,
+    required this.label,
+    required this.icon,
+    required this.accent,
+    required this.onPressed,
+  });
+  final bool tinted;
+  final String label;
+  final IconData icon;
+  final Color accent;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final finish = vetAccentSurfaceStyle(context, accent);
+    final ink = theme.colorScheme.onSurface;
+    final line = LinearGradient(
+      colors: dark
+          ? const [Color(0xffbea0ff), Color(0xff697498), Color(0xff70d8db)]
+          : const [Color(0xff9263be), Color(0xffc3c1e2), Colors.white],
+    );
+    final radius = BorderRadius.circular(32);
+    return OutlinedButton.icon(
+      style: finish == null
+          ? null
+          : OutlinedButton.styleFrom(
+              foregroundColor: ink,
+              iconColor: tinted
+                  ? ink
+                  : dark
+                  ? const Color(0xffcbbaff)
+                  : const Color(0xff684497),
+              backgroundColor: Colors.transparent,
+              minimumSize: const Size(48, 50),
+              elevation: 3,
+              shadowColor: dark ? Colors.black : const Color(0xff8888ac),
+              shape: const StadiumBorder(),
+              side: BorderSide.none,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              backgroundBuilder: (context, states, child) => neuPressLayer(
+                context,
+                states,
+                32,
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    gradient: tinted ? finish.gradient : line,
+                    border: tinted ? Border.all(color: finish.border) : null,
+                  ),
+                  child: tinted
+                      ? child
+                      : Padding(
+                          padding: const EdgeInsets.all(1.4),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: radius,
+                              color: dark
+                                  ? const Color(0xff292934)
+                                  : const Color(0xfff5f5fc),
+                            ),
+                            child: child,
+                          ),
+                        ),
+                ),
+              ),
+            ).copyWith(
+              elevation: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.pressed) ? 0 : 3,
+              ),
+            ),
+      icon: Icon(icon, size: 21),
+      label: Text(label, textAlign: TextAlign.center),
+      onPressed: onPressed,
     );
   }
 }

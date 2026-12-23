@@ -1,3 +1,5 @@
+import '../../../core/widgets/brand_progress.dart';
+import '../../../vet_ui/vet_components.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../../identity/domain/identity_repository.dart';
 import '../../exports/domain/branded_export.dart';
@@ -1406,15 +1408,21 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
           title: 'Recetas y control de medicamentos',
           screens: const {'Receta'},
         ),
-        const Text(
-          'Aplicar, reportar, autorizar y emitir son actos separados. El puesto no sustituye la habilitación profesional ni los permisos necesarios.',
+        VetCard(
+          child: Text(
+            'Aplicar, reportar, autorizar y emitir son actos separados. El puesto no sustituye la habilitación profesional ni los permisos necesarios.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         ),
+        const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: model.busy ? null : () => model.load(),
           icon: const Icon(VetIcons.refresh),
           label: const Text('Actualizar'),
         ),
+        const SizedBox(height: 20),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           key: ValueKey('prescribing-section-$section'),
           initialValue: section,
           decoration: const InputDecoration(labelText: 'Apartado'),
@@ -1431,6 +1439,7 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
           ],
           onChanged: model.busy ? null : (v) => setState(() => section = v!),
         ),
+        const SizedBox(height: 16),
         if (model.standingEvents.any((e) => e['reviewed'] != true))
           TextButton.icon(
             onPressed: () => setState(() => section = 'A cargo'),
@@ -1439,7 +1448,7 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
               '${model.standingEvents.where((e) => e['reviewed'] != true).length} recetas pendientes de revisión posterior',
             ),
           ),
-        if (model.busy) const LinearProgressIndicator(),
+        if (model.busy) const BrandProgressBar(),
         if (model.error != null) Text(model.error!),
         if (['Recetas', 'Medicación'].contains(section))
           DropdownButtonFormField<String>(
@@ -1461,16 +1470,43 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
             onChanged: model.busy ? null : (id) => model.load(selectedCase: id),
           ),
         if (section == 'Perfil') ...[
-          Text(
-            model.ownProfile == null
-                ? 'Perfil pendiente'
-                : '${model.ownProfile!['name']} · cédula ${model.ownProfile!['license']} · versión ${model.ownProfile!['version']}',
+          VetCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Text(
+                  model.ownProfile?['name']?.toString() ?? 'Perfil pendiente',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                if (model.ownProfile != null)
+                  Text(
+                    'Cédula ${model.ownProfile!['license']} · versión ${model.ownProfile!['version']}',
+                  ),
+                const Divider(),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      model.professional
+                          ? Icons.verified_outlined
+                          : Icons.info_outline,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        model.professional
+                            ? 'Habilitación profesional vigente en servidor'
+                            : 'Habilitación profesional pendiente o no vigente. Capturar una cédula no la concede.',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          Text(
-            model.professional
-                ? 'Habilitación profesional vigente en servidor'
-                : 'Habilitación profesional pendiente o no vigente. Capturar una cédula no la concede.',
-          ),
+          const SizedBox(height: 16),
           FilledButton(
             onPressed: model.busy ? null : profile,
             child: const Text('Editar mis datos / firma en nueva versión'),

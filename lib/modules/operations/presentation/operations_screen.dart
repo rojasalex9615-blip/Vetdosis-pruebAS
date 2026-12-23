@@ -1,3 +1,4 @@
+import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/species_icons.dart';
 import '../domain/appointment_draft.dart';
@@ -920,7 +921,7 @@ class _OperationsScreenState extends State<OperationsScreen>
             ],
           ),
         ),
-        if (model.busy) const LinearProgressIndicator(),
+        if (model.busy) const BrandProgressBar(),
         if (model.error != null)
           Text(
             model.error!,

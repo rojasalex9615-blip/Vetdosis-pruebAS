@@ -1,3 +1,4 @@
+import '../../../core/widgets/interface_motion.dart';
 import 'dart:math' as math;
 
 import '../../../core/widgets/brand_gradient.dart';
@@ -48,12 +49,14 @@ class HomeSurface extends StatelessWidget {
     this.selected = false,
     this.accent,
     this.glassPanel = false,
+    this.shadowDepth = 1,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final bool selected;
   final Color? accent;
   final bool glassPanel;
+  final double shadowDepth;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -87,7 +90,7 @@ class HomeSurface extends StatelessWidget {
                   color: theme.colorScheme.outlineVariant.withValues(alpha: .5),
                 ),
           boxShadow: theme.extension<WorkspaceStyle>()?.neumorphic == true
-              ? neuShadows(dark)
+              ? neuShadows(dark, depth: shadowDepth)
               : [
                   BoxShadow(
                     color: dark ? Colors.black26 : const Color(0xFFDDE4EE),
@@ -341,8 +344,8 @@ class HomeModuleGrid extends StatelessWidget {
   );
 
   Widget _module(BuildContext context, int i) => HomeSurface(
+    shadowDepth: .65,
     padding: EdgeInsets.zero,
-    accent: sectionAccent(actions[i].$2),
     child: InkWell(
       onTap: () => onNavigate(actions[i].$2),
       child: ConstrainedBox(
@@ -647,40 +650,45 @@ class HomeSummary extends StatelessWidget {
                             // recorrido de marca; el dia de mas citas va
                             // a pleno y el resto algo mas tenue. Los dias
                             // sin citas dejan solo una marca palida.
-                            AccentGlow(
-                              color: day.$2 == max
-                                  ? VetColors.violet
-                                  : VetColors.turquoise,
-                              radius: 9,
-                              enabled: day.$2 > 0,
-                              emphasis: day.$2 == max ? .9 : .55,
-                              child: Container(
-                                width: 18,
-                                height: day.$2 == 0 ? 3 : 96 * day.$2 / max,
-                                decoration: BoxDecoration(
-                                  color: day.$2 == 0
-                                      ? Theme.of(context)
-                                            .colorScheme
-                                            .outlineVariant
-                                            .withValues(alpha: .55)
-                                      : null,
-                                  gradient: day.$2 == 0
-                                      ? null
-                                      : LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            for (final tono in const [
-                                              VetColors.turquoise,
-                                              VetColors.brandSky,
-                                              VetColors.violet,
-                                            ])
-                                              tono.withValues(
-                                                alpha: day.$2 == max ? 1 : .72,
-                                              ),
-                                          ],
-                                        ),
-                                  borderRadius: BorderRadius.circular(9),
+                            GrowingBar(
+                              key: ValueKey((day, max)),
+                              child: AccentGlow(
+                                color: day.$2 == max
+                                    ? VetColors.violet
+                                    : VetColors.turquoise,
+                                radius: 9,
+                                enabled: day.$2 > 0,
+                                emphasis: day.$2 == max ? .9 : .55,
+                                child: Container(
+                                  width: 18,
+                                  height: day.$2 == 0 ? 3 : 96 * day.$2 / max,
+                                  decoration: BoxDecoration(
+                                    color: day.$2 == 0
+                                        ? Theme.of(context)
+                                              .colorScheme
+                                              .outlineVariant
+                                              .withValues(alpha: .55)
+                                        : null,
+                                    gradient: day.$2 == 0
+                                        ? null
+                                        : LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              for (final tono in const [
+                                                VetColors.turquoise,
+                                                VetColors.brandSky,
+                                                VetColors.violet,
+                                              ])
+                                                tono.withValues(
+                                                  alpha: day.$2 == max
+                                                      ? 1
+                                                      : .72,
+                                                ),
+                                            ],
+                                          ),
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
                                 ),
                               ),
                             ),
