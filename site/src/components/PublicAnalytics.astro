@@ -1,0 +1,21 @@
+---
+/* Cloudflare's current site uses manual installation. Never load inside Flutter,
+ * welcome pages, checkout returns, local development or preview deployments. */
+---
+<script>
+  import { PUBLIC_ANALYTICS_TOKEN, mayLoadPublicAnalytics } from "../public-analytics.mjs";
+  if (
+    mayLoadPublicAnalytics(
+      window.location.href,
+      navigator.doNotTrack,
+      (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl,
+    ) &&
+    !document.querySelector('script[data-cf-beacon]')
+  ) {
+    const beacon = document.createElement('script');
+    beacon.type = 'module';
+    beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    beacon.dataset.cfBeacon = JSON.stringify({token: PUBLIC_ANALYTICS_TOKEN});
+    document.head.appendChild(beacon);
+  }
+</script>
