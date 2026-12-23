@@ -207,7 +207,17 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(app(repository));
       await tester.pumpAndSettle();
-      expect(find.text('Aprobar correo'), findsOneWidget);
+      // The growth panel can extend beyond the mobile viewport. Verify that
+      // the existing admin action is actually reachable and still enabled.
+      final approve = find.widgetWithText(FilledButton, 'Aprobar correo');
+      await tester.scrollUntilVisible(
+        approve,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(approve.hitTestable(), findsOneWidget);
+      expect(tester.widget<FilledButton>(approve).onPressed, isNotNull);
       expect(find.text('Workspace sintético'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
@@ -432,3 +442,4 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 }
+

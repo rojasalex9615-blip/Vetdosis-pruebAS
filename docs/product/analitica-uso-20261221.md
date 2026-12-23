@@ -3,6 +3,9 @@
 ## Fase 1 (#287)
 Panel de administración global tras 2FA. Conteos de Auth y vínculos a sesiones beta, con registros por día UTC. No son aperturas, instalaciones ni retención. La pantalla informa cuándo un indicador está sin medir.
 
+### Revisión del cierre
+La consulta de crecimiento es opcional e independiente de la lista de administración; un fallo o demora deja los indicadores sin datos sin bloquear controles. Las respuestas obsoletas se descartan al perder MFA, cambiar repositorio o refrescar. La función exige `private.require_platform_admin()` existente (09A revisada/instalada explícitamente). Si la tabla de vínculos (09B) o columnas necesarias no están instaladas, devuelve nulo solo para ese indicador, mantiene conteos de Auth. No ejecutar la migración de crecimiento como sustituto del aprovisionamiento y verificación de MFA.
+
 ## Fase 2 (propuesta SQL, NO aplicada)
 `supabase/proposed/product_usage_analytics_20261221.sql` propone presencia diaria por cuenta y módulo. No se deben guardar datos clínicos ni texto libre.
 - Configuración apagada por defecto, requiere aviso publicado con versión y hash revisados. Consentimiento separado, voluntario, explícito y revocable; negarse no bloquea el uso de la app.
