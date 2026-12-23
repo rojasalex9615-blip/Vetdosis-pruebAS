@@ -324,12 +324,16 @@ class AuthViewModel extends ChangeNotifier {
     await repository.signIn(email, password);
     await refresh();
   });
-  Future<void> register(String email, String password, {String? referral}) =>
-      _run(() async {
-        await repository.register(email, password, referral: referral);
-        message =
-            'Revisa tu correo para confirmar la cuenta antes de ingresar.';
-      });
+  Future<bool> register(String email, String password, {String? referral}) async {
+    var submitted = false;
+    await _run(() async {
+      await repository.register(email, password, referral: referral);
+      submitted = true;
+      message =
+          'Revisa tu correo para confirmar la cuenta antes de ingresar.';
+    });
+    return submitted;
+  }
   Future<void> googleSignIn() => _run(repository.googleSignIn);
   bool get personalAvailable => repository is PersonalWorkspaceRepository;
   Future<void> createPersonalWorkspace() => _run(() async {

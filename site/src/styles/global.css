@@ -75,3 +75,12 @@ a:focus-visible { outline:3px solid currentColor; outline-offset:4px }
 .module h3 {font-size:17px}
 @media(max-width:800px){.hero{grid-template-columns:1fr;display:flex;flex-direction:column;align-items:center}.phones{width:min(100%,450px)}.header .button{font-size:13px}}
 @media(max-width:480px){.hero{padding:40px 22px 15px}.hero h1{font-size:clamp(34px,10vw,44px)}.phones img{border-radius:16px;border-width:3px}.hero .actions{gap:16px}}
+
+/* Tonos de la identidad de VetDosis. */
+.hero,.closing {
+  background:radial-gradient(ellipse at 8% 0%,#baf6ee99,transparent 48%),
+    radial-gradient(ellipse at 96% 20%,#d6c5ffad,transparent 52%),
+    radial-gradient(ellipse at 56% 105%,#cae9ff99,transparent 55%),#fcf9f7;
+}
+.hero h1 {color:#142344}
+.hero h1 em {color:#7142a0}

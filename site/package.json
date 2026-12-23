@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check:portal": "npm run build && node scripts/check-i18n.mjs && node scripts/check-continuation.mjs"
   },
   "dependencies": {
     "astro": "^5.0.0"

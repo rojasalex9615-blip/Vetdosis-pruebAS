@@ -22,6 +22,22 @@ void main() {
     model.dispose();
     await repo.controller.close();
   });
+  test('Registration reports success without claiming confirmation', () async {
+    repo.userId = null;
+    expect(await model.register('user@example.test', 'password'), isTrue);
+    expect(repo.registrationCalls, 1);
+    expect(model.signedIn, isFalse);
+    expect(model.message, contains('Revisa tu correo'));
+  });
+  test('Registration failure or busy submission cannot trigger a redirect', () async {
+    repo.userId = null;
+    repo.registrationFailure = StateError('synthetic failure');
+    expect(await model.register('user@example.test', 'password'), isFalse);
+    expect(model.error, isNotNull);
+    model.busy = true;
+    expect(await model.register('user@example.test', 'password'), isFalse);
+    expect(repo.registrationCalls, 1);
+  });
   test(
     'El rol viene del servidor; auxiliar no puede generar invitación',
     () async {

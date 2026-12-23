@@ -1,59 +1,63 @@
 ---
 import apps from '../android.json';
 const [primary, legacy] = apps;
+const { lang = "es" } = Astro.props;
+const t = (es: string, en: string) => lang === "en" ? en : es;
 const size = (bytes: number) => (bytes / 1e6).toFixed(1) + ' MB';
 ---
 <section id="descargas" class="platforms" aria-labelledby="platform-title">
-  <p class="eyebrow">WEB Y ANDROID · BETA DE PRUEBAS</p>
-  <h2 id="platform-title">Una cuenta, <em>dos formas de entrar.</em></h2>
+  <p class="eyebrow">{t("WEB Y ANDROID · BETA DE PRUEBAS", "WEB AND ANDROID · BETA TESTING")}</p>
+  <h2 id="platform-title">{t("Una cuenta, ", "One account, ")}<em>{t("dos formas de entrar.", "two ways to access.")}</em></h2>
   <div class="options">
     <article>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4 0v-4M2 8h20M6 5.5h.2"/></svg>
-      <h3>Desde el navegador</h3>
-      <p>Entra desde tu computadora, tablet, iPhone o teléfono Android sin instalar nada.</p>
-      <a class="button" href="/app/?acceso=ingresar">Abrir VetDosis web →</a>
-      <a class="secondary" href="/app/?acceso=registro">Crear cuenta de prueba</a>
-      <a class="secondary" href="#guia">Cómo usar VetDosis</a>
+      <h3>{t("Desde el navegador", "In your browser")}</h3>
+      <p>{t("Entra desde tu computadora, tablet, iPhone o teléfono Android sin instalar nada.", "Access from your computer, tablet, iPhone or Android phone without installing anything. The clinical app is currently in Spanish.")}</p>
+      <a class="button" href={lang === "en" ? "/app/?acceso=ingresar&lang=en" : "/app/?acceso=ingresar"}>{t("Abrir VetDosis web →", "Open VetDosis web →")}</a>
+      <a class="secondary" href={lang === "en" ? "/app/?acceso=registro&lang=en" : "/app/?acceso=registro"}>{t("Crear cuenta de prueba", "Create trial account")}</a>
+      <a class="secondary" href="#guia">{t("Cómo usar VetDosis", "How to use VetDosis")}</a>
     </article>
     <article class="android">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 6v9m-4-4 4 4 4-4M11 19h2"/></svg>
-      <h3>Aplicación para Android</h3>
-      <p>Android 7.0 o posterior. Elige ARM64 para la mayoría de los teléfonos actuales.</p>
-      <button type="button" class="button" data-abi={primary.abi}>Descargar APK · ARM64 ↓</button>
-      <small>{size(primary.size)} · Versión {primary.version_code}</small>
+      <h3>{t("Aplicación para Android", "Android app")}</h3>
+      <p>{t("Android 7.0 o posterior. Elige ARM64 para la mayoría de los teléfonos actuales.", "Android 7.0 or later. Choose ARM64 for most current phones.")}</p>
+      <button type="button" class="button" data-abi={primary.abi}>{t("Descargar APK · ARM64 ↓", "Download APK · ARM64 ↓")}</button>
+      <small>{size(primary.size)} · {t("Versión", "Version")} {primary.version_code}</small>
       <details>
-        <summary>¿Tu Android es de 32 bits?</summary>
-        <button type="button" class="secondary" data-abi={legacy.abi}>Descargar APK · ARMv7 ({size(legacy.size)})</button>
+        <summary>{t("¿Tu Android es de 32 bits?", "Is your Android 32-bit?")}</summary>
+        <button type="button" class="secondary" data-abi={legacy.abi}>{t("Descargar APK", "Download APK")} · ARMv7 ({size(legacy.size)})</button>
       </details>
       <div role="status" aria-live="polite" id="apk-status"></div>
-      <a hidden id="save-apk">Guardar APK verificada</a>
-      <noscript>Habilita JavaScript para verificar y descargar la APK.</noscript>
+      <a hidden id="save-apk">{t("Guardar APK verificada", "Save verified APK")}</a>
+      <noscript>{t("Habilita JavaScript para verificar y descargar la APK.", "Enable JavaScript to verify and download the APK.")}</noscript>
     </article>
   </div>
   <details class="guide installation" id="instalar" open>
-    <summary>Cómo instalar la APK en Android</summary>
+    <summary>{t("Cómo instalar la APK en Android", "How to install the APK on Android")}</summary>
     <ol>
-      <li><strong>Descarga la APK.</strong> Elige ARM64 o, si tu equipo usa ARM de 32 bits, ARMv7. Espera a que termine la verificación.</li>
-      <li><strong>Abre el archivo.</strong> En Descargas, toca el archivo VetDosis que termina en .apk.</li>
-      <li><strong>Revisa el permiso.</strong> Si Android lo solicita, toca Ajustes y activa «Permitir desde esta fuente» solo para el navegador o gestor de archivos que estás usando.</li>
-      <li><strong>Instala y abre.</strong> Vuelve al instalador y toca Instalar. Al terminar, desactiva el permiso anterior. Abre VetDosis e inicia sesión.</li>
+      <li><strong>{t("Descarga la APK.", "Download the APK.")}</strong>{t(" Elige ARM64 o, si tu equipo usa ARM de 32 bits, ARMv7. Espera a que termine la verificación.", " Choose ARM64 or ARMv7 if your device uses 32-bit ARM. Wait for verification to finish.")}</li>
+      <li><strong>{t("Abre el archivo.", "Open the file.")}</strong>{t(" En Descargas, toca el archivo VetDosis que termina en .apk.", " In Downloads, tap the VetDosis file ending in .apk.")}</li>
+      <li><strong>{t("Revisa el permiso.", "Review the permission.")}</strong>{t(" Si Android lo solicita, toca Ajustes y activa «Permitir desde esta fuente» solo para el navegador o gestor de archivos que estás usando.", " If Android prompts you, open Settings and enable “Allow from this source” only for the browser or file manager you are using.")}</li>
+      <li><strong>{t("Instala y abre.", "Install and open.")}</strong>{t(" Vuelve al instalador y toca Instalar. Al terminar, desactiva el permiso anterior. Abre VetDosis e inicia sesión.", " Return to the installer and tap Install. When finished, disable the permission again. Open VetDosis and sign in.")}</li>
     </ol>
-    <p>Mantén Play Protect activo. Si ves una alerta de seguridad, detente y consulta con soporte. En iPhone, iPad o si la instalación falla, <a href="/app/?acceso=ingresar">usa la versión web</a>.</p>
+    <p>{t("Mantén Play Protect activo. Si ves una alerta de seguridad, detente y consulta con soporte. En iPhone, iPad o si la instalación falla, ", "Keep Play Protect enabled. If you see a security warning, stop and contact support. On iPhone, iPad or if installation fails, ")}<a href={lang === "en" ? "/app/?acceso=ingresar&lang=en" : "/app/?acceso=ingresar"}>{t("usa la versión web", "use the web app")}</a>.</p>
   </details>
   <aside>
-    <h3>¿Cómo se sincronizan tus datos?</h3>
-    <p>Inicia sesión con la misma cuenta y elige la misma clínica. Por ejemplo, si guardas una cita en Android y el servidor confirma el cambio, podrás verla en la web al actualizar la agenda. Los expedientes también se consultan según tus permisos.</p>
-    <p>Necesitas conexión para consultar los cambios recientes. Los borradores locales y las preferencias de cada dispositivo se quedan en ese equipo. Durante la beta usa solo datos ficticios.</p>
+    <h3>{t("¿Cómo se sincronizan tus datos?", "How do your records sync?")}</h3>
+    <p>{t("Inicia sesión con la misma cuenta y elige la misma clínica. Por ejemplo, si guardas una cita en Android y el servidor confirma el cambio, podrás verla en la web al actualizar la agenda. Los expedientes también se consultan según tus permisos.", "Sign in with the same account and select the same clinic. For example, if you save an appointment on Android and the server confirms the change, you can see it on the web when you refresh your schedule. Records are also available according to your permissions.")}</p>
+    <p>{t("Necesitas conexión para consultar los cambios recientes. Los borradores locales y las preferencias de cada dispositivo se quedan en ese equipo. Durante la beta usa solo datos ficticios.", "You need an internet connection to view recent changes. Local drafts and device preferences stay on that device. Use only fictional data during beta testing.")}</p>
   </aside>
   <details class="guide">
-    <summary>Verificar el archivo descargado</summary>
-    <p>La descarga comprueba el SHA-256 antes de guardar el archivo. Puedes contrastar estos valores con una herramienta de verificación.</p>
+    <summary>{t("Verificar el archivo descargado", "Verify the downloaded file")}</summary>
+    <p>{t("La descarga comprueba el SHA-256 antes de guardar el archivo. Puedes contrastar estos valores con una herramienta de verificación.", "The download checks SHA-256 before saving the file. You can compare these values with a verification tool.")}</p>
     {apps.map(app => <p><strong>{app.abi}</strong><br/><code>{app.sha256}</code></p>)}
   </details>
 </section>
 <script>
   import apps from '../android.json';
   import { downloadApk } from '../download.mjs';
+  const en = document.documentElement.lang === 'en';
+  const tr = (es: string, enText: string) => en ? enText : es;
   const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-abi]');
   const status = document.getElementById('apk-status')!;
   const save = document.getElementById('save-apk') as HTMLAnchorElement;
@@ -66,15 +70,15 @@ const size = (bytes: number) => (bytes / 1e6).toFixed(1) + ' MB';
       save.removeAttribute('href');
       try {
         const blob = await downloadApk(app, fetch, (percent: number) => {
-          status.textContent = percent === 100 ? 'Verificando archivo…' : 'Preparando descarga · ' + percent + ' %';
+          status.textContent = percent === 100 ? tr('Verificando archivo…', 'Verifying file…') : tr('Preparando descarga · ', 'Preparing download · ') + percent + ' %';
         });
         save.href = URL.createObjectURL(blob);
         save.download = 'VetDosis-beta-' + app.version_code + '-' + app.abi + '.apk';
         save.hidden = false;
-        status.textContent = 'Archivo verificado. Si la descarga no inicia, toca el enlace.';
+        status.textContent = tr('Archivo verificado. Si la descarga no inicia, toca el enlace.', 'File verified. If the download does not start, tap the link.');
         save.click();
       } catch {
-        status.textContent = 'No se pudo descargar y verificar la APK. Revisa tu conexión y vuelve a intentarlo o usa la versión web.';
+        status.textContent = tr('No se pudo descargar y verificar la APK. Revisa tu conexión y vuelve a intentarlo o usa la versión web.', 'The APK could not be downloaded and verified. Check your connection and try again, or use the web app.');
       } finally {
         buttons.forEach(b => b.disabled = false);
       }
