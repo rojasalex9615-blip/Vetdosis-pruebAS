@@ -7,6 +7,7 @@ import Tour from './Tour.astro';
 import Platforms from "./Platforms.astro";
 import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
+import PublicAnalytics from "./PublicAnalytics.astro";
 import Commercial from "./Commercial.astro";
 
 const { lang = "es" } = Astro.props;
@@ -48,6 +49,16 @@ const comingSoon = [
     <link rel="icon" href={favicon.src} type="image/png" />
   </head>
   <body>
+    <script>
+      import { legacyCheckoutPath } from "../continuation.mjs";
+      // Old Stripe sessions still return to the landing page. Do not
+      // redirect auth callback fragments or carry untrusted parameters.
+      if (!window.location.hash) {
+        const lang = document.documentElement.lang === "en" ? "en" : "es";
+        const next = legacyCheckoutPath(window.location.search, lang);
+        if (next) window.location.replace(next);
+      }
+    </script>
     <SiteHeader lang={lang} />
 
     <main>
@@ -170,5 +181,6 @@ const comingSoon = [
       </section>
     </main>
     <SiteFooter lang={lang} />
+    <PublicAnalytics />
   </body>
 </html>

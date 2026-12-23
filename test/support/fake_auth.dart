@@ -17,6 +17,8 @@ class FakeAuth implements AuthRepository {
   bool failRead = false;
   int inviteCalls = 0;
   Object? signInFailure;
+  Object? registrationFailure;
+  int registrationCalls = 0;
   Completer<List<ClinicMembership>>? pending;
   @override
   Stream<void> get changes => controller.stream;
@@ -38,7 +40,10 @@ class FakeAuth implements AuthRepository {
     String email,
     String password, {
     String? referral,
-  }) async {}
+  }) async {
+    registrationCalls++;
+    if (registrationFailure != null) throw registrationFailure!;
+  }
   @override
   Future<void> googleSignIn() async {}
   @override

@@ -3,6 +3,7 @@ import 'storage_budget_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/accent_glow.dart';
+import '../../../core/domain/portal_continuation.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../../vet_ui/vet_icons.dart';
@@ -69,6 +70,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ),
           ),
         );
+        if (model.data['billing_enabled'] == false) {
+          await openPortalContinuation(PortalContinuation.interest);
+        }
       }
     } catch (_) {
       if (mounted) {

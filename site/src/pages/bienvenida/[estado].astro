@@ -1,0 +1,12 @@
+---
+import Continuation from "../../components/Continuation.astro";
+import { continuationStates, continuationPath } from "../../continuation.mjs";
+export function getStaticPaths() {
+  return continuationStates.map(state => ({
+    params: { estado: continuationPath(state).split("/")[2] },
+    props: { state },
+  }));
+}
+const { state } = Astro.props;
+---
+<Continuation lang="es" state={state} />

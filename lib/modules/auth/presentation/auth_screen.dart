@@ -5,6 +5,7 @@ import 'profile_screen.dart';
 import 'messages_screen.dart';
 import '../domain/team_message.dart';
 import '../../../core/widgets/brand_gradient.dart';
+import '../../../core/domain/portal_continuation.dart';
 import '../../../core/widgets/neu_identity.dart';
 import '../../../core/widgets/google_mark.dart';
 import '../../legal/presentation/legal_links.dart';
@@ -55,7 +56,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final model = widget.model;
-    void submitAccess() {
+    Future<void> submitAccess() async {
       if (model == null ||
           model.busy ||
           _form.currentState?.validate() != true) {
@@ -64,7 +65,14 @@ class _AuthScreenState extends State<AuthScreen> {
       if (_reset) {
         model.requestPasswordRecovery(_email.text);
       } else if (_register) {
-        model.register(_email.text, _password.text, referral: _referral.text);
+        final submitted = await model.register(
+          _email.text,
+          _password.text,
+          referral: _referral.text,
+        );
+        if (submitted && mounted && !model.signedIn && model.error == null) {
+          await openPortalContinuation(PortalContinuation.registration);
+        }
       } else {
         model.signIn(_email.text, _password.text);
       }

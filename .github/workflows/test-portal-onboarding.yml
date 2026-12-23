@@ -1,0 +1,33 @@
+name: Portal bilingüe y continuación
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'scripts/web/assemble_portal.py'
+      - 'supabase/functions/_shared/subscription_billing.mjs'
+      - '.github/workflows/test-portal-onboarding.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Compile and check public pages without deploying
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+        run: |
+          npm ci
+          npm run check:portal
+      - name: Verify no checkout URL grants subscription
+        run: node --test supabase/tests/ai_billing.test.mjs
