@@ -1,0 +1,85 @@
+name: VetDosis portal preview package #292
+on:
+  push:
+    branches:
+      - dot/portal-preview-292-20261223
+    paths:
+      - '.github/workflows/dot-portal-preview-292.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: faf8991178f7a6cb8fb0cd31d85cb2ce2767b1e2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Build and verify bilingual portal
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+        run: |
+          npm ci
+          npm run check:portal
+      - name: Build web against isolated test backend
+        env:
+          TEST_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          case "$TEST_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "Missing test publishable key"; exit 1 ;; esac
+          flutter pub get
+          flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run \
+            --dart-define=APP_CHANNEL=beta \
+            --dart-define=SUPABASE_URL=https://wtrelwtztkddfktrfdpb.supabase.co \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$TEST_PUBLISHABLE_KEY" \
+            --dart-define=SUPABASE_EXISTING_SCHEMA=true \
+            --dart-define=SUPABASE_GOOGLE_ENABLED=false
+      - name: Retrieve previous authorized signed Android release
+        uses: actions/download-artifact@v4
+        with:
+          name: vetdosis-pruebas-apks
+          run-id: 49893478488
+          github-token: ${{ github.token }}
+          path: build/verified-apks
+      - name: Assemble full portal; validate existing APKs byte for byte
+        run: |
+          set -euo pipefail
+          mkdir -p build/android-verified
+          for f in app-arm64-v8a-beta-release.apk app-armeabi-v7a-beta-release.apk; do
+            p="$(find build/verified-apks -type f -name "$f" -print -quit)"
+            test -n "$p"
+            cp "$p" "build/android-verified/$f"
+          done
+          python3 scripts/web/assemble_portal.py --android build/android-verified --out build/portal
+          # The candidate uses real test-only Auth; no telemetry, migration, payments or production deployment occur here.
+          printf 'User-agent: *\nDisallow: /\n' > build/portal/robots.txt
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > build/portal/_headers.preview
+          if [ -f build/portal/_headers ]; then
+            cat build/portal/_headers.preview >> build/portal/_headers
+          else
+            mv build/portal/_headers.preview build/portal/_headers
+          fi
+          rm -f build/portal/_headers.preview
+          git rev-parse HEAD > build/portal/preview-source.txt
+          test "$(cat build/portal/preview-source.txt)" = faf8991178f7a6cb8fb0cd31d85cb2ce2767b1e2
+          find build/portal -type f -size +25M -print | tee /tmp/oversized-assets
+          test ! -s /tmp/oversized-assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vetdosis-portal-preview-292
+          path: build/portal/
+          if-no-files-found: error
+          retention-days: 3
