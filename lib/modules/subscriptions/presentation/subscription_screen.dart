@@ -37,6 +37,26 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   bool saving = false;
   bool get canManageWorkspace =>
       widget.canManageWorkspace || model.data['can_manage'] == true;
+  // The backend still has two requestable workspace categories. Do not
+  // translate the public 'individual_complete' offer or promise its price.
+  String? get interestCode {
+    if (model.data['billing_enabled'] != false ||
+        model.error != null ||
+        !canManageWorkspace) {
+      return null;
+    }
+    final workspace = model.data['workspace'];
+    final kind = workspace is Map ? workspace['kind'] : null;
+    final code = switch (kind) {
+      'personal' => 'individual',
+      'clinic' => 'clinic',
+      _ => null,
+    };
+    final plans = model.data['plans'];
+    if (code == null || plans is! List) return null;
+    return plans.any((p) => p is Map && p['code'] == code) ? code : null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -52,7 +72,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   String price(dynamic cents) => VetFormat.moneyFromCents(cents);
 
   Future<void> request(String code) async {
-    if (saving) return;
+    if (saving || model.busy || model.error != null || !canManageWorkspace) {
+      return;
+    }
+    if (model.data['billing_enabled'] != true && interestCode != code) {
+      return;
+    }
     setState(() => saving = true);
     try {
       await widget.repository.request(
@@ -86,6 +111,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> checkout(String id) async {
+    if (model.data['billing_enabled'] != true || model.busy || saving) return;
     try {
       final url = await widget.repository.checkout(id);
       final uri = Uri.parse(url);
@@ -165,7 +191,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
               IconButton(
                 tooltip: 'Actualizar planes y estado',
-                onPressed: model.busy ? null : model.load,
+                onPressed: model.busy || saving ? null : model.load,
                 icon: const Icon(VetIcons.refresh),
               ),
             ],
@@ -365,7 +391,94 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               const SizedBox(height: 12),
             ],
           ] else ...[
+            if (interestCode != null) ...[
+              VetCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Interés de suscripción',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      interestCode == 'individual'
+                          ? 'Espacio individual'
+                          : 'Espacio de clínica',
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Registra tu interés sin cobro ni activación automática. '
+                      'No reserva una tarifa ni garantiza una oferta de lanzamiento. '
+                      'Los precios de cobro se confirmarán cuando estén disponibles.',
+                    ),
+                    const SizedBox(height: 8),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'monthly', label: Text('Mensual')),
+                        ButtonSegment(value: 'annual', label: Text('Anual')),
+                      ],
+                      selected: {period},
+                      onSelectionChanged: saving || model.busy
+                          ? null
+                          : (s) => setState(() => period = s.first),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.tonal(
+                      onPressed: saving || model.busy
+                          ? null
+                          : () {
+                              final code = interestCode;
+                              if (code != null) request(code);
+                            },
+                      child: const Text('Registrar interés (sin cobro)'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             const LaunchCatalogPanel(),
+            if (model.data['billing_enabled'] == false &&
+                model.error == null &&
+                (model.data['requests'] as List? ?? []).isNotEmpty) ...[
+              const SizedBox(height: 14),
+              VetCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Solicitudes registradas',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const Text(
+                      'Aquí puedes consultar las solicitudes guardadas. '
+                      'No son comprobantes de pago ni de acceso activo.',
+                    ),
+                    for (final r in model.data['requests'] as List)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(VetIcons.receipt),
+                        title: Text(
+                          r['plan_code'] == 'individual'
+                              ? 'Espacio individual'
+                              : r['plan_code'] == 'clinic'
+                                  ? 'Espacio de clínica'
+                                  : 'Solicitud de plan',
+                        ),
+                        subtitle: Text(
+                          r['period'] == 'annual'
+                              ? 'Anual'
+                              : r['period'] == 'monthly'
+                                  ? 'Mensual'
+                                  : 'Periodo no disponible',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ],
           if (model.data['reward_enabled'] == true && canManageWorkspace) ...[
             Padding(
@@ -382,7 +495,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: FilledButton.icon(
-                  onPressed: r['requested_by'] == widget.member.userId
+                  onPressed: !model.busy && !saving && r['requested_by'] == widget.member.userId
                       ? () => checkout(r['id'] as String)
                       : null,
                   icon: const Icon(VetIcons.lock),

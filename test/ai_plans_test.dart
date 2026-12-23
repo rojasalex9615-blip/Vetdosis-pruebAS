@@ -206,37 +206,47 @@ class MixedChatsFake extends AiFake {
 
 class PlanFake implements SubscriptionRepository {
   int requests = 0;
+  int checkoutAttempts = 0;
+  bool canManage = true;
+  bool dashboardFails = false;
+  bool requestFails = false;
+  String? requestedCode;
+  String? requestedPeriod;
+  final savedRequests = <Map<String, dynamic>>[];
   @override
-  Future<Map<String, dynamic>> dashboard(String clinic) async => {
-    'can_manage': true,
-    'workspace': {'kind': 'personal'},
-    'effective': {
-      'name': 'Gratis',
-      'code': 'free',
-      'patient_limit': 50,
-      'storage_bytes': 262144000,
-      'ai_daily': 5,
-    },
-    'patients': 0,
-    'usage_bytes': '0',
-    'reward_points': '0',
-    'billing_enabled': false,
-    'reward_enabled': false,
-    'grants': [],
-    'requests': [],
-    'plans': [
-      {
-        'code': 'individual',
-        'name': 'Individual',
-        'monthly_cents': 19900,
-        'annual_cents': 199000,
-        'patient_limit': 5000,
-        'storage_bytes': 2147483648,
-        'ai_daily': 200,
-        'team': false,
+  Future<Map<String, dynamic>> dashboard(String clinic) async {
+    if (dashboardFails) throw StateError('denied');
+    return {
+      'can_manage': canManage,
+      'workspace': {'kind': 'personal'},
+      'effective': {
+        'name': 'Gratis',
+        'code': 'free',
+        'patient_limit': 50,
+        'storage_bytes': 262144000,
+        'ai_daily': 5,
       },
-    ],
-  };
+      'patients': 0,
+      'usage_bytes': '0',
+      'reward_points': '0',
+      'billing_enabled': false,
+      'reward_enabled': false,
+      'grants': [],
+      'requests': List.of(savedRequests),
+      'plans': [
+        {
+          'code': 'individual',
+          'name': 'Individual',
+          'monthly_cents': 19900,
+          'annual_cents': 199000,
+          'patient_limit': 5000,
+          'storage_bytes': 2147483648,
+          'ai_daily': 200,
+          'team': false,
+        },
+      ],
+    };
+  }
   @override
   Future<void> request(
     String clinic,
@@ -245,10 +255,22 @@ class PlanFake implements SubscriptionRepository {
     String operation,
   ) async {
     requests++;
+    if (requestFails) throw StateError('denied');
+    requestedCode = plan;
+    requestedPeriod = period;
+    savedRequests.add({
+      'id': 'request-$requests',
+      'plan_code': plan,
+      'period': period,
+      'requested_by': 'user-a',
+    });
   }
 
   @override
-  Future<String> checkout(String request) async => throw StateError('disabled');
+  Future<String> checkout(String request) async {
+    checkoutAttempts++;
+    throw StateError('disabled');
+  }
   @override
   Future<void> redeem(String clinic, String operation) async {}
 }
@@ -310,7 +332,7 @@ void main() {
     },
   );
   testWidgets(
-    'Launch offers match public monthly prices without enabling legacy purchases',
+    'Launch offers match public prices and offer interest without checkout',
     (tester) async {
       final repo = PlanFake();
       await tester.pumpWidget(
@@ -326,13 +348,97 @@ void main() {
       expect(find.text('\$50 MXN/mes'), findsOneWidget);
       expect(find.text('\$100 MXN/mes'), findsOneWidget);
       expect(find.text('\$300 MXN/mes'), findsOneWidget);
-      expect(find.text('Anual'), findsNothing);
+      expect(find.text('Anual'), findsOneWidget);
       expect(find.textContaining('Abrir pago seguro'), findsNothing);
-      expect(find.text('Registrar interés (sin cobro)'), findsNothing);
-      expect(find.text('Control de RPBI'), findsOneWidget);
+      expect(find.text('Registrar interés (sin cobro)'), findsOneWidget);
+      // The reviewed launch roadmap no longer advertises RPBI.
+      expect(find.text('Pasarela de pagos'), findsOneWidget);
+      expect(find.text('Control de RPBI'), findsNothing);
       expect(repo.requests, 0);
+      expect(repo.checkoutAttempts, 0);
     },
   );
+  testWidgets('Interest persists without checkout when billing is disabled', (
+    tester,
+  ) async {
+    final repo = PlanFake();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SubscriptionScreen(repository: repo, member: personal),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final annual = find.text('Anual');
+    await tester.ensureVisible(annual);
+    await tester.tap(annual);
+    await tester.pumpAndSettle();
+    final button = find.text('Registrar interés (sin cobro)');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(repo.requests, 1);
+    expect(repo.requestedCode, 'individual');
+    expect(repo.requestedPeriod, 'annual');
+    expect(repo.checkoutAttempts, 0);
+    expect(find.text('Solicitudes registradas'), findsOneWidget);
+    expect(find.textContaining('Abrir pago seguro'), findsNothing);
+  });
+
+  testWidgets('Interest is hidden without management access or a fresh plan', (
+    tester,
+  ) async {
+    final repo = PlanFake()..canManage = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SubscriptionScreen(repository: repo, member: personal),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Registrar interés (sin cobro)'), findsNothing);
+    repo.canManage = true;
+    await tester.tap(find.byTooltip('Actualizar planes y estado'));
+    await tester.pumpAndSettle();
+    expect(find.text('Registrar interés (sin cobro)'), findsOneWidget);
+    repo.dashboardFails = true;
+    await tester.tap(find.byTooltip('Actualizar planes y estado'));
+    await tester.pumpAndSettle();
+    expect(find.text('Registrar interés (sin cobro)'), findsNothing);
+    expect(repo.requests, 0);
+    expect(repo.checkoutAttempts, 0);
+  });
+
+  testWidgets('Rejected interest never claims a saved request or opens checkout', (
+    tester,
+  ) async {
+    final repo = PlanFake()..requestFails = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SubscriptionScreen(repository: repo, member: personal),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = find.text('Registrar interés (sin cobro)');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(repo.requests, 1);
+    expect(repo.checkoutAttempts, 0);
+    expect(find.text('No se pudo registrar la solicitud.'), findsOneWidget);
+    expect(find.text('Solicitudes registradas'), findsNothing);
+  });
+
   testWidgets(
     'Personal AI shows privacy controls but does not offer shared context',
     (tester) async {
@@ -619,3 +725,4 @@ void main() {
     },
   );
 }
+

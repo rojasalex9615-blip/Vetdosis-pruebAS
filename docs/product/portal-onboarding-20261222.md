@@ -10,11 +10,13 @@ Base del portal: #286. El cambio no ejecuta pagos, altas de usuarios, migracione
 
 Las páginas son estáticas, no leen sesión, no comparten correo/IDs/tokens con la URL, no indexan y no cargan telemetría dedicada. Usan la marca del portal y enlaces a la aplicación, Android y soporte. El callback actual de Supabase, OAuth y recuperación siguen en Flutter; no cambiar Site URL ni allowlist para apuntar a estas páginas. El registro con sesión inmediata continúa el onboarding interno. En Android y en un cliente Flutter fuera de /app/ se conservan los mensajes internos.
 
+**Interés con cobros desactivados:** la UI usa solamente códigos de categoría disponibles y válidos para el espacio autorizado (individual/clínica), nunca transforma Individual Completo en otro plan. El catálogo comercial y los montos/códigos borrador del backend todavía deben conciliarse antes de habilitar pagos; la solicitud no reserva precio ni garantiza la oferta. Las solicitudes devueltas por el RPC se muestran sin acción de pago mientras el flag es falso. No se modifica la autorización del servidor.
+
 **Stripe:** no se modifican los parámetros de checkout ni su idempotencia y no se llama a la pasarela. El portal convierte los retornos existentes `/?subscription=review` y `/?subscription=cancelled` en páginas de continuación. Rechaza parámetros desconocidos, duplicados y fragmentos. El webhook firmado sigue siendo la autoridad sobre el pago. No habilitar cobros por este cambio.
 
 ## Puertas de entrega
 1. Integrar y revisar el portal Astro de #283/#286 y este cambio con la candidata Flutter autorizada; no mezclar ramas históricas ni main. Verificar el diff de los archivos Dart contra #284/#287/#289 y siguientes HEAD.
-2. `cd site && npm ci && npm run build && node scripts/check-i18n.mjs && node scripts/check-continuation.mjs`. Ejecutar `node --test supabase/tests/ai_billing.test.mjs`, `flutter test test/auth_test.dart test/portal_continuation_test.dart`, análisis y suite de la candidata.
+2. `(cd site && npm ci && npm run check:portal)`. Ejecutar `node --test supabase/tests/ai_billing.test.mjs`, `flutter test test/auth_test.dart test/portal_continuation_test.dart test/ai_plans_test.dart`, análisis y suite de la candidata.
 3. Compilar Flutter web con base /app/, ensamblar el portal completo con los APK verificados (no sustituirlos) y validar todas las rutas. Hacer prueba de móvil en un deployment de prueba, con cuenta sintética autorizada, sin cobro real: alta, error de alta, confirmación email, OAuth y recuperación intactos; interés, ambos retornos sintéticos, inicio, estado de plan, APK y enlaces.
 4. Publicar solo tras la aprobación de integración y pruebas. Mantener rollback del artefacto completo anterior. No desplegar Astro separado sobre el portal /app/ existente.
 
