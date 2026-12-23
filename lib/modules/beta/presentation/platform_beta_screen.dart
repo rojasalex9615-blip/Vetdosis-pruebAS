@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'platform_catalog_supervisor_screen.dart';
 import 'platform_professional_screen.dart';
 import 'platform_growth_panel.dart';
@@ -27,6 +28,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
       reason = TextEditingController(),
       code = TextEditingController();
   Map<String, dynamic>? data;
+  Map<String, dynamic>? growth;
   BetaMfaSetup? setup;
   bool busy = false;
   String? error;
@@ -40,12 +42,14 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
   @override
   void didUpdateWidget(covariant PlatformBetaScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.mfaReady && !widget.mfaReady) {
+    final repositoryChanged = !identical(oldWidget.repository, widget.repository);
+    if (repositoryChanged || (oldWidget.mfaReady && !widget.mfaReady)) {
       loadRevision++;
       data = null;
+      growth = null;
       error = null;
     }
-    if (!oldWidget.mfaReady && widget.mfaReady) {
+    if (widget.mfaReady && (!oldWidget.mfaReady || repositoryChanged)) {
       setup = null;
       code.clear();
       load();
@@ -81,24 +85,53 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
     }
   }
 
+  bool _currentLoad(int request, BetaRepository repository) =>
+      mounted &&
+      widget.mfaReady &&
+      request == loadRevision &&
+      identical(repository, widget.repository);
+
   Future<void> load() async {
     if (!widget.mfaReady) return;
     final request = ++loadRevision;
+    final repository = widget.repository;
+    setState(() => growth = null);
     try {
-      final value = await widget.repository.administration();
-      if (mounted && widget.mfaReady && request == loadRevision) {
-        setState(() {
-          data = value;
-          error = null;
-        });
+      final value = await repository.administration();
+      if (!_currentLoad(request, repository)) return;
+      setState(() {
+        data = value;
+        error = null;
+      });
+      // Only request optional analytics after the admin list succeeds. Do not
+      // await it on the action/refresh path; a stalled metric cannot hold busy.
+      if (repository is PlatformGrowthRepository) {
+        unawaited(_loadGrowth(request, repository));
       }
     } catch (_) {
-      if (mounted && widget.mfaReady && request == loadRevision) {
+      if (_currentLoad(request, repository)) {
         setState(() {
           data = null;
+          growth = null;
           error =
               'No se pudo consultar la administración. Verifica 2FA y acceso.';
         });
+      }
+    }
+  }
+
+  Future<void> _loadGrowth(int request, BetaRepository repository) async {
+    try {
+      final result =
+          await (repository as PlatformGrowthRepository).platformGrowth();
+      if (_currentLoad(request, repository)) {
+        setState(() => growth = result);
+      }
+    } catch (_) {
+      // No fallback count and no disruption to existing admin actions.
+      // A discarded or unauthorized read never restores data.
+      if (_currentLoad(request, repository)) {
+        setState(() => growth = null);
       }
     }
   }
@@ -221,11 +254,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
                 ],
               ] else ...[
                 const SizedBox(height: 16),
-                PlatformGrowthPanel(
-                  growth: data?['growth'] is Map
-                      ? Map<String, dynamic>.from(data!['growth'] as Map)
-                      : null,
-                ),
+                PlatformGrowthPanel(growth: growth),
                 const SizedBox(height: 24),
                 Text(
                   'Gestión de acceso',

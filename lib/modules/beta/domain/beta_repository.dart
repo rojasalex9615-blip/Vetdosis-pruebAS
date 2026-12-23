@@ -51,6 +51,11 @@ abstract interface class BetaRepository {
   Future<void> verifyMfa(String factorId, String code);
 }
 
+/// Optional aggregate metrics must not block the existing admin controls.
+abstract interface class PlatformGrowthRepository {
+  Future<Map<String, dynamic>> platformGrowth();
+}
+
 abstract interface class PlatformProfessionalRepository {
   Future<List<Map<String, dynamic>>> globalProfessionalReviews();
   Future<void> revokeGlobalProfessionalReview(String id, String reason);

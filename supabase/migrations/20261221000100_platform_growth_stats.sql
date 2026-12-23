@@ -7,9 +7,28 @@ stable
 security definer
 set search_path = ''
 as $function$
-declare result jsonb;
+declare
+  result jsonb;
+  linked_users bigint;
 begin
+  -- Mandatory, existing MFA/administrator gate. Never bypass if absent.
   perform private.require_platform_admin();
+  -- The beta session linkage is optional in staged deployments. Do not
+  -- replace missing instrumentation with a zero or fail the Auth counts.
+  if to_regclass('private.beta_session_builds') is not null
+     and to_regclass('auth.sessions') is not null then
+    begin
+      execute $linked$
+        select count(distinct b.user_id)
+        from private.beta_session_builds b
+        join auth.sessions s on s.id=b.session_id and s.user_id=b.user_id
+        where greatest(s.created_at,s.updated_at,s.refreshed_at) >= now() - interval '7 days'
+          and (s.not_after is null or s.not_after > now())
+      $linked$ into linked_users;
+    exception when undefined_table or undefined_column then
+      linked_users := null;
+    end;
+  end if;
   select jsonb_build_object(
     'registered', count(*),
     'confirmed', count(*) filter (where email_confirmed_at is not null),
@@ -17,13 +36,7 @@ begin
     'last_login_24h', count(*) filter (where last_sign_in_at >= now() - interval '24 hours'),
     'last_login_7d', count(*) filter (where last_sign_in_at >= now() - interval '7 days'),
     'last_login_30d', count(*) filter (where last_sign_in_at >= now() - interval '30 days'),
-    'linked_users_7d', (
-      select count(distinct b.user_id)
-      from private.beta_session_builds b
-      join auth.sessions s on s.id=b.session_id and s.user_id=b.user_id
-      where greatest(s.created_at,s.updated_at,s.refreshed_at) >= now() - interval '7 days'
-        and (s.not_after is null or s.not_after > now())
-    ),
+    'linked_users_7d', linked_users,
     'registrations_by_day', (
       select jsonb_agg(
         jsonb_build_object('day', daily.day, 'registrations', daily.registrations)

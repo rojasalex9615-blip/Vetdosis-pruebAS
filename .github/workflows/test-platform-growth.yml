@@ -1,0 +1,20 @@
+name: Contrato aislado de estadísticas globales
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261221000100_platform_growth_stats.sql'
+      - 'supabase/tests/platform_growth_stats_test.sql'
+      - 'supabase/tests/run_platform_growth_stats.sh'
+      - '.github/workflows/test-platform-growth.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  platform-growth-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: bash supabase/tests/run_platform_growth_stats.sh
