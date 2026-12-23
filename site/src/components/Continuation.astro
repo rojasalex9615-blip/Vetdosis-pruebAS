@@ -1,0 +1,135 @@
+---
+import { getImage } from "astro:assets";
+import huella from "../brand/huella.png";
+import Brand from "./Brand.astro";
+import "../styles/global.css";
+import { continuationPath } from "../continuation.mjs";
+const { lang = "es", state } = Astro.props;
+const en = lang === "en";
+const t = (es: string, english: string) => en ? english : es;
+const home = en ? "/en/" : "/";
+const app = en ? "/app/?acceso=ingresar&lang=en" : "/app/?acceso=ingresar";
+const esPath = continuationPath(state, "es");
+const enPath = continuationPath(state, "en");
+const favicon = await getImage({src:huella,width:96,format:"png"});
+const content = {
+  registration: {
+    icon: "mail",
+    title: t("¡Bienvenido a VetDosis!", "Welcome to VetDosis!"),
+    message: t("Si el registro se completó, revisa tu correo para confirmar la cuenta.", "If registration was completed, check your inbox to confirm your account."),
+    steps: [
+      [t("Revisa tu bandeja de entrada", "Check your inbox"), t("Si no encuentras el mensaje, revisa correo no deseado.", "If you cannot find the message, check your spam folder.")],
+      [t("Abre el enlace de confirmación", "Open the confirmation link"), t("El enlace te llevará a la aplicación para continuar de forma segura.", "The link will take you to the app to continue securely.")],
+      [t("Configura tu espacio", "Set up your workspace"), t("Inicia sesión y elige tu área personal o clínica.", "Sign in and choose your personal or clinic workspace.")],
+    ],
+    note: t("Crear una cuenta no contrata una suscripción ni genera cargos.", "Creating an account does not start a subscription or incur charges."),
+    action: t("Ir a iniciar sesión", "Go to sign in"),
+  },
+  interest: {
+    icon: "document",
+    title: t("Gracias por tu interés", "Thank you for your interest"),
+    message: t("Puedes consultar tu solicitud de plan desde tu cuenta de VetDosis Pro.", "You can check your plan request in your VetDosis Pro account."),
+    steps: [
+      [t("Entra a tu cuenta", "Open your account"), t("Selecciona la clínica o el espacio correspondiente.", "Select the relevant clinic or workspace.")],
+      [t("Consulta Planes", "Check Plans"), t("Revisa el estado de tu solicitud y las opciones disponibles.", "Review your request status and available options.")],
+    ],
+    note: t("Una solicitud de interés no es un pago ni activa una suscripción.", "An expression of interest is not a payment and does not activate a subscription."),
+    action: t("Volver a VetDosis", "Return to VetDosis"),
+  },
+  review: {
+    icon: "clock",
+    title: t("Consulta tu suscripción", "Check your subscription"),
+    message: t("Si completaste el proceso de pago, consulta el estado en tu cuenta.", "If you completed checkout, check the status in your account."),
+    steps: [
+      [t("Vuelve a VetDosis", "Return to VetDosis"), t("Ingresa con la cuenta que utilizaste para solicitar el plan.", "Sign in with the account used to request the plan.")],
+      [t("Abre Planes", "Open Plans"), t("Actualiza el estado y revisa el historial de pagos.", "Refresh the status and review your payment history.")],
+    ],
+    note: t("Esta página no confirma un cargo ni activa beneficios. La confirmación se realiza en el sistema de pagos.", "This page does not confirm a charge or activate benefits. Confirmation takes place in the payment system."),
+    action: t("Consultar mi cuenta", "Check my account"),
+  },
+  cancelled: {
+    icon: "return",
+    title: t("Proceso de pago interrumpido", "Checkout interrupted"),
+    message: t("Si decidiste salir del proceso, puedes volver a tu cuenta cuando quieras.", "If you left checkout, you can return to your account anytime."),
+    steps: [
+      [t("Revisa el estado de tu plan", "Review your plan status"), t("Antes de intentar otro pago, confirma el estado en Planes.", "Before trying another payment, confirm the status in Plans.")],
+      [t("¿Necesitas ayuda?", "Need help?"), t("Contacta a nuestro equipo si tienes dudas sobre tu solicitud.", "Contact our team if you have questions about your request.")],
+    ],
+    note: t("El regreso a esta página no demuestra que se haya efectuado o cancelado un cobro.", "Returning to this page does not prove a payment was charged or cancelled."),
+    action: t("Volver a mi cuenta", "Return to my account"),
+  },
+}[state];
+if (!content) throw new Error("Unknown continuation state");
+---
+<html lang={en ? "en" : "es-MX"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f3f8fc" />
+    <title>{content.title} · VetDosis Pro</title>
+    <link rel="icon" href={favicon.src} type="image/png" />
+    <link rel="alternate" hreflang="es-MX" href={"https://vetdosis-pro.pages.dev" + esPath} />
+    <link rel="alternate" hreflang="en" href={"https://vetdosis-pro.pages.dev" + enPath} />
+  </head>
+  <body class="continuation">
+    <header class="next-header">
+      <a class="brand" href={home}><Brand lang={lang}/></a>
+      <nav aria-label={t("Idioma", "Language")} class="languages">
+        <a href={esPath} hreflang="es-MX" lang="es-MX" aria-current={!en ? "page" : undefined}>ES</a>
+        <a href={enPath} hreflang="en" lang="en" aria-current={en ? "page" : undefined}>EN</a>
+      </nav>
+    </header>
+    <main class="next-main">
+      <article class="next-card" aria-labelledby="next-title">
+        <div class="status-symbol" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" width="38" height="38">
+            {content.icon === "mail" ? <><rect x="6" y="12" width="36" height="25" rx="5"/><path d="m7 15 17 12 17-12"/></> :
+            content.icon === "clock" ? <><circle cx="24" cy="24" r="17"/><path d="M24 14v11l7 4"/></> :
+            content.icon === "return" ? <><path d="M13 13v12h12M13 25l7-7a12 12 0 1 1 0 18"/></> :
+            <><rect x="12" y="6" width="24" height="36" rx="5"/><path d="M18 17h12M18 24h12M18 31h7"/></>}
+          </svg>
+        </div>
+        <h1 id="next-title">{content.title}</h1>
+        <p class="intro">{content.message}</p>
+        <ol class="next-steps">
+          {content.steps.map(([title, detail], i) => <li><span aria-hidden="true">{i+1}</span><div><h2>{title}</h2><p>{detail}</p></div></li>)}
+        </ol>
+        <p class="next-note">{content.note}</p>
+        <a class="button primary-next" href={app}>{content.action} <span aria-hidden="true">→</span></a>
+        <div class="secondary-next">
+          <a href={home+"#descargas"}>{t("Descargar app Android", "Download Android app")}</a>
+          <a href="mailto:provetdosis@gmail.com">{t("Ayuda y soporte", "Help and support")}</a>
+        </div>
+      </article>
+      <p class="beta-note">{t("VetDosis Pro · Versión de prueba. Usa datos ficticios.", "VetDosis Pro · Test version. Use fictional data.")}</p>
+    </main>
+    <footer class="next-footer"><a href={home}>{t("Volver al sitio", "Back to website")}</a><span>© {new Date().getFullYear()} VetDosis Pro</span></footer>
+  </body>
+</html>
+<style>
+  .continuation { min-height:100vh; background:radial-gradient(ellipse at 10% 5%,#baf6ee99,transparent 43%),radial-gradient(ellipse at 95% 10%,#d6c5ffad,transparent 50%),radial-gradient(ellipse at 62% 100%,#cae9ff99,transparent 55%),#fcf9f7; display:flex; flex-direction:column; color:#202f49; }
+  .next-header {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px clamp(18px,6vw,88px);border-bottom:1px solid #ffffff95;min-height:78px;}
+  .languages {display:flex;align-items:center;gap:3px;background:#ffffffb5;border:1px solid #d9d6e6;padding:3px;border-radius:999px;}
+  .languages a {min-width:40px;min-height:40px;display:grid;place-items:center;font-weight:700;font-size:13px;text-decoration:none;color:#505b72;border-radius:999px;}
+  .languages a[aria-current=page] {background:#5846a2;color:white;}
+  .next-main {display:grid;place-items:center;flex:1;padding:32px 18px 24px;}
+  .next-card {width:min(100%,570px);border-radius:28px;background:#fffffff0;border:1px solid #fff;box-shadow:0 20px 70px #534c8724;padding:clamp(24px,5vw,42px);text-align:center;}
+  .status-symbol {width:68px;height:68px;border-radius:23px;background:linear-gradient(135deg,#d2f2ed,#ded5f7);color:#43568e;display:grid;place-items:center;margin:0 auto 20px;box-shadow:0 8px 26px #6251a024;}
+  h1 {font-size:clamp(29px,6vw,42px);letter-spacing:-.035em;line-height:1.14;margin:0 0 12px;color:#142344;overflow-wrap:break-word;}
+  .intro {font-size:16px;line-height:1.65;color:#4d5970;margin:0 auto 24px;max-width:430px;}
+  .next-steps {list-style:none;display:grid;gap:10px;margin:0;padding:0;text-align:left;}
+  .next-steps li {display:flex;align-items:flex-start;gap:13px;padding:13px;border:1px solid #e5e4ef;border-radius:15px;background:#f8f9fc;min-width:0;}
+  .next-steps li>span {flex:0 0 30px;height:30px;display:grid;place-items:center;background:#e9e1fa;border-radius:10px;color:#5846a2;font-weight:800;font-size:14px;}
+  .next-steps li>div {min-width:0;}
+  .next-steps h2 {font:700 15px/1.4 Manrope,sans-serif;letter-spacing:0;margin:0 0 4px;}
+  .next-steps p {font-size:13px;line-height:1.55;color:#526078;margin:0;}
+  .next-note {font-size:13px;line-height:1.55;text-align:left;background:#ebf4f5;border-left:3px solid #087773;border-radius:8px;padding:12px 14px;color:#355c65;margin:20px 0;}
+  .primary-next {display:flex;justify-content:center;align-items:center;min-height:48px;border-radius:14px;font-size:15px;width:100%;box-shadow:0 6px 16px #534c8722;}
+  .secondary-next {display:flex;justify-content:center;flex-wrap:wrap;gap:12px 22px;margin-top:20px;}
+  .secondary-next a,.next-footer a {color:#43548e;font-size:13px;font-weight:700;text-underline-offset:3px;}
+  .beta-note {font-size:12px;color:#4d5970;text-align:center;margin:24px 0 0;}
+  .next-footer {gap:12px;justify-content:space-between;padding:16px 6vw 24px;font-size:12px;color:#4d5970;}
+  @media(max-width:480px) {.next-main{padding:22px 14px 12px}.next-card{border-radius:21px;padding:22px 18px}.intro{font-size:15px}.next-steps li{padding:11px}.next-header{min-height:64px}.next-footer{padding:12px 18px 20px}}
+</style>

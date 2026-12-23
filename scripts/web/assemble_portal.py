@@ -1,7 +1,7 @@
 """Combine an Astro build and a Flutter JS build at /app/ in a new directory."""
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 import argparse
 import hashlib
 import json
@@ -45,14 +45,26 @@ def assemble(promo, app, out, android):
     shutil.copytree(app, out / 'app', ignore=shutil.ignore_patterns('*.symbols'))
     add_android(android, out)
     pages = {}
-    for route in ['/', '/mapa/', '/app/']:
+    marketing = ['/', '/mapa/', '/en/', '/en/mapa/']
+    continuation = [
+        '/bienvenida/registro/', '/bienvenida/solicitud/',
+        '/bienvenida/suscripcion/', '/bienvenida/cancelada/',
+        '/en/welcome/registration/', '/en/welcome/interest/',
+        '/en/welcome/review/', '/en/welcome/cancelled/',
+    ]
+    for route in marketing + continuation + ['/app/']:
         page = Links()
         page.feed((out / route.lstrip('/') / 'index.html').read_text())
         pages[route] = page
-    for route in ['/', '/mapa/']:
+    for route in marketing + continuation:
         page = pages[route]
-        for action in ['ingresar', 'registro']:
-            if '/app/?acceso=' + action not in page.links:
+        actions = ['ingresar', 'registro'] if route in marketing else ['ingresar']
+        for action in actions:
+            if not any(
+                urlsplit(link).path == '/app/' and
+                parse_qs(urlsplit(link).query).get('acceso') == [action]
+                for link in page.links
+            ):
                 raise ValueError(f'Falta {action} en {route}')
         for link in page.links:
             uri = urlsplit(link)
@@ -61,8 +73,10 @@ def assemble(promo, app, out, android):
             target = uri.path or route
             if not (out / target.lstrip('/')).exists():
                 raise ValueError(link)
-            if uri.fragment and uri.fragment not in pages[target].ids:
-                raise ValueError(link)
+            if uri.fragment:
+                target_page = pages.get(target)
+                if target_page is None or uri.fragment not in target_page.ids:
+                    raise ValueError(link)
     for name in ['main.dart.js', 'flutter_bootstrap.js', 'canvaskit/canvaskit.wasm']:
         if not (out / 'app' / name).is_file():
             raise ValueError(name)

@@ -1,0 +1,186 @@
+---
+import { getImage } from "astro:assets";
+import huella from "../brand/huella.png";
+const favicon = await getImage({src:huella,width:96,format:"png"});
+import "../styles/global.css";
+import Tour from './Tour.astro';
+import Platforms from "./Platforms.astro";
+import SiteHeader from "./SiteHeader.astro";
+import SiteFooter from "./SiteFooter.astro";
+import PublicAnalytics from "./PublicAnalytics.astro";
+import Commercial from "./Commercial.astro";
+
+const { lang = "es" } = Astro.props;
+const t = (es: string, en: string) => lang === "en" ? en : es;
+const modules = [
+  ["01", t("Expediente clínico", "Clinical records"), t("Pacientes, antecedentes y seguimiento en un solo lugar.", "Patients, medical history and follow-up in one place."), "⌕"],
+  ["02", t("Cálculos y dosificación", "Calculations and dosing"), t("Dosis, regla de tres, reconstitución y conversión de unidades.", "Dosing, proportion calculations, reconstitution and unit conversion."), "∑"],
+  ["03", t("Vademécum", "Drug formulary"), t("Fichas de fármacos y pautas de fabricante para consultar al momento.", "Drug information and manufacturer dosing references for quick consultation."), "✚"],
+  ["04", t("Escáneres", "Scanners"), t("Escanea productos y etiquetas para dosis, directo a la consulta.", "Scan products and dosing labels directly during a consultation."), "▣"],
+  ["05", t("Agenda y consultas", "Appointments and consultations"), t("Citas y organización del día de tu clínica.", "Appointments and daily clinic scheduling."), "◷"],
+  ["06", t("Caja e inventario", "Cash register and inventory"), t("Ventas del día, stock y alertas de caducidad.", "Daily sales, stock and expiration alerts."), "▤"],
+  ["07", t("Hospitalización", "Hospitalization"), t("Seguimiento de pacientes hospitalizados y sus cuidados.", "Track hospitalized patients and their care."), "♡"],
+  ["08", t("Estadísticas", "Statistics"), t("Caja del periodo, citas por estado y comparación mes a mes.", "Cash register totals by period, appointment status and month-to-month comparisons."), "▦"],
+  ["09", t("Producción", "Animal production"), t("Aves de postura, porcinos y más, con registros y cálculos propios.", "Laying hens, pigs and more, with species-specific records and calculations."), "⬢"],
+  ["10", t("Urgencias y cuidados críticos", "Emergency and critical care"), t("Abre o retoma un episodio desde el caso del paciente.", "Open or resume an emergency episode from the patient case."), "✚"],
+  ["11", t("Control de RPBI", "Infectious biological waste (RPBI)"), t("Registra los residuos peligrosos biológico-infecciosos de tu clínica.", "Keep records of your clinic's hazardous infectious biological waste."), "♻"],
+  ["12", t("Asistente IA", "AI assistant"), t("Consulta cómo usar VetDosis y revisa borradores según tu configuración.", "Get help using VetDosis and review drafts according to your settings."), "✦"]
+];
+
+const comingSoon = [
+  ["✦", t("Automatizaciones del asistente IA", "AI assistant automations"), t("Más tareas de la clínica desde el chat, con tu autorización.", "More clinic tasks from the chat, with your authorization.")],
+  ["◈", t("Pasarela de pagos", "Payment gateway"), t("Cobra en línea desde VetDosis Pro.", "Accept online payments through VetDosis Pro.")],
+  ["⇄", t("Pagos por transferencia", "Transfer payments"), t("Registra pagos por transferencia, por ejemplo vía PayPal, con su recibo.", "Record transfer payments, for example via PayPal, with their receipts.")],
+  ["✉", t("Mensajes programados por WhatsApp", "Scheduled WhatsApp messages"), t("Recordatorios y avisos automáticos por WhatsApp.", "Automated reminders and notifications via WhatsApp.")],
+  ["⌂", t("Página online gratis", "Free clinic website"), t("Tu clínica en línea, gratis para sucursales y hospitales.", "Your clinic online, free for branches and hospitals.")],
+  ["❖", t("Especialidades", "Specialties"), t("Planes por especialidad, para hospitales y para veterinarios individuales.", "Specialty plans for hospitals and individual veterinarians.")]
+];
+---
+<html lang={lang === "en" ? "en" : "es-MX"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f5fb" />
+    <meta name="description" content={t("VetDosis Pro: herramientas digitales para organizar la práctica veterinaria.", "VetDosis Pro: digital tools for organizing veterinary practice.")} />
+    <title>{t("VetDosis Pro — Tu espacio veterinario", "VetDosis Pro — Your veterinary workspace")}</title>
+    <link rel="alternate" hreflang="es-MX" href="https://vetdosis-pro.pages.dev/" />
+    <link rel="alternate" hreflang="en" href="https://vetdosis-pro.pages.dev/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://vetdosis-pro.pages.dev/" />
+    <link rel="icon" href={favicon.src} type="image/png" />
+  </head>
+  <body>
+    <script>
+      import { legacyCheckoutPath } from "../continuation.mjs";
+      // Old Stripe sessions still return to the landing page. Do not
+      // redirect auth callback fragments or carry untrusted parameters.
+      if (!window.location.hash) {
+        const lang = document.documentElement.lang === "en" ? "en" : "es";
+        const next = legacyCheckoutPath(window.location.search, lang);
+        if (next) window.location.replace(next);
+      }
+    </script>
+    <SiteHeader lang={lang} />
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">{t("TECNOLOGÍA PENSADA PARA MEDICINA VETERINARIA", "TECHNOLOGY DESIGNED FOR VETERINARY MEDICINE")}</p>
+          <h1>{t("Tu espacio veterinario.", "Your veterinary workspace.")}<br /><em>{t("Web y Android.", "Web and Android.")}</em></h1>
+          <p class="lead">{t("Organiza tu agenda, consulta expedientes y revisa pautas veterinarias desde la web o la aplicación para Android.", "Manage appointments, access records and review veterinary dosing references on the web or in the Android app.")}</p>
+          <div class="actions"><a class="button" href={lang === "en" ? "/app/?acceso=ingresar&lang=en" : "/app/?acceso=ingresar"}>{t("Abrir versión web →", "Open web app →")}</a><a class="quiet-link" href="#descargas">{t("Descargar APK para Android ↓", "Download Android APK ↓")}</a></div>
+          <a class="tour-link" href="#guia">{t("Ver guía con capturas →", "View illustrated guide →")}</a><span aria-hidden="true"> · </span><a class="tour-link" href="#comercial">{t("Ver comercial →", "Watch demo →")}</a>
+          <p class="disclaimer">{t("Versión de prueba. Usa datos ficticios y revisa cada cálculo con criterio veterinario.", "Test version. Use fictional data and review every calculation with veterinary judgment. The clinical app and screenshots are currently in Spanish.")}</p>
+        </div>
+        <div class="phones" aria-label={t("Capturas de VetDosis con datos ficticios", "VetDosis screenshots with fictional data (Spanish interface)")}>
+          <img src="/capturas/inicio.png" alt={t("Inicio de VetDosis con selección de área de trabajo", "VetDosis home screen with work area selection (Spanish interface)")} width="390" height="1050" />
+          <img src="/capturas/rapida.png" alt={t("Dosis rápida con un fármaco ficticio y distintas pautas", "Quick dose with a fictional drug and different dosing references (Spanish interface)")} width="360" height="800" />
+        </div>
+      </section>
+
+      <section class="strip"><span>{t("UN ENTORNO PARA EL DÍA A DÍA", "A WORKSPACE FOR EVERYDAY PRACTICE")}</span><b>{t("Atención　·　Seguimiento　·　Organización　·　Consulta", "Care · Follow-up · Organization · Reference")}</b></section>
+
+      <Commercial lang={lang} />
+      <Platforms lang={lang} />
+      <Tour lang={lang} />
+
+      <section class="section" id="herramientas">
+        <div class="section-heading"><div><p class="eyebrow">{t("UN MISMO ESPACIO, DISTINTAS TAREAS", "ONE WORKSPACE, DIFFERENT TASKS")}</p><h2>{t("Todo empieza con", "It all starts with")}<br /><em>{t("una mejor organización.", "better organization.")}</em></h2></div><p>{t("VetDosis Pro reúne herramientas que ayudan a dar estructura a distintos momentos de la práctica veterinaria.", "VetDosis Pro brings together tools that help structure different aspects of veterinary practice.")}</p></div>
+        <div class="grid">{modules.map(([n, title, text, sym]) => <article class="module"><div class="module-top"><span>{n}</span><span>VETDOSIS PRO</span></div><div class="symbol">{sym}</div><h3>{title}</h3><p>{text}</p><span class="arrow">↗</span></article>)}</div>
+        <p class="footnote">{t("Algunas herramientas dependen del plan que elijas.", "Some tools depend on the plan you choose.")}</p>
+      </section>
+
+      <section class="statement"><span>“</span><p>{t("La tecnología debe hacer más claro el trabajo, ", "Technology should make work clearer, ")}<em>{t("no complicarlo.", "not more complicated.")}</em></p><small>{t("VETDOSIS PRO · PROPÓSITO", "VETDOSIS PRO · PURPOSE")}</small></section>
+
+      <section class="section plans" id="planes">
+        <div class="plans-head">
+          <p class="eyebrow">{t("PRECIOS EN PESOS MEXICANOS", "PRICES IN MEXICAN PESOS")}</p>
+          <h2>{t("Planes claros,", "Clear plans,")}<br /><em>{t("sin sorpresas.", "no surprises.")}</em></h2>
+          <p class="muted">{t("Precios de lanzamiento para los primeros 100 suscritos.", "Launch prices for the first 100 subscribers.")}</p>
+        </div>
+        <div class="plan-cards">
+          <article class="plan-card">
+            <h3>{t("Individual", "Individual")}</h3>
+            <p class="price"><b>$50</b><span>{t(" MXN/mes", " MXN/month")}</span> <s>$99</s></p>
+            <p class="promo-note">{t("Anual: ", "Annual: ")}<strong>$500</strong>{t(" lanzamiento · $990 regular. Ahorra dos meses.", " launch · $990 regular. Save two months.")}</p>
+            <p class="promo-note">{t("Precio de lanzamiento · primeros 100", "Launch price · first 100")}</p>
+            <p class="plan-desc">{t("Para el veterinario que trabaja solo, en un área.", "For a veterinarian working independently in one practice area.")}</p>
+            <ul>
+              <li>{t("Calculadoras de dosis", "Dose calculators")}</li>
+              <li>{t("Agenda y citas", "Scheduling and appointments")}</li>
+              <li>{t("Pacientes y expediente (hasta 500)", "Patients and clinical records (up to 500)")}</li>
+              <li>{t("Vademécum", "Drug formulary")}</li>
+              <li>{t("Escáner de producto y etiqueta para dosis", "Product and dose-label scanner")}</li>
+              <li>{t("Panel de clínica básico", "Basic clinic dashboard")}</li>
+              <li>{t("1 área a elegir · 1 GB de archivos", "1 practice area of your choice · 1 GB file storage")}</li>
+            </ul>
+            <p class="extensions">{t("Extensiones: +500 pacientes $30 · +1 GB $30 · área extra $50", "Add-ons: +500 patients $30 · +1 GB $30 · extra area $50")}</p>
+            <a class="button" href={lang === "en" ? "/app/?acceso=registro&lang=en" : "/app/?acceso=registro"}>{t("Crear cuenta de prueba →", "Create trial account →")}</a>
+          </article>
+          <article class="plan-card featured">
+            <span class="badge">{t("EL MÁS COMPLETO PARA UNO SOLO", "MOST COMPLETE FOR SOLO PRACTICE")}</span>
+            <h3>{t("Individual Completo", "Individual Plus")}</h3>
+            <p class="price"><b>$100</b><span>{t(" MXN/mes", " MXN/month")}</span> <s>$199</s></p>
+            <p class="promo-note">{t("Anual: ", "Annual: ")}<strong>$1,000</strong>{t(" lanzamiento · $1,990 regular. Ahorra dos meses.", " launch · $1,990 regular. Save two months.")}</p>
+            <p class="promo-note">{t("Precio de lanzamiento · primeros 100", "Launch price · first 100")}</p>
+            <p class="plan-desc">{t("Todo lo de un veterinario solo, sin equipo.", "Everything for a solo veterinarian without a team.")}</p>
+            <ul>
+              <li>{t("Todo lo del Individual", "Everything in Individual")}</li>
+              <li>{t("Las 3 áreas: Pequeñas especies, Exóticos y Producción", "All 3 areas: Small animals, Exotics and Production")}</li>
+              <li>{t("Hospitalización", "Hospitalization")}</li>
+              <li>{t("Estadísticas y comparación mes a mes", "Statistics and month-to-month comparison")}</li>
+              <li>{t("Respaldo de tu clínica", "Clinic backup")}</li>
+              <li>{t("Hasta 5,000 pacientes · 2 GB de archivos", "Up to 5,000 patients · 2 GB file storage")}</li>
+            </ul>
+            <a class="button" href={lang === "en" ? "/app/?acceso=registro&lang=en" : "/app/?acceso=registro"}>{t("Crear cuenta de prueba →", "Create trial account →")}</a>
+          </article>
+          <article class="plan-card">
+            <h3>{t("Clínica", "Clinic")}</h3>
+            <p class="price"><b>$300</b><span>{t(" MXN/mes", " MXN/month")}</span> <s>$499</s></p>
+            <p class="promo-note">{t("Anual: ", "Annual: ")}<strong>$3,000</strong>{t(" lanzamiento · $4,990 regular. Ahorra dos meses.", " launch · $4,990 regular. Save two months.")}</p>
+            <p class="promo-note">{t("Precio de lanzamiento · primeros 100", "Launch price · first 100")}</p>
+            <p class="plan-desc">{t("Para clínicas con equipo.", "For clinics with a team.")}</p>
+            <ul>
+              <li>{t("Todo lo del Individual Completo", "Everything in Individual Plus")}</li>
+              <li>{t("Equipo con roles e invitaciones", "Team roles and invitations")}</li>
+              <li>{t("Panel de clínica completo", "Full clinic dashboard")}</li>
+              <li>{t("Estadísticas avanzadas", "Advanced statistics")}</li>
+              <li>{t("Asistente de IA", "AI assistant")}</li>
+            </ul>
+            <a class="button" href={lang === "en" ? "/app/?acceso=registro&lang=en" : "/app/?acceso=registro"}>{t("Crear cuenta de prueba →", "Create trial account →")}</a>
+          </article>
+          <article class="plan-card wide">
+            <span class="soon">{t("PRÓXIMAMENTE", "COMING SOON")}</span>
+            <div class="wide-copy">
+              <h3>{t("Hospital", "Hospital")}</h3>
+              <p class="plan-desc">{t("Para hospitales y grupos con varias sucursales.", "For hospitals and groups with multiple branches.")}</p>
+            </div>
+            <ul>
+              <li>{t("Todo lo del plan Clínica", "Everything in Clinic")}</li>
+              <li>{t("Administración de varias sucursales", "Multi-branch management")}</li>
+              <li>{t("Más usuarios y roles", "More users and roles")}</li>
+              <li>{t("Límites ampliados", "Higher limits")}</li>
+            </ul>
+            <a class="button" href="mailto:provetdosis@gmail.com?subject=Av%C3%ADsame%20cuando%20est%C3%A9%20listo%20VetDosis%20Pro%20-%20Plan%20Hospital">{t("Quiero que me avisen →", "Notify me →")}</a>
+          </article>
+        </div>
+        <p class="footnote">{t("Precios en pesos mexicanos. El anual equivale a diez mensualidades: dos meses de ahorro (16.7% frente a doce pagos mensuales). El precio de lanzamiento se mantiene mientras tu suscripción siga activa. La prueba gratis dura 30 días. Crear tu cuenta no contrata un plan ni genera cargos.", "Prices in Mexican pesos. The annual plan costs the equivalent of ten monthly payments, saving two months (16.7% compared with twelve monthly payments). The launch price remains in effect while your subscription is active. The free trial lasts 30 days. Creating an account does not subscribe you to a plan or incur charges.")}</p>
+      </section>
+
+      <section class="section" id="proximamente">
+        <div class="section-heading"><div><p class="eyebrow">{t("PRÓXIMAMENTE", "COMING SOON")}</p><h2>{t("Lo que viene", "What's next")}<br /><em>{t("en VetDosis Pro.", "for VetDosis Pro.")}</em></h2></div><p>{t("Esto es lo que estamos preparando para las próximas versiones.", "Here is what we are preparing for future versions.")}</p></div>
+        <div class="grid">{comingSoon.map(([sym, title, text]) => <article class="module"><div class="symbol">{sym}</div><h3>{title}</h3><p>{text}</p></article>)}</div>
+      </section>
+
+      <section class="closing" id="acceso">
+        <p class="eyebrow">VETDOSIS PRO · BETA</p>
+        <h2>{t("Explora VetDosis ", "Explore VetDosis ")}<em>{t("desde tu navegador.", "in your browser.")}</em></h2>
+        <p>{t("Usa datos ficticios durante la prueba. Las herramientas disponibles dependen de tu clínica y tus permisos.", "Use fictional data during testing. Available tools depend on your clinic and permissions.")}</p>
+        <a class="button button-light" href={lang === "en" ? "/app/?acceso=ingresar&lang=en" : "/app/?acceso=ingresar"}>{t("Iniciar sesión", "Sign in")}</a>
+        <a class="button button-light" href={lang === "en" ? "/app/?acceso=registro&lang=en" : "/app/?acceso=registro"}>{t("Crear cuenta", "Create account")}</a>
+        <small><a href="mailto:provetdosis@gmail.com">provetdosis@gmail.com</a></small>
+      </section>
+    </main>
+    <SiteFooter lang={lang} />
+    <PublicAnalytics />
+  </body>
+</html>

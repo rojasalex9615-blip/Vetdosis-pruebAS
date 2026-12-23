@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'platform_catalog_supervisor_screen.dart';
 import 'platform_professional_screen.dart';
+import 'platform_growth_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -26,9 +28,11 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
       reason = TextEditingController(),
       code = TextEditingController();
   Map<String, dynamic>? data;
+  Map<String, dynamic>? growth;
   BetaMfaSetup? setup;
   bool busy = false;
   String? error;
+  int loadRevision = 0;
   @override
   void initState() {
     super.initState();
@@ -38,7 +42,14 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
   @override
   void didUpdateWidget(covariant PlatformBetaScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!oldWidget.mfaReady && widget.mfaReady) {
+    final repositoryChanged = !identical(oldWidget.repository, widget.repository);
+    if (repositoryChanged || (oldWidget.mfaReady && !widget.mfaReady)) {
+      loadRevision++;
+      data = null;
+      growth = null;
+      error = null;
+    }
+    if (widget.mfaReady && (!oldWidget.mfaReady || repositoryChanged)) {
       setup = null;
       code.clear();
       load();
@@ -47,6 +58,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
 
   @override
   void dispose() {
+    loadRevision++;
     email.dispose();
     reason.dispose();
     code.dispose();
@@ -73,16 +85,53 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
     }
   }
 
+  bool _currentLoad(int request, BetaRepository repository) =>
+      mounted &&
+      widget.mfaReady &&
+      request == loadRevision &&
+      identical(repository, widget.repository);
+
   Future<void> load() async {
+    if (!widget.mfaReady) return;
+    final request = ++loadRevision;
+    final repository = widget.repository;
+    setState(() => growth = null);
     try {
-      final value = await widget.repository.administration();
-      if (mounted) setState(() => data = value);
+      final value = await repository.administration();
+      if (!_currentLoad(request, repository)) return;
+      setState(() {
+        data = value;
+        error = null;
+      });
+      // Only request optional analytics after the admin list succeeds. Do not
+      // await it on the action/refresh path; a stalled metric cannot hold busy.
+      if (repository is PlatformGrowthRepository) {
+        unawaited(_loadGrowth(request, repository));
+      }
     } catch (_) {
-      if (mounted) {
-        setState(
-          () => error =
-              'No se pudo consultar la administración. Verifica 2FA y acceso.',
-        );
+      if (_currentLoad(request, repository)) {
+        setState(() {
+          data = null;
+          growth = null;
+          error =
+              'No se pudo consultar la administración. Verifica 2FA y acceso.';
+        });
+      }
+    }
+  }
+
+  Future<void> _loadGrowth(int request, BetaRepository repository) async {
+    try {
+      final result =
+          await (repository as PlatformGrowthRepository).platformGrowth();
+      if (_currentLoad(request, repository)) {
+        setState(() => growth = result);
+      }
+    } catch (_) {
+      // No fallback count and no disruption to existing admin actions.
+      // A discarded or unauthorized read never restores data.
+      if (_currentLoad(request, repository)) {
+        setState(() => growth = null);
       }
     }
   }
@@ -127,6 +176,12 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
     appBar: AppBar(
       title: const Text('Administración de plataforma'),
       actions: [
+        if (widget.mfaReady)
+          IconButton(
+            tooltip: 'Actualizar estadísticas',
+            icon: const Icon(Icons.refresh),
+            onPressed: busy ? null : () => run(load),
+          ),
         TextButton(
           onPressed: busy ? null : widget.onSignOut,
           child: const Text('Salir'),
@@ -136,7 +191,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+          constraints: BoxConstraints(maxWidth: widget.mfaReady ? 920 : 640),
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
@@ -199,6 +254,13 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
                 ],
               ] else ...[
                 const SizedBox(height: 16),
+                PlatformGrowthPanel(growth: growth),
+                const SizedBox(height: 24),
+                Text(
+                  'Gestión de acceso',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: email,
                   keyboardType: TextInputType.emailAddress,

@@ -1,15 +1,21 @@
-<span class="wordmark">
-  <img src="/app/icons/Icon-192.png" alt="" width="42" height="42" />
-  <span>VetDosis <b>Pro</b></span>
+---
+import { Image } from "astro:assets";
+import horizontal from "../brand/horizontal.png";
+import vertical from "../brand/vertical.png";
+
+const { stacked = false, lang = "es" } = Astro.props;
+---
+<span class:list={["wordmark", { stacked }]}>
+  <Image src={stacked ? vertical : horizontal} width={stacked ? 340 : 560}
+    format="webp" quality={94} loading={stacked ? "lazy" : "eager"}
+    alt={lang === "en" ? "VetDosis Pro · Your veterinary workspace" : "VetDosis Pro · Tu espacio veterinario"} />
 </span>
 <style>
-  .wordmark { display:inline-flex; align-items:center; gap:9px; white-space:nowrap; font:800 20px/1.2 Manrope,sans-serif; letter-spacing:-.8px; color:#142344 }
-  img { filter:drop-shadow(0 3px 5px #44396c20) }
-  b { color:#7957b7 }
-  :global(.window-head) .wordmark { font-size:14px; gap:5px }
-  :global(.window-head) img { width:26px; height:26px }
-  @media(max-width:480px) {
-    .wordmark { font-size:16px; gap:6px }
-    img { width:34px; height:34px }
+  .wordmark { display:grid; place-items:center; width:clamp(134px,16vw,180px); height:64px; overflow:hidden }
+  img { display:block; width:100%; height:auto; grid-area:1/1; align-self:center }
+  .wordmark { grid-template-rows:100% }
+  .stacked { width:142px; height:142px }
+  @media(max-width:360px) {
+    .wordmark:not(.stacked) { width:120px; height:48px }
   }
 </style>

@@ -1,0 +1,74 @@
+---
+import { getImage } from "astro:assets";
+import huella from "../brand/huella.png";
+const favicon = await getImage({src:huella,width:96,format:"png"});
+import "../styles/global.css";
+import SiteHeader from "./SiteHeader.astro";
+import SiteFooter from "./SiteFooter.astro";
+import PublicAnalytics from "./PublicAnalytics.astro";
+
+const { lang = "es" } = Astro.props;
+const t = (es: string, en: string) => lang === "en" ? en : es;
+const areas = [
+  [t("Pequeñas especies", "Small animals"), t("Perros, gatos y mascotas de compañía: consultas, vacunas y expediente clínico.", "Dogs, cats and companion animals: consultations, vaccines and clinical records.")],
+  [t("Exóticos / Silvestres", "Exotics / Wildlife"), t("Aves, reptiles y fauna silvestre, con sus propios protocolos y registros.", "Birds, reptiles and wildlife, with their own protocols and records.")],
+  [t("Producción y grandes especies", "Production and large animals"), t("Bovinos, porcinos, aves de postura y más, con registros y cálculos productivos.", "Cattle, pigs, laying hens and more, with production records and calculations.")],
+  [t("Gestión clínica", "Clinic management"), t("La administración de tu clínica: caja, equipo, finanzas y ajustes.", "Clinic administration: cash register, staff, finances and settings.")],
+];
+
+const groups = [
+  [t("Atención y expedientes", "Care and records"), [t("Agenda", "Calendar"), t("Receta", "Prescription"), t("Formatos", "Forms")]],
+  [t("Medicina clínica", "Clinical medicine"), [t("Pacientes", "Patients"), t("Hospitalización", "Hospitalization"), t("Urgencias y cuidados críticos", "Emergency and critical care"), t("Anestesia y analgesia", "Anesthesia and analgesia"), t("Protocolos de la clínica", "Clinic protocols")]],
+  [t("Medicamentos y herramientas", "Medications and tools"), [t("Cálculo rápido", "Quick calculation"), t("Vademécum", "Drug formulary"), t("Operaciones de dosis", "Dose operations"), t("Cálculos clínicos", "Clinical calculations"), t("Inventario", "Inventory"), t("Escanear producto", "Scan product")]],
+  [t("Producción animal", "Animal production"), [t("Producción y grandes especies", "Production and large animals"), t("Dashboard Pecuario", "Livestock dashboard")]],
+  [t("Exóticos y silvestres", "Exotics and wildlife"), [t("Exóticos", "Exotics"), t("Dashboard Exóticos", "Exotics dashboard")]],
+  [t("Administración y finanzas", "Administration and finance"), [t("Caja", "Cash register"), t("Planeación financiera", "Financial planning"), t("Servicios", "Services"), t("Proveedores", "Suppliers"), t("Promociones", "Promotions"), t("Productividad y semana", "Weekly productivity"), t("Control de RPBI", "Infectious biological waste (RPBI)")]],
+  [t("Equipo y comunicación", "Team and communication"), [t("Agenda telefónica", "Contact directory"), t("Equipo y avisos", "Team and notifications"), t("Anuncios y avisos", "Announcements and alerts"), t("Pendientes del equipo", "Team tasks"), t("Control de asistencia", "Attendance tracking")]],
+  [t("Estadísticas y reportes", "Statistics and reports"), [t("Estadísticas", "Statistics")]],
+  [t("Asistente IA", "AI assistant"), [t("Asistente IA", "AI assistant")]],
+  [t("Revisión de catálogos", "Catalog review"), [t("Modo revisión", "Review mode")]],
+  [t("Cuenta y ajustes", "Account and settings"), [t("Mi cuenta y clínicas", "My account and clinics"), t("Ajustes", "Settings"), t("Respaldo", "Backup"), t("Planes", "Plans"), t("Producto y costos", "Product and pricing"), t("Inicio guiado", "Getting started"), t("Ayuda y soporte", "Help and support"), t("Información de la app", "App information")]],
+] as const;
+const count = groups.reduce((total, [, pages]) => total + pages.length, 0);
+---
+<html lang={lang === "en" ? "en" : "es-MX"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f5fb" />
+    <meta name="description" content={t("Conoce las áreas de trabajo y los módulos de VetDosis Pro para tu clínica.", "Explore VetDosis Pro practice areas and modules for your clinic.")} />
+    <title>{t("Mapa — VetDosis Pro", "App map — VetDosis Pro")}</title>
+    <link rel="alternate" hreflang="es-MX" href="https://vetdosis-pro.pages.dev/mapa/" />
+    <link rel="alternate" hreflang="en" href="https://vetdosis-pro.pages.dev/en/mapa/" />
+    <link rel="alternate" hreflang="x-default" href="https://vetdosis-pro.pages.dev/mapa/" />
+    <link rel="icon" href={favicon.src} type="image/png" />
+  </head>
+  <body>
+    <SiteHeader lang={lang} page="map" />
+
+    <main>
+      <section class="section">
+        <div class="section-heading"><div><p class="eyebrow">{t("MAPA DE LA APP", "APP MAP")}</p><h2>{t("Todo VetDosis Pro,", "All of VetDosis Pro,")}<br /><em>{t("en un mapa.", "in one map.")}</em></h2></div><p>{lang === "en" ? `${count} sections in ${groups.length} groups. Choose between small animals, exotics and production. Start at Home with your daily calendar and shortcuts.` : `${count} secciones en ${groups.length} grupos. Elige entre pequeñas especies, exóticos y producción. Todo empieza en Inicio, con tu agenda del día y tus accesos.`}</p></div>
+        <div class="areas">{areas.map(([title, text]) => <article class="area-card"><h3>{title}</h3><p>{text}</p></article>)}</div>
+      </section>
+
+      <section class="section">
+        <div class="section-heading"><div><p class="eyebrow">{t("LAS SECCIONES, GRUPO POR GRUPO", "SECTIONS BY GROUP")}</p><h2>{t("Cada rincón", "Every part")}<br /><em>{t("de tu clínica.", "of your clinic.")}</em></h2></div><p>{t("Busca Pacientes y Hospitalización en Medicina clínica. Los accesos visibles dependen de tus áreas y permisos.", "Find Patients and Hospitalization under Clinical medicine. Visible modules depend on your practice areas and permissions.")}</p></div>
+        <div class="grid">{groups.map(([title, pages], i) => <article class="module"><div class="module-top"><span>{String(i + 1).padStart(2, "0")}</span><span>VETDOSIS PRO</span></div><h3>{title}</h3><ul class="map-list">{pages.map((p) => <li>{p}</li>)}</ul></article>)}</div>
+        <p class="footnote">{t("La pantalla de escáneres reúne el escáner de producto y la etiqueta para dosis. Algunas secciones muestran contenido en preparación dentro de la app.", "The scanners screen combines the product and dose-label scanners. Some sections show content that is still being developed.")}</p>
+      </section>
+
+      <section class="closing" id="acceso">
+        <p class="eyebrow">VETDOSIS PRO · BETA</p>
+        <h2>{t("Explora VetDosis ", "Explore VetDosis ")}<em>{t("desde tu navegador.", "in your browser.")}</em></h2>
+        <p>{t("Usa datos ficticios durante la prueba. Las herramientas disponibles dependen de tu clínica y tus permisos.", "Use fictional data during testing. Available tools depend on your clinic and permissions. The clinical app is currently in Spanish.")}</p>
+        <a class="button button-light" href={lang === "en" ? "/app/?acceso=ingresar&lang=en" : "/app/?acceso=ingresar"}>{t("Iniciar sesión", "Sign in")}</a>
+        <a class="button button-light" href={lang === "en" ? "/app/?acceso=registro&lang=en" : "/app/?acceso=registro"}>{t("Crear cuenta", "Create account")}</a>
+        <small><a href={lang === "en" ? "/en/#descargas" : "/#descargas"}>{t("Descargar APK para Android", "Download Android APK")}</a></small>
+        <small><a href="mailto:provetdosis@gmail.com">provetdosis@gmail.com</a></small>
+      </section>
+    </main>
+    <SiteFooter lang={lang} />
+    <PublicAnalytics />
+  </body>
+</html>
