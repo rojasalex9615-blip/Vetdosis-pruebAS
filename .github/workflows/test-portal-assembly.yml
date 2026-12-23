@@ -1,0 +1,70 @@
+name: Ensamblado web Flutter y portal (solo QA)
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'web/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'scripts/web/**'
+      - '.github/workflows/test-portal-assembly.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web-integration:
+    name: Build Flutter web and validate complete portal routes (no distribution)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Build static portal
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+        run: |
+          npm ci
+          npm run check:portal
+      - name: Build real Flutter web with non-routable backend
+        run: |
+          flutter pub get
+          flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run \
+            --dart-define=APP_CHANNEL=integration \
+            --dart-define=SUPABASE_URL=https://example.invalid \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_integration_placeholder \
+            --dart-define=SUPABASE_EXISTING_SCHEMA=true \
+            --dart-define=SUPABASE_GOOGLE_ENABLED=false
+      - name: Exercise assembler with actual web output, without APK redistribution
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from unittest.mock import patch
+          from scripts.web.assemble_portal import assemble
+
+          # Real Android files are verified in the release workflow only.
+          # No dummy APK is created and nothing is uploaded or deployed here.
+          with TemporaryDirectory(prefix="vetdosis-portal-ci-") as directory:
+              out = Path(directory) / "portal"
+              with patch("scripts.web.assemble_portal.add_android") as android:
+                  assemble(Path("site/dist"), Path("build/web"), out, Path(directory))
+                  android.assert_called_once()
+              for asset in ("app/main.dart.js", "app/flutter_bootstrap.js", "app/canvaskit/canvaskit.wasm"):
+                  assert (out / asset).stat().st_size > 0, asset
+              assert not (out / "android").exists(), "QA must not package APKs"
+              print("Portal and actual Flutter web assembled; no APK packaged, deployment or external account use.")
+          PY
