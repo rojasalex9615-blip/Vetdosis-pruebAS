@@ -22,6 +22,56 @@ void main() {
     model.dispose();
     await repo.controller.close();
   });
+  for (final fails in [false, true]) {
+    testWidgets('Registration confirmation dialog (failure: $fails)', (
+      tester,
+    ) async {
+      repo.userId = null;
+      if (fails) repo.registrationFailure = StateError('synthetic failure');
+      await model.start();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PublicWelcomeScreen(auth: model, initialAccess: 'registro'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.scrollUntilVisible(
+        fields.first,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(fields.first, 'registration@example.test');
+      await tester.scrollUntilVisible(
+        fields.at(1),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(fields.at(1), 'test-password');
+      await tester.scrollUntilVisible(
+        find.text('Crear cuenta'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
+      expect(repo.registrationCalls, 1);
+      expect(model.signedIn, isFalse);
+      final notice = find.byKey(const Key('registration_confirmation_notice'));
+      if (fails) {
+        expect(notice, findsNothing);
+        expect(model.error, isNotNull);
+      } else {
+        expect(notice, findsOneWidget);
+        expect(find.descendant(of: notice, matching: find.text('Revisa tu correo')), findsOneWidget);
+        await tester.tap(find.text('Entendido'));
+        await tester.pumpAndSettle();
+        expect(notice, findsNothing);
+        expect(find.text('Registro de usuario'), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
   test('Registration reports success without claiming confirmation', () async {
     repo.userId = null;
     expect(await model.register('user@example.test', 'password'), isTrue);
