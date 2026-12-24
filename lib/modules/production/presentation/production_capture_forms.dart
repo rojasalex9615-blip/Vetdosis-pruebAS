@@ -15,6 +15,7 @@
 library;
 
 import '../../../core/widgets/brand_progress.dart';
+import '../../../core/widgets/accent_glow.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/capture_sheet.dart';
@@ -949,27 +950,38 @@ class ProductionShortcut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (panel) {
-      return VetCard(
-        radius: 20,
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.all(13),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(children: [
-                  VetBareIcon(icon: icon, accent: accent, size: 30, glow: true),
-                  const Spacer(),
-                  VetBareIcon(icon: VetIcons.chevronRight, accent: accent, size: 23, glow: true),
-                ]),
-                const SizedBox(height: 8),
-                Text(label, key: ValueKey('production-panel-title-$label'),
-                    style: Theme.of(context).textTheme.titleSmall),
-              ],
+      final theme = Theme.of(context);
+      final dark = theme.brightness == Brightness.dark;
+      final tightText = MediaQuery.textScalerOf(context).scale(14) >= 25;
+      final radius = BorderRadius.circular(22);
+      return AccentGlow(
+        color: accent, radius: 22, emphasis: .42,
+        child: VetCard(
+          radius: 22,
+          padding: EdgeInsets.zero,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              color: Color.alphaBlend(accent.withValues(alpha: dark ? .12 : .14), theme.colorScheme.surface),
+              border: Border.all(color: accent.withValues(alpha: .42)),
+            ),
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onPressed,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: tightText ? 1 : 13, vertical: 13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Center(child: VetBareIcon(icon: icon, accent: accent, size: 30, glow: true)),
+                    const SizedBox(height: 8),
+                    Text(label, key: ValueKey('production-panel-title-$label'),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleSmall),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

@@ -535,20 +535,17 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
           ),
         ),
       const SizedBox(height: 16),
-      VetCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < blockList.length; i++) ...[
-              if (i > 0) const Divider(height: 24),
-              _ReferenceBlock(
-                title: blockList[i].key,
-                entries: blockList[i].value,
-              ),
-            ],
-          ],
+      for (var i = 0; i < blockList.length; i++) ...[
+        VetCard(
+          accent: const [VetColors.brandSky, VetColors.lilac, VetColors.mint, VetColors.pink, VetColors.violet, VetColors.brandAqua][i % 6],
+          glassPanel: true,
+          child: _ReferenceBlock(
+            title: blockList[i].key,
+            entries: blockList[i].value,
+          ),
         ),
-      ),
+        const SizedBox(height: 12),
+      ],
       // Deja libre el botón flotante del escáner.
       const SizedBox(height: 96),
     ];
@@ -635,9 +632,9 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (speciesGlyph != null)
-                    ExoticSpeciesGlyph(kind: speciesGlyph, size: 34, bare: true)
+                    ExoticSpeciesGlyph(kind: speciesGlyph, size: 34, glyphInset: .21)
                   else
-                    VetBareIcon(icon: speciesIcon, accent: accent, size: 28, glow: true),
+                    VetIconBox(icon: speciesIcon, accent: accent, size: 34),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(f.especie, style: textTheme.titleSmall),
@@ -702,41 +699,27 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
     String valor,
   ) {
     final textTheme = Theme.of(context).textTheme;
+    final accent = switch (icono) {
+      VetIcons.thermometer => VetColors.pink,
+      VetIcons.drop => VetColors.brandSky,
+      VetIcons.sun => VetColors.warning,
+      VetIcons.waves => VetColors.cyan,
+      _ => VetColors.mint,
+    };
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          VetBareIcon(
-            glow: true,
-            icon: icono,
-            accent: switch (icono) {
-              VetIcons.thermometer => VetColors.pink,
-              VetIcons.drop => VetColors.brandSky,
-              VetIcons.sun => VetColors.warning,
-              VetIcons.waves => VetColors.cyan,
-              _ => VetColors.mint,
-            },
-            size: 23,
-          ),
-          const SizedBox(width: 8),
-          // El rotulo y el valor van en columna, no en fila: a 360 dp un
-          // "Temperatura" mas el gradiente completo no caben en una linea.
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  rotulo,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: VetColors.muted,
-                  ),
-                ),
-                Text(valor, style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
-              ],
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.only(bottom: 9),
+      child: VetCard(
+        accent: accent,
+        radius: 16,
+        padding: const EdgeInsets.all(10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            VetBareIcon(icon: icono, accent: accent, size: 22, glow: true),
+            const SizedBox(width: 8),
+            Expanded(child: Text.rich(vetLabelSpan(rotulo, valor), style: textTheme.bodySmall)),
+          ],
+        ),
       ),
     );
   }
@@ -898,6 +881,6 @@ Widget _referenceSpeciesIcon(String name, {required double size}) {
     key: ValueKey('reference-species-$name'),
     kind: kind,
     size: size,
-    bare: true,
+    glyphInset: .22,
   );
 }

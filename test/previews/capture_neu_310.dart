@@ -18,7 +18,9 @@ import 'package:vetdosis_pro/modules/core/presentation/core_view_model.dart';
 import '../support/fake_auth.dart';
 import '../forms_test.dart' show FakeForms;
 import '../inventory_test.dart' show Repo, data;
-import '../hospital_test.dart' show FakeAlarms, FakeHospital;
+import '../hospital_test.dart' show FakeAlarms, FakeHospital, member, stay;
+import '../hospital_weight_test.dart' show WeightClinical, entry;
+import 'package:vetdosis_pro/modules/hospital/presentation/hospital_weight_screen.dart';
 import 'package:vetdosis_pro/modules/hospital/application/hospital_alerts.dart';
 import '../patients_visual_test.dart' show CatalogPatients;
 import '../remaining_test.dart' show FakeBackup, FakeAttendance;
@@ -291,6 +293,9 @@ void main() {
         }
         await shot('Constantes y referencias', 'exoticos-especies-perla');
         await shot('Cuyo', 'exoticos-cuyo-chinchilla');
+        await tap('Cuyo');
+        await shot('Cuyo', 'cuyo-referencias-color');
+        await tap('Volver a especies');
         await tap('Betta (Betta splendens)');
         await shot('Betta (Betta splendens)', 'exoticos-manejo');
 
@@ -304,4 +309,43 @@ void main() {
     });
 
   }
+
+  testWidgets('Peso diario, labels reales y registro de muestra', (tester) async {
+    tester.view.physicalSize = const Size(390, 1250);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    await _fonts();
+    final model = CoreViewModel(SettingsRepository(), const AppSettings(visualStyle:'neu', brightness:'light'));
+    final key = GlobalKey();
+    final old = debugDisableShadows;
+    debugDisableShadows = false;
+    try {
+      final clinical = WeightClinical()
+        ..actions['observe'] = true
+        ..entries.add(entry());
+      await tester.pumpWidget(RepaintBoundary(key:key,child: MaterialApp(
+        theme: VetDosisApp(model:model).theme(Brightness.light),
+        home: HospitalWeightScreen(clinical: clinical,hospital:FakeHospital(),
+          member:member(ClinicRole.auxiliar), stay:stay(), onCalculate:(_,__) async {}),
+      )));
+      await _settle(tester);
+      final row = find.textContaining('Medición:');
+      expect(row, findsOneWidget);
+      await tester.ensureVisible(row);
+      await _shot(tester,key,'peso-diario-etiquetas-claro');
+      await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await _settle(tester);
+      await tester.tap(find.textContaining('Caso ficticio').last);
+      await _settle(tester);
+      await tester.tap(find.text('Registrar peso'));
+      await _settle(tester);
+      await _shot(tester,key,'peso-campo-claro');
+      await tester.pumpWidget(const SizedBox());
+    } finally {
+      debugDisableShadows = old;
+      model.dispose();
+    }
+  });
 }

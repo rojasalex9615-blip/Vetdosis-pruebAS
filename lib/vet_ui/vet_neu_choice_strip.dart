@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/widgets/contrast.dart';
+import '../core/widgets/accent_glow.dart';
 import '../core/widgets/neu_identity.dart';
 import '../core/widgets/workspace_panel.dart';
 
@@ -41,7 +42,7 @@ class VetNeuChoiceStrip<T> extends StatelessWidget {
                   surface,
                 );
                 final ink = readableOn(accent, bg);
-                final shape = BorderRadius.circular(20);
+                final shape = BorderRadius.circular(28);
                 final chip = ChoiceChip(
                   avatar: Icon(icon, size: 20, color: ink),
                   label: Text(label),
@@ -66,12 +67,15 @@ class VetNeuChoiceStrip<T> extends StatelessWidget {
                   },
                 );
                 if (!neu) return chip;
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: shape,
-                    boxShadow: active ? null : neuShadows(dark, depth: .55),
+                return AccentGlow(
+                  color: accent, radius: 28, emphasis: active ? .65 : .24,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: shape,
+                      boxShadow: active ? null : neuShadows(dark, depth: .55),
+                    ),
+                    child: chip,
                   ),
-                  child: chip,
                 );
               }),
           ],

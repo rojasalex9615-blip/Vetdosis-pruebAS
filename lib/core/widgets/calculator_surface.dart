@@ -144,8 +144,10 @@ class CalculatorSurface extends StatelessWidget {
     required this.id,
     required this.child,
     this.referenceStyle = true,
+    this.mutedBackground = false,
   });
   final bool referenceStyle;
+  final bool mutedBackground;
   final String id;
   final Widget child;
   @override
@@ -158,7 +160,7 @@ class CalculatorSurface extends StatelessWidget {
     final surface = Color.lerp(
       base.scaffoldBackgroundColor,
       dark ? identity.color : calculatorPastel(id),
-      dark ? .16 : .88,
+      mutedBackground ? (dark ? .12 : .50) : (dark ? .16 : .88),
     )!;
     final accent = calculatorAccent(identity.color, surface);
     return Theme(
