@@ -32,10 +32,11 @@ enum ExoticSpeciesGlyphKind {
 }
 
 class ExoticSpeciesGlyph extends StatelessWidget {
-  const ExoticSpeciesGlyph({super.key, required this.kind, this.size = 52, this.bare = false});
+  const ExoticSpeciesGlyph({super.key, required this.kind, this.size = 52, this.bare = false, this.glyphInset = .14});
   final ExoticSpeciesGlyphKind kind;
   final double size;
   final bool bare;
+  final double glyphInset;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +57,7 @@ class ExoticSpeciesGlyph extends StatelessWidget {
         child: SizedBox.square(
           dimension: size,
           child: Padding(
-            padding: EdgeInsets.all(size * .14),
+            padding: EdgeInsets.all(size * glyphInset),
             child: CustomPaint(
               painter: _SpeciesPainter(kind, readableOn(kind.accent, plate), plate),
             ),

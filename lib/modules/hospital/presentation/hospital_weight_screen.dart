@@ -7,6 +7,8 @@ import '../domain/hospital_models.dart';
 import '../domain/hospital_repository.dart';
 import 'hospital_weight_view_model.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 typedef HospitalWeightCalculation =
     Future<void> Function(
@@ -60,7 +62,14 @@ class _HospitalWeightScreenState extends State<HospitalWeightScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => RxEntryScreen(
+        builder: (context) {
+          final theme = Theme.of(context);
+          return Theme(
+            data: theme.copyWith(inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+              filled: true,
+              fillColor: Color.alphaBlend(VetColors.mint.withValues(alpha: .10), theme.colorScheme.surface),
+            )),
+            child: RxEntryScreen(
           title: 'Registrar peso medido',
           reviewText:
               '${widget.stay.patientName} · Paciente ${widget.stay.patientId}\nCaso ${model.selectedCaseId}\nRegistra una medición que tú realizaste. Se conservarán autor y hora. No modifica órdenes ni recetas.',
@@ -87,6 +96,8 @@ class _HospitalWeightScreenState extends State<HospitalWeightScreen> {
             operation,
           ),
         ),
+        );
+        },
       ),
     );
     if (mounted) await model.load(caseId: model.selectedCaseId);
@@ -115,14 +126,12 @@ class _HospitalWeightScreenState extends State<HospitalWeightScreen> {
             widget.stay.patientName,
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          Text(
-            'Paciente ${widget.stay.patientId}\nIngreso: ${widget.stay.admittedAt.toLocal()}',
-          ),
+          Text.rich(TextSpan(children: [TextSpan(text: 'Paciente ${widget.stay.patientId}\n'), vetLabelSpan('Ingreso', '${widget.stay.admittedAt.toLocal()}')])),
           const Text(
             'Los pesos se consultan en los casos clínicos accesibles de esta estancia. El día corresponde a la fecha local de este dispositivo. Actualiza para comprobar cambios.',
           ),
           if (model.busy) const LinearProgressIndicator(),
-          if (model.error != null) Text(model.error!),
+          if (model.error != null) VetNotice(text: model.error!, kind: VetBadgeKind.warning),
           if (!model.busy && model.error == null) ...[
             Text(
               model.hasWeightToday
@@ -138,8 +147,10 @@ class _HospitalWeightScreenState extends State<HospitalWeightScreen> {
                 key: ValueKey(model.selectedCaseId),
                 initialValue: model.selectedCaseId,
                 isExpanded: true,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Caso para registrar la medición',
+                  filled: true,
+                  fillColor: Color.alphaBlend(VetColors.brandSky.withValues(alpha: .10), Theme.of(context).colorScheme.surface),
                 ),
                 items: [
                   for (final c in model.cases)
@@ -166,16 +177,22 @@ class _HospitalWeightScreenState extends State<HospitalWeightScreen> {
               'Las correcciones se registran en el caso clínico por el responsable; conservan la medición original. Aquí se muestran las mediciones que no han sido reemplazadas.',
             ),
             for (final w in model.weights)
-              Card(
+              VetCard(
+                accent: VetColors.lilac,
+                padding: EdgeInsets.zero,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('${w.kg} kg · ${w.observedAt.toLocal()}'),
-                      Text(
-                        'Midió: ${w.performedBy}\nRegistró: ${w.recordedBy} · ${w.recordedAt.toLocal()}\nCaso: ${w.caseId}\nMedición: ${w.id}',
-                      ),
+                      Row(children: [const VetBareIcon(icon: VetIcons.scale, accent: VetColors.brandSky, size: 24, glow: true), const SizedBox(width: 8), Expanded(child: Text('${w.kg} kg · ${w.observedAt.toLocal()}', style: Theme.of(context).textTheme.titleSmall))]),
+                      const SizedBox(height: 6),
+                      Text.rich(TextSpan(children: [
+                        vetLabelSpan('Midió', '${w.performedBy}'), const TextSpan(text: '\n'),
+                        vetLabelSpan('Registró', '${w.recordedBy} · ${w.recordedAt.toLocal()}'), const TextSpan(text: '\n'),
+                        vetLabelSpan('Caso', '${w.caseId}'), const TextSpan(text: '\n'),
+                        vetLabelSpan('Medición', '${w.id}'),
+                      ])),
                       if (widget.onCalculate != null)
                         OutlinedButton(
                           onPressed: () =>

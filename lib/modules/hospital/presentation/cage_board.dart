@@ -128,15 +128,15 @@ class CageBoard extends StatelessWidget {
     final name = stay.cage.trim().isEmpty
         ? 'Sin asignar'
         : 'Jaula ${stay.cageLabel}';
-    Widget line(IconData icon, String text, {bool warning = false}) {
+    Widget line(IconData icon, String text, {bool warning = false, String? label}) {
       final ink = warning ? colors.onErrorContainer : colors.onSurface;
       return Row(
         children: [
           Icon(icon, size: 18, color: warning ? ink : colors.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              text,
+            child: Text.rich(
+              label == null ? TextSpan(text: text) : vetLabelSpan(label, text),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: ink,
                 fontWeight: warning ? FontWeight.bold : FontWeight.w500,
@@ -240,8 +240,8 @@ class CageBoard extends StatelessWidget {
                       if (urgent > 0)
                         line(
                           Icons.alarm_rounded,
-                          'Por atender: $urgent',
-                          warning: true,
+                          '$urgent',
+                          label: 'Por atender', warning: true,
                         ),
                     ],
                   ),
@@ -259,14 +259,14 @@ class CageBoard extends StatelessWidget {
                   children: [
                     line(
                       Icons.checklist_rounded,
-                      'Pendientes: ${tasks.length}',
+                      '${tasks.length}', label: 'Pendientes',
                     ),
                     if (paused > 0)
-                      line(Icons.snooze_rounded, 'Pospuestas: $paused'),
+                      line(Icons.snooze_rounded, '$paused', label: 'Pospuestas'),
                     if (upcoming.isNotEmpty)
                       line(
                         Icons.schedule_rounded,
-                        'Próxima tarea: ${TimeOfDay.fromDateTime(upcoming.first.dueAt.toLocal()).format(context)}',
+                        '${TimeOfDay.fromDateTime(upcoming.first.dueAt.toLocal()).format(context)}', label: 'Próxima tarea',
                       ),
                   ],
                 ),

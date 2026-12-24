@@ -1072,6 +1072,12 @@ class VetReferenceCard extends StatelessWidget {
 /// etiqueta y el valor como dos `Text` seguidos del mismo tamaño y color, así
 /// que «Semana desde 2026-11-16» y una aclaración se leían igual. Aquí la
 /// separación la hace la alineación y el peso, no solo el texto.
+/// Explicit label and value, no parsing of punctuation in the value.
+TextSpan vetLabelSpan(String label, String value) => TextSpan(children: [
+  TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+  TextSpan(text: value, style: const TextStyle(fontWeight: FontWeight.w400)),
+]);
+
 class VetDataRow extends StatelessWidget {
   const VetDataRow({
     super.key,
@@ -1122,7 +1128,7 @@ class VetDataRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: textTheme.bodyMedium?.copyWith(color: muted),
+              style: textTheme.bodyMedium?.copyWith(color: muted, fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(width: 12),

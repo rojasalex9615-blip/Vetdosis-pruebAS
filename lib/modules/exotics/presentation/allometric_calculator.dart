@@ -235,9 +235,11 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
     return DropdownButtonFormField<ExoticTaxon>(
       initialValue: valor,
       isExpanded: true,
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: Color.alphaBlend(VetColors.brandSky.withValues(alpha: .085), Theme.of(context).colorScheme.surface),
         isDense: true,
-        border: OutlineInputBorder(),
+        border: const OutlineInputBorder(),
       ),
       items: [
         for (final t in ExoticTaxon.values)
@@ -300,6 +302,8 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
         labelText: etiqueta,
+        filled: true,
+        fillColor: Color.alphaBlend((etiqueta.startsWith('Peso') ? VetColors.mint : VetColors.brandSky).withValues(alpha: .12), Theme.of(context).colorScheme.surface),
         suffixText: sufijo,
         isDense: true,
         border: const OutlineInputBorder(),
@@ -311,7 +315,7 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: VetColors.turquoise.withValues(alpha: .08),
+        color: VetColors.turquoise.withValues(alpha: .06),
         borderRadius: BorderRadius.circular(VetSpacing.radiusMd),
       ),
       child: Column(
@@ -387,26 +391,7 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
             ],
             if (v.avisa != null) ...[
               const SizedBox(height: 6),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    VetIcons.alertTriangle,
-                    size: 14,
-                    color: VetColors.warningOn(context),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      v.avisa!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: VetColors.warningOn(context),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              VetNotice(text: v.avisa!, icon: VetIcons.alertTriangle, kind: VetBadgeKind.warning),
             ],
           ],
         ],
@@ -460,11 +445,11 @@ class _AllometricCalculatorCardState extends State<AllometricCalculatorCard> {
         Expanded(
           child: Text(
             k,
-            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
+            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context), fontWeight: FontWeight.w600),
           ),
         ),
         const SizedBox(width: 8),
-        Text(v, style: const TextStyle(fontSize: 12)),
+        Flexible(child: Text(v, style: const TextStyle(fontSize: 12))),
       ],
     ),
   );

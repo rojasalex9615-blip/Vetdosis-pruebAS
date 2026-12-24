@@ -1011,7 +1011,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                     Text(
                       '${area.patientName} · Liberada: ${area.releasedAt?.toLocal()}',
                     ),
-                    Text('Referencia: ${area.reference}'),
+                    Text.rich(vetLabelSpan('Referencia', area.reference)),
                     if (model.isolationPermission('hospital.isolation.handle'))
                       OutlinedButton(
                         onPressed: model.busy
@@ -1212,12 +1212,8 @@ class _HospitalScreenState extends State<HospitalScreen> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                Text(
-                                  'Motivo: ${isolation.reason}\nReferencia: ${isolation.reference}',
-                                ),
-                                Text(
-                                  'Indicó: ${isolation.changedBy} · ${isolation.changedAt.toLocal()}',
-                                ),
+                                Text.rich(TextSpan(children: [vetLabelSpan('Motivo', isolation.reason), const TextSpan(text: '\n'), vetLabelSpan('Referencia', isolation.reference)])),
+                                Text.rich(vetLabelSpan('Indicó', '${isolation.changedBy} · ${isolation.changedAt.toLocal()}')),
                                 if (model.isolationPermission(
                                   'hospital.isolation.handle',
                                 ))
