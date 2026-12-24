@@ -248,7 +248,7 @@ class _SessionRouteGuardState extends State<SessionRouteGuard>
 
   Future<void> _recordOpen(ProductUsageService service) async {
     if (await service.refresh() && mounted && identical(_usage, service)) {
-      await service.record(UsageModule.appOpen);
+      await service.foreground();
     }
   }
 
@@ -257,6 +257,10 @@ class _SessionRouteGuardState extends State<SessionRouteGuard>
     if (state == AppLifecycleState.resumed) {
       final service = _usage;
       if (service != null) unawaited(_recordOpen(service));
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _usage?.background();
     }
   }
 

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,7 +38,14 @@ abstract interface class UsageWithdrawalStore {
   Future<void> clear(String owner);
 }
 
-class PreferencesUsageWithdrawalStore implements UsageWithdrawalStore {
+abstract interface class UsageInstanceStore {
+  Future<String?> readInstance(String owner);
+  Future<void> saveInstance(String owner, String value);
+  Future<void> clearInstance(String owner);
+}
+
+class PreferencesUsageWithdrawalStore
+    implements UsageWithdrawalStore, UsageInstanceStore {
   PreferencesUsageWithdrawalStore(this.preferences);
   final SharedPreferencesAsync preferences;
   String _key(String owner) => 'product_usage.withdrawal_pending.$owner';
@@ -51,6 +59,18 @@ class PreferencesUsageWithdrawalStore implements UsageWithdrawalStore {
 
   @override
   Future<void> clear(String owner) => preferences.remove(_key(owner));
+
+  String _instanceKey(String owner) => 'product_usage.instance.$owner';
+
+  @override
+  Future<String?> readInstance(String owner) => preferences.getString(_instanceKey(owner));
+
+  @override
+  Future<void> saveInstance(String owner, String value) =>
+      preferences.setString(_instanceKey(owner), value);
+
+  @override
+  Future<void> clearInstance(String owner) => preferences.remove(_instanceKey(owner));
 }
 
 class UsageNotice {
@@ -101,6 +121,13 @@ class ProductUsageService {
   final Set<UsageModule> _pending = {};
   final Set<UsageModule> _sent = {};
   DateTime? _day;
+  DateTime? _backgroundSince;
+  DateTime? _pendingSessionDay;
+  String? _session;
+  bool _sessionSent = false;
+  String? _instance;
+  bool _instanceSent = false;
+  bool _foreground = false;
   UsageNotice? _notice;
   bool _granted = false;
   bool _withdrawalPending = false;
@@ -121,6 +148,13 @@ class ProductUsageService {
 
   void _purgeLocal() {
     _granted = false;
+    _instance = null;
+    _instanceSent = false;
+    _session = null;
+    _sessionSent = false;
+    _pendingSessionDay = null;
+    _backgroundSince = null;
+    _foreground = false;
     _pending.clear();
     _sent.clear();
   }
@@ -222,6 +256,10 @@ class ProductUsageService {
   Future<bool> _persistWithdrawal() async {
     try {
       await _withdrawals.mark(_owner!);
+      final instances = _withdrawals;
+      if (instances is UsageInstanceStore) {
+        await instances.clearInstance(_owner!);
+      }
       return true;
     } catch (_) {
       return false;
@@ -237,6 +275,10 @@ class ProductUsageService {
         'p_notice_hash': null,
       });
       if (!_valid || result != false) return false;
+      final instances = _withdrawals;
+      if (instances is UsageInstanceStore) {
+        await instances.clearInstance(_owner!);
+      }
       await _withdrawals.clear(_owner!);
       if (!_valid) return false;
       _withdrawalPending = false;
@@ -276,6 +318,94 @@ class ProductUsageService {
       }
       return _sent.contains(module);
     });
+  }
+
+  static String _uuid() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2,'0')).join();
+    return '${hex.substring(0,8)}-${hex.substring(8,12)}-${hex.substring(12,16)}-${hex.substring(16,20)}-${hex.substring(20)}';
+  }
+
+  DateTime _utcDay(DateTime value) {
+    final utc = value.toUtc();
+    return DateTime.utc(utc.year, utc.month, utc.day);
+  }
+
+  /// Only called on real foreground activation of the signed-in shell.
+  /// Instance IDs are generated only after opt-in; browser instances are
+  /// never called installations. Cold starts and resumes after >=30 min
+  /// create a session, not an estimate of duration.
+  Future<bool> foreground() async {
+    if (!granted) return false;
+    final epoch = _epoch;
+    final now = _now().toUtc();
+    final today = _utcDay(now);
+    final gap = _backgroundSince == null ? null : now.difference(_backgroundSince!);
+    if (_session == null || gap != null && gap >= const Duration(minutes: 30) ||
+        !_sessionSent && _pendingSessionDay != today) {
+      _session = _uuid();
+      _sessionSent = false;
+      _pendingSessionDay = today;
+    }
+    _foreground = true;
+    _backgroundSince = null;
+    final daily = await record(UsageModule.appOpen);
+    return _serialize(() async {
+      if (!granted || epoch != _epoch || !_foreground) return false;
+      final instances = _withdrawals;
+      if (instances is! UsageInstanceStore) return daily;
+      try {
+        if (_instance == null) {
+          _instance = await instances.readInstance(_owner!);
+          if (!granted || epoch != _epoch || !_foreground) return false;
+          if (_instance == null) {
+            final generated = _uuid();
+            await instances.saveInstance(_owner!, generated);
+            if (!granted || epoch != _epoch) {
+              await instances.clearInstance(_owner!);
+              return false;
+            }
+            _instance = generated;
+          }
+        }
+        final instance = _instance!;
+        if (!_instanceSent) {
+          final result = await _rpc('product_usage_record_lifecycle', {
+            'p_kind': 'first_open',
+            'p_platform': platform.name,
+            'p_instance': instance,
+            'p_session': null,
+            'p_event': instance,
+          });
+          if (!granted || epoch != _epoch || !_foreground || result != true) return false;
+          _instanceSent = true;
+        }
+        if (!_sessionSent) {
+          final session = _session!;
+          final result = await _rpc('product_usage_record_lifecycle', {
+            'p_kind': 'session_start',
+            'p_platform': platform.name,
+            'p_instance': instance,
+            'p_session': session,
+            'p_event': session,
+          });
+          if (!granted || epoch != _epoch || !_foreground || result != true) return false;
+          _sessionSent = true;
+        }
+        return daily && _sessionSent;
+      } catch (_) {
+        return false;
+      }
+    });
+  }
+
+  void background() {
+    if (!_foreground) return;
+    _foreground = false;
+    _backgroundSince = _now().toUtc();
   }
 
   void dispose() {

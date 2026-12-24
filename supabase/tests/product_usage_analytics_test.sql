@@ -118,3 +118,81 @@ do $$begin
     raise exception 'old notice retained in metrics'; end if;
 end $$;
 select 'product usage: fail closed, published notice, ACL, dedup, purge, admin gate, version change OK' as result;
+
+\ir ../proposed/product_usage_lifecycle_20261223.sql
+insert into private.product_usage_account_class values('00000000-0000-0000-0000-000000000001','external');
+insert into auth.users values('00000000-0000-0000-0000-000000000003');
+insert into private.product_usage_account_class values('00000000-0000-0000-0000-000000000003','test');
+set role authenticated;
+set test.subject='00000000-0000-0000-0000-000000000001';
+do $$declare
+  instance uuid:='00000000-0000-4000-8000-000000000011';
+  session uuid:='00000000-0000-4000-8000-000000000012';
+begin
+  if public.product_usage_record_lifecycle('session_start','web',instance,session,session)
+    then raise exception 'session accepted without first observation'; end if;
+  if not public.product_usage_record_lifecycle('first_open','web',instance,null,instance)
+    or not public.product_usage_record_lifecycle('first_open','web',instance,null,instance)
+    or public.product_usage_record_lifecycle('session_start','android',instance,session,session)
+    or not public.product_usage_record_lifecycle('session_start','web',instance,session,session)
+    or not public.product_usage_record_lifecycle('session_start','web',instance,session,session)
+    or public.product_usage_record_lifecycle('first_open','web',instance,null,session)
+    then raise exception 'lifecycle idempotence/allowlist'; end if;
+end $$;
+set test.subject='00000000-0000-0000-0000-000000000003';
+do $$declare
+  instance uuid:='00000000-0000-4000-8000-000000000013';
+  session uuid:='00000000-0000-4000-8000-000000000014';
+begin
+  if public.product_usage_record_lifecycle('first_open','android',instance,null,instance)
+    or not public.product_usage_set_consent(true,'v2',public.product_usage_status()->>'notice_hash')
+    or not public.product_usage_record_lifecycle('first_open','android',instance,null,instance)
+    or not public.product_usage_record_lifecycle('session_start','android',instance,session,session)
+    then raise exception 'test class consent gate'; end if;
+end $$;
+reset role;
+do $$begin
+  if (select count(*) from private.product_usage_receipts)<>4
+    or (select count(*) from private.product_usage_sessions)<>2
+    then raise exception 'duplicate logical occurrences'; end if;
+end $$;
+-- Historical timestamps chosen by the fixture owner, never by a client.
+update private.product_usage_cohort set first_day=(now() at time zone 'UTC')::date-8
+  where user_id='00000000-0000-0000-0000-000000000001';
+insert into private.product_usage_sessions values
+  ('00000000-0000-0000-0000-000000000001','00000000-0000-4000-8000-000000000011',
+   '00000000-0000-4000-8000-000000000015',(now() at time zone 'UTC')::date-7),
+  ('00000000-0000-0000-0000-000000000001','00000000-0000-4000-8000-000000000011',
+   '00000000-0000-4000-8000-000000000016',(now() at time zone 'UTC')::date-1);
+set role authenticated;
+set test.admin='yes';
+do $$declare stats jsonb;begin
+  stats:=public.platform_product_lifecycle_stats(30);
+  if stats->>'installation_verified' is distinct from 'false'
+    or not exists(select 1 from jsonb_array_elements(stats->'counts') a where a->>'class'='external'
+      and a->>'native_first_observed'='0' and a->>'web_first_observed'='1')
+    or not exists(select 1 from jsonb_array_elements(stats->'counts') a where a->>'class'='test'
+      and a->>'native_first_observed'='1')
+    or not exists(select 1 from jsonb_array_elements(stats->'retention') a where a->>'class'='external'
+      and a->>'day_offset'='7' and a->>'mature_accounts'='1' and a->>'returned_accounts'='1')
+    or not exists(select 1 from jsonb_array_elements(stats->'retention') a where a->>'class'='external'
+      and a->>'day_offset'='30' and a->>'mature_accounts'='0')
+    then raise exception 'lifecycle aggregation incorrect: %',stats; end if;
+end $$;
+set test.subject='00000000-0000-0000-0000-000000000001';
+select public.product_usage_set_consent(false,null,null);
+reset role;
+do $$begin
+  if exists(select 1 from private.product_usage_sessions where user_id='00000000-0000-0000-0000-000000000001')
+    or exists(select 1 from private.product_usage_receipts where user_id='00000000-0000-0000-0000-000000000001')
+    or exists(select 1 from private.product_usage_cohort where user_id='00000000-0000-0000-0000-000000000001')
+    then raise exception 'lifecycle withdrawal not erased'; end if;
+end $$;
+update private.product_usage_cohort set first_day=(now() at time zone 'UTC')::date-100;
+update private.product_usage_sessions set day=(now() at time zone 'UTC')::date-100;
+select private.product_usage_purge();
+do $$begin
+  if exists(select 1 from private.product_usage_sessions) or exists(select 1 from private.product_usage_cohort where first_day is not null)
+    then raise exception 'purge did not remove old observations'; end if;
+end $$;
+select 'lifecycle: account class, idempotent receipts, mature cohort, withdrawal and purge OK' as result;

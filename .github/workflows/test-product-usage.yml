@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'supabase/proposed/product_usage_analytics_20261221.sql'
+      - 'supabase/proposed/product_usage_lifecycle_20261223.sql'
       - 'supabase/tests/product_usage_analytics_test.sql'
       - 'supabase/tests/run_product_usage_analytics.sh'
       - '.github/workflows/test-product-usage.yml'

@@ -4,13 +4,17 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vetdosis_pro/core/app.dart';
+import 'package:vetdosis_pro/modules/auth/presentation/auth_view_model.dart';
+import 'support/fake_auth.dart';
 import 'package:vetdosis_pro/core/telemetry/product_usage_consent_panel.dart';
 import 'package:vetdosis_pro/core/telemetry/product_usage_service.dart';
 
 const noticeText = 'Synthetic optional analytics: daily module presence only.';
 final hash = sha256.convert(utf8.encode(noticeText)).toString();
 
-class MemoryWithdrawalStore implements UsageWithdrawalStore {
+class MemoryWithdrawalStore implements UsageWithdrawalStore, UsageInstanceStore {
+  final instances = <String, String>{};
   final Set<String> markers = {};
   @override
   Future<bool> pending(String owner) async => markers.contains(owner);
@@ -18,6 +22,12 @@ class MemoryWithdrawalStore implements UsageWithdrawalStore {
   Future<void> mark(String owner) async { markers.add(owner); }
   @override
   Future<void> clear(String owner) async { markers.remove(owner); }
+  @override
+  Future<String?> readInstance(String owner) async => instances[owner];
+  @override
+  Future<void> saveInstance(String owner, String value) async { instances[owner] = value; }
+  @override
+  Future<void> clearInstance(String owner) async { instances.remove(owner); }
 }
 
 class Fixture {
@@ -133,6 +143,60 @@ void main() {
     expect(await s.record(UsageModule.appOpen), false);
     expect(await s.withdraw(), false);
     expect(f.events, isEmpty);
+  });
+
+  test('foreground lifecycle identifies opt-in account instances and 30-minute sessions', () async {
+    final f = Fixture();
+    final s = f.service();
+    expect(await s.foreground(), false);
+    expect(f.store.instances, isEmpty);
+    f.granted = true;
+    expect(await s.refresh(), true);
+    expect(await s.foreground(), true);
+    List<(String, Map<String, dynamic>)> lifecycle() => f.calls.where((x) => x.$1 == 'product_usage_record_lifecycle').toList();
+    expect(lifecycle().map((x) => x.$2['p_kind']), ['first_open','session_start']);
+    final instance = f.store.instances['account-a'];
+    expect(instance, isNotNull);
+    s.background();
+    f.now = f.now.add(const Duration(minutes: 29));
+    await s.foreground();
+    expect(lifecycle().length, 2);
+    s.background();
+    f.now = f.now.add(const Duration(minutes: 30));
+    await s.foreground();
+    expect(lifecycle().length, 3);
+    expect(lifecycle().last.$2['p_instance'], instance);
+    expect(lifecycle().last.$2['p_session'], isNot(lifecycle()[1].$2['p_session']));
+    await s.withdraw();
+    expect(f.store.instances, isEmpty);
+  });
+
+  testWidgets('signed-in Shell guard is inert without opt-in and disposes on account switch', (tester) async {
+    final repository = FakeAuth();
+    final auth = AuthViewModel(repository);
+    await tester.runAsync(auth.start);
+    final f = Fixture()..owner = repository.userId;
+    final service = f.service();
+    await tester.pumpWidget(SessionRouteGuard(
+      auth: auth,
+      usageFactory: () => service,
+      builder: (context, key) => MaterialApp(
+        navigatorKey: key,
+        home: const Scaffold(body: Text('Synthetic shell')),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic shell'), findsOneWidget);
+    expect(f.events, isEmpty);
+    expect(f.store.instances, isEmpty);
+    repository.userId = null;
+    f.owner = null;
+    repository.controller.add(null);
+    await tester.pumpAndSettle();
+    expect(await service.record(UsageModule.appOpen), false);
+    await tester.pumpWidget(const SizedBox());
+    auth.dispose();
+    await repository.controller.close();
   });
 
   testWidgets('consent panel presents exact notice and separate withdrawal', (tester) async {
