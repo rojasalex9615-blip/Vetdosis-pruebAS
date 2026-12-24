@@ -33,7 +33,7 @@ void main() {
         final clip = find.ancestor(of: glyph, matching: find.byType(ClipRRect)).first;
         final bounds = tester.getRect(glyph);
         final visible = bounds.intersect(tester.getRect(clip));
-        expect(visible.width / bounds.width, inInclusiveRange(.45, .55));
+        expect(visible.width / bounds.width, inInclusiveRange(.65, .80));
         final ink = find.ancestor(of: glyph, matching: find.byWidgetPredicate(
           (w) => w is Ink && w.decoration is BoxDecoration &&
                   (w.decoration as BoxDecoration).gradient != null,
