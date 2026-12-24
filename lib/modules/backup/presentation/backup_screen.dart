@@ -1051,8 +1051,6 @@ class _BackupScreenState extends State<BackupScreen> {
                   ),
                 const SizedBox(height: 12),
                 VetCard(
-                  accent: VetColors.brandAqua,
-                  glassPanel: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1171,8 +1169,6 @@ class _BackupScreenState extends State<BackupScreen> {
                 ),
                 const SizedBox(height: 12),
                 VetCard(
-                  accent: VetColors.lilac,
-                  glassPanel: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

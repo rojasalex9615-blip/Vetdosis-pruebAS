@@ -953,23 +953,29 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
-                VetActionGrid(children: [
-                OutlinedButton.icon(
+                SingleChildScrollView(
+                  key: const ValueKey('inventory-action-strip'),
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                ActionChip(
                   onPressed: model.busy ? null : model.load,
-                  icon: const Icon(VetIcons.refresh, size: 18),
+                  avatar: const Icon(VetIcons.refresh, size: 18),
                   label: const Text('Actualizar'),
                 ),
+                const SizedBox(width: 8),
                 if (model.canPrepareOrder || model.canReadFinance)
-                  OutlinedButton.icon(
+                  ActionChip(
                     onPressed: inventoryIdeas,
-                    icon: const Icon(VetIcons.sparkles, size: 18),
+                    avatar: const Icon(VetIcons.sparkles, size: 18),
                     label: const Text(
                       'Analizar existencias, caducidades y ventas',
                     ),
                   ),
+                if (model.canManage) const SizedBox(width: 8),
                 if (model.canManage)
-                  OutlinedButton.icon(
-                    icon: const Icon(VetIcons.clock, size: 18),
+                  ActionChip(
+                    avatar: const Icon(VetIcons.clock, size: 18),
                     onPressed: model.busy
                         ? null
                         : () => entry(
@@ -995,7 +1001,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                           ),
                     label: const Text('Zona horaria'),
                   ),
-                ]),
+                ])),
                 const SizedBox(height: 8),
               ],
             ),

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../patients/presentation/patient_view_model.dart'
     show newOperationId;
 import '../../../vet_ui/vet_components.dart';
+import '../../../core/widgets/accent_glow.dart';
 import '../domain/ai_repository.dart';
 
 const starterTopics = <String, String>{
@@ -215,6 +216,33 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
     operation = newOperationId();
   });
 
+  Widget _topicChip(BuildContext context, String key, String label) {
+    final colors = Theme.of(context).colorScheme;
+    final active = composer.text == _topicPrompts[key];
+    final highContrast = MediaQuery.highContrastOf(context);
+    return Semantics(
+      selected: active,
+      child: AccentGlow(
+        color: colors.primary,
+        radius: 16,
+        emphasis: .85,
+        enabled: active && !busy && !highContrast,
+        child: ActionChip(
+          key: ValueKey('starter-topic-$key'),
+          label: Text(label),
+          backgroundColor: highContrast ? null : active
+              ? colors.primary.withValues(alpha: .22)
+              : colors.surface.withValues(alpha: .58),
+          side: active ? BorderSide(color: colors.primary) : null,
+          onPressed: busy ? null : () => setState(() {
+            composer.text = _topicPrompts[key]!;
+            operation = newOperationId();
+          }),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ready = data?['enabled'] == true;
@@ -309,15 +337,7 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
                   for (final entry in starterTopics.entries)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: ActionChip(
-                        label: Text(entry.value),
-                        onPressed: busy
-                            ? null
-                            : () => setState(() {
-                                composer.text = _topicPrompts[entry.key]!;
-                                operation = newOperationId();
-                              }),
-                      ),
+                      child: _topicChip(context, entry.key, entry.value),
                     ),
                 ],
               ),

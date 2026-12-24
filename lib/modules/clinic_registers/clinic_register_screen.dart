@@ -398,7 +398,7 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
           accent: VetColors.brandAqua,
           glassPanel: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            VetSectionHeader(title: widget.kind.title, icon: rpbi ? VetIcons.clipboardList : VetIcons.documentCheck),
+            VetSectionHeader(title: widget.kind.title, icon: rpbi ? VetIcons.clipboardList : VetIcons.documentCheck, bareIcon: !rpbi, accent: rpbi ? null : VetColors.violet),
             Text(rpbi
                 ? 'Registra criterios y movimientos propios de la clínica, con sus comprobantes.'
                 : 'Cada versión conserva su fuente y responsable de revisión.'),
