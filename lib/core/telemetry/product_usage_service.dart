@@ -259,7 +259,7 @@ class ProductUsageService {
       final instances = _withdrawals is UsageInstanceStore
           ? _withdrawals as UsageInstanceStore : null;
       if (instances != null) {
-        await instances.clearInstance(_owner!);
+        await instances.clearInstance(_owner);
       }
       return true;
     } catch (_) {
@@ -370,9 +370,9 @@ class ProductUsageService {
           if (!granted || epoch != _epoch || !_foreground) return false;
           if (_instance == null) {
             final generated = _uuid();
-            await instances.saveInstance(_owner!, generated);
+            await instances.saveInstance(_owner, generated);
             if (!granted || epoch != _epoch) {
-              await instances.clearInstance(_owner!);
+              await instances.clearInstance(_owner);
               return false;
             }
             _instance = generated;
