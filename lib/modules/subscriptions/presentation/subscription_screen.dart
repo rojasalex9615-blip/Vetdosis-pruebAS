@@ -20,10 +20,12 @@ class SubscriptionScreen extends StatefulWidget {
     required this.repository,
     required this.member,
     this.canManageWorkspace = false,
+    this.onOpenCatalog,
   });
   final SubscriptionRepository repository;
   final ClinicMembership member;
   final bool canManageWorkspace;
+  final VoidCallback? onOpenCatalog;
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
 }
@@ -438,7 +440,23 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
               const SizedBox(height: 14),
             ],
-            const LaunchCatalogPanel(),
+            if (widget.onOpenCatalog == null)
+              const LaunchCatalogPanel()
+            else
+              VetCard(
+                accent: VetColors.brandSky,
+                glassPanel: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Catálogo de planes y servicios', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 6),
+                    const Text('Consulta precios de lanzamiento, beneficios y próximos servicios en Producto y costos.'),
+                    const SizedBox(height: 8),
+                    VetSurfaceAction(label: 'Ver producto y costos', icon: VetIcons.arrowForward, accent: VetColors.brandSky, onPressed: widget.onOpenCatalog),
+                  ],
+                ),
+              ),
             if (model.data['billing_enabled'] == false &&
                 model.error == null &&
                 (model.data['requests'] as List? ?? []).isNotEmpty) ...[

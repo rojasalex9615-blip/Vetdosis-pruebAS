@@ -117,6 +117,8 @@ class ProductScreen extends StatelessWidget {
         const SizedBox(height: 12),
         for (final tool in productTools) ...[
           VetCard(
+            accent: sectionAccent(tool.$3),
+            glassPanel: true,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: InkWell(
               onTap: onNavigate == null ? null : () => onNavigate!(tool.$3),

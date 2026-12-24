@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../core/widgets/app_version_label.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 /// Fila del registro de colaboradores (`assets/app/collaborators.v1.json`).
 class AppCollaborator {
@@ -82,6 +83,12 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
   }) => Padding(
     padding: const EdgeInsets.only(top: 12),
     child: VetCard(
+      accent: icon == VetIcons.folder ? VetColors.brandSky
+          : icon == VetIcons.lock ? VetColors.violet
+          : icon == VetIcons.book ? VetColors.mint
+          : icon == VetIcons.document ? VetColors.lilac
+          : icon == VetIcons.headset ? VetColors.pink : VetColors.brandAqua,
+      glassPanel: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -153,7 +160,7 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
                 'automáticamente.',
               ),
               const SizedBox(height: 8),
-              const AppVersionLabel(),
+              const AppVersionLabel(compact: true),
             ],
           ),
         ),
@@ -260,6 +267,7 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: VetCard(
+              accent: VetColors.brandSky,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

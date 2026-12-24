@@ -23,6 +23,7 @@ class LaunchCatalogPanel extends StatelessWidget {
         const SizedBox(height: 8),
         for (final offer in launchOffers)
           _LaunchOfferSurface(
+            accent: _offerAccent(offer.code),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -118,11 +119,18 @@ class LaunchCatalogPanel extends StatelessWidget {
   }
 }
 
+Color _offerAccent(String code) => switch (code) {
+  'individual_complete' => VetColors.violet,
+  'clinic' => VetColors.brandSky,
+  _ => VetColors.brandAqua,
+};
+
 /// Keep the original classic card and use the same two-tone Neu finish
 /// as the home summary, only for the paid launch offers.
 class _LaunchOfferSurface extends StatelessWidget {
-  const _LaunchOfferSurface({required this.child});
+  const _LaunchOfferSurface({required this.child, required this.accent});
   final Widget child;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +142,7 @@ class _LaunchOfferSurface extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: VetCard(
-        accent: VetColors.brandAqua,
+        accent: accent,
         glassPanel: true,
         padding: const EdgeInsets.all(14),
         child: child,

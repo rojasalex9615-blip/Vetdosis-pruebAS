@@ -85,12 +85,14 @@ class VetCard extends StatelessWidget {
     this.radius = 24,
     this.accent,
     this.glassPanel = false,
+    this.watermarkIcon,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final Color? accent;
   final bool glassPanel;
+  final IconData? watermarkIcon;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -166,7 +168,28 @@ class VetCard extends StatelessWidget {
                   gradient: finish.gradient,
                   border: Border.all(color: finish.border),
                 ),
-                child: child,
+                child: watermarkIcon == null
+                    ? child
+                    : Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          if (!MediaQuery.highContrastOf(context))
+                            PositionedDirectional(
+                              end: -55,
+                              bottom: -46,
+                              child: ExcludeSemantics(
+                                child: IgnorePointer(
+                                  child: Icon(
+                                    watermarkIcon,
+                                    size: 112,
+                                    color: accent!.withValues(alpha: dark ? .10 : .075),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          child,
+                        ],
+                      ),
               ),
       ),
     );
@@ -178,6 +201,46 @@ class VetCard extends StatelessWidget {
             emphasis: glassPanel ? .65 : (dark ? .07 : .42),
             child: card,
           );
+  }
+}
+
+/// Secondary action with the same Neu relief as the surrounding card.
+class VetSurfaceAction extends StatelessWidget {
+  const VetSurfaceAction({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    required this.accent,
+  });
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final enabled = onPressed != null &&
+        theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
+    final button = TextButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+      style: enabled ? TextButton.styleFrom(
+        foregroundColor: theme.colorScheme.onSurface,
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      ) : null,
+    );
+    return enabled ? VetCard(
+      radius: 18,
+      padding: EdgeInsets.zero,
+      accent: accent,
+      glassPanel: true,
+      child: button,
+    ) : button;
   }
 }
 

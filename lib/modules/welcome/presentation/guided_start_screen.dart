@@ -55,6 +55,11 @@ IconData _stepIcon(int index) => switch (index) {
   _ => VetIcons.compass,
 };
 
+Color _stepAccent(int index) => const [
+  VetColors.brandAqua, VetColors.lilac, VetColors.brandSky,
+  VetColors.pink, VetColors.mint, VetColors.violet, VetColors.cyan,
+][index % 7];
+
 class GuidedStartScreen extends StatefulWidget {
   const GuidedStartScreen({
     super.key,
@@ -226,6 +231,9 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
         const SizedBox(height: 16),
         for (var i = 0; i < guideSteps.length; i++) ...[
           VetCard(
+            accent: _stepAccent(i),
+            glassPanel: true,
+            watermarkIcon: _stepIcon(i),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -278,10 +286,11 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: FilledButton.tonalIcon(
+                  child: VetSurfaceAction(
                     onPressed: () => widget.onNavigate(guideSteps[i].$3),
-                    icon: const Icon(VetIcons.arrowForward, size: 16),
-                    label: const Text('Abrir'),
+                    icon: VetIcons.arrowForward,
+                    label: 'Abrir',
+                    accent: _stepAccent(i),
                   ),
                 ),
               ],

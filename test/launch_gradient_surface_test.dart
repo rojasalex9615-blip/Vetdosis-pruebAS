@@ -29,12 +29,16 @@ void main() {
       final cards = find.byWidgetPredicate((widget) =>
           widget is VetCard && widget.glassPanel);
       expect(cards, findsNWidgets(launchOffers.length));
+      final accents = tester.widgetList<VetCard>(cards).map((card) => card.accent).toSet();
+      expect(accents.length, launchOffers.length);
       final context = tester.element(cards.first);
-      final finish = vetAccentSurfaceStyle(context, VetColors.brandAqua, panel: true);
-      expect(finish, isNotNull);
-      for (final color in finish!.gradient.colors) {
-        expect(contrastRatio(theme.colorScheme.onSurface, color), greaterThanOrEqualTo(4.5));
-        expect(contrastRatio(theme.colorScheme.onSurfaceVariant, color), greaterThanOrEqualTo(4.5));
+      for (final accent in accents) {
+        final finish = vetAccentSurfaceStyle(context, accent, panel: true);
+        expect(finish, isNotNull);
+        for (final color in finish!.gradient.colors) {
+          expect(contrastRatio(theme.colorScheme.onSurface, color), greaterThanOrEqualTo(4.5));
+          expect(contrastRatio(theme.colorScheme.onSurfaceVariant, color), greaterThanOrEqualTo(4.5));
+        }
       }
       for (final offer in launchOffers) {
         expect(find.text(offer.name), findsOneWidget);

@@ -1520,6 +1520,7 @@ class CoreShell extends StatelessWidget {
 
   Widget bottomNavigation(BuildContext context) {
     final shortcut = _calculationActionButton(context);
+    final dockSettings = shortcut != null && _neu(context) && allowed('Ajustes');
     final destinations = <(String, IconData)>[
       ('Inicio', VetIcons.home),
       if (allowed('Agenda')) ('Agenda', VetIcons.calendar),
@@ -1527,6 +1528,8 @@ class CoreShell extends StatelessWidget {
       if (shortcut == null && allowed('Cálculos')) ('Cálculos', VetIcons.mathOps),
       if (shortcut == null && showsAiAction)
         ('Asistente IA', VetIcons.sparkles)
+      else if (dockSettings)
+        ('Ajustes', VetIcons.sliders)
       else
         ('Más', VetIcons.grid),
     ];
@@ -1554,7 +1557,7 @@ class CoreShell extends StatelessWidget {
     };
     final selected = destinations.indexWhere((entry) => entry.$1 == page);
     // Keep the actual section highlighted even when it lives in the drawer.
-    if (selected < 0) {
+    if (selected < 0 && !dockSettings) {
       destinations[destinations.length - 1] = ('Más', VetIcons.grid);
     }
     final neu = _neu(context);
@@ -1567,14 +1570,14 @@ class CoreShell extends StatelessWidget {
     final bar = NavigationBar(
       animationDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : null,
       height: neu ? (raised ? 72 : (compact ? 60 : 72)) : null,
-      indicatorColor: soft ? const Color(0x3500bdb4) : neu ? Theme.of(context).colorScheme.primary : null,
+      indicatorColor: dockSettings && selected < 0 ? Colors.transparent : soft ? const Color(0x3500bdb4) : neu ? Theme.of(context).colorScheme.primary : null,
       backgroundColor: neu ? Colors.transparent : null,
       surfaceTintColor: neu ? Colors.transparent : null,
       elevation: neu ? 0 : null,
       labelBehavior: compact
           ? NavigationDestinationLabelBehavior.alwaysHide
           : NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: selected >= 0 ? selected : destinations.length - 1,
+      selectedIndex: selected >= 0 ? selected : dockSettings ? 0 : destinations.length - 1,
       onDestinationSelected: (index) {
         final route = destinations[index].$1;
         if (route == 'Mi cuenta') {
@@ -1593,7 +1596,7 @@ class CoreShell extends StatelessWidget {
             icon: Icon(entry.$2),
             selectedIcon: Icon(
               entry.$2,
-              color: soft ? const Color(0xff006562) : neu ? Theme.of(context).colorScheme.onPrimary : null,
+              color: dockSettings && selected < 0 ? Theme.of(context).colorScheme.onSurfaceVariant : soft ? const Color(0xff006562) : neu ? Theme.of(context).colorScheme.onPrimary : null,
             ),
             // «Asistente IA» no cabe en el hueco de 72 px de un telefono y
             // se recortaba contra el borde de la pantalla. El destino es el
@@ -1605,7 +1608,7 @@ class CoreShell extends StatelessWidget {
       ],
     );
     return neu
-        ? GlassDock(raised: raised, child: DockSelection(bar: bar))
+        ? GlassDock(raised: raised, child: dockSettings && selected < 0 ? bar : DockSelection(bar: bar))
         : SafeArea(top: false, child: bar);
   }
 
@@ -2926,6 +2929,7 @@ class CoreShell extends StatelessWidget {
                       ? SubscriptionScreen(
                           repository: subscriptions!,
                           member: auth!.active!,
+                          onOpenCatalog: () => model.navigate('Producto y costos'),
                         )
                       : const Text('Los planes requieren cuenta y conexión.')
                 else if (model.screen == 'Producto y costos')
@@ -3328,7 +3332,9 @@ class CoreShell extends StatelessWidget {
     final theme = Theme.of(context);
     final usage = ProductUsageScope.maybeOf(context);
     return [
-      GlassSurface(
+      VetCard(
+        accent: VetColors.brandAqua,
+        glassPanel: true,
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
@@ -3357,6 +3363,8 @@ class CoreShell extends StatelessWidget {
       if (usage != null) ...[
         const SizedBox(height: 16),
         VetCard(
+          accent: VetColors.brandSky,
+          glassPanel: true,
           child: ProductUsageConsentPanel(
             key: ObjectKey(usage),
             service: usage,
@@ -3365,6 +3373,8 @@ class CoreShell extends StatelessWidget {
       ],
       if (canCustomizeDashboard) ...[
         VetCard(
+          accent: VetColors.brandAqua,
+          glassPanel: true,
           child: ListTile(
             leading: const Icon(Icons.dashboard_customize_outlined),
             title: const Text('Mi dashboard'),
@@ -3376,6 +3386,8 @@ class CoreShell extends StatelessWidget {
         const SizedBox(height: 16),
       ],
       VetCard(
+        accent: VetColors.lilac,
+        glassPanel: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -3484,6 +3496,8 @@ class CoreShell extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       VetCard(
+        accent: VetColors.mint,
+        glassPanel: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -3568,6 +3582,8 @@ class CoreShell extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       VetCard(
+        accent: VetColors.brandSky,
+        glassPanel: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -3602,7 +3618,7 @@ class CoreShell extends StatelessWidget {
             if (operations is CommissionRepository &&
                 auth?.active != null &&
                 auth?.offline != true) ...[
-              const Divider(height: 1),
+              if (_neu(context)) const SizedBox(height: 8) else const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const AccentIcon(VetIcons.coins, size: 24),
@@ -3627,7 +3643,7 @@ class CoreShell extends StatelessWidget {
               ),
             ],
             if (auth?.active != null) ...[
-              const Divider(height: 1),
+              if (_neu(context)) const SizedBox(height: 8) else const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const AccentIcon(VetIcons.sliders, size: 24),
@@ -3664,6 +3680,8 @@ class CoreShell extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       VetCard(
+        accent: VetColors.violet,
+        glassPanel: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -3816,7 +3834,7 @@ class CoreShell extends StatelessWidget {
                     }
                   },
                 ),
-                const Divider(height: 1),
+                if (_neu(context)) const SizedBox(height: 8) else const Divider(height: 1),
               ],
           ],
         ),
@@ -3824,6 +3842,8 @@ class CoreShell extends StatelessWidget {
       if (serverAllowed('Hospitalización')) ...[
         const SizedBox(height: 16),
         VetCard(
+          accent: VetColors.pink,
+          glassPanel: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
