@@ -5,6 +5,7 @@ import 'profile_screen.dart';
 import 'messages_screen.dart';
 import '../domain/team_message.dart';
 import '../../../core/widgets/brand_gradient.dart';
+import '../../../core/localization/ui_copy.dart';
 import '../../../core/domain/portal_continuation.dart';
 import '../../../core/widgets/neu_identity.dart';
 import '../../../core/widgets/google_mark.dart';
@@ -27,10 +28,12 @@ class AuthScreen extends StatefulWidget {
     required this.model,
     this.configured = true,
     this.initialRegister = false,
+    this.onLanguageChanged,
   });
   final AuthViewModel? model;
   final bool configured;
   final bool initialRegister;
+  final ValueChanged<String>? onLanguageChanged;
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -70,8 +73,15 @@ class _AuthScreenState extends State<AuthScreen> {
           _password.text,
           referral: _referral.text,
         );
-        if (submitted && mounted && !model.signedIn && model.error == null) {
-          await openPortalContinuation(PortalContinuation.registration);
+        if (submitted &&
+            mounted &&
+            context.mounted &&
+            !model.signedIn &&
+            model.error == null) {
+          await openPortalContinuation(
+            PortalContinuation.registration,
+            language: context.uiEnglish ? 'en' : 'es',
+          );
         }
       } else {
         model.signIn(_email.text, _password.text);
@@ -99,16 +109,20 @@ class _AuthScreenState extends State<AuthScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
                 children: [
+                  if (widget.onLanguageChanged != null)
+                    UiLanguageSelector(onChanged: widget.onLanguageChanged!),
+                  if (context.uiEnglish)
+                    const Text(uiEnglishScopeNotice, textAlign: TextAlign.center),
                   const VetDosisBrand(large: true),
                   const SizedBox(height: 10),
                   Text(
                     _reset || model?.recoveringPassword == true
-                        ? 'Recuperar acceso'
+                        ? context.ui('Recuperar acceso')
                         : model?.signedIn == true
-                        ? 'Tu clínica'
+                        ? context.ui('Tu clínica')
                         : _register
-                        ? 'Registro de usuario'
-                        : 'Inicio de sesión',
+                        ? context.ui('Registro de usuario')
+                        : context.ui('Inicio de sesión'),
                     textAlign: veiled && entering ? TextAlign.center : null,
                     // Un paso por debajo de titleLarge: el título acompañaba
                     // al formulario, no competía con él.
@@ -119,13 +133,13 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 4),
                   Text(
                     _reset || model?.recoveringPassword == true
-                        ? 'Escribe tu correo y te enviaremos un enlace.'
+                        ? context.ui('Escribe tu correo y te enviaremos un enlace.')
                         : model?.signedIn == true
-                        ? 'Elige cómo empezar en VetDosis.'
+                        ? context.ui('Elige cómo empezar en VetDosis.')
                         : _register
-                        ? 'Crea tu cuenta para empezar a usar VetDosis Pro.'
-                        : 'Ingresa tu correo y contraseña',
-                    maxLines: 1,
+                        ? context.ui('Crea tu cuenta para empezar a usar VetDosis Pro.')
+                        : context.ui('Ingresa tu correo y contraseña'),
+                    maxLines: context.uiEnglish ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: veiled && entering ? TextAlign.center : null,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -134,15 +148,15 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   const SizedBox(height: 10),
                   if (!widget.configured) ...[
-                    const Text(
-                      'El acceso estará disponible cuando conectemos tu clínica.',
+                    Text(
+                      context.ui('El acceso estará disponible cuando conectemos tu clínica.'),
                     ),
                     const SizedBox(height: 24),
-                    const Text(
-                      'Conexión pendiente. Tus datos aún no se envían a ningún servidor.',
+                    Text(
+                      context.ui('Conexión pendiente. Tus datos aún no se envían a ningún servidor.'),
                     ),
                   ] else if (model!.recoveringPassword) ...[
-                    const Text('Elige una nueva contraseña.'),
+                    Text(context.ui('Elige una nueva contraseña.')),
                     Form(
                       key: _form,
                       child: Column(
@@ -152,31 +166,31 @@ class _AuthScreenState extends State<AuthScreen> {
                             obscureText: true,
                             enabled: !model.busy,
                             autofillHints: const [AutofillHints.newPassword],
-                            decoration: const InputDecoration(
-                              labelText: 'Nueva contraseña',
+                            decoration: InputDecoration(
+                              labelText: context.ui('Nueva contraseña'),
                             ),
                             validator: (value) => (value?.length ?? 0) >= 8
                                 ? null
-                                : 'Usa al menos 8 caracteres',
+                                : context.ui('Usa al menos 8 caracteres'),
                           ),
                           TextFormField(
                             obscureText: true,
                             enabled: !model.busy,
-                            decoration: const InputDecoration(
-                              labelText: 'Confirma la contraseña',
+                            decoration: InputDecoration(
+                              labelText: context.ui('Confirma la contraseña'),
                             ),
                             validator: (value) => value == _password.text
                                 ? null
-                                : 'Las contraseñas no coinciden',
+                                : context.ui('Las contraseñas no coinciden'),
                           ),
                           if (_register) ...[
                             const SizedBox(height: 12),
                             TextFormField(
                               controller: _referral,
                               enabled: !model.busy,
-                              decoration: const InputDecoration(
-                                labelText: '¿Cómo encontró la app? (opcional)',
-                                prefixIcon: Icon(VetIcons.search),
+                              decoration: InputDecoration(
+                                labelText: context.ui('¿Cómo encontró la app? (opcional)'),
+                                prefixIcon: const Icon(VetIcons.search),
                               ),
                             ),
                           ],
@@ -191,11 +205,11 @@ class _AuthScreenState extends State<AuthScreen> {
                                 model.completePasswordRecovery(_password.text);
                               }
                             },
-                      child: const Text('Actualizar contraseña'),
+                      child: Text(context.ui('Actualizar contraseña')),
                     ),
                     TextButton(
                       onPressed: model.busy ? null : model.signOut,
-                      child: const Text('Cancelar y cerrar sesión'),
+                      child: Text(context.ui('Cancelar y cerrar sesión')),
                     ),
                   ] else if (model.loadingMemberships) ...[
                     const Center(child: CircularProgressIndicator()),
@@ -204,7 +218,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     // segunda línea solo hace falta en el estilo clásico.
                     if (!veiled) ...[
                       Text(
-                        'Ingresa con tu cuenta para acceder a las clínicas de tu equipo.',
+                        context.ui('Ingresa con tu cuenta para acceder a las clínicas de tu equipo.'),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).hintColor,
                         ),
@@ -227,9 +241,9 @@ class _AuthScreenState extends State<AuthScreen> {
                             enableSuggestions: false,
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const [AutofillHints.email],
-                            decoration: const InputDecoration(
-                              labelText: 'Correo electrónico',
-                              prefixIcon: Icon(VetIcons.mail),
+                            decoration: InputDecoration(
+                              labelText: context.ui('Correo electrónico'),
+                              prefixIcon: const Icon(VetIcons.mail),
                             ),
                             validator: (value) =>
                                 value != null &&
@@ -237,7 +251,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                       r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
                                     ).hasMatch(value.trim())
                                 ? null
-                                : 'Ingresa un correo válido',
+                                : context.ui('Ingresa un correo válido'),
                           ),
                           const SizedBox(height: 12),
                           if (!_reset)
@@ -254,12 +268,12 @@ class _AuthScreenState extends State<AuthScreen> {
                                     : AutofillHints.password,
                               ],
                               decoration: InputDecoration(
-                                labelText: 'Contraseña',
+                                labelText: context.ui('Contraseña'),
                                 prefixIcon: const Icon(VetIcons.lock),
                                 suffixIcon: IconButton(
                                   tooltip: _showPassword
-                                      ? 'Ocultar contraseña'
-                                      : 'Mostrar contraseña',
+                                      ? context.ui('Ocultar contraseña')
+                                      : context.ui('Mostrar contraseña'),
                                   onPressed: () => setState(
                                     () => _showPassword = !_showPassword,
                                   ),
@@ -273,7 +287,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               validator: (value) =>
                                   (value?.length ?? 0) >= (_register ? 8 : 1)
                                   ? null
-                                  : 'Revisa la contraseña (mínimo 8 caracteres al registrarte)',
+                                  : context.ui('Revisa la contraseña (mínimo 8 caracteres al registrarte)'),
                             ),
                         ],
                       ),
@@ -288,22 +302,22 @@ class _AuthScreenState extends State<AuthScreen> {
                       // accesibilidad al dejar la altura visual en 40.
                       child: Text(
                         _reset
-                            ? 'Enviar enlace de recuperación'
+                            ? context.ui('Enviar enlace de recuperación')
                             : _register
-                            ? 'Crear cuenta'
-                            : 'Ingresar',
+                            ? context.ui('Crear cuenta')
+                            : context.ui('Ingresar'),
                       ),
                     ),
                     if (!_reset && model.googleEnabled) ...[
                       const SizedBox(height: 14),
-                      const Row(
+                      Row(
                         children: [
-                          Expanded(child: Divider()),
+                          const Expanded(child: Divider()),
                           Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 10),
-                            child: Text('O ingresa con'),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(context.ui('O ingresa con')),
                           ),
-                          Expanded(child: Divider()),
+                          const Expanded(child: Divider()),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -323,13 +337,13 @@ class _AuthScreenState extends State<AuthScreen> {
                                 side: BorderSide.none,
                               )
                             : null,
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            GoogleMark(size: 18),
-                            SizedBox(width: 10),
-                            Flexible(child: Text('Continuar con Google')),
+                            const GoogleMark(size: 18),
+                            const SizedBox(width: 10),
+                            Flexible(child: Text(context.ui('Continuar con Google'))),
                           ],
                         ),
                       ),
@@ -347,10 +361,10 @@ class _AuthScreenState extends State<AuthScreen> {
                             }),
                       child: Text(
                         _reset
-                            ? 'Volver al ingreso'
+                            ? context.ui('Volver al ingreso')
                             : _register
-                            ? 'Ya tengo cuenta'
-                            : 'Crear una cuenta',
+                            ? context.ui('Ya tengo cuenta')
+                            : context.ui('Crear una cuenta'),
                       ),
                     ),
                     if (!_reset && model.recoveryAvailable)
@@ -362,7 +376,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 _register = false;
                                 _password.clear();
                               }),
-                        child: const Text('Olvidé mi contraseña'),
+                        child: Text(context.ui('Olvidé mi contraseña')),
                       ),
                     const LegalSmallPrint(preLogin: true),
                   ] else ...[
@@ -373,17 +387,17 @@ class _AuthScreenState extends State<AuthScreen> {
                               ? null
                               : model.createPersonalWorkspace,
                           icon: const Icon(VetIcons.user),
-                          label: const Text('Usar mi área de trabajo personal'),
+                          label: Text(context.ui('Usar mi área de trabajo personal')),
                         ),
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,
-                        title: const Text('Tengo un código de invitación'),
+                        title: Text(context.ui('Tengo un código de invitación')),
                         children: [
                           TextField(
                             controller: _code,
                             autocorrect: false,
-                            decoration: const InputDecoration(
-                              labelText: 'Código de invitación',
+                            decoration: InputDecoration(
+                              labelText: context.ui('Código de invitación'),
                             ),
                           ),
                           OutlinedButton(
@@ -394,7 +408,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                       model.joinClinic(_code.text);
                                     }
                                   },
-                            child: const Text('Unirme a una clínica'),
+                            child: Text(context.ui('Unirme a una clínica')),
                           ),
                         ],
                       ),
@@ -411,8 +425,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       else ...[
                         TextField(
                           controller: _clinic,
-                          decoration: const InputDecoration(
-                            labelText: 'Nombre de la nueva clínica',
+                          decoration: InputDecoration(
+                            labelText: context.ui('Nombre de la nueva clínica'),
                           ),
                         ),
                         FilledButton(
@@ -424,17 +438,17 @@ class _AuthScreenState extends State<AuthScreen> {
                                     model.createClinic(_clinic.text);
                                   }
                                 },
-                          child: const Text('Crear clínica'),
+                          child: Text(context.ui('Crear clínica')),
                         ),
                       ],
                     ],
                     TextButton(
                       onPressed: model.busy ? null : model.refresh,
-                      child: const Text('Volver a verificar acceso'),
+                      child: Text(context.ui('Volver a verificar acceso')),
                     ),
                     TextButton(
                       onPressed: model.busy ? null : model.signOut,
-                      child: const Text('Cerrar sesión'),
+                      child: Text(context.ui('Cerrar sesión')),
                     ),
                   ],
                   if (model?.busy == true)
@@ -444,12 +458,12 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   if (model?.error != null)
                     Text(
-                      model!.error!,
+                      context.ui(model!.error!),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
-                  if (model?.message != null) Text(model!.message!),
+                  if (model?.message != null) Text(context.ui(model!.message!)),
                 ],
               ),
             ),

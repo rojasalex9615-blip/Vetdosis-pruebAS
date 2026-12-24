@@ -3,6 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../patients/presentation/patient_view_model.dart'
     show newOperationId;
 import '../domain/support_repository.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 class SupportOperatorEntry extends StatefulWidget {
   const SupportOperatorEntry({super.key, required this.repository});
@@ -93,104 +96,140 @@ class _SupportOperatorScreenState extends State<SupportOperatorScreen> {
         ),
         if (busy) const LinearProgressIndicator(),
         if (error != null) Text(error!),
-        TextButton(
-          onPressed: busy ? null : load,
-          child: const Text('Actualizar pendientes'),
-        ),
-        for (final t in tickets)
-          ListTile(
-            title: Text(t['title'] as String),
-            subtitle: Text('${t['category']} · ${t['status']}'),
-            onTap: busy
-                ? null
-                : () => run(() async {
-                    final d = await widget.repository.operatorDetail(
-                      t['id'] as String,
-                    );
-                    if (mounted) {
-                      setState(() {
-                        detail = d;
-                        body.clear();
-                        operation = newOperationId();
-                      });
-                    }
-                  }),
-          ),
-        if (detail != null) ...[
-          Text(detail!['ticket']['title'] as String),
-          Text(detail!['ticket']['body'] as String),
-          for (final m in detail!['messages'] as List)
-            ListTile(
-              title: Text(m['body'] as String),
-              subtitle: Text('${m['sender']} · ${m['created_at']}'),
-            ),
-          for (final a in detail!['attachments'] as List)
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => run(() async {
-                      final uri = await widget.repository.operatorDownload(
-                        detail!['ticket']['id'] as String,
-                        a['path'] as String,
-                      );
-                      if (!await launchUrl(
-                        uri,
-                        mode: LaunchMode.externalApplication,
-                      )) {
-                        throw StateError('open');
-                      }
-                    }),
-              child: Text(a['name'] as String),
-            ),
-          TextField(
-            controller: body,
-            enabled: !busy,
-            onChanged: (_) => operation = newOperationId(),
-            maxLength: 12000,
-            minLines: 2,
-            maxLines: 8,
-            decoration: const InputDecoration(labelText: 'Respuesta humana'),
-          ),
-          DropdownButtonFormField<String>(
-            initialValue: status,
-            items: const [
-              DropdownMenuItem(
-                value: 'in_progress',
-                child: Text('En revisión'),
+        const SizedBox(height: 12),
+        VetSectionCard(
+          title: 'Cola de reportes',
+          icon: VetIcons.inbox,
+          accentColor: VetColors.lavender,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextButton(
+                onPressed: busy ? null : load,
+                child: const Text('Actualizar pendientes'),
               ),
-              DropdownMenuItem(
-                value: 'awaiting_user',
-                child: Text('Esperando al usuario'),
-              ),
-              DropdownMenuItem(value: 'resolved', child: Text('Resuelto')),
+              if (tickets.isEmpty)
+                const Text('No hay reportes pendientes.')
+              else
+                for (final t in tickets)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(t['title'] as String),
+                    subtitle: Text('${t['category']} · ${t['status']}'),
+                    onTap: busy
+                        ? null
+                        : () => run(() async {
+                            final d = await widget.repository.operatorDetail(
+                              t['id'] as String,
+                            );
+                            if (mounted) {
+                              setState(() {
+                                detail = d;
+                                body.clear();
+                                operation = newOperationId();
+                              });
+                            }
+                          }),
+                  ),
             ],
-            onChanged: busy
-                ? null
-                : (v) => setState(() {
-                    status = v!;
-                    operation = newOperationId();
-                  }),
           ),
-          FilledButton(
-            onPressed: busy
-                ? null
-                : () => run(() async {
-                    final id = detail!['ticket']['id'] as String;
-                    await widget.repository.respond(
-                      id,
-                      body.text.trim(),
-                      status,
-                      operation,
-                    );
-                    final d = await widget.repository.operatorDetail(id);
-                    if (mounted) {
-                      setState(() {
-                        detail = d;
-                        body.clear();
-                      });
-                    }
-                  }),
-            child: const Text('Responder como soporte'),
+        ),
+        if (detail != null) ...[
+          const SizedBox(height: 12),
+          VetSectionCard(
+            title: 'Conversación',
+            icon: VetIcons.chat,
+            accentColor: VetColors.mint,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  detail!['ticket']['title'] as String,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text(detail!['ticket']['body'] as String),
+                for (final m in detail!['messages'] as List)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(m['body'] as String),
+                    subtitle: Text('${m['sender']} · ${m['created_at']}'),
+                  ),
+                for (final a in detail!['attachments'] as List)
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => run(() async {
+                            final uri = await widget.repository.operatorDownload(
+                              detail!['ticket']['id'] as String,
+                              a['path'] as String,
+                            );
+                            if (!await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            )) {
+                              throw StateError('open');
+                            }
+                          }),
+                    child: Text(a['name'] as String),
+                  ),
+                TextField(
+                  controller: body,
+                  enabled: !busy,
+                  onChanged: (_) => operation = newOperationId(),
+                  maxLength: 12000,
+                  minLines: 2,
+                  maxLines: 8,
+                  decoration: const InputDecoration(
+                    labelText: 'Respuesta humana',
+                  ),
+                ),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  borderRadius: BorderRadius.circular(22),
+                  initialValue: status,
+                  decoration: const InputDecoration(labelText: 'Estado'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'in_progress',
+                      child: Text('En revisión'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'awaiting_user',
+                      child: Text('Esperando al usuario'),
+                    ),
+                    DropdownMenuItem(value: 'resolved', child: Text('Resuelto')),
+                  ],
+                  onChanged: busy
+                      ? null
+                      : (v) => setState(() {
+                          status = v!;
+                          operation = newOperationId();
+                        }),
+                ),
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () => run(() async {
+                          final id = detail!['ticket']['id'] as String;
+                          await widget.repository.respond(
+                            id,
+                            body.text.trim(),
+                            status,
+                            operation,
+                          );
+                          final d = await widget.repository.operatorDetail(id);
+                          if (mounted) {
+                            setState(() {
+                              detail = d;
+                              body.clear();
+                            });
+                          }
+                        }),
+                  child: const Text('Responder como soporte'),
+                ),
+              ],
+            ),
           ),
         ],
       ],

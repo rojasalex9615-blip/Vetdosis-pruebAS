@@ -1,0 +1,40 @@
+name: Contrato aislado de analítica opt-in
+on:
+  pull_request:
+    paths:
+      - 'lib/core/app.dart'
+      - 'lib/core/telemetry/**'
+      - 'lib/modules/beta/**'
+      - 'test/product_usage_service_test.dart'
+      - 'test/platform_usage_panel_test.dart'
+      - 'supabase/proposed/product_usage_analytics_20261221.sql'
+      - 'supabase/proposed/product_usage_lifecycle_20261223.sql'
+      - 'supabase/tests/product_usage_analytics_test.sql'
+      - 'supabase/tests/run_product_usage_analytics.sh'
+      - '.github/workflows/test-product-usage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  product-usage-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: bash supabase/tests/run_product_usage_analytics.sh
+  product-usage-flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --no-pub test/product_usage_service_test.dart test/platform_usage_panel_test.dart

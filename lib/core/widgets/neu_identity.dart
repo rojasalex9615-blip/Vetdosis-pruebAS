@@ -4,6 +4,7 @@ import 'accent_glow.dart';
 import 'brand_mark.dart';
 import 'package:flutter/material.dart';
 import '../../vet_ui/vet_theme.dart';
+import '../localization/ui_copy.dart';
 
 const neuBackground = Color(0xFFEBECF2);
 const neuInk = Color(0xFF17223D);
@@ -183,7 +184,7 @@ class VetDosisBrand extends StatelessWidget {
       style: TextStyle(fontSize: large ? 24 : 22, fontWeight: FontWeight.w700),
     );
     final slogan = Text(
-      'Tu espacio veterinario',
+      context.ui('Tu espacio veterinario'),
       textAlign: TextAlign.center,
       style: TextStyle(
         fontSize: large ? 14 : 12,
