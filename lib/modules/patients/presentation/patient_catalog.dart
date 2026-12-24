@@ -5,6 +5,7 @@ import '../../../core/widgets/glass_surface.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../domain/patient_models.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 String patientSearchText(String text) {
   var value = text.toLowerCase().trim();
@@ -48,7 +49,16 @@ class PatientCatalogTile extends StatelessWidget {
     final weight = lastWeightKg;
     final weightOn = lastWeightOn;
     final hasWeight = weight != null && weightOn != null;
+    final speciesAccent = switch (patientSearchText(patient.species)) {
+      'perro' || 'canino' || 'dog' => VetColors.brandAqua,
+      'gato' || 'felino' || 'cat' => VetColors.lilac,
+      'conejo' || 'rabbit' => VetColors.brandSky,
+      'ave' || 'bird' => VetColors.mint,
+      _ => VetColors.cyan,
+    };
     return VetCard(
+      accent: speciesAccent,
+      glassPanel: true,
       padding: EdgeInsets.zero,
       child: Column(
         children: [

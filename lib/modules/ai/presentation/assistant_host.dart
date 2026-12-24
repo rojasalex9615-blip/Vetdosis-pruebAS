@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 /// UI state only. The single AiScreen owns its existing conversation and draft.
 class AssistantHost extends StatefulWidget {
@@ -381,7 +383,10 @@ class AssistantPreferences extends StatelessWidget {
   Widget build(BuildContext context) {
     final host = AssistantHost.of(context);
     if (host == null || !host.ready) return const SizedBox.shrink();
-    return Card(
+    return VetCard(
+      accent: VetColors.lilac,
+      glassPanel: true,
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
