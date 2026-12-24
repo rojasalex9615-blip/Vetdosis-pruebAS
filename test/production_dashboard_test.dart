@@ -94,6 +94,10 @@ void main() {
     testWidgets('Las herramientas siguen estando sin datos de granja', (
       tester,
     ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         _wrap(
           ProductionDashboard(
@@ -106,6 +110,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+
+      final tiles = find.byType(ProductionToolTile);
+      final first = tester.getRect(tiles.at(0));
+      final second = tester.getRect(tiles.at(1));
+      expect(first.top, second.top);
+      expect(first.height, second.height);
+      expect(first.right, lessThan(second.left));
 
       // Las calculadoras no dependen de que haya lotes: deben seguir ahi.
       expect(find.text('Calculadora de Ración'), findsOneWidget);

@@ -1,3 +1,6 @@
+import '../../../core/widgets/paw_refresh.dart';
+import '../../../core/widgets/interface_motion.dart';
+import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/glow_period_selector.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/neu_header_card.dart';
@@ -139,7 +142,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (scope == null || member == null || !_preferencesReady) return;
     final eligible = _availableHomeModules;
     if (eligible.isEmpty) return;
-    await Navigator.of(context).push<bool>(
+    final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DashboardPreferencesScreen(
           member: member,
@@ -149,6 +152,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
     if (!mounted || _preferenceScope != scope) return;
+    if (saved == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: SaveConfirmation('Preferencias guardadas en este dispositivo.')),
+      );
+    }
     await _loadPersonalPreferences();
   }
 
@@ -161,6 +169,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void openPage(String page) {
     if (routeVisible(page)) widget.onNavigate(page);
+  }
+
+  PawRefreshState? refreshHost;
+
+  Future<void> _refresh() async {
+    if (mounted && !model.busy) await model.load(offline: widget.offline);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    refreshHost = context.findAncestorStateOfType<PawRefreshState>();
+    refreshHost?.reload = _refresh;
   }
 
   @override
@@ -190,6 +211,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    if (refreshHost?.reload == _refresh) refreshHost?.reload = null;
     timer?.cancel();
     search.dispose();
     model.dispose();
@@ -199,6 +221,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String time(DateTime date) {
     final d = model.localTime(date);
     return '${VetFormat.date(DateTime(d.year, d.month, d.day))} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  }
+
+  String appointmentDate(DateTime date) {
+    final d = model.localTime(date);
+    return VetFormat.date(DateTime(d.year, d.month, d.day));
   }
 
   /// Solo la hora, para la etiqueta de las citas de hoy.
@@ -276,6 +303,75 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } catch (_) {
       return 'No disponible';
     }
+  }
+
+  bool get showAppointments =>
+      model.canSummarize('agenda') && routeVisible('Agenda');
+
+  Widget _appointmentsPanel() {
+    final m = model;
+    final appointments = periodAppointments;
+    return panel(
+      appointmentsPeriod == ViewPeriod.today ? 'Citas de hoy' : 'Citas del periodo',
+      'Agenda',
+      [
+        Row(
+          children: [
+            Expanded(
+              flex: 5,
+              child: Text(
+                m.clinicTimezone == null
+                    ? 'Día y horas del teléfono'
+                    : VetFormat.timezone(m.clinicTimezone),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              flex: 4,
+              child: GlowPeriodSelector(
+                value: appointmentsPeriod,
+                onChanged: (value) => setState(
+                  () => appointmentsPeriod = value ?? ViewPeriod.today,
+                ),
+              ),
+            ),
+          ],
+        ),
+        unavailable(
+          'Agenda',
+          m.agenda != null,
+          Column(
+            children: [
+              if (appointments.isEmpty)
+                const VetEmptyState(
+                  text:
+                      'No hay citas en los datos consultados de este periodo.',
+                  icon: VetIcons.calendar,
+                ),
+              for (final a in appointments.take(4))
+                HomeAppointmentRow(
+                  title: '${a['patient_name']}',
+                  subtitle: [
+                    appointmentDate(m.starts(a)!),
+                    if (a['kind'] != null) a['kind'],
+                  ].join(' · '),
+                  tag: hour(m.starts(a)!),
+                  color: sectionColor('Agenda'),
+                  onTap: () => openPage('Agenda'),
+                ),
+              if (appointments.length > 4)
+                Text(
+                  '4 de ${appointments.length} citas; abre Agenda para verlas todas.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   List<Map<String, dynamic>> get periodAppointments {
@@ -407,7 +503,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'En hospital',
         model.ward == null ? '—' : '${model.ward!.stays.length}',
         VetIcons.hospital,
-        VetColors.cyan,
+        VetColors.brandSky,
       ),
     if (model.member != null &&
         !model.member!.isPersonal &&
@@ -417,7 +513,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'Tareas visibles',
         model.agenda == null ? '—' : '${model.pendingTasks.length}',
         VetIcons.checkCircle,
-        VetColors.lilac,
+        const Color(0xFFAE639C),
       ),
   ];
 
@@ -533,10 +629,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               IconButton(
                 tooltip: 'Actualizar resumen',
-                onPressed: m.busy
-                    ? null
-                    : () => m.load(offline: widget.offline),
-                icon: const Icon(VetIcons.refresh),
+                onPressed: m.busy ? null : _refresh,
+                icon: AnimatedRotation(
+                  turns: m.busy ? 1 : 0,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 420),
+                  child: const Icon(VetIcons.refresh),
+                ),
               ),
             ],
           ),
@@ -558,7 +658,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           if (showHeading && m.updated != null)
             Text('Última consulta: ${time(m.updated!)}', style: noteStyle),
-          if (m.busy) const LinearProgressIndicator(),
+          if (m.busy) const BrandProgressBar(),
           if (widget.statisticsOnly && routeVisible('Estadísticas'))
             statisticsPanel,
           if (widget.homePilot && !widget.statisticsOnly) ...[
@@ -566,7 +666,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             HomeSummary(
               metrics: summaryMetrics,
               activity: activity,
-              activityTitle: 'Citas consultadas · ${activityPeriod.label}',
+              activityTitle: 'Citas consultadas',
               activitySelector: GlowPeriodSelector(
                 value: activityPeriod,
                 onChanged: (value) =>
@@ -585,6 +685,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 spacing: 12,
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   Text(
                     'Módulos principales',
@@ -677,6 +778,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                 ],
               ),
+            if (widget.homePilot && showAppointments) _appointmentsPanel(),
             if (widget.homePilot && routeVisible('Estadísticas'))
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 4),
@@ -881,62 +983,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ],
               ),
-            if (m.canSummarize('agenda') && routeVisible('Agenda')) ...[
-              panel('Citas del periodo', 'Agenda', [
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: Text(
-                        m.clinicTimezone == null
-                            ? 'Día y horas del teléfono'
-                            : VetFormat.timezone(m.clinicTimezone),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      flex: 4,
-                      child: GlowPeriodSelector(
-                        value: appointmentsPeriod,
-                        onChanged: (value) => setState(
-                          () => appointmentsPeriod = value ?? ViewPeriod.today,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                unavailable(
-                  'Agenda',
-                  m.agenda != null,
-                  Column(
-                    children: [
-                      if (periodAppointments.isEmpty)
-                        const VetEmptyState(
-                          text:
-                              'No hay citas en los datos consultados de este periodo.',
-                          icon: VetIcons.calendar,
-                        ),
-                      for (final a in periodAppointments.take(4))
-                        HomeAppointmentRow(
-                          title: '${a['patient_name']}',
-                          subtitle: '${time(m.starts(a)!)} · ${a['kind']}',
-                          tag: hour(m.starts(a)!),
-                          color: sectionColor('Agenda'),
-                          onTap: () => openPage('Agenda'),
-                        ),
-                      if (periodAppointments.length > 4)
-                        Text(
-                          '4 de ${periodAppointments.length} citas; abre Agenda para verlas todas.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                    ],
-                  ),
-                ),
-              ]),
-            ],
+            if (!widget.homePilot && showAppointments) _appointmentsPanel(),
             if (m.canSummarize('inventory') &&
                 (routeVisible('Inventario') || routeVisible('Caja'))) ...[
               if (routeVisible('Inventario'))

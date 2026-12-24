@@ -1,3 +1,5 @@
+import '../../../core/widgets/interface_motion.dart';
+import '../../../core/widgets/brand_progress.dart';
 import '../domain/production_session_math.dart';
 import '../domain/farm_registry.dart';
 import '../../../core/widgets/capture_sheet.dart';
@@ -424,9 +426,10 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
         _buildSpeciesSelector(),
         if (canCalculate && widget.onOpenTools != null) ...[
           const SizedBox(height: 12),
-          FilledButton.icon(
-            icon: const Icon(VetIcons.calculator),
-            label: Text('Calculadoras de $_selectedSpecies'),
+          ProductionShortcut(
+            icon: VetIcons.calculator,
+            accent: VetColors.turquoise,
+            label: 'Calculadoras de $_selectedSpecies',
             onPressed: () => widget.onOpenTools!(_selectedSpecies),
           ),
         ],
@@ -466,7 +469,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
         VetCard(
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: PawProgress()),
           ),
         ),
         SizedBox(height: 24),
@@ -560,7 +563,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
     if (!guardado || !mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(mensaje)));
+    ).showSnackBar(SnackBar(content: SaveConfirmation(mensaje)));
     await _cargarGranja();
   }
 
@@ -968,7 +971,6 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                 : constraints.maxWidth >= 300 && scale < 1.4
                 ? 2
                 : 1;
-            final width = (constraints.maxWidth - 10 * (columns - 1)) / columns;
             final tools = <Widget>[
               if (canCalculate && _selectedSpecies == 'Bovinos')
                 ProductionToolTile(
@@ -1043,11 +1045,24 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                 onTap: () => _showQuickRecordModal(),
               ),
             ];
-            return Wrap(
+            return Column(
               spacing: 10,
-              runSpacing: 10,
               children: [
-                for (final tool in tools) SizedBox(width: width, child: tool),
+                for (var start = 0; start < tools.length; start += columns)
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 10,
+                      children: [
+                        for (var offset = 0; offset < columns; offset++)
+                          Expanded(
+                            child: start + offset < tools.length
+                                ? tools[start + offset]
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+                  ),
               ],
             );
           },
@@ -1093,24 +1108,18 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
               'Acceso directo a receta médica pecuaria simple y cuantificada',
         ),
         const SizedBox(height: 10),
-        Row(
+        ProductionActions(
           children: [
-            Expanded(
-              child: VetActionButton(
-                icon: VetIcons.document,
-                label: 'Receta Simple',
-                style: VetActionStyle.neutral,
-                onPressed: () => _openPrescriptionDialog(quantified: false),
-              ),
+            VetActionButton(
+              icon: VetIcons.document,
+              label: 'Receta Simple',
+              onPressed: () => _openPrescriptionDialog(quantified: false),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: VetActionButton(
-                icon: VetIcons.documentCheck,
-                label: 'Receta Cuantificada',
-                style: VetActionStyle.primary,
-                onPressed: () => _openPrescriptionDialog(quantified: true),
-              ),
+            ProductionShortcut(
+              accent: VetColors.violet,
+              icon: VetIcons.documentCheck,
+              label: 'Receta Cuantificada',
+              onPressed: () => _openPrescriptionDialog(quantified: true),
             ),
           ],
         ),
@@ -1118,97 +1127,60 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
     );
   }
 
-  // 6. PRÓXIMAMENTE (En gris)
   Widget _buildUpcomingSection() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
       children: [
         const VetSectionHeader(
           title: 'Próximamente',
           subtitle: 'Módulos en preparación zootécnica y ambiental',
         ),
-        const SizedBox(height: 10),
-        Opacity(
-          opacity: 0.5,
-          child: Column(
-            children: const [
-              VetCard(
-                child: ListTile(
-                  leading: Icon(VetIcons.trash, color: Colors.grey),
-                  title: Text('Control de RPBI'),
-                  subtitle: Text(
-                    'Registro y seguimiento de residuos peligrosos biológico-infecciosos. Próximamente.',
-                  ),
-                ),
-              ),
-              VetCard(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                radius: 16,
-                child: Row(
-                  children: [
-                    Icon(VetIcons.firstAidKit, color: Colors.grey, size: 28),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Grandes Especies: Cirugía y Clínica Avanzada',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.grey,
-                            ),
-                          ),
-                          Text(
-                            'Protocolos quirúrgicos de campo, cesáreas y laparotomía',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ),
-                    VetStatusBadge(
-                      label: 'En desarrollo',
-                      kind: VetBadgeKind.unverified,
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 8),
-              VetCard(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                radius: 16,
-                child: Row(
-                  children: [
-                    Icon(VetIcons.leaf, color: Colors.grey, size: 28),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Manejo de Efluentes, Desechos y Bioseguridad',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.grey,
-                            ),
-                          ),
-                          Text(
-                            'Lagunas de oxidación, compostaje de mortalidad y biodigestores',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ),
-                    VetStatusBadge(
-                      label: 'En desarrollo',
-                      kind: VetBadgeKind.unverified,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+        for (final (icon, title, description) in const [
+          (
+            VetIcons.trash,
+            'Control de RPBI',
+            'Registro y seguimiento de residuos peligrosos biológico-infecciosos.',
           ),
-        ),
+          (
+            VetIcons.firstAidKit,
+            'Grandes Especies: Cirugía y Clínica Avanzada',
+            'Protocolos quirúrgicos de campo, cesáreas y laparotomía',
+          ),
+          (
+            VetIcons.leaf,
+            'Manejo de Efluentes, Desechos y Bioseguridad',
+            'Lagunas de oxidación, compostaje de mortalidad y biodigestores',
+          ),
+        ])
+          VetCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 6,
+                  children: [
+                    Icon(
+                      icon,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const VetStatusBadge(
+                      label: 'En desarrollo',
+                      kind: VetBadgeKind.unverified,
+                    ),
+                  ],
+                ),
+                Text(title, style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  description,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

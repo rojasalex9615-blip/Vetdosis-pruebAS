@@ -1,3 +1,4 @@
+import '../../../core/widgets/brand_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/widgets/accent_glow.dart';
@@ -178,27 +179,25 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    VetStatusBadge(
-                      label: isAllDone
-                          ? 'Completado'
-                          : '${(progress * 100).round()}% listo',
-                      kind: isAllDone
-                          ? VetBadgeKind.success
-                          : VetBadgeKind.information,
+                    Flexible(
+                      child: VetStatusBadge(
+                        label: isAllDone
+                            ? 'Completado'
+                            : '${(progress * 100).round()}% listo',
+                        kind: isAllDone
+                            ? VetBadgeKind.success
+                            : VetBadgeKind.information,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 10,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      isAllDone ? VetColors.success : theme.colorScheme.primary,
-                    ),
-                  ),
+                Row(
+                  children: [
+                    PawProgress(value: progress, size: 36, label: 'Guía revisada'),
+                    const SizedBox(width: 8),
+                    Expanded(child: BrandProgressBar(value: progress)),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -214,7 +213,7 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
         ),
         if (!loaded) ...[
           const SizedBox(height: 12),
-          const LinearProgressIndicator(),
+          const BrandProgressBar(),
         ],
         if (error != null) ...[
           const SizedBox(height: 12),

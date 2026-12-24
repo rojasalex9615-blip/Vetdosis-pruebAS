@@ -128,11 +128,20 @@ void main() {
       );
       final chartTitle = find.descendant(
         of: chartHeader,
-        matching: find.text('Citas consultadas · Semana'),
+        matching: find.text('Citas consultadas'),
       );
       final chartPeriod = find.descendant(
         of: chartHeader,
         matching: find.byTooltip('Periodo: Semana'),
+      );
+      expect(find.text('Resumen de tu espacio'), findsOneWidget);
+      expect(
+        tester.getTopLeft(chartTitle).dy,
+        lessThan(tester.getTopLeft(find.text('Citas por venir')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('Módulos principales')).dy,
+        lessThan(tester.getTopLeft(find.text('Citas de hoy')).dy),
       );
       expect(chartTitle, findsOneWidget);
       expect(
@@ -144,7 +153,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(PopupMenuItem<int>, 'Mes'));
       await tester.pumpAndSettle();
-      expect(find.text('Citas consultadas · Mes'), findsOneWidget);
+      expect(find.byTooltip('Periodo: Mes'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
@@ -267,7 +276,7 @@ void main() {
     const metricas = [
       ('Pacientes', '12', VetIcons.paw, VetColors.turquoise),
       ('Citas por venir', '3', VetIcons.calendar, VetColors.violet),
-      ('En hospital', '2', VetIcons.hospital, VetColors.cyan),
+      ('En hospital', '2', VetIcons.hospital, VetColors.brandSky),
       ('Tareas visibles', '5', VetIcons.checkCircle, VetColors.lilac),
     ];
     for (final brillo in [Brightness.light, Brightness.dark]) {
@@ -292,6 +301,16 @@ void main() {
       );
       await tester.pump();
       for (final metrica in metricas) {
+        final background = tester.widget<Container>(
+          find.ancestor(
+            of: find.text(metrica.$1),
+            matching: find.byType(Container),
+          ).first,
+        );
+        expect(
+          (background.decoration! as BoxDecoration).color,
+          brillo == Brightness.dark ? VetColors.darkRaised : VetColors.raised,
+        );
         final icono = tester.widget<Icon>(find.byIcon(metrica.$3).first);
         final tarjeta = tester.widget<Container>(
           find

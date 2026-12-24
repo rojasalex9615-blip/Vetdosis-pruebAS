@@ -1,5 +1,7 @@
+import '../../../core/widgets/interface_motion.dart';
+import '../../../core/widgets/brand_progress.dart';
+import '../../../core/widgets/action_pastels.dart';
 import '../../../core/widgets/neu_header_card.dart';
-import '../../../core/widgets/horizontal_choice_strip.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../../../core/widgets/accent_glow.dart';
@@ -70,11 +72,45 @@ class PatientsScreen extends StatefulWidget {
   State<PatientsScreen> createState() => _PatientsScreenState();
 }
 
+enum _RecordTab {
+  overview('Resumen', Icons.badge_outlined),
+  history('Historial', Icons.history_rounded),
+  prevention('Preventiva', Icons.vaccines_outlined),
+  lab('Laboratorio', Icons.science_outlined),
+  treatment('Tratamientos', Icons.medication_outlined),
+  documents('Documentos', Icons.folder_open_rounded);
+
+  const _RecordTab(this.title, this.icon);
+  final String title;
+  final IconData icon;
+}
+
 class _PatientsScreenState extends State<PatientsScreen>
     with WidgetsBindingObserver {
   late final PatientViewModel model;
   final search = TextEditingController();
   final historySearch = TextEditingController();
+  bool reading = false;
+  bool showFocusedRecord = true;
+  final recordStart = GlobalKey();
+  final directory = GlobalKey();
+  _RecordTab activeTab = _RecordTab.overview;
+
+  void reveal(GlobalKey key) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = key.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 240),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   String query = '';
   String? species;
   String historyQuery = '';
@@ -111,9 +147,7 @@ class _PatientsScreenState extends State<PatientsScreen>
     if (!mounted || id == null || model.error != null) {
       return;
     }
-    final patient = model.patients
-        .where((p) => p.id == id)
-        .firstOrNull;
+    final patient = model.patients.where((p) => p.id == id).firstOrNull;
     if (patient == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -224,8 +258,32 @@ class _PatientsScreenState extends State<PatientsScreen>
     listenable: Listenable.merge([model, ?activity]),
     builder: (context, _) {
       final patient = model.selected;
+      final tabs = [
+        _RecordTab.overview,
+        _RecordTab.history,
+        _RecordTab.prevention,
+        if (widget.onOpenLab != null) _RecordTab.lab,
+        if (widget.onOpenDoseCalculations != null ||
+            widget.onOpenMedicationRegister != null)
+          _RecordTab.treatment,
+        if (model.access.medical || widget.onOpenClinical != null)
+          _RecordTab.documents,
+      ];
+      final tab = tabs.contains(activeTab) ? activeTab : _RecordTab.overview;
+      final documents = tab == _RecordTab.documents;
+      final entries = documents
+          ? model.events
+                .where(
+                  (e) =>
+                      e.kind == EventKind.consent ||
+                      e.formDocumentId != null ||
+                      e.clinicalCaseId != null,
+                )
+                .toList()
+          : model.events;
       final selectedWeight = lastRecordedWeight(model.events);
       final snapshot = activity?.snapshot;
+      final colors = Theme.of(context).colorScheme;
       final selectedActivity =
           snapshot != null &&
               activityFilter != null &&
@@ -265,7 +323,9 @@ class _PatientsScreenState extends State<PatientsScreen>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.initialPatientId == null) ...[
+          if (widget.initialPatientId == null &&
+              (!reading || patient == null)) ...[
+            SizedBox(key: directory),
             AppPageHeading(
               title: 'Pacientes y expedientes',
               screens: const {'Pacientes'},
@@ -281,6 +341,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                     label: const Text('Nuevo paciente'),
                   ),
                 OutlinedButton.icon(
+                  style: ActionPastel.sky.inTheme(context),
                   onPressed: model.busy
                       ? null
                       : () async {
@@ -292,7 +353,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                 ),
               ],
             ),
-            if (model.busy) const LinearProgressIndicator(),
+            if (model.busy) const BrandProgressBar(),
             if (model.error != null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
@@ -303,25 +364,36 @@ class _PatientsScreenState extends State<PatientsScreen>
               ),
             if (activity != null) ...[
               const SizedBox(height: 16),
-              Text(
-                snapshot == null
-                    ? 'Actividad de pacientes'
-                    : 'Actividad · ${VetFormat.dateFromIso(snapshot.day)} · ${VetFormat.timezone(snapshot.timezone)}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      snapshot == null
+                          ? 'Actividad de pacientes'
+                          : 'Actividad · ${VetFormat.dateFromIso(snapshot.day)} · ${VetFormat.timezone(snapshot.timezone)}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (snapshot != null)
+                    const Tooltip(
+                      triggerMode: TooltipTriggerMode.tap,
+                      message:
+                          'Incluye hospitalizaciones y atenciones pendientes de días anteriores. Cada paciente se cuenta una vez.',
+                      child: SizedBox.square(
+                        dimension: 48,
+                        child: Icon(Icons.info_outline_rounded, size: 19),
+                      ),
+                    ),
+                ],
               ),
-              if (activity!.busy) const LinearProgressIndicator(),
+              if (activity!.busy) const BrandProgressBar(),
               if (activity!.error != null) Text(activity!.error!),
               if (snapshot != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  'Incluye hospitalización activa y atenciones pendientes de días anteriores. Contadores de pacientes cargados, sin duplicados.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                HorizontalChoiceStrip(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     glowChip(
                       ChoiceChip(
@@ -372,7 +444,9 @@ class _PatientsScreenState extends State<PatientsScreen>
                 model.error == null &&
                 model.patients.isNotEmpty) ...[
               const SizedBox(height: 12),
-              HorizontalChoiceStrip(
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   glowChip(
                     ChoiceChip(
@@ -418,6 +492,7 @@ class _PatientsScreenState extends State<PatientsScreen>
               ],
             ],
             for (final p in matches) ...[
+              const SizedBox(height: 10),
               PatientCatalogTile(
                 patient: p,
                 selected: patient?.id == p.id,
@@ -434,37 +509,66 @@ class _PatientsScreenState extends State<PatientsScreen>
                           historyQuery = '';
                           historySearch.clear();
                           historyKind = null;
+                          activeTab = _RecordTab.overview;
+                          reading = true;
                         });
                         model.select(p);
+                        reveal(recordStart);
                       },
+                activities: [
+                  if (snapshot != null)
+                    for (final item in snapshot.forPatient(p.id))
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            color:
+                                (item.kind == PatientActivityKind.hospitalized
+                                        ? colors.tertiary
+                                        : colors.primary)
+                                    .withValues(alpha: .09),
+                          ),
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                            ),
+                            titleTextStyle: Theme.of(context)
+                                .textTheme
+                                .labelLarge
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                            title: Text('${item.kind.label} · ${item.detail}'),
+                            subtitle: Text(
+                              '${item.kind == PatientActivityKind.hospitalized ? 'Ingreso' : 'Cita'}: ${item.localTime} · ${VetFormat.timezone(snapshot.timezone)}${item.responsible.isEmpty ? '' : ' · Responsable: ${item.responsible}'}',
+                            ),
+                            trailing:
+                                (widget.onOpenActivity == null ||
+                                    widget.canOpenActivity?.call(
+                                          item.destination,
+                                        ) ==
+                                        false)
+                                ? null
+                                : const Icon(VetIcons.externalLink),
+                            onTap:
+                                (widget.onOpenActivity == null ||
+                                    widget.canOpenActivity?.call(
+                                          item.destination,
+                                        ) ==
+                                        false)
+                                ? null
+                                : () async {
+                                    await widget.onOpenActivity!(
+                                      item.destination,
+                                      p.id,
+                                    );
+                                    if (mounted) await activity?.load();
+                                  },
+                          ),
+                        ),
+                      ),
+                ],
               ),
-              if (snapshot != null)
-                for (final item in snapshot.forPatient(p.id))
-                  ListTile(
-                    dense: true,
-                    title: Text('${item.kind.label} · ${item.detail}'),
-                    subtitle: Text(
-                      '${item.kind == PatientActivityKind.hospitalized ? 'Ingreso' : 'Cita'}: ${item.localTime} · ${snapshot.timezone}${item.responsible.isEmpty ? '' : ' · Responsable: ${item.responsible}'}',
-                    ),
-                    trailing:
-                        (widget.onOpenActivity == null ||
-                            widget.canOpenActivity?.call(item.destination) ==
-                                false)
-                        ? null
-                        : const Icon(VetIcons.externalLink),
-                    onTap:
-                        (widget.onOpenActivity == null ||
-                            widget.canOpenActivity?.call(item.destination) ==
-                                false)
-                        ? null
-                        : () async {
-                            await widget.onOpenActivity!(
-                              item.destination,
-                              p.id,
-                            );
-                            if (mounted) await activity?.load();
-                          },
-                  ),
             ],
           ],
           if (widget.initialPatientId != null) ...[
@@ -482,410 +586,541 @@ class _PatientsScreenState extends State<PatientsScreen>
               ),
           ],
           if (widget.initialPatientId != null && model.busy)
-            const LinearProgressIndicator(),
+            const BrandProgressBar(),
           if (widget.initialPatientId != null && model.error != null)
             Text(model.error!),
-          if (patient != null) ...[
-            if (widget.initialPatientId == null) const Divider(height: 32),
+          if (patient != null &&
+              (reading ||
+                  widget.initialPatientId != null ||
+                  (showFocusedRecord && widget.focusPatientId != null))) ...[
+            SizedBox(key: recordStart),
+            if (widget.initialPatientId == null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: const Text('Volver a pacientes'),
+                  onPressed: () {
+                    setState(() {
+                      reading = false;
+                      showFocusedRecord = false;
+                    });
+                    reveal(directory);
+                  },
+                ),
+              ),
+            if (reading && model.busy) const BrandProgressBar(),
+            if (reading && model.error != null) Text(model.error!),
             PatientIdentity(
               patient: patient,
               lastWeightKg: selectedWeight?.kg,
               lastWeightOn: selectedWeight?.on,
             ),
-            if (widget.onOpenMedicationRegister != null)
-              OutlinedButton.icon(
-                icon: const Icon(VetIcons.medicineBottle),
-                label: const Text('Registro de medicación / Grupo I'),
-                onPressed: model.busy
-                    ? null
-                    : () => widget.onOpenMedicationRegister!(patient),
-              ),
             if (model.access.clinical && !model.busy && model.error == null)
               for (final allergy in model.events.where(
                 (e) => e.kind == EventKind.allergy,
               ))
-                Text(
-                  'Alergia registrada: ${allergy.data['substance']} · ${allergy.data['reaction']}',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-            if (const bool.fromEnvironment('VETDOSIS_PATIENT_IDENTIFICATION') &&
-                model.access.createPatient &&
-                widget.repository is PatientIdentificationRepository)
-              OutlinedButton(
-                onPressed: () => Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute<bool>(
-                    builder: (_) => PatientIdentificationScreen(
-                      repository: widget.repository as PatientIdentificationRepository,
-                      clinic: widget.member.clinicId,
-                      patient: patient.id,
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: colors.errorContainer,
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                  ),
-                ),
-                child: const Text('Identificación opcional'),
-              ),
-            if (model.access.owners)
-              WorkspacePanel(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: owner == null
-                      ? const Text('Tutor pendiente de capturar.')
-                      : widget.repository is PatientContactRepository
-                      ? PatientContactPanel(
-                          key: ValueKey(
-                            'contact:${widget.member.userId}:${widget.member.clinicId}:${patient.id}:${owner.id}',
-                          ),
-                          repository:
-                              widget.repository as PatientContactRepository,
-                          clinic: widget.member.clinicId,
-                          patient: patient.id,
-                          patientName: patient.name,
-                          onSaved: () async {
-                            await model.load();
-                            if (mounted) await model.select(patient);
-                          },
-                        )
-                      : ContactActions(
-                          owner: {
-                            'id': owner.id,
-                            'name': owner.name,
-                            'phone': owner.phone,
-                            'email': owner.email,
-                            'address': owner.address,
-                          },
-                          patientName: patient.name,
-                        ),
-                ),
-              ),
-            if (model.access.clinical) ...[
-              if (model.access.canAdd(EventKind.soap))
-                OutlinedButton.icon(
-                  onPressed: model.busy
-                      ? null
-                      : () => add(EventKind.soap, history: true),
-                  icon: const Icon(VetIcons.clipboardList),
-                  label: const Text('Registrar historia clínica'),
-                ),
-              for (final e in patientTimeline(model.events).where(
-                (e) =>
-                    e.kind == EventKind.soap &&
-                    e.data['record_type'] == 'clinical_history',
-              ))
-                ExpansionTile(
-                  leading: const Icon(VetIcons.clipboardPaw),
-                  title: Text('Historia clínica · ${e.data['date']}'),
-                  subtitle: Text(
-                    'Registro: ${patientEventTimestamp(context, e.createdAt)} · ${e.createdBy}',
-                  ),
-                  children: [
-                    for (final field in historyFields.entries)
-                      if ('${e.data[field.key] ?? ''}'.isNotEmpty)
-                        ListTile(
-                          title: Text(field.value),
-                          subtitle: Text('${e.data[field.key]}'),
-                        ),
-                  ],
-                ),
-              PreventiveBooklet(events: model.events),
-              if (widget.repository is PreventiveRepository)
-                OutlinedButton.icon(
-                  icon: const Icon(VetIcons.book),
-                  label: const Text(
-                    'Abrir carnet · comprobantes y próximas citas',
-                  ),
-                  onPressed: model.busy
-                      ? null
-                      : () async {
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => PreventiveScreen(
-                                key: ValueKey(
-                                  'booklet-${widget.member.userId}-${widget.member.clinicId}-${patient.id}',
-                                ),
-                                repository:
-                                    widget.repository as PreventiveRepository,
-                                clinic: widget.member.clinicId,
-                                patient: patient.id,
-                                clinicName: widget.member.clinicName,
-                              ),
-                            ),
-                          );
-                          if (mounted) await model.select(patient);
-                        },
-                ),
-
-              if (widget.onOpenLab != null)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.science_outlined),
-                  label: const Text('Analíticas de laboratorio'),
-                  onPressed: model.busy
-                      ? null
-                      : () async {
-                          await widget.onOpenLab!(patient);
-                          if (mounted) await model.select(patient);
-                        },
-                ),
-
-              if (widget.onOpenDoseCalculations != null)
-                OutlinedButton.icon(
-                  icon: const Icon(VetIcons.calculator),
-                  label: const Text('Dosis e historial de cálculos'),
-                  onPressed: model.busy
-                      ? null
-                      : () => widget.onOpenDoseCalculations!(patient),
-                ),
-              if (widget.onOpenClinical != null)
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 40),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    tapTargetSize: MaterialTapTargetSize.padded,
-                  ),
-                  onPressed: model.busy
-                      ? null
-                      : () async {
-                          await widget.onOpenClinical!(patient);
-                          if (mounted) await model.select(patient);
-                        },
-                  child: const Text('Casos clínicos / hoja quirúrgica'),
-                ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final kind in EventKind.values)
-                    if (model.access.canAdd(kind))
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 40),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          tapTargetSize: MaterialTapTargetSize.padded,
-                        ),
-                        onPressed: model.busy ? null : () => add(kind),
-                        child: Text('Agregar ${kind.label.toLowerCase()}'),
-                      ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Historial clínico',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: ValueKey('history-search:${patient.id}'),
-                controller: historySearch,
-                decoration: const InputDecoration(
-                  labelText: 'Buscar por motivo de consulta',
-                  prefixIcon: Icon(VetIcons.search),
-                ),
-                onChanged: (value) => setState(() => historyQuery = value),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<EventKind?>(
-                key: ValueKey(
-                  'history-kind:${patient.id}:${historyKind?.name}',
-                ),
-                initialValue: historyKind,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Tipo de entrada'),
-                items: [
-                  const DropdownMenuItem(
-                    value: null,
-                    child: Text('Todas las entradas'),
-                  ),
-                  for (final kind in EventKind.values)
-                    DropdownMenuItem(value: kind, child: Text(kind.label)),
-                ],
-                onChanged: (value) => setState(() => historyKind = value),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  glowChip(
-                    FilterChip(
-                      label: const Text('Más antiguas primero'),
-                      selected: historyOldestFirst,
-                      onSelected: (value) =>
-                          setState(() => historyOldestFirst = value),
-                    ),
-                  ),
-                  glowChip(
-                    FilterChip(
-                      label: const Text('Agrupar por motivo'),
-                      selected: historyByReason,
-                      onSelected: (value) =>
-                          setState(() => historyByReason = value),
-                    ),
-                  ),
-                ],
-              ),
-              const Text(
-                'Orden por fecha clínica. Fechas preventivas desconocidas: se usa la fecha de registro. El motivo agrupa consultas, sin unir ni modificar documentos.',
-              ),
-              WeightChart(events: model.events),
-              const Divider(height: 32),
-              if (model.events.isEmpty && !model.busy)
-                const Text('Sin entradas clínicas registradas.'),
-              if (model.events.isNotEmpty &&
-                  patientTimeline(
-                    model.events,
-                    query: historyQuery,
-                    kind: historyKind,
-                  ).isEmpty)
-                const Text(
-                  'Sin coincidencias para estos filtros; el expediente original se conserva.',
-                ),
-              for (final event in patientTimeline(
-                model.events,
-                query: historyQuery,
-                kind: historyKind,
-                oldestFirst: historyOldestFirst,
-                byReason: historyByReason,
-              ))
-                NeuHeaderCard(
-                  title: event.data['record_type'] == 'clinical_history'
-                      ? 'Historia clínica'
-                      : event.data['record_type'] == 'care_discharge'
-                      ? 'Cierre de consulta e indicaciones'
-                      : event.kind.label,
-                  icon: switch (event.kind) {
-                    EventKind.soap => VetIcons.stethoscope,
-                    EventKind.weight => VetIcons.scale,
-                    EventKind.allergy => VetIcons.alertTriangle,
-                    EventKind.preventive => VetIcons.syringe,
-                    EventKind.consent => VetIcons.documentCheck,
-                  },
-                  color: event.kind == EventKind.allergy
-                      ? Theme.of(context).colorScheme.error
-                      : Theme.of(context).colorScheme.primary,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        Text(
-                          event.kind == EventKind.preventive
-                              ? preventiveDateLabel(event.data)
-                              : "${event.data['date'] ?? 'Fecha no registrada'}",
-                          style: Theme.of(context).textTheme.bodySmall,
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          color: colors.onErrorContainer,
                         ),
-                        const SizedBox(height: 6),
-                        if (event.formDocumentId != null ||
-                            event.clinicalCaseId != null)
-                          Text(
-                            'Vinculado a un formato clínico · consulta el documento y sus anexos en Casos clínicos.',
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Alergia registrada: ${allergy.data['substance']} · ${allergy.data['reaction']}',
+                            style: TextStyle(
+                              color: colors.onErrorContainer,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ...switch (event.kind) {
-                          EventKind.soap => [
-                            Text(
-                              'Motivo: ${event.data['reason']}',
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            for (final pair in <(String, String)>[
-                              ('subjective', 'Subjetivo'),
-                              ('objective', 'Objetivo'),
-                              ('assessment', 'Valoración'),
-                              ('plan', 'Plan'),
-                            ])
-                              if ((event.data[pair.$1] as String).isNotEmpty)
-                                Text('${pair.$2}: ${event.data[pair.$1]}'),
-                          ],
-                          EventKind.weight => [
-                            Text(
-                              'Peso registrado: ${event.data['kg']} kg',
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                          ],
-                          EventKind.allergy => [
-                            Text(
-                              '${event.data['substance']} · ${event.data['reaction']}',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(event.data['notes'] as String? ?? ''),
-                          ],
-                          EventKind.preventive => [
-                            Text(preventiveOriginLabel(event.data)),
-                            if ('${event.data['coverage'] ?? ''}'.isNotEmpty)
-                              Text(
-                                'Coberturas / tipo: ${event.data['coverage']}',
-                              ),
-                            Text(
-                              '${event.data['type']} · ${event.data['product']}',
-                            ),
-                            Text('Lote: ${event.data['batch'] ?? 'Pendiente'}'),
-                            if (event.data['next_date'] != null) ...[
-                              Text('Próxima fecha: ${event.data['next_date']}'),
-                              if (owner != null)
-                                TextButton.icon(
-                                  onPressed: () => reminder(owner!, event),
-                                  icon: const Icon(VetIcons.chat),
-                                  label: const Text(
-                                    'Preparar recordatorio por WhatsApp',
-                                  ),
-                                ),
-                            ],
-                            Text(event.data['notes'] as String? ?? ''),
-                          ],
-                          EventKind.consent => [
-                            Text(event.data['procedure'] as String),
-                            Text('Tutor firmante: ${event.data['signer']}'),
-                            Text(event.data['text'] as String),
-                            SizedBox(
-                              height: 120,
-                              child: CustomPaint(
-                                painter: SignaturePainter(
-                                  (event.data['signature'] as List)
-                                      .map(
-                                        (p) => p == null
-                                            ? null
-                                            : Offset(
-                                                (p[0] as num).toDouble(),
-                                                (p[1] as num).toDouble(),
-                                              ),
-                                      )
-                                      .toList(),
-                                  Theme.of(context).colorScheme.onSurface,
-                                ),
-                              ),
-                            ),
-                          ],
-                        },
-                        const SizedBox(height: 8),
-                        Text(
-                          'Registrado: ${patientEventTimestamp(context, event.createdAt)} · Usuario: ${event.createdBy}',
-                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
                     ),
                   ),
                 ),
-            ] else
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text(
-                  'Tu rol permite consultar datos generales del paciente. El expediente clínico requiere acceso de MVZ, admin o auxiliar.',
+            if (model.access.clinical) ...[
+              const SizedBox(height: 12),
+              DefaultTabController(
+                key: ValueKey((patient.id, tabs.map((t) => t.name).join(','))),
+                length: tabs.length,
+                animationDuration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 190),
+                initialIndex: tabs.indexOf(tab),
+                child: TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+                  onTap: (index) {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    setState(() => activeTab = tabs[index]);
+                  },
+                  tabs: [
+                    for (final item in tabs)
+                      Tab(
+                        text: item.title,
+                        icon: Icon(item.icon, size: 20),
+                        iconMargin: const EdgeInsets.only(bottom: 4),
+                      ),
+                  ],
                 ),
               ),
-            // Espacio libre al final para que el botón flotante del
-            // escáner no tape el último elemento de la lista.
-            const SizedBox(height: 100),
+              const SizedBox(height: 16),
+            ],
+            RecordTabReveal(
+              key: ValueKey((patient.id, tab, model.access.clinical)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!model.access.clinical || tab == _RecordTab.overview) ...[
+                    if (const bool.fromEnvironment(
+                          'VETDOSIS_PATIENT_IDENTIFICATION',
+                        ) &&
+                        model.access.createPatient &&
+                        widget.repository is PatientIdentificationRepository)
+                      OutlinedButton(
+                        onPressed: () => Navigator.push<bool>(
+                          context,
+                          MaterialPageRoute<bool>(
+                            builder: (_) => PatientIdentificationScreen(
+                              repository:
+                                  widget.repository
+                                      as PatientIdentificationRepository,
+                              clinic: widget.member.clinicId,
+                              patient: patient.id,
+                            ),
+                          ),
+                        ),
+                        child: const Text('Identificación opcional'),
+                      ),
+                    if (model.access.owners)
+                      WorkspacePanel(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: owner == null
+                              ? const Text('Tutor pendiente de capturar.')
+                              : widget.repository is PatientContactRepository
+                              ? PatientContactPanel(
+                                  key: ValueKey(
+                                    'contact:${widget.member.userId}:${widget.member.clinicId}:${patient.id}:${owner.id}',
+                                  ),
+                                  repository:
+                                      widget.repository as PatientContactRepository,
+                                  clinic: widget.member.clinicId,
+                                  patient: patient.id,
+                                  patientName: patient.name,
+                                  onSaved: () async {
+                                    await model.load();
+                                    if (mounted) await model.select(patient);
+                                  },
+                                )
+                              : ContactActions(
+                                  owner: {
+                                    'id': owner.id,
+                                    'name': owner.name,
+                                    'phone': owner.phone,
+                                    'email': owner.email,
+                                    'address': owner.address,
+                                  },
+                                  patientName: patient.name,
+                                ),
+                        ),
+                      ),
+                  ],
+                  if (model.access.clinical) ...[
+                    if (tab == _RecordTab.overview) ...[
+                      WeightChart(events: model.events),
+                      if (model.access.canAdd(EventKind.soap))
+                        OutlinedButton.icon(
+                          style: ActionPastel.lilac.inTheme(context),
+                          onPressed: model.busy
+                              ? null
+                              : () => add(EventKind.soap, history: true),
+                          icon: const Icon(VetIcons.clipboardList),
+                          label: const Text('Registrar historia clínica'),
+                        ),
+                      for (final e in patientTimeline(model.events).where(
+                        (e) =>
+                            e.kind == EventKind.soap &&
+                            e.data['record_type'] == 'clinical_history',
+                      ))
+                        ExpansionTile(
+                          leading: const Icon(VetIcons.clipboardPaw),
+                          title: Text('Historia clínica · ${e.data['date']}'),
+                          subtitle: Text(
+                            'Registro: ${patientEventTimestamp(context, e.createdAt)} · ${e.createdBy}',
+                          ),
+                          children: [
+                            for (final field in historyFields.entries)
+                              if ('${e.data[field.key] ?? ''}'.isNotEmpty)
+                                ListTile(
+                                  title: Text(field.value),
+                                  subtitle: Text('${e.data[field.key]}'),
+                                ),
+                          ],
+                        ),
+                    ],
+                    if (tab == _RecordTab.prevention) ...[
+                      PreventiveBooklet(events: model.events),
+                      if (widget.repository is PreventiveRepository)
+                        OutlinedButton.icon(
+                          style: ActionPastel.mint.inTheme(context),
+                          icon: const Icon(VetIcons.book),
+                          label: const Text(
+                            'Abrir carnet · comprobantes y próximas citas',
+                          ),
+                          onPressed: model.busy
+                              ? null
+                              : () async {
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => PreventiveScreen(
+                                        key: ValueKey(
+                                          'booklet-${widget.member.userId}-${widget.member.clinicId}-${patient.id}',
+                                        ),
+                                        repository:
+                                            widget.repository as PreventiveRepository,
+                                        clinic: widget.member.clinicId,
+                                        patient: patient.id,
+                                        clinicName: widget.member.clinicName,
+                                      ),
+                                    ),
+                                  );
+                                  if (mounted) await model.select(patient);
+                                },
+                        ),
+                    ],
+                    if (tab == _RecordTab.lab) ...[
+                      if (widget.onOpenLab != null)
+                        OutlinedButton.icon(
+                          style: ActionPastel.lilac.inTheme(context),
+                          icon: const Icon(Icons.science_outlined),
+                          label: const Text('Analíticas de laboratorio'),
+                          onPressed: model.busy
+                              ? null
+                              : () async {
+                                  await widget.onOpenLab!(patient);
+                                  if (mounted) await model.select(patient);
+                                },
+                        ),
+                    ],
+                    if (tab == _RecordTab.treatment) ...[
+                      if (widget.onOpenMedicationRegister != null)
+                        OutlinedButton.icon(
+                          style: ActionPastel.mint.inTheme(context),
+                          icon: const Icon(VetIcons.medicineBottle),
+                          label: const Text('Registro de medicación / Grupo I'),
+                          onPressed: model.busy
+                              ? null
+                              : () => widget.onOpenMedicationRegister!(patient),
+                        ),
+                      if (widget.onOpenDoseCalculations != null)
+                        OutlinedButton.icon(
+                          style: ActionPastel.sky.inTheme(context),
+                          icon: const Icon(VetIcons.calculator),
+                          label: const Text('Dosis e historial de cálculos'),
+                          onPressed: model.busy
+                              ? null
+                              : () => widget.onOpenDoseCalculations!(patient),
+                        ),
+                    ],
+                    if (documents) ...[
+                      if (widget.onOpenClinical != null)
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.padded,
+                          ),
+                          onPressed: model.busy
+                              ? null
+                              : () async {
+                                  await widget.onOpenClinical!(patient);
+                                  if (mounted) await model.select(patient);
+                                },
+                          child: const Text('Casos clínicos / hoja quirúrgica'),
+                        ),
+                    ],
+                    if (tab == _RecordTab.overview ||
+                        tab == _RecordTab.prevention ||
+                        documents) ...[
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final kind in switch (tab) {
+                            _RecordTab.overview => [
+                              EventKind.soap,
+                              EventKind.weight,
+                              EventKind.allergy,
+                            ],
+                            _RecordTab.prevention => [EventKind.preventive],
+                            _RecordTab.documents => [EventKind.consent],
+                            _ => <EventKind>[],
+                          })
+                            if (model.access.canAdd(kind))
+                              OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 40),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  tapTargetSize: MaterialTapTargetSize.padded,
+                                ).merge(
+                                  switch (kind) {
+                                    EventKind.weight => ActionPastel.mint,
+                                    EventKind.allergy => ActionPastel.peach,
+                                    EventKind.preventive => ActionPastel.lilac,
+                                    _ => ActionPastel.sky,
+                                  }.inTheme(context),
+                                ),
+                                onPressed: model.busy ? null : () => add(kind),
+                                child: Text('Agregar ${kind.label.toLowerCase()}'),
+                              ),
+                        ],
+                      ),
+                    ],
+                    if (tab == _RecordTab.history) ...[
+                      const SizedBox(height: 20),
+                      Text(
+                        'Historial clínico',
+
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        key: ValueKey('history-search:${patient.id}'),
+                        controller: historySearch,
+                        decoration: const InputDecoration(
+                          labelText: 'Buscar por motivo de consulta',
+                          prefixIcon: Icon(VetIcons.search),
+                        ),
+                        onChanged: (value) => setState(() => historyQuery = value),
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<EventKind?>(
+                        key: ValueKey(
+                          'history-kind:${patient.id}:${historyKind?.name}',
+                        ),
+                        initialValue: historyKind,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Tipo de entrada',
+                        ),
+                        items: [
+                          const DropdownMenuItem(
+                            value: null,
+                            child: Text('Todas las entradas'),
+                          ),
+                          for (final kind in EventKind.values)
+                            DropdownMenuItem(value: kind, child: Text(kind.label)),
+                        ],
+                        onChanged: (value) => setState(() => historyKind = value),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          glowChip(
+                            FilterChip(
+                              label: const Text('Más antiguas primero'),
+                              selected: historyOldestFirst,
+                              onSelected: (value) =>
+                                  setState(() => historyOldestFirst = value),
+                            ),
+                          ),
+                          glowChip(
+                            FilterChip(
+                              label: const Text('Agrupar por motivo'),
+                              selected: historyByReason,
+                              onSelected: (value) =>
+                                  setState(() => historyByReason = value),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'Orden por fecha clínica. Fechas preventivas desconocidas: se usa la fecha de registro. El motivo agrupa consultas, sin unir ni modificar documentos.',
+                      ),
+
+                      const Divider(height: 32),
+                      if (model.events.isEmpty && !model.busy)
+                        const Text('Sin entradas clínicas registradas.'),
+                      if (model.events.isNotEmpty &&
+                          patientTimeline(
+                            model.events,
+                            query: historyQuery,
+                            kind: historyKind,
+                          ).isEmpty)
+                        const Text(
+                          'Sin coincidencias para estos filtros; el expediente original se conserva.',
+                        ),
+                    ],
+                    if (documents &&
+                        entries.isEmpty &&
+                        !model.busy &&
+                        model.error == null)
+                      const Text('Sin documentos vinculados en este expediente.'),
+                    if (documents || tab == _RecordTab.history)
+                      for (final event in patientTimeline(
+                        entries,
+                        query: documents ? '' : historyQuery,
+                        kind: documents ? null : historyKind,
+                        oldestFirst: historyOldestFirst,
+                        byReason: !documents && historyByReason,
+                      ))
+                        NeuHeaderCard(
+                          title: event.data['record_type'] == 'clinical_history'
+                              ? 'Historia clínica'
+                              : event.data['record_type'] == 'care_discharge'
+                              ? 'Cierre de consulta e indicaciones'
+                              : event.kind.label,
+                          icon: switch (event.kind) {
+                            EventKind.soap => VetIcons.stethoscope,
+                            EventKind.weight => VetIcons.scale,
+                            EventKind.allergy => VetIcons.alertTriangle,
+                            EventKind.preventive => VetIcons.syringe,
+                            EventKind.consent => VetIcons.documentCheck,
+                          },
+                          color: event.kind == EventKind.allergy
+                              ? Theme.of(context).colorScheme.error
+                              : Theme.of(context).colorScheme.primary,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  event.kind == EventKind.preventive
+                                      ? preventiveDateLabel(event.data)
+                                      : "${event.data['date'] ?? 'Fecha no registrada'}",
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                const SizedBox(height: 6),
+                                if (event.formDocumentId != null ||
+                                    event.clinicalCaseId != null)
+                                  Text(
+                                    'Vinculado a un formato clínico · consulta el documento y sus anexos en Casos clínicos.',
+                                  ),
+                                ...switch (event.kind) {
+                                  EventKind.soap => [
+                                    Text(
+                                      'Motivo: ${event.data['reason']}',
+                                      style: Theme.of(context).textTheme.titleSmall,
+                                    ),
+                                    for (final pair in <(String, String)>[
+                                      ('subjective', 'Subjetivo'),
+                                      ('objective', 'Objetivo'),
+                                      ('assessment', 'Valoración'),
+                                      ('plan', 'Plan'),
+                                    ])
+                                      if ((event.data[pair.$1] as String).isNotEmpty)
+                                        Text('${pair.$2}: ${event.data[pair.$1]}'),
+                                  ],
+                                  EventKind.weight => [
+                                    Text(
+                                      'Peso registrado: ${event.data['kg']} kg',
+                                      style: Theme.of(context).textTheme.titleSmall,
+                                    ),
+                                  ],
+                                  EventKind.allergy => [
+                                    Text(
+                                      '${event.data['substance']} · ${event.data['reaction']}',
+                                      style: TextStyle(
+                                        color: Theme.of(context).colorScheme.error,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    Text(event.data['notes'] as String? ?? ''),
+                                  ],
+                                  EventKind.preventive => [
+                                    Text(preventiveOriginLabel(event.data)),
+                                    if ('${event.data['coverage'] ?? ''}'.isNotEmpty)
+                                      Text(
+                                        'Coberturas / tipo: ${event.data['coverage']}',
+                                      ),
+                                    Text(
+                                      '${event.data['type']} · ${event.data['product']}',
+                                    ),
+                                    Text(
+                                      'Lote: ${event.data['batch'] ?? 'Pendiente'}',
+                                    ),
+                                    if (event.data['next_date'] != null) ...[
+                                      Text(
+                                        'Próxima fecha: ${event.data['next_date']}',
+                                      ),
+                                      if (owner != null)
+                                        TextButton.icon(
+                                          onPressed: () => reminder(owner!, event),
+                                          icon: const Icon(VetIcons.chat),
+                                          label: const Text(
+                                            'Preparar recordatorio por WhatsApp',
+                                          ),
+                                        ),
+                                    ],
+                                    Text(event.data['notes'] as String? ?? ''),
+                                  ],
+                                  EventKind.consent => [
+                                    Text(event.data['procedure'] as String),
+                                    Text('Tutor firmante: ${event.data['signer']}'),
+                                    Text(event.data['text'] as String),
+                                    SizedBox(
+                                      height: 120,
+                                      child: CustomPaint(
+                                        painter: SignaturePainter(
+                                          (event.data['signature'] as List)
+                                              .map(
+                                                (p) => p == null
+                                                    ? null
+                                                    : Offset(
+                                                        (p[0] as num).toDouble(),
+                                                        (p[1] as num).toDouble(),
+                                                      ),
+                                              )
+                                              .toList(),
+                                          Theme.of(context).colorScheme.onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                },
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Registrado: ${patientEventTimestamp(context, event.createdAt)} · Usuario: ${event.createdBy}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                  ] else
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Text(
+                        'Tu rol permite consultar datos generales del paciente. El expediente clínico requiere acceso de MVZ, admin o auxiliar.',
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
           ],
         ],
       );

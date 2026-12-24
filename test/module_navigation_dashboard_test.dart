@@ -306,6 +306,8 @@ void main() {
     if (find.byType(FloatingActionButton).evaluate().isNotEmpty) {
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Accesos de cálculo'));
+      await tester.pumpAndSettle();
       expect(find.text('Escanear y revisar etiqueta'), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

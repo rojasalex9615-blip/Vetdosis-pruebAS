@@ -448,7 +448,9 @@ void menuTests() {
     tester,
   ) async {
     await open(tester, aviculture: true);
-    await tester.tap(find.text('Producción y grandes especies'));
+    final production = find.text('Prod./Grand.');
+    expect(tester.widget<Text>(production).semanticsLabel, 'Producción y grandes especies');
+    await tester.tap(production);
     await tester.pumpAndSettle();
     expect(find.text('Agua de bebida'), findsOneWidget);
     expect(find.text('Aves · Engorda'), findsOneWidget);

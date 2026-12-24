@@ -46,6 +46,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(PatientCatalogTile), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.widgetWithText(PatientCatalogTile, 'Lúna DEMO'),
+          matching: find.textContaining('Ingreso:'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Hospitalizados (1)'));
       await tester.pumpAndSettle();
       expect(find.byType(PatientCatalogTile), findsOneWidget);
@@ -116,6 +123,11 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        for (final chip in find.byType(ChoiceChip).evaluate()) {
+          final rect = tester.getRect(find.byWidget(chip.widget));
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(320));
+        }
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       }

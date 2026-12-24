@@ -1,3 +1,4 @@
+import 'medication_identity.dart';
 import '../../../core/widgets/species_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -82,9 +83,12 @@ class ManufacturerPautaCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(pauta.presentation),
             const SizedBox(height: 4),
-            Row(
+            Wrap(
+              spacing: 10,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(child: Text('Especie: ${pauta.species}')),
+                Text('Especie: ${pauta.species}'),
                 _ReviewBadge(validated: pauta.isValidated),
               ],
             ),
@@ -93,8 +97,16 @@ class ManufacturerPautaCard extends StatelessWidget {
             if (pauta.ingredients.isNotEmpty)
               Text('Principios activos: ${pauta.ingredients}'),
             const SizedBox(height: 8),
-            Text('Posología literal', style: theme.textTheme.labelLarge),
-            SelectableText(pauta.literal),
+            PublishedDosePanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Posología literal', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 4),
+                  SelectableText(pauta.literal),
+                ],
+              ),
+            ),
             const SizedBox(height: 8),
             if (ref != null)
               Text('Referencia: ${ref.amount} ${ref.unit} ${ref.text}')

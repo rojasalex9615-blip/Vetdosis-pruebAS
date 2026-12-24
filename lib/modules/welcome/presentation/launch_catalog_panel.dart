@@ -1,6 +1,9 @@
 import '../../../vet_ui/vet_format.dart';
 import 'package:flutter/material.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../core/widgets/workspace_panel.dart';
 import '../domain/product_catalog.dart';
 
 class LaunchCatalogPanel extends StatelessWidget {
@@ -19,10 +22,8 @@ class LaunchCatalogPanel extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         for (final offer in launchOffers)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
+          _LaunchOfferSurface(
+            child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
@@ -94,7 +95,6 @@ class LaunchCatalogPanel extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
           ),
         const Card(
           child: ListTile(
@@ -114,6 +114,31 @@ class LaunchCatalogPanel extends StatelessWidget {
         ),
         if (showRoadmap) const LaunchRoadmap(),
       ],
+    );
+  }
+}
+
+/// Keep the original classic card and use the same two-tone Neu finish
+/// as the home summary, only for the paid launch offers.
+class _LaunchOfferSurface extends StatelessWidget {
+  const _LaunchOfferSurface({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Theme.of(context).extension<WorkspaceStyle>()?.neumorphic != true) {
+      return Card(child: Padding(
+        padding: const EdgeInsets.all(14), child: child,
+      ));
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      child: VetCard(
+        accent: VetColors.brandAqua,
+        glassPanel: true,
+        padding: const EdgeInsets.all(14),
+        child: child,
+      ),
     );
   }
 }
