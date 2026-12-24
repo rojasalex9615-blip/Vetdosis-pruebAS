@@ -79,9 +79,32 @@ class _AuthScreenState extends State<AuthScreen> {
             context.mounted &&
             !model.signedIn &&
             model.error == null) {
+          final english = context.uiEnglish;
+          FocusScope.of(context).unfocus();
+          await showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (dialogContext) => AlertDialog(
+              key: const Key('registration_confirmation_notice'),
+              icon: const Icon(VetIcons.mail),
+              title: Text(english ? 'Check your email' : 'Revisa tu correo'),
+              content: Text(
+                english
+                    ? 'Check your email to confirm the account before signing in. If you do not see the email, check your spam folder.'
+                    : 'Revisa tu correo para confirmar la cuenta antes de ingresar. Si no encuentras el mensaje, revisa la carpeta de correo no deseado.',
+              ),
+              actions: [
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(english ? 'Got it' : 'Entendido'),
+                ),
+              ],
+            ),
+          );
+          if (!mounted || !context.mounted || model.signedIn) return;
           await openPortalContinuation(
             PortalContinuation.registration,
-            language: context.uiEnglish ? 'en' : 'es',
+            language: english ? 'en' : 'es',
           );
         }
       } else {
