@@ -58,7 +58,7 @@ jobs:
           from tempfile import TemporaryDirectory
           from unittest.mock import patch
           from scripts.web.assemble_portal import assemble
-          import hashlib, re, json
+          import hashlib, re, json, base64
           out=Path('build/portal-qa-298')
           with TemporaryDirectory() as temp, patch('scripts.web.assemble_portal.add_android') as android:
               assemble(Path('site/dist'),Path('build/web'),out,Path(temp))
@@ -97,9 +97,18 @@ jobs:
             Cache-Control: no-store
             Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://wtrelwtztkddfktrfdpb.supabase.co; media-src 'self' blob:; connect-src 'self' https://wtrelwtztkddfktrfdpb.supabase.co; worker-src 'self' blob:; frame-src 'none'; form-action 'none'; base-uri 'self'; frame-ancestors 'none'
           """.replace('\n            ','\n').replace('\n          ','\n'))
-          (out/'QA-README.txt').write_text('Source 4ad59c1cfbd4a605c99c7bbc22c92b1538e3cd9d\nFlutter web from unmodified source. APP_CHANNEL=beta, no registered APK build ID, test-only Supabase public project, OAuth off. QA guard restricts browser requests to existing login/refresh/logout, existing MFA challenge/verify and read-only workspace/admin endpoint whitelist; no account creation, email, MFA enroll/unenroll, payments, telemetría, APK. Backend RLS/MFA remain authoritative. Client guard is not a security boundary. Artifact is from public repo: no private key, no session, no patient/user data. Do not deploy to public Pages. Require access-controlled hosting and restrictive routes, no auto RUM. Actual login/MFA and physical phone tests outstanding; if beta gate rejects build 0 or a required request is blocked, do not override production policy or impersonate a registered build.\n')
+          (out/'QA-README.txt').write_text('Source 4ad59c1cfbd4a605c99c7bbc22c92b1538e3cd9d\nFlutter web from unmodified source; only QA manufacturer research asset contact emails omitted. APP_CHANNEL=beta, no registered APK build ID, test-only Supabase public project, OAuth off. QA guard restricts browser requests to existing login/refresh/logout, existing MFA challenge/verify and read-only workspace/admin endpoint whitelist; no account creation, email, MFA enroll/unenroll, payments, telemetría, APK. Backend RLS/MFA remain authoritative. Client guard is not a security boundary. Artifact is from public repo: no private key, no session, no patient/user data. Do not deploy to public Pages. Require access-controlled hosting and restrictive routes, no auto RUM. Actual login/MFA and physical phone tests outstanding; if beta gate rejects build 0 or a required request is blocked, do not override production policy or impersonate a registered build.\n')
           (out/'preview-source.txt').write_text('4ad59c1cfbd4a605c99c7bbc22c92b1538e3cd9d\n')
           # Fail closed if any draft legal documents, packaged APK, secrets, private paths or common personal mailbox addresses appear.
+          # This published manufacturer research asset contains contact email strings.
+          # Remove contacts only from the QA copy. Keep all records and other text.
+          research=out/'app'/'assets'/'assets'/'clinical'/'manufacturer_research.v1.json'
+          original=research.read_text()
+          json.loads(original)
+          redacted, count=re.subn(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '[correo omitido en QA]',original)
+          json.loads(redacted)
+          research.write_text(redacted)
+          print('QA contact strings omitted:',count)
           blocked=[]
           email=re.compile(rb'[A-Za-z0-9._%+-]+@(?:gmail|hotmail|outlook|yahoo|icloud|live|protonmail)\.[A-Za-z.]+',re.I)
           for p in out.rglob('*'):
@@ -110,7 +119,15 @@ jobs:
               if p.suffix.lower() in ('.html','.js','.json','.txt','.css','.csv'):
                   body=p.read_bytes()
                   if any(a.lower()!=b'provetdosis@gmail.com' for a in email.findall(body)): blocked.append(rel+' (non-support mailbox)')
-                  if b'-----BEGIN PRIVATE KEY-----' in body or b'sb_secret_' in body: blocked.append(rel+' (private key marker)')
+                  # SDK may contain the literal "sb_secret_" without a real secret.
+                  if re.search(rb'sb_secret_[A-Za-z0-9_-]{20,}', body) or re.search(rb'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\\n]+[A-Za-z0-9+/]{30,}',body):
+                      blocked.append(rel+' (private key value)')
+                  for token in re.findall(rb'eyJ[A-Za-z0-9_-]{10,}\.(eyJ[A-Za-z0-9_-]{10,})\.[A-Za-z0-9_-]{20,}',body):
+                      try:
+                          payload=json.loads(base64.urlsafe_b64decode(token+b'='*((-len(token))%4)))
+                      except Exception:
+                          continue
+                      if payload.get('role')=='service_role':blocked.append(rel+' (service role JWT)')
           if blocked: raise RuntimeError('Restricted material in QA output: '+', '.join(sorted(set(blocked))))
           for name in ('main.dart.js','flutter_bootstrap.js','canvaskit/canvaskit.wasm','qa-network-guard.js'):
               assert (out/'app'/name).stat().st_size>0,name
