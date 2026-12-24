@@ -3,7 +3,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/localization/ui_copy.dart';
-import '../../../core/widgets/brand_gradient.dart';
+import '../../../core/widgets/neu_identity.dart';
 import '../domain/registration_confirmation.dart';
 import 'auth_screen.dart';
 import 'auth_view_model.dart';
