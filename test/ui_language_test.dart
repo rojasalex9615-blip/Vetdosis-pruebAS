@@ -80,7 +80,7 @@ void main() {
     final welcomeScroll = find.descendant(
       of: find.byType(ListView).first,
       matching: find.byType(Scrollable),
-    );
+    ).first;
     await tester.scrollUntilVisible(registration, 100,
       scrollable: welcomeScroll);
     await tester.tap(registration);
@@ -96,7 +96,7 @@ void main() {
       scrollable: find.descendant(
         of: find.byType(ListView).first,
         matching: find.byType(Scrollable),
-      ));
+      ).first);
     await tester.tap(spanish);
     await tester.pumpAndSettle();
     expect(find.text('Registro de usuario'), findsOneWidget);
