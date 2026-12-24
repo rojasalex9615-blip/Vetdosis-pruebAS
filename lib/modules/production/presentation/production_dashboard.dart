@@ -1180,8 +1180,10 @@ class ProductionToolTile extends StatelessWidget {
     required this.icon,
     required this.accent,
     required this.onTap,
+    this.iconPlate = false,
   });
 
+  final bool iconPlate;
   final String title;
   final String subtitle;
   final IconData icon;
@@ -1200,7 +1202,10 @@ class ProductionToolTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            VetBareIcon(icon: icon, accent: accent, size: 32, glow: true),
+            if (iconPlate)
+              VetIconBox(icon: icon, accent: accent, size: 44, softGlyphGlow: true)
+            else
+              VetBareIcon(icon: icon, accent: accent, size: 32, glow: true),
             const SizedBox(height: 12),
             // En un telefono de 360 dp la celda deja 133 dp de texto util, y
             // con una sola linea se cortaban casi todos los rotulos:

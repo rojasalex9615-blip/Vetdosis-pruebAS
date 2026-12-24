@@ -331,6 +331,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: ProductionToolTile(
                             title: label,
+                            iconPlate: true,
                             subtitle: '',
                             icon: toolIcon,
                             accent: accent,
@@ -963,7 +964,7 @@ class _SpeciesCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            VetBareIcon(icon: icon, accent: accent, size: 39, glow: true),
+            VetIconBox(key: ValueKey('production-species-plate-$name'), icon: icon, accent: accent, size: 52, softGlyphGlow: true),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
