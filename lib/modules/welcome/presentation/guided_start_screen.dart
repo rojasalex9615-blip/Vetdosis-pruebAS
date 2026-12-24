@@ -134,6 +134,7 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
     final completedCount = done.length;
     final progress = total > 0 ? (completedCount / total).clamp(0.0, 1.0) : 0.0;
     final isAllDone = completedCount >= total;
+    final compact = MediaQuery.sizeOf(context).width < 365;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -235,6 +236,31 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (compact) ...[
+                  Text(
+                    guideSteps[i].$1,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      decoration: done.contains(i) ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    guideSteps[i].$2,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant, height: 1.4,
+                    ),
+                  ),
+                  Semantics(
+                    label: guideSteps[i].$1,
+                    child: CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: done.contains(i),
+                      onChanged: !loaded ? null : (v) => mark(i, v ?? false),
+                      title: const Text('Revisado'),
+                    ),
+                  ),
+                ] else
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: done.contains(i),
@@ -307,8 +333,9 @@ class _GuideStepCard extends StatelessWidget {
     // Reserve a fixed proportion of the phone-width card for the visible
     // half of the glyph. Long descriptions cannot grow the icon without bound.
     final compact = MediaQuery.sizeOf(context).width < 365;
-    final glyphSize = compact ? 140.0 : 162.0;
-    final textInset = compact ? 86.0 : 98.0;
+    final enlargedText = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final glyphSize = enlargedText ? 76.0 : (compact ? 92.0 : 162.0);
+    final textInset = enlargedText ? 66.0 : (compact ? 78.0 : 134.0);
     return VetCard(
       padding: EdgeInsets.zero,
       child: ClipRRect(
@@ -333,14 +360,19 @@ class _GuideStepCard extends StatelessWidget {
                           clipBehavior: Clip.hardEdge,
                           children: [
                             Positioned(
-                              left: -size * .49,
+                              left: -size * .28,
                               top: (constraints.maxHeight - size) / 2,
-                              child: Icon(
-                                _stepIcon(index),
+                              child: SizedBox.square(
                                 key: ValueKey('guide-masked-icon-$index'),
-                                size: size,
-                                color: _stepAccent(index).withValues(
-                                  alpha: dark ? .48 : .58),
+                                dimension: size,
+                                child: Transform.rotate(
+                                  angle: .07,
+                                  child: Icon(
+                                    _stepIcon(index),
+                                    size: size,
+                                    color: _stepAccent(index).withValues(alpha: dark ? .48 : .58),
+                                  ),
+                                ),
                               ),
                             ),
                           ],

@@ -198,15 +198,29 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
         if (error.isNotEmpty)
           VetNotice(text: error, kind: VetBadgeKind.warning),
         if (entries.isEmpty)
-          const VetNotice(
-            text:
-                'No hay herramientas para este filtro o tu permiso actual. Elige una actividad o cambia la búsqueda.',
-          ),
+          const VetEmptyGradient(child: VetEmptyState(
+            text: 'No hay herramientas para este filtro o tu permiso actual. Elige una actividad o cambia la búsqueda.',
+            icon: VetIcons.search,
+          )),
+        if (area == ProductionArea.calculators)
+          LayoutBuilder(builder: (context, constraints) {
+            final two = constraints.maxWidth >= 285 &&
+                MediaQuery.textScalerOf(context).scale(14) <= 18;
+            final width = (constraints.maxWidth - (two ? 12 : 0)) / (two ? 2 : 1);
+            return Wrap(
+              key: const ValueKey('production-calculator-grid'),
+              spacing: 12, runSpacing: 14,
+              children: [
+                for (final e in entries)
+                  SizedBox(width: width, child: _calculatorTile(e)),
+              ],
+            );
+          })
+        else
         for (final e in entries)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: VetCard(
-              accent: e.area == ProductionArea.calculators ? _calculatorAccent(e, widget.entries) : null,
               padding: const EdgeInsets.fromLTRB(12, 4, 6, 6),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,10 +245,10 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
                       ),
                       subtitle: e.subtitle.isEmpty ? null : Text(e.subtitle),
                       onTap: e.open,
-                      trailing: VetIconBox(
+                      trailing: VetBareIcon(
                         icon: VetIcons.chevronRight,
                         accent: _calculatorAccent(e, widget.entries),
-                        size: 24,
+                        glow: true, size: 24,
                       ),
                     ),
                   ),
@@ -276,6 +290,43 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
       ],
     );
   }
+  Widget _calculatorTile(ProductionEntry e) {
+    final accent = _calculatorAccent(e, widget.entries);
+    return VetCard(
+      radius: 20,
+      padding: const EdgeInsets.all(10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          VetIconBox(key: ValueKey('production-calculator-plate-${e.id}'), icon: e.icon ?? VetIcons.calculator, accent: accent, size: 44, softGlyphGlow: true),
+          const Spacer(),
+          if (preferenceKey != null)
+            IconButton(
+              key: ValueKey('favorite-${e.id}'),
+              iconSize: 18,
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              tooltip: favorites.contains(e.id) ? 'Quitar favorito' : 'Guardar favorito local',
+              onPressed: busy || !favoriteReady ? null : () => toggle(e.id),
+              icon: Icon(favorites.contains(e.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                color: favorites.contains(e.id) ? Theme.of(context).colorScheme.primary : null),
+            ),
+        ]),
+        InkWell(
+          onTap: e.open,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(e.title, style: Theme.of(context).textTheme.titleSmall),
+              if (e.subtitle.isNotEmpty) Text(e.subtitle, style: Theme.of(context).textTheme.bodySmall),
+              Align(alignment: Alignment.centerRight,
+                child: VetBareIcon(icon: VetIcons.chevronRight, accent: accent, size: 24, glow: true)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
 }
 
 Color _calculatorAccent(ProductionEntry entry, List<ProductionEntry> all) {

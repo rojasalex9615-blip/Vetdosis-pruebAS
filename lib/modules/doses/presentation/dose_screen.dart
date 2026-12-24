@@ -136,6 +136,27 @@ class _DoseScreenState extends State<DoseScreen> {
     return '${w.patientName} · Paciente ${w.patientId}\nPeso medido: ${w.kg} kg · ${w.observedAt.toLocal()}\nMidió: ${w.performedBy}\nRegistró: ${w.recordedBy} · ${w.recordedAt.toLocal()}\nCaso: ${w.caseId} · Medición: ${w.id}';
   }
 
+  Widget weightContextView({TextStyle? style}) {
+    final source = registryWeight;
+    if (source != null) {
+      return Text.rich(TextSpan(children: [
+        TextSpan(text: '${source.patient.name} · ${source.patient.species}\n'),
+        vetLabelSpan('Peso registrado', '${source.kg} kg · ${source.date}'),
+        const TextSpan(text: '\n'),
+        vetLabelSpan('Origen', 'historial de peso del expediente.'),
+      ]), style: style);
+    }
+    final w = widget.recordedWeight!;
+    return Text.rich(TextSpan(children: [
+      TextSpan(text: '${w.patientName} · Paciente ${w.patientId}\n'),
+      vetLabelSpan('Peso medido', '${w.kg} kg · ${w.observedAt.toLocal()}'),
+      const TextSpan(text: '\n'), vetLabelSpan('Midió', w.performedBy),
+      const TextSpan(text: '\n'), vetLabelSpan('Registró', '${w.recordedBy} · ${w.recordedAt.toLocal()}'),
+      const TextSpan(text: '\n'), vetLabelSpan('Caso', w.caseId),
+      const TextSpan(text: ' · '), vetLabelSpan('Medición', w.id),
+    ]), style: style);
+  }
+
   /// Revalidates the saved measurement, returning true when none is attached.
   ///
   /// Missing or failed validation, a changed measurement, or offline mode clears
@@ -497,7 +518,7 @@ class _DoseScreenState extends State<DoseScreen> {
               label: const Text('Elegir paciente del padrón'),
             ),
             if (registryWeight != null) ...[
-              Text(weightContext),
+              weightContextView(),
               TextButton(
                 onPressed: checkingWeight ? null : clearRegistryWeight,
                 child: const Text('Volver a peso manual'),
@@ -533,10 +554,7 @@ class _DoseScreenState extends State<DoseScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      weightContext,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                    weightContextView(style: Theme.of(context).textTheme.bodySmall),
                     const Text(
                       'Comprueba que esta medición corresponde al paciente y es adecuada para este cálculo. No actualiza tratamientos vigentes.',
                     ),
@@ -941,7 +959,7 @@ class _DoseScreenState extends State<DoseScreen> {
           ],
         ],
       );
-      return CalculatorSurface(id: 'dose', child: content);
+      return CalculatorSurface(id: 'dose', mutedBackground: usesRecordedWeight, child: content);
     },
   );
 }

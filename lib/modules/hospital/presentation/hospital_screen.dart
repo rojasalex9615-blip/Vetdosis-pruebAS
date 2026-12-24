@@ -1011,7 +1011,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                     Text(
                       '${area.patientName} · Liberada: ${area.releasedAt?.toLocal()}',
                     ),
-                    Text('Referencia: ${area.reference}'),
+                    Text.rich(vetLabelSpan('Referencia', area.reference)),
                     if (model.isolationPermission('hospital.isolation.handle'))
                       OutlinedButton(
                         onPressed: model.busy
@@ -1177,10 +1177,10 @@ class _HospitalScreenState extends State<HospitalScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       VetCard(
-                        accent: VetColors.brandSky,
                         padding: const EdgeInsets.all(12),
                         child: Column(
-                          spacing: 8,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 10,
                           children: [
                             _stayDetail(context, staySpeciesIcon(stay), 'Especie',
                                 stay.species),
@@ -1212,12 +1212,8 @@ class _HospitalScreenState extends State<HospitalScreen> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                Text(
-                                  'Motivo: ${isolation.reason}\nReferencia: ${isolation.reference}',
-                                ),
-                                Text(
-                                  'Indicó: ${isolation.changedBy} · ${isolation.changedAt.toLocal()}',
-                                ),
+                                Text.rich(TextSpan(children: [vetLabelSpan('Motivo', isolation.reason), const TextSpan(text: '\n'), vetLabelSpan('Referencia', isolation.reference)])),
+                                Text.rich(vetLabelSpan('Indicó', '${isolation.changedBy} · ${isolation.changedAt.toLocal()}')),
                                 if (model.isolationPermission(
                                   'hospital.isolation.handle',
                                 ))
@@ -1420,7 +1416,7 @@ Widget _stayDetail(
 ) => Row(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
-    VetIconBox(icon: icon, accent: VetColors.brandSky, size: 30),
+    VetBareIcon(icon: icon, accent: icon == VetIcons.calendarClock ? VetColors.violet : icon == VetIcons.homePaw ? VetColors.mint : VetColors.brandSky, size: 24, glow: true),
     const SizedBox(width: 8),
     Expanded(
       child: Column(

@@ -32,17 +32,24 @@ enum ExoticSpeciesGlyphKind {
 }
 
 class ExoticSpeciesGlyph extends StatelessWidget {
-  const ExoticSpeciesGlyph({super.key, required this.kind, this.size = 52});
+  const ExoticSpeciesGlyph({super.key, required this.kind, this.size = 52, this.bare = false, this.glyphInset = .14});
   final ExoticSpeciesGlyphKind kind;
   final double size;
+  final bool bare;
+  final double glyphInset;
 
   @override
   Widget build(BuildContext context) {
     final surface = Theme.of(context).colorScheme.surface;
-    final plate = Color.alphaBlend(kind.accent.withValues(alpha: .22), surface);
+    final plate = bare ? surface : Color.alphaBlend(kind.accent.withValues(alpha: .22), surface);
     return ExcludeSemantics(
       child: DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: bare ? BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: MediaQuery.highContrastOf(context) ? null : RadialGradient(
+            colors: [kind.accent.withValues(alpha: .16), Colors.transparent],
+          ),
+        ) : BoxDecoration(
           color: plate,
           borderRadius: BorderRadius.circular(size * .30),
           boxShadow: [BoxShadow(color: kind.accent.withValues(alpha: .15), blurRadius: 10)],
@@ -50,7 +57,7 @@ class ExoticSpeciesGlyph extends StatelessWidget {
         child: SizedBox.square(
           dimension: size,
           child: Padding(
-            padding: EdgeInsets.all(size * .14),
+            padding: EdgeInsets.all(size * glyphInset),
             child: CustomPaint(
               painter: _SpeciesPainter(kind, readableOn(kind.accent, plate), plate),
             ),

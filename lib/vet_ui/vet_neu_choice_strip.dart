@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/widgets/contrast.dart';
+import '../core/widgets/accent_glow.dart';
 import '../core/widgets/neu_identity.dart';
 import '../core/widgets/workspace_panel.dart';
 
@@ -41,33 +42,24 @@ class VetNeuChoiceStrip<T> extends StatelessWidget {
                   surface,
                 );
                 final ink = readableOn(accent, bg);
-                final shape = BorderRadius.circular(20);
+                final shape = BorderRadius.circular(28);
                 final chip = ChoiceChip(
-                  avatar: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: active ? ink : Colors.transparent,
-                      border: Border.all(color: ink),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        icon,
-                        size: 18,
-                        color: active ? readableOn(surface, ink) : ink,
-                      ),
-                    ),
-                  ),
+                  avatar: Icon(icon, size: 20, color: ink),
                   label: Text(label),
                   labelStyle: TextStyle(
                     color: readableOn(theme.colorScheme.onSurface, bg, objetivo: 4.5),
                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                   ),
+                  elevation: active ? 0 : 1,
+                  pressElevation: 0,
                   showCheckmark: false,
                   selected: active,
                   selectedColor: bg,
                   backgroundColor: bg,
-                  side: BorderSide(color: accent.withValues(alpha: active ? .55 : .24)),
+                  side: WidgetStateBorderSide.resolveWith((states) => BorderSide(
+                    color: states.contains(WidgetState.focused) ? ink : accent.withValues(alpha: active ? .55 : .24),
+                    width: states.contains(WidgetState.focused) ? 1.5 : 1,
+                  )),
                   shape: RoundedRectangleBorder(borderRadius: shape),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   onSelected: (chosen) {
@@ -75,16 +67,14 @@ class VetNeuChoiceStrip<T> extends StatelessWidget {
                   },
                 );
                 if (!neu) return chip;
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: shape,
-                    boxShadow: active ? null : neuShadows(dark, depth: .55),
-                  ),
-                  child: neuPressLayer(
-                    context,
-                    active ? {WidgetState.pressed} : {},
-                    20,
-                    chip,
+                return AccentGlow(
+                  color: accent, radius: 28, emphasis: active ? .65 : .24,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: shape,
+                      boxShadow: active ? null : neuShadows(dark, depth: .55),
+                    ),
+                    child: chip,
                   ),
                 );
               }),

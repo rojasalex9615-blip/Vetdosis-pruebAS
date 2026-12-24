@@ -302,7 +302,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
       // 3/2/1 columnas según el ancho disponible.
       LayoutBuilder(
         builder: (context, constraints) {
-          const tileMinWidth = 150.0;
+          final tileMinWidth = 150.0 * MediaQuery.textScalerOf(context).scale(12) / 12;
           final width = constraints.maxWidth;
           final perRow = width >= tileMinWidth * 3
               ? 3
@@ -329,11 +329,12 @@ class _ProductionMenuState extends State<ProductionMenu> {
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: VetModuleTile(
+                          child: ProductionToolTile(
                             title: label,
+                            iconPlate: true,
+                            subtitle: '',
                             icon: toolIcon,
                             accent: accent,
-                            highContrastIcon: true,
                             onTap: () => open(
                               CalculationScreen(
                                 initialTool: id,
@@ -963,7 +964,7 @@ class _SpeciesCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            VetIconBox(icon: icon, accent: accent, size: 48),
+            VetIconBox(key: ValueKey('production-species-plate-$name'), icon: icon, accent: accent, size: 52, softGlyphGlow: true),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -977,7 +978,7 @@ class _SpeciesCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
-                      VetIconBox(icon: VetIcons.chevronRight, accent: accent, size: 28),
+                      VetBareIcon(icon: VetIcons.chevronRight, accent: accent, size: 27, glow: true),
                     ],
                   ),
                   const SizedBox(height: 4),

@@ -128,15 +128,15 @@ class CageBoard extends StatelessWidget {
     final name = stay.cage.trim().isEmpty
         ? 'Sin asignar'
         : 'Jaula ${stay.cageLabel}';
-    Widget line(IconData icon, String text, {bool warning = false}) {
+    Widget line(IconData icon, String text, {bool warning = false, String? label}) {
       final ink = warning ? colors.onErrorContainer : colors.onSurface;
       return Row(
         children: [
           Icon(icon, size: 18, color: warning ? ink : colors.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              text,
+            child: Text.rich(
+              label == null ? TextSpan(text: text) : vetLabelSpan(label, text),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: ink,
                 fontWeight: warning ? FontWeight.bold : FontWeight.w500,
@@ -156,16 +156,7 @@ class CageBoard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: accent.withValues(alpha: .48)),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                accent.withValues(
-                  alpha: theme.brightness == Brightness.dark ? .19 : .1,
-                ),
-                accent.withValues(alpha: 0),
-              ],
-            ),
+            color: alert ? colors.errorContainer.withValues(alpha: .12) : null,
           ),
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -173,7 +164,7 @@ class CageBoard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  VetIconBox(icon: staySpeciesIcon(stay), accent: accent),
+                  VetBareIcon(icon: staySpeciesIcon(stay), accent: accent, size: 32, glow: true),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -193,7 +184,7 @@ class CageBoard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded),
+                  VetBareIcon(icon: Icons.chevron_right_rounded, accent: accent, size: 24, glow: true),
                 ],
               ),
               if (alert) ...[
@@ -249,8 +240,8 @@ class CageBoard extends StatelessWidget {
                       if (urgent > 0)
                         line(
                           Icons.alarm_rounded,
-                          'Por atender: $urgent',
-                          warning: true,
+                          '$urgent',
+                          label: 'Por atender', warning: true,
                         ),
                     ],
                   ),
@@ -259,7 +250,7 @@ class CageBoard extends StatelessWidget {
               const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
-                  color: colors.surface.withValues(alpha: .78),
+                  color: colors.surface.withValues(alpha: .36),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 padding: const EdgeInsets.all(12),
@@ -268,14 +259,14 @@ class CageBoard extends StatelessWidget {
                   children: [
                     line(
                       Icons.checklist_rounded,
-                      'Pendientes: ${tasks.length}',
+                      '${tasks.length}', label: 'Pendientes',
                     ),
                     if (paused > 0)
-                      line(Icons.snooze_rounded, 'Pospuestas: $paused'),
+                      line(Icons.snooze_rounded, '$paused', label: 'Pospuestas'),
                     if (upcoming.isNotEmpty)
                       line(
                         Icons.schedule_rounded,
-                        'Próxima tarea: ${TimeOfDay.fromDateTime(upcoming.first.dueAt.toLocal()).format(context)}',
+                        TimeOfDay.fromDateTime(upcoming.first.dueAt.toLocal()).format(context), label: 'Próxima tarea',
                       ),
                   ],
                 ),

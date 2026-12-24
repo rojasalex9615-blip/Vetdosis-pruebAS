@@ -636,13 +636,18 @@ class VetIconBox extends StatelessWidget {
     required this.icon,
     this.accent = VetColors.turquoise,
     this.size = 44,
+    this.softGlyphGlow = false,
   });
   final IconData icon;
   final Color accent;
   final double size;
+  final bool softGlyphGlow;
   @override
   Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
+    final theme = Theme.of(context);
+    final surface = theme.colorScheme.surface;
+    final glow = softGlyphGlow && !MediaQuery.highContrastOf(context) &&
+        theme.extension<AccentGlowStyle>()?.enabled == true;
     final pastel = _pastelNeuIcon(context);
     final plate = pastel
         ? _pastelIconPlate(accent, surface)
@@ -652,6 +657,7 @@ class VetIconBox extends StatelessWidget {
         : readableOn(vividAccent(accent), plate);
     return AccentGlow(
       color: accent,
+      enabled: !softGlyphGlow || !MediaQuery.highContrastOf(context),
       radius: size * .32,
       emphasis: Theme.of(context).brightness == Brightness.dark ? .76 : 1,
       child: Container(
@@ -666,7 +672,9 @@ class VetIconBox extends StatelessWidget {
           icon,
           color: vivid,
           size: size * .52,
-          shadows: _glyphGlow(context, accent),
+          shadows: glow && theme.brightness == Brightness.light
+              ? [Shadow(color: accent.withValues(alpha: .28), blurRadius: 5)]
+              : softGlyphGlow && MediaQuery.highContrastOf(context) ? null : _glyphGlow(context, accent),
         ),
       ),
     );
@@ -676,14 +684,47 @@ class VetIconBox extends StatelessWidget {
 /// A tinted glyph with no plate; opt-in so existing clinical/semantic
 /// indicators and numbered steps retain their original visual treatment.
 class VetBareIcon extends StatelessWidget {
-  const VetBareIcon({super.key, required this.icon, required this.accent, this.size = 28});
+  const VetBareIcon({super.key, required this.icon, required this.accent, this.size = 28, this.glow = false});
   final IconData icon;
   final Color accent;
   final double size;
+  final bool glow;
   @override
   Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
-    return Icon(icon, size: size, color: readableOn(vividAccent(accent), surface));
+    final theme = Theme.of(context);
+    final surface = theme.colorScheme.surface;
+    return Icon(icon, size: size, color: readableOn(vividAccent(accent), surface),
+      shadows: glow && !MediaQuery.highContrastOf(context)
+          ? [Shadow(color: accent.withValues(alpha: theme.brightness == Brightness.dark ? .34 : .24), blurRadius: 9)]
+          : null);
+  }
+}
+
+/// Color is reserved for explicitly established empty states, not a failed
+/// query or a claim of data availability.
+class VetEmptyGradient extends StatelessWidget {
+  const VetEmptyGradient({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
+    final dark = theme.brightness == Brightness.dark;
+    final surface = theme.colorScheme.surface;
+    Color tint(Color c) => Color.alphaBlend(c.withValues(alpha: dark ? .22 : .56), surface);
+    return VetCard(
+      padding: EdgeInsets.zero,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(23),
+          gradient: !neu || MediaQuery.highContrastOf(context) ? null : LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [tint(const Color(0xffb7a9ef)), tint(const Color(0xffb3d8f5)), tint(const Color(0xff8dd9d9))],
+          ),
+        ),
+        child: Padding(padding: const EdgeInsets.all(16), child: child),
+      ),
+    );
   }
 }
 
@@ -1039,6 +1080,12 @@ class VetReferenceCard extends StatelessWidget {
 /// etiqueta y el valor como dos `Text` seguidos del mismo tamaño y color, así
 /// que «Semana desde 2026-11-16» y una aclaración se leían igual. Aquí la
 /// separación la hace la alineación y el peso, no solo el texto.
+/// Explicit label and value, no parsing of punctuation in the value.
+TextSpan vetLabelSpan(String label, String value) => TextSpan(children: [
+  TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+  TextSpan(text: value, style: const TextStyle(fontWeight: FontWeight.w400)),
+]);
+
 class VetDataRow extends StatelessWidget {
   const VetDataRow({
     super.key,
@@ -1089,7 +1136,7 @@ class VetDataRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: textTheme.bodyMedium?.copyWith(color: muted),
+              style: textTheme.bodyMedium?.copyWith(color: muted, fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(width: 12),

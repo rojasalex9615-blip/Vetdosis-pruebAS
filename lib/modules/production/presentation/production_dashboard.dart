@@ -615,7 +615,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
   Widget _buildFarmEmptyCard() {
     final especieSinCatalogo =
         (codigosDeEspecie[_selectedSpecies] ?? const []).isEmpty;
-    return VetCard(
+    return VetEmptyGradient(
       child: Column(
         children: [
           Icon(
@@ -1180,8 +1180,10 @@ class ProductionToolTile extends StatelessWidget {
     required this.icon,
     required this.accent,
     required this.onTap,
+    this.iconPlate = false,
   });
 
+  final bool iconPlate;
   final String title;
   final String subtitle;
   final IconData icon;
@@ -1200,7 +1202,10 @@ class ProductionToolTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            VetIconBox(icon: icon, accent: accent, size: 36),
+            if (iconPlate)
+              VetIconBox(icon: icon, accent: accent, size: 44, softGlyphGlow: true)
+            else
+              VetBareIcon(icon: icon, accent: accent, size: 32, glow: true),
             const SizedBox(height: 12),
             // En un telefono de 360 dp la celda deja 133 dp de texto util, y
             // con una sola linea se cortaban casi todos los rotulos:
@@ -1216,13 +1221,14 @@ class ProductionToolTile extends StatelessWidget {
                     fontSize: 12,
                   ),
                 ),
-                Text(
+                if (subtitle.isNotEmpty) Text(
                   subtitle,
                   style: TextStyle(
                     fontSize: 12,
                     color: VetColors.mutedOn(context),
                   ),
                 ),
+                Align(alignment: Alignment.centerRight, child: VetBareIcon(icon: VetIcons.chevronRight, accent: accent, size: 23, glow: true)),
               ],
             ),
           ],
@@ -1599,6 +1605,8 @@ class MassMedicationModalState extends State<MassMedicationModal> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      surfaceTintColor: Colors.transparent,
       title: const Text('Dosificación Masiva Pecuaria'),
       content: SingleChildScrollView(
         child: Column(

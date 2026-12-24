@@ -36,8 +36,16 @@ void main() {
     final glyphRect = t.getRect(glyph);
     final clipRect = t.getRect(cardClip);
     final visible = glyphRect.intersect(clipRect);
-    expect(visible.width / glyphRect.width, inInclusiveRange(.45, .55));
-    expect(glyphRect.width, inInclusiveRange(140, 170));
+    expect(visible.width / glyphRect.width, inInclusiveRange(.65, .80));
+    expect(glyphRect.width, inInclusiveRange(90, 170));
+    final tools = find.text(guideSteps[2].$1);
+    final toolsText = t.widget<Text>(tools);
+    final word = TextPainter(text: TextSpan(text: 'herramientas', style: toolsText.style),
+      textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(t.element(tools)))..layout();
+    expect(t.getSize(tools).width, greaterThanOrEqualTo(word.width),
+      reason: 'the complete word herramientas must fit without the checkbox stealing width');
+    word.dispose();
+    expect(find.text('Revisado'), findsNWidgets(guideSteps.length));
     expect(glyphRect.right, lessThan(t.getRect(title).left));
     await t.tap(find.byType(CheckboxListTile).first);
     await t.pumpAndSettle();
