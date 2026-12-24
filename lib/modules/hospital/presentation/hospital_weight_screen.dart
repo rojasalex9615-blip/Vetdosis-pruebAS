@@ -188,10 +188,10 @@ class _HospitalWeightScreenState extends State<HospitalWeightScreen> {
                       Row(children: [const VetBareIcon(icon: VetIcons.scale, accent: VetColors.brandSky, size: 24, glow: true), const SizedBox(width: 8), Expanded(child: Text('${w.kg} kg · ${w.observedAt.toLocal()}', style: Theme.of(context).textTheme.titleSmall))]),
                       const SizedBox(height: 6),
                       Text.rich(TextSpan(children: [
-                        vetLabelSpan('Midió', '${w.performedBy}'), const TextSpan(text: '\n'),
+                        vetLabelSpan('Midió', w.performedBy), const TextSpan(text: '\n'),
                         vetLabelSpan('Registró', '${w.recordedBy} · ${w.recordedAt.toLocal()}'), const TextSpan(text: '\n'),
-                        vetLabelSpan('Caso', '${w.caseId}'), const TextSpan(text: '\n'),
-                        vetLabelSpan('Medición', '${w.id}'),
+                        vetLabelSpan('Caso', w.caseId), const TextSpan(text: '\n'),
+                        vetLabelSpan('Medición', w.id),
                       ])),
                       if (widget.onCalculate != null)
                         OutlinedButton(
