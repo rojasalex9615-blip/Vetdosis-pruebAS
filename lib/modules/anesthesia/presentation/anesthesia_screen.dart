@@ -193,6 +193,9 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
         widget.patientName != null &&
         (field == 'Paciente / identificación' || field == 'Especie');
     final asa = field == 'Clasificación ASA (criterio MVZ)';
+    final asaValue = controller.text.trim();
+    // Free-form criteria belong to the clinician. Quick class chips must not erase them.
+    final simpleAsa = const {'', 'I', 'II', 'III', 'IV', 'V'}.contains(asaValue);
     final (icon, accent) = switch (field) {
       'Paciente / identificación' => (VetIcons.idCardPaw, VetColors.brandSky),
       'Especie' => (VetIcons.paw, VetColors.mint),
@@ -229,7 +232,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
             Align(alignment: Alignment.centerLeft,
               child: VetIconBox(icon: icon, accent: accent, size: 32)),
             const SizedBox(height: 8),
-            if (asa && !readOnly)
+            if (asa && !readOnly && simpleAsa)
               VetNeuChoiceStrip<String>(
                 options: const [
                   ('I', 'ASA I', VetIcons.clipboardChecks, VetColors.mint),
@@ -238,9 +241,11 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
                   ('IV', 'ASA IV', VetIcons.clipboardChecks, VetColors.pink),
                   ('V', 'ASA V', VetIcons.clipboardChecks, VetColors.warning),
                 ],
-                selected: controller.text.trim(),
+                selected: asaValue,
                 onChanged: (value) => setState(() => controller.text = value),
               ),
+            if (asa && !readOnly && !simpleAsa)
+              const Text('El campo contiene un criterio libre; edítalo manualmente para conservarlo.'),
             input,
           ],
         ),

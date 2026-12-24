@@ -49,6 +49,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller!.text, 'III');
     expect(tester.widget<TextField>(field).readOnly, isFalse);
+    await tester.enterText(field, 'III; criterio particular registrado');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'ASA IV'), findsNothing);
+    expect(tester.widget<TextField>(field).controller!.text, 'III; criterio particular registrado');
     expect(tester.takeException(), isNull);
   });
 }
