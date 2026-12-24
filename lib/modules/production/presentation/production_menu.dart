@@ -963,7 +963,7 @@ class _SpeciesCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            VetIconBox(icon: icon, accent: accent, size: 48),
+            VetBareIcon(icon: icon, accent: accent, size: 39, glow: true),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

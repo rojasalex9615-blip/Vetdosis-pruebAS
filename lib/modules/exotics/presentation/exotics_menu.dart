@@ -635,9 +635,9 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (speciesGlyph != null)
-                    ExoticSpeciesGlyph(kind: speciesGlyph, size: 34)
+                    ExoticSpeciesGlyph(kind: speciesGlyph, size: 34, bare: true)
                   else
-                    VetIconBox(icon: speciesIcon, accent: accent, size: 34),
+                    VetBareIcon(icon: speciesIcon, accent: accent, size: 28, glow: true),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(f.especie, style: textTheme.titleSmall),
@@ -892,11 +892,12 @@ Widget _referenceSpeciesIcon(String name, {required double size}) {
   final kind = ExoticSpeciesGlyphKind.forName(name);
   if (kind == null) {
     // Unknown future reference entries get a neutral book, not an invented animal.
-    return VetIconBox(icon: VetIcons.book, accent: VetColors.brandSky, size: size);
+    return VetBareIcon(icon: VetIcons.book, accent: VetColors.brandSky, size: size * .65, glow: true);
   }
   return ExoticSpeciesGlyph(
     key: ValueKey('reference-species-$name'),
     kind: kind,
     size: size,
+    bare: true,
   );
 }
