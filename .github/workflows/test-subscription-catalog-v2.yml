@@ -1,0 +1,49 @@
+name: Catálogo de planes v2 (solo QA sintético)
+on:
+  pull_request:
+    paths:
+      - 'supabase/proposed/20261224_subscription_catalog_v2.sql'
+      - 'supabase/functions/_shared/subscription_catalog.mjs'
+      - 'supabase/functions/_shared/subscription_billing.mjs'
+      - 'supabase/tests/subscription_catalog_v2.*'
+      - 'supabase/tests/run_subscription_catalog_v2.sh'
+      - 'lib/modules/subscriptions/**'
+      - 'lib/modules/welcome/**'
+      - 'test/ai_plans_test.dart'
+      - '.github/workflows/test-subscription-catalog-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test supabase/tests/subscription_catalog_v2.test.mjs supabase/tests/ai_billing.test.mjs
+  isolated_sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash supabase/tests/run_subscription_catalog_v2.sh
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test test/ai_plans_test.dart

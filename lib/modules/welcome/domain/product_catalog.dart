@@ -24,6 +24,7 @@ const launchOffers = [
     'Una de las tres áreas de trabajo a elegir · 1 GB de archivos',
     'Panel de clínica básico; para un veterinario sin equipo',
     'Extensiones anunciadas: +500 pacientes \$30 · +1 GB \$30 · área extra \$50',
+    'También se prepara un paquete de segunda área y +1 GB (precio por confirmar)',
   ]),
   LaunchOffer('individual_complete', 'Individual Completo', 100, 199, [
     'Todo lo del Individual',
@@ -31,6 +32,7 @@ const launchOffers = [
     'Hospitalización, estadísticas y comparación mes a mes',
     'Respaldo de tu clínica · hasta 5,000 pacientes · 2 GB de archivos',
     'Para un veterinario sin equipo compartido',
+    'Extensión prevista: almacenamiento adicional (+1 GB)',
   ]),
   LaunchOffer('clinic', 'Clínica', 300, 499, [
     'Todo lo del Individual Completo',

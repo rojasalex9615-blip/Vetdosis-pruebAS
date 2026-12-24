@@ -37,25 +37,47 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   bool saving = false;
   bool get canManageWorkspace =>
       widget.canManageWorkspace || model.data['can_manage'] == true;
-  // The backend still has two requestable workspace categories. Do not
-  // translate the public 'individual_complete' offer or promise its price.
-  String? get interestCode {
+  String? selectedInterest;
+  bool planMatchesWorkspace(String code) {
+    final workspace = model.data['workspace'];
+    final kind = workspace is Map ? workspace['kind'] : null;
+    return (kind == 'personal' &&
+            const ['individual', 'individual_complete'].contains(code)) ||
+        (kind == 'clinic' && code == 'clinic');
+  }
+
+  List<String> get interestCodes {
     if (model.data['billing_enabled'] != false ||
         model.error != null ||
         !canManageWorkspace) {
-      return null;
+      return const [];
     }
-    final workspace = model.data['workspace'];
-    final kind = workspace is Map ? workspace['kind'] : null;
-    final code = switch (kind) {
-      'personal' => 'individual',
-      'clinic' => 'clinic',
-      _ => null,
-    };
     final plans = model.data['plans'];
-    if (code == null || plans is! List) return null;
-    return plans.any((p) => p is Map && p['code'] == code) ? code : null;
+    if (plans is! List) return const [];
+    // Do not reinterpret a legacy Individual plan as Individual Completo.
+    // Only present codes actually returned by the authoritative backend.
+    return [
+      for (final code in ['individual', 'individual_complete', 'clinic'])
+        if (planMatchesWorkspace(code) &&
+            plans.any((p) => p is Map && p['code'] == code))
+          code,
+    ];
   }
+
+  String? get interestCode {
+    final choices = interestCodes;
+    return choices.contains(selectedInterest)
+        ? selectedInterest
+        : choices.isEmpty
+        ? null
+        : choices.first;
+  }
+
+  String interestLabel(String code) => switch (code) {
+    'individual_complete' => 'Individual Completo',
+    'clinic' => 'Espacio de clínica',
+    _ => 'Espacio individual',
+  };
 
   @override
   void initState() {
@@ -75,7 +97,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     if (saving || model.busy || model.error != null || !canManageWorkspace) {
       return;
     }
-    if (model.data['billing_enabled'] != true && interestCode != code) {
+    if (model.data['billing_enabled'] != true && !interestCodes.contains(code)) {
       return;
     }
     setState(() => saving = true);
@@ -377,8 +399,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   footer:
                       p['code'] != 'free' &&
                           canManageWorkspace &&
-                          (workspace?['kind'] == 'personal') ==
-                              (p['code'] == 'individual')
+                          planMatchesWorkspace('${p['code']}')
                       ? FilledButton.tonal(
                           onPressed: saving
                               ? null
@@ -401,11 +422,23 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      interestCode == 'individual'
-                          ? 'Espacio individual'
-                          : 'Espacio de clínica',
-                    ),
+                    if (interestCodes.length > 1)
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final code in interestCodes)
+                            ChoiceChip(
+                              label: Text(interestLabel(code)),
+                              selected: interestCode == code,
+                              onSelected: saving || model.busy
+                                  ? null
+                                  : (_) => setState(() => selectedInterest = code),
+                            ),
+                        ],
+                      )
+                    else
+                      Text(interestLabel(interestCode!)),
                     const SizedBox(height: 8),
                     const Text(
                       'Registra tu interés sin cobro ni activación automática. '
@@ -463,6 +496,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         title: Text(
                           r['plan_code'] == 'individual'
                               ? 'Espacio individual'
+                              : r['plan_code'] == 'individual_complete'
+                              ? 'Individual Completo'
                               : r['plan_code'] == 'clinic'
                                   ? 'Espacio de clínica'
                                   : 'Solicitud de plan',
@@ -663,6 +698,7 @@ String grantTitle(dynamic source, dynamic planCode) {
   final p = switch ('$planCode'.toLowerCase()) {
     'clinic' => 'Clínica',
     'individual' => 'Individual',
+    'individual_complete' => 'Individual Completo',
     'free' => 'Gratis',
     _ => '$planCode',
   };
