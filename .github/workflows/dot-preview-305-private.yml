@@ -1,0 +1,39 @@
+name: VetDosis #305 - capturas privadas
+on:
+  push:
+    branches: ['dot/capturas-neu-305-20261224']
+    paths: ['.github/workflows/dot-preview-305-private.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Evidencia de fuente exacta
+        run: |
+          test "$(git rev-parse HEAD^)" = "f89979ed9d5ce733f7216d1c1c5a20b61fbf3b53"
+          test "$(git diff --name-only f89979ed9d5ce733f7216d1c1c5a20b61fbf3b53 HEAD | wc -l)" -eq 2
+          git diff --name-only f89979ed9d5ce733f7216d1c1c5a20b61fbf3b53 HEAD
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Pruebas de protección y rejilla
+        run: flutter test test/visual_polish_round2_test.dart
+      - name: Capturar interfaz real con repositorios simulados
+        run: flutter test test/previews/capture_neu_305.dart --dart-define=VISUAL_ROUND_DIR=review/visual-polish-305
+      - name: Empaquetar solo PNG sintéticos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vetdosis-neu-305-capturas-privadas
+          path: review/visual-polish-305/*.png
+          if-no-files-found: error
+          retention-days: 5
