@@ -22,6 +22,7 @@ import '../domain/backup_archive.dart';
 import 'backup_view_model.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 /// Reports what the platform picker returned, without claiming remote sync.
 @visibleForTesting
@@ -1048,6 +1049,14 @@ class _BackupScreenState extends State<BackupScreen> {
                         ? 'Alcance: datos personales propios, sin expedientes.'
                         : 'Alcance: operación de la clínica autorizada.',
                   ),
+                const SizedBox(height: 12),
+                VetCard(
+                  accent: VetColors.brandAqua,
+                  glassPanel: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const VetSectionHeader(title: 'Protección y destino', icon: VetIcons.lock),
                 SwitchListTile(
                   value: protect,
                   onChanged: working
@@ -1075,10 +1084,18 @@ class _BackupScreenState extends State<BackupScreen> {
                   const Text(
                     'Marca la casilla para activar la exportación.',
                   ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                VetCard(
+                  accent: VetColors.brandSky,
+                  glassPanel: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const VetSectionHeader(title: 'Guardar respaldo', icon: VetIcons.cloudDownload),
+                      const SizedBox(height: 8),
                     FilledButton(
                       onPressed:
                           ack &&
@@ -1110,6 +1127,10 @@ class _BackupScreenState extends State<BackupScreen> {
                             : null,
                         child: const Text('Guardar copia cifrada en Drive'),
                       ),
+                    const SizedBox(height: 12),
+                    const Text('Exportar tablas'),
+                    const SizedBox(height: 6),
+                    VetActionGrid(children: [
                     OutlinedButton(
                       style: ActionPastel.mint.inTheme(context),
                       onPressed:
@@ -1144,11 +1165,24 @@ class _BackupScreenState extends State<BackupScreen> {
                           'Tabla ${format.toUpperCase()} con membrete',
                         ),
                       ),
-                    TextButton(
-                      onPressed: working ? null : () => run(verify),
-                      child: const Text('Revisar respaldo para recuperación'),
-                    ),
-                  ],
+                    ]),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                VetCard(
+                  accent: VetColors.lilac,
+                  glassPanel: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const VetSectionHeader(title: 'Comprobar recuperación', icon: VetIcons.documentCheck),
+                      TextButton(
+                        onPressed: working ? null : () => run(verify),
+                        child: const Text('Revisar respaldo para recuperación'),
+                      ),
+                    ],
+                  ),
                 ),
                 if (!kIsWeb &&
                     defaultTargetPlatform == TargetPlatform.android &&

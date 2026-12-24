@@ -9,6 +9,9 @@ import '../patients/presentation/patient_view_model.dart' show newOperationId;
 import '../backup/domain/backup_archive.dart';
 import 'clinic_register_repository.dart';
 import 'clinic_register_error.dart';
+import '../../vet_ui/vet_components.dart';
+import '../../vet_ui/vet_theme.dart';
+import '../../vet_ui/vet_icons.dart';
 import '../offline/data/clinical_draft_store.dart';
 
 class ClinicRegisterScreen extends StatefulWidget {
@@ -391,16 +394,19 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          widget.kind.title,
-          style: Theme.of(context).textTheme.headlineSmall,
+        VetCard(
+          accent: VetColors.brandAqua,
+          glassPanel: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            VetSectionHeader(title: widget.kind.title, icon: rpbi ? VetIcons.clipboardList : VetIcons.documentCheck),
+            Text(rpbi
+                ? 'Registra criterios y movimientos propios de la clínica, con sus comprobantes.'
+                : 'Cada versión conserva su fuente y responsable de revisión.'),
+          ]),
         ),
-        Text(
-          rpbi
-              ? 'Registra criterios y movimientos propios de la clínica, con sus comprobantes.'
-              : 'Cada versión conserva su fuente y responsable de revisión.',
-        ),
-        if (status.isNotEmpty) Text(status),
+        const SizedBox(height: 10),
+        if (status.isNotEmpty) VetNotice(text: status, icon: VetIcons.info,
+          kind: readAllowed ? VetBadgeKind.information : VetBadgeKind.warning),
         if (loading) const LinearProgressIndicator(),
         Wrap(
           spacing: 8,
@@ -525,7 +531,13 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
             ),
           ),
         for (final row in records)
-          ExpansionTile(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: VetCard(
+              accent: VetColors.brandSky,
+              glassPanel: true,
+              padding: EdgeInsets.zero,
+              child: ExpansionTile(
             title: Text((row['data'] as Map)['title'].toString()),
             subtitle: Text(
               '${(row['data'] as Map)['status'] ?? (row['data'] as Map)['stage']} · ${row['recorded_at']}${row['superseded'] == true ? ' · Historial' : ''}',
@@ -568,6 +580,8 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
                   ],
                 ),
             ],
+          ),
+            ),
           ),
         if (hasMore)
           TextButton(

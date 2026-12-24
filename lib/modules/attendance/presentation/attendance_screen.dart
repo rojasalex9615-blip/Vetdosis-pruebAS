@@ -18,6 +18,8 @@ import '../../patients/presentation/patient_view_model.dart'
 import '../domain/attendance_repository.dart';
 import 'attendance_view_model.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({
@@ -316,23 +318,32 @@ class _AttendanceScreenState extends State<AttendanceScreen>
         ),
         if (model.busy || working) const LinearProgressIndicator(),
         if (model.error != null) Text(model.error!),
-        if (canManageWorkspace)
-          Wrap(
-            spacing: 8,
-            children: [
-              TextButton(
-                onPressed: working ? null : configure,
-                child: const Text('Ubicación y aviso'),
-              ),
-              FilledButton(
-                onPressed: working ? null : renew,
-                child: const Text('Mostrar QR dinámico'),
-              ),
-              if (widget.repository is AttendanceScheduleRepository)
-                OutlinedButton(onPressed: working ? null : configureSchedule,
-                  child: const Text('Horario de puntualidad')),
-            ],
+        if (canManageWorkspace) ...[
+          const SizedBox(height: 12),
+          VetCard(
+            accent: VetColors.brandAqua,
+            glassPanel: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const VetSectionHeader(title: 'Entradas y salidas', icon: VetIcons.qrScan),
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: working ? null : renew,
+                  child: const Text('Mostrar QR dinámico'),
+                ),
+                const SizedBox(height: 8),
+                VetActionGrid(children: [
+                  VetSurfaceAction(label: 'Ubicación y aviso', icon: VetIcons.mapPin,
+                    accent: VetColors.brandSky, onPressed: working ? null : configure),
+                  if (widget.repository is AttendanceScheduleRepository)
+                    VetSurfaceAction(label: 'Horario de puntualidad', icon: VetIcons.clock,
+                      accent: VetColors.lilac, onPressed: working ? null : configureSchedule),
+                ]),
+              ],
+            ),
           ),
+        ],
         if (token != null) ...[
           Center(
             child: Container(
@@ -369,12 +380,23 @@ class _AttendanceScreenState extends State<AttendanceScreen>
             label: const Text('Escanear entrada / salida'),
           ),
         ],
-        if (model.data['week_summary'] is Map)
-          Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(
-            model.data['week_summary']['configured'] == true
-                ? 'Esta semana: ${model.data['week_summary']['attended']} asistencias · ${model.data['week_summary']['on_time']} a tiempo · ${model.data['week_summary']['late']} retrasos.'
-                : 'Configura un horario para medir puntualidad. Asistencias registradas esta semana: ${model.data['week_summary']['attended']}.'
-          ))),
+        if (model.data['week_summary'] is Map) ...[
+          const SizedBox(height: 12),
+          VetCard(
+            accent: VetColors.brandSky,
+            glassPanel: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const VetSectionHeader(title: 'Resumen semanal', icon: VetIcons.calendarCheck),
+                const SizedBox(height: 6),
+                Text(model.data['week_summary']['configured'] == true
+                    ? 'Esta semana: ${model.data['week_summary']['attended']} asistencias · ${model.data['week_summary']['on_time']} a tiempo · ${model.data['week_summary']['late']} retrasos.'
+                    : 'Configura un horario para medir puntualidad. Asistencias registradas esta semana: ${model.data['week_summary']['attended']}.'),
+              ],
+            ),
+          ),
+        ],
         Wrap(
           children: [
             TextButton(
