@@ -2,10 +2,12 @@ name: Contrato aislado de analítica opt-in
 on:
   pull_request:
     paths:
+      - 'lib/main.dart'
       - 'lib/core/app.dart'
       - 'lib/core/telemetry/**'
       - 'lib/modules/beta/**'
       - 'test/product_usage_service_test.dart'
+      - 'test/product_usage_qa_factory_test.dart'
       - 'test/platform_usage_panel_test.dart'
       - 'supabase/proposed/product_usage_analytics_20261221.sql'
       - 'supabase/proposed/product_usage_lifecycle_20261223.sql'
@@ -37,4 +39,4 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test --no-pub test/product_usage_service_test.dart test/platform_usage_panel_test.dart
+      - run: flutter test --no-pub test/product_usage_service_test.dart test/platform_usage_panel_test.dart test/product_usage_qa_factory_test.dart
