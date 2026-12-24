@@ -16,7 +16,7 @@ class RegistrationConfirmationCoordinator extends StatefulWidget {
     required this.navigatorKey,
     required this.auth,
     required this.verify,
-    required this.initialUri,
+    required this.initialLink,
     required this.onLanguageChanged,
     required this.child,
   });
@@ -24,7 +24,7 @@ class RegistrationConfirmationCoordinator extends StatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   final AuthViewModel? auth;
   final RegistrationVerifier verify;
-  final Uri? initialUri;
+  final RegistrationInitialLink? initialLink;
   final ValueChanged<String> onLanguageChanged;
   final Widget child;
 
@@ -41,7 +41,7 @@ class _RegistrationConfirmationCoordinatorState
   @override
   void initState() {
     super.initState();
-    final initial = widget.initialUri;
+    final initial = widget.initialLink?.take();
     if (initial != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         unawaited(_present(initial));
