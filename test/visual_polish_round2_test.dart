@@ -6,7 +6,6 @@ import 'package:vetdosis_pro/modules/operations/presentation/productivity_screen
 import 'package:vetdosis_pro/modules/clinic_registers/clinic_register_repository.dart';
 import 'package:vetdosis_pro/modules/clinic_registers/clinic_register_screen.dart';
 import 'package:vetdosis_pro/vet_ui/vet_components.dart';
-import 'package:vetdosis_pro/vet_ui/vet_theme.dart';
 import 'productivity_test.dart' as planning;
 import 'clinic_register_screen_test.dart' as register;
 import 'support/fake_auth.dart' as auth;

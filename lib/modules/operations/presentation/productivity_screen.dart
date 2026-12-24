@@ -48,9 +48,11 @@ class _ProductivityScreenState extends State<ProductivityScreen> {
       final next = await widget.repository.productivity(widget.member.clinicId,_date(week));
       if (mounted) setState(() => data=next);
     } catch (e) {
-      if (mounted) setState(() => error=e is PostgrestException && e.message.contains('team_access_required')
+      if (mounted) {
+        setState(() => error=e is PostgrestException && e.message.contains('team_access_required')
           ? 'La planificación de equipo requiere un plan de clínica con equipo y permiso vigente de consulta o gestión.'
           : 'No se pudo cargar la planificación. Revisa conexión y acceso, e inténtalo nuevamente.');
+      }
     } finally { if (mounted) setState(() => busy=false); }
   }
   Future<void> write(String action,Map<String,dynamic> values,String operation) =>
