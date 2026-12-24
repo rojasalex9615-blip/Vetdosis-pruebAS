@@ -16,6 +16,8 @@ class RegistrationConfirmationRepository {
         project.host != 'wtrelwtztkddfktrfdpb.supabase.co' ||
         project.hasPort ||
         project.userInfo.isNotEmpty ||
+        project.hasQuery || project.hasFragment ||
+        (project.path.isNotEmpty && project.path != '/') ||
         publishableKey.isEmpty) {
       return RegistrationConfirmationResult.unavailable;
     }
