@@ -14,7 +14,7 @@ Uri? portalContinuationUri(Uri current, PortalContinuation state, {String? langu
   }
   final hints = current.queryParametersAll['lang'];
   final english = language == 'en' ||
-      (language == null && hints?.length == 1 && hints!.single == 'en');
+      (language == null && hints != null && hints.length == 1 && hints.single == 'en');
   final path = switch (state) {
     PortalContinuation.registration =>
       english ? '/en/welcome/registration/' : '/bienvenida/registro/',

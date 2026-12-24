@@ -73,7 +73,11 @@ class _AuthScreenState extends State<AuthScreen> {
           _password.text,
           referral: _referral.text,
         );
-        if (submitted && mounted && !model.signedIn && model.error == null) {
+        if (submitted &&
+            mounted &&
+            context.mounted &&
+            !model.signedIn &&
+            model.error == null) {
           await openPortalContinuation(
             PortalContinuation.registration,
             language: context.uiEnglish ? 'en' : 'es',
