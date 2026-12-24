@@ -143,7 +143,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 Future<void> _shot(WidgetTester tester, GlobalKey key, String name) async {
-  if (!const {'produccion-rapidas-claro', 'produccion-catalogo-claro', 'produccion-calculadoras-claro'}.contains(name)) return;
   await tester.runAsync(() async {
     for (final asset in const [
       'assets/brand/vetdosis-logo.png',
