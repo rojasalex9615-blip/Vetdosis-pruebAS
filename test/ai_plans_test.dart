@@ -210,6 +210,7 @@ class PlanFake implements SubscriptionRepository {
   bool canManage = true;
   bool dashboardFails = false;
   bool requestFails = false;
+  bool includeComplete = false;
   String? requestedCode;
   String? requestedPeriod;
   final savedRequests = <Map<String, dynamic>>[];
@@ -234,6 +235,17 @@ class PlanFake implements SubscriptionRepository {
       'grants': [],
       'requests': List.of(savedRequests),
       'plans': [
+        if (includeComplete)
+          {
+            'code': 'individual_complete',
+            'name': 'Individual Completo',
+            'monthly_cents': 19900,
+            'annual_cents': 199000,
+            'patient_limit': 5000,
+            'storage_bytes': 2147483648,
+            'ai_daily': 200,
+            'team': false,
+          },
         {
           'code': 'individual',
           'name': 'Individual',
@@ -387,6 +399,27 @@ void main() {
     expect(repo.checkoutAttempts, 0);
     expect(find.text('Solicitudes registradas'), findsOneWidget);
     expect(find.textContaining('Abrir pago seguro'), findsNothing);
+  });
+
+  testWidgets('Personal workspace can select the separate Complete plan without charging', (
+    tester,
+  ) async {
+    final repo = PlanFake()..includeComplete = true;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+      child: SubscriptionScreen(repository: repo, member: personal),
+    ))));
+    await tester.pumpAndSettle();
+    final complete = find.widgetWithText(ChoiceChip, 'Individual Completo');
+    expect(complete, findsOneWidget);
+    await tester.ensureVisible(complete);
+    await tester.tap(complete);
+    await tester.pumpAndSettle();
+    final button = find.text('Registrar interés (sin cobro)');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(repo.requestedCode, 'individual_complete');
+    expect(repo.checkoutAttempts, 0);
   });
 
   testWidgets('Interest is hidden without management access or a fresh plan', (
