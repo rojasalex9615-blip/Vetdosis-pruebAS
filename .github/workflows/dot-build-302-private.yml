@@ -1,0 +1,272 @@
+name: VetDosis #302 - APK firmada QA (sin publicación)
+on:
+  push:
+    branches: ['dot/apk-qa-302-20261224']
+    paths: ['.github/workflows/dot-build-302-private.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vetdosis-302-private-qa
+  cancel-in-progress: false
+jobs:
+  native_draft_qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verificar que solo cambia workflow QA respecto de candidata #302
+        shell: bash
+        run: |
+          test "$(git diff --name-only 932fdf6c5fccb22f003ba3dfaa0aead13dd117eb HEAD)" = ".github/workflows/dot-build-302-private.yml"
+          test "$(git rev-parse HEAD^)" = "932fdf6c5fccb22f003ba3dfaa0aead13dd117eb"
+          printf 'Fuente de aplicación exacta: 932fdf6c5fccb22f003ba3dfaa0aead13dd117eb\n'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Preparar NDK del proyecto
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"'
+      - run: flutter pub get
+      - name: Compilar sonda sintética de recuperación nativa
+        run: flutter build apk --debug --flavor beta --target-platform android-x64 --target test/native/clinical_draft_probe.dart
+      - name: Habilitar KVM para el usuario del runner aislado
+        run: |
+          test -c /dev/kvm
+          sudo chown "$USER" /dev/kvm
+      - name: Probar Keystore y recuperación tras cierre forzado
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/android/check_native_drafts.sh
+      - name: Conservar evidencia sintética de QA Android
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-rcp-ui-evidence
+          path: build/native-qa/
+          if-no-files-found: ignore
+  build:
+    needs: native_draft_qa
+    if: always() && !cancelled() && (needs.native_draft_qa.result == 'success' || needs.native_draft_qa.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      cert_sha256: ${{ steps.release_meta.outputs.cert_sha256 }}
+      beta_code: ${{ steps.release_meta.outputs.beta_code }}
+    env:
+      VETDOSIS_GOOGLE_ENABLED: 'false'
+      SUPABASE_TEST_URL: https://wtrelwtztkddfktrfdpb.supabase.co
+      SUPABASE_TEST_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verificar que solo cambia workflow QA respecto de candidata #302
+        shell: bash
+        run: |
+          test "$(git diff --name-only 932fdf6c5fccb22f003ba3dfaa0aead13dd117eb HEAD)" = ".github/workflows/dot-build-302-private.yml"
+          test "$(git rev-parse HEAD^)" = "932fdf6c5fccb22f003ba3dfaa0aead13dd117eb"
+          printf 'Fuente de aplicación exacta: 932fdf6c5fccb22f003ba3dfaa0aead13dd117eb\n'
+      - name: Preparar firma propia y versión incremental
+        env:
+          ANDROID_BETA_KEYSTORE_BASE64: ${{ secrets.ANDROID_BETA_KEYSTORE_BASE64 }}
+          ANDROID_BETA_STORE_PASSWORD: ${{ secrets.ANDROID_BETA_STORE_PASSWORD }}
+          ANDROID_BETA_KEY_ALIAS: ${{ secrets.ANDROID_BETA_KEY_ALIAS }}
+          ANDROID_BETA_KEY_PASSWORD: ${{ secrets.ANDROID_BETA_KEY_PASSWORD }}
+          ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
+        run: python3 scripts/android/prepare_ci.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Comprobar certificado antes de compilar
+        env:
+          ANDROID_BETA_STORE_PASSWORD: ${{ secrets.ANDROID_BETA_STORE_PASSWORD }}
+          ANDROID_BETA_KEY_ALIAS: ${{ secrets.ANDROID_BETA_KEY_ALIAS }}
+          ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
+        run: python3 scripts/android/check_keystore.py
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Instalar NDK requerido por Flutter
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
+      - name: Preparar configuración pública de pruebas
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+          key = os.environ.get('SUPABASE_TEST_PUBLISHABLE_KEY', '').strip()
+          if not key.startswith('sb_publishable_'):
+              raise SystemExit('Falta la variable SUPABASE_TEST_PUBLISHABLE_KEY; usar únicamente la clave publicable.')
+          if os.environ['SUPABASE_TEST_URL'] != 'https://wtrelwtztkddfktrfdpb.supabase.co':
+              raise SystemExit('El APK beta debe usar exclusivamente el proyecto de pruebas aprobado.')
+          google_enabled = os.environ.get('VETDOSIS_GOOGLE_ENABLED') == 'true'
+          if google_enabled:
+              request = urllib.request.Request(os.environ['SUPABASE_TEST_URL'] + '/auth/v1/settings', headers={'apikey': key})
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  settings = json.load(response)
+              if settings.get('external', {}).get('google') is not True:
+                  raise SystemExit('Google todavía no está habilitado en Supabase; no se generará un APK con un botón inoperante.')
+          Path('supabase/config.test.local.json').write_text(json.dumps({
+              'SUPABASE_URL': os.environ['SUPABASE_TEST_URL'],
+              'SUPABASE_PUBLISHABLE_KEY': key,
+              'SUPABASE_EXISTING_SCHEMA': True,
+              'SUPABASE_GOOGLE_ENABLED': google_enabled,
+          }))
+          PY
+      - name: Pruebas de configuración de firma y recuperación cifrada
+        run: python3 -m unittest discover -s scripts/android -p 'test_*.py'
+      - run: flutter pub get
+      - run: flutter analyze
+      - name: Pruebas unitarias y de interfaz
+        run: flutter test --timeout 5m
+      - name: Generar APKs beta con firma propia
+        env:
+          ANDROID_BETA_STORE_PASSWORD: ${{ secrets.ANDROID_BETA_STORE_PASSWORD }}
+          ANDROID_BETA_KEY_ALIAS: ${{ secrets.ANDROID_BETA_KEY_ALIAS }}
+          ANDROID_BETA_KEY_PASSWORD: ${{ secrets.ANDROID_BETA_KEY_PASSWORD }}
+        run: flutter build apk --release --flavor beta --build-number "$BETA_VERSION_CODE" -Pforce-version-code-ignoring-abi=true --split-per-abi --target-platform android-arm,android-arm64 --dart-define=APP_CHANNEL=beta --dart-define=BETA_BUILD="$BETA_VERSION_CODE" --dart-define-from-file=supabase/config.test.local.json --verbose
+      - name: Verificar identidad, versión y firma de ambos APK
+        env:
+          ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
+        run: python3 scripts/android/verify_apk.py
+      - name: Exportar huella pública verificada del certificado y versión
+        id: release_meta
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          metadata = json.loads(Path('build/app/outputs/flutter-apk/BUILD-INFO.json').read_text())
+          apks = metadata['apks']
+          assert len(apks) == 2
+          certificates = {x['certificate_sha256'] for x in apks}
+          versions = {x['version_code'] for x in apks}
+          assert len(certificates) == 1 and len(versions) == 1
+          certificate, = certificates
+          version, = versions
+          assert re.fullmatch(r'[0-9a-f]{64}', certificate)
+          assert all(x['package'] == 'io.github.alexcore123r.vetdosis.beta' for x in apks)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'cert_sha256={certificate}\nbeta_code={version}\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vetdosis-pruebas-apks
+          path: |
+            build/app/outputs/flutter-apk/app-*-release.apk
+            build/app/outputs/flutter-apk/SHA256SUMS.txt
+            build/app/outputs/flutter-apk/BUILD-INFO.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Eliminar material de firma temporal
+        if: always()
+        shell: bash
+        run: rm -f -- "$RUNNER_TEMP/vetdosis-beta.jks"
+
+  registration_web:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SUPABASE_TEST_URL: https://wtrelwtztkddfktrfdpb.supabase.co
+      SUPABASE_TEST_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+      CERT_SHA256: ${{ needs.build.outputs.cert_sha256 }}
+      BETA_CODE: ${{ needs.build.outputs.beta_code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verificar fuente exacta
+        run: |
+          test "$(git rev-parse HEAD^)" = "932fdf6c5fccb22f003ba3dfaa0aead13dd117eb"
+          test "$(git diff --name-only 932fdf6c5fccb22f003ba3dfaa0aead13dd117eb HEAD)" = ".github/workflows/dot-build-302-private.yml"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Preparar configuración exclusiva de Pruebas
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          key = os.environ['SUPABASE_TEST_PUBLISHABLE_KEY'].strip()
+          assert key.startswith('sb_publishable_')
+          assert os.environ['SUPABASE_TEST_URL'] == 'https://wtrelwtztkddfktrfdpb.supabase.co'
+          assert re.fullmatch(r'[0-9a-f]{64}', os.environ['CERT_SHA256'])
+          assert re.fullmatch(r'[0-9]+', os.environ['BETA_CODE'])
+          Path('supabase/config.test.local.json').write_text(json.dumps({
+              'SUPABASE_URL': os.environ['SUPABASE_TEST_URL'],
+              'SUPABASE_PUBLISHABLE_KEY': key,
+              'SUPABASE_EXISTING_SCHEMA': True,
+              'SUPABASE_GOOGLE_ENABLED': False,
+          }))
+          PY
+      - run: flutter pub get
+      - name: Compilar web QA con vuelta de registro real
+        run: |
+          flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run \
+            --dart-define=APP_CHANNEL=beta --dart-define=BETA_BUILD="$BETA_CODE" \
+            --dart-define-from-file=supabase/config.test.local.json
+      - name: Empaquetar web aislada de QA y asociación del certificado real
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, os, hashlib, shutil
+          out = Path('build/registration-qa')
+          app = out / 'app'
+          shutil.copytree('build/web', app, ignore=shutil.ignore_patterns('*.symbols'))
+          index = (app / 'index.html').read_text()
+          assert '<base href="/app/">' in index
+          route = app / 'confirmar-registro'
+          route.mkdir()
+          (route / 'index.html').write_text(index.replace('<head>', '<head>\n<meta name="referrer" content="no-referrer">\n<meta name="robots" content="noindex,nofollow">', 1))
+          (out / 'index.html').write_text('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>VetDosis · QA</title></head><body><h1>VetDosis Pro — Pruebas de registro</h1><p>Entorno de QA, no usar datos clínicos reales.</p><a href="/app/">Abrir aplicación de prueba</a></body></html>')
+          (out / '_headers').write_text('/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n/app/confirmar-registro/*\n  Cache-Control: no-store\n/.well-known/assetlinks.json\n  Content-Type: application/json\n')
+          (out / 'QA-INFO.json').write_text(json.dumps({
+              'app_source': '932fdf6c5fccb22f003ba3dfaa0aead13dd117eb',
+              'build_commit': os.environ['GITHUB_SHA'],
+              'supabase_project': 'wtrelwtztkddfktrfdpb',
+              'certificate_sha256': os.environ['CERT_SHA256'],
+              'version_code': int(os.environ['BETA_CODE']),
+              'host': 'vetdosis-registro-qa.pages.dev',
+              'google_enabled': False,
+              'app_only': True,
+          }, indent=2))
+          assert not (out / 'android').exists()
+          assert (app / 'main.dart.js').stat().st_size > 0
+          PY
+          python3 scripts/web/registration_assetlinks.py --cert-sha256 "$CERT_SHA256" --output build/registration-qa
+          cd build/registration-qa
+          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vetdosis-registro-web-qa
+          path: build/registration-qa/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+      - name: Limpiar configuración temporal
+        if: always()
+        run: rm -f supabase/config.test.local.json
