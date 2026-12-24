@@ -28,6 +28,11 @@ export const EXTENSIONS = Object.freeze({
     plans: Object.freeze(["individual", "individual_complete"]), price: 3000,
     additionalAreas: 0, additionalPatients: 0, additionalStorage: GIB,
   }),
+  individual_plus: Object.freeze({
+    plans: Object.freeze(["individual"]), price: null, // pending Ale's bundle price
+    additionalAreas: 1, additionalPatients: 0, additionalStorage: GIB,
+    includes: Object.freeze(["extra_area", "storage_1gb"]),
+  }),
   patients_500: Object.freeze({
     plans: Object.freeze(["individual"]), price: 3000, additionalAreas: 0,
     additionalPatients: 500, additionalStorage: 0,
@@ -53,6 +58,11 @@ export function projectOffer(planCode, extensionCodes = [], chosenAreas = []) {
   if (!plan || !Array.isArray(extensionCodes) || !Array.isArray(chosenAreas) ||
       new Set(extensionCodes).size !== extensionCodes.length ||
       new Set(chosenAreas).size !== chosenAreas.length) throw Error("invalid_offer");
+  // Bundle or individual components, never both for the same allowance.
+  if (extensionCodes.includes("individual_plus") &&
+      (extensionCodes.includes("extra_area") || extensionCodes.includes("storage_1gb"))) {
+    throw Error("overlapping_extension");
+  }
   let areas = plan.areas, patientLimit = plan.patientLimit, storageBytes = plan.storageBytes;
   for (const code of extensionCodes) {
     const extension = Object.hasOwn(EXTENSIONS, code) ? EXTENSIONS[code] : null;
