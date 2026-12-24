@@ -1,0 +1,8 @@
+---
+import Landing from "../../components/Landing.astro";
+import { campaignSlugs } from "../../public-analytics.mjs";
+export function getStaticPaths() {
+  return campaignSlugs.map((slug) => ({ params: { slug } }));
+}
+---
+<Landing lang="es" campaign={true} />
