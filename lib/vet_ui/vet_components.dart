@@ -69,11 +69,11 @@ VetAccentSurfaceStyle? vetAccentSurfaceStyle(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        tint(accent, dark ? .20 : .19),
-        tint(panel ? VetColors.brandLilac : accent, dark ? .10 : .08),
+        tint(accent, dark ? (panel ? .20 : .045) : .19),
+        tint(panel ? VetColors.brandLilac : accent, dark ? (panel ? .10 : .015) : .08),
       ],
     ),
-    accent.withValues(alpha: dark ? .53 : .32),
+    accent.withValues(alpha: dark ? (panel ? .53 : .08) : .32),
   );
 }
 
@@ -84,11 +84,13 @@ class VetCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.radius = 24,
     this.accent,
+    this.glassPanel = false,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final Color? accent;
+  final bool glassPanel;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -120,7 +122,7 @@ class VetCard extends StatelessWidget {
     // El clasico se queda exactamente como estaba: es otro estilo, no una
     // version a medias de este.
     final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
-    final finish = vetAccentSurfaceStyle(context, accent);
+    final finish = vetAccentSurfaceStyle(context, accent, panel: glassPanel);
     final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: forma,
@@ -173,7 +175,7 @@ class VetCard extends StatelessWidget {
         : AccentGlow(
             color: accent!,
             radius: radius,
-            emphasis: .42,
+            emphasis: glassPanel ? .65 : (dark ? .07 : .42),
             child: card,
           );
   }
@@ -196,6 +198,8 @@ class VetActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final branded = style == VetActionStyle.primary &&
+        Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true;
     final (background, foreground) = switch (style) {
       VetActionStyle.primary => (colors.primary, colors.onPrimary),
       VetActionStyle.secondary => (
@@ -212,11 +216,11 @@ class VetActionButton extends StatelessWidget {
       child: FilledButton(
         onPressed: loading ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: background,
-          backgroundBuilder: plainButtonLayer,
+          backgroundColor: branded ? null : background,
+          backgroundBuilder: branded ? null : plainButtonLayer,
           elevation: 0,
           shadowColor: Colors.transparent,
-          foregroundColor: foreground,
+          foregroundColor: branded ? null : foreground,
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: const StadiumBorder(),
@@ -279,6 +283,42 @@ class VetStatusBadge extends StatelessWidget {
   }
 }
 
+/// Luz dentro de la placa, limitada por el contraste con el símbolo.
+RadialGradient? iconPlateGlow(BuildContext context, Color plate, Color ink) {
+  final theme = Theme.of(context);
+  if (theme.brightness != Brightness.dark ||
+      theme.extension<AccentGlowStyle>()?.enabled != true) {
+    return null;
+  }
+  var strength = .25;
+  while (strength > .01) {
+    final center = Color.lerp(plate, ink, strength)!;
+    if (contrastRatio(ink, center) >= 3) {
+      return RadialGradient(
+        radius: .68,
+        colors: [center, Color.lerp(plate, center, .68)!, plate],
+        stops: const [0, .48, 1],
+      );
+    }
+    strength *= .8;
+  }
+  return null;
+}
+
+/// Luz concentrada en el glifo, dentro del halo exterior de la placa.
+List<Shadow>? _glyphGlow(BuildContext context, Color accent) {
+  final theme = Theme.of(context);
+  if (theme.brightness != Brightness.dark ||
+      theme.extension<AccentGlowStyle>()?.enabled != true) {
+    return null;
+  }
+  final light = vividAccent(accent);
+  return [
+    Shadow(color: light.withValues(alpha: .48), blurRadius: 5),
+    Shadow(color: light.withValues(alpha: .29), blurRadius: 14),
+  ];
+}
+
 class VetModuleTile extends StatelessWidget {
   const VetModuleTile({
     super.key,
@@ -323,7 +363,7 @@ class VetModuleTile extends StatelessWidget {
                 AccentGlow(
                   color: accent,
                   radius: 14,
-                  emphasis: 1,
+                  emphasis: Theme.of(context).brightness == Brightness.dark ? .76 : 1,
                   enabled: onTap != null,
                   child: Container(
                     width: 44,
@@ -332,6 +372,15 @@ class VetModuleTile extends StatelessWidget {
                       color: highContrastIcon || _pastelNeuIcon(context)
                           ? _iconPlate(context)
                           : accent.withValues(alpha: .15),
+                      gradient: onTap == null
+                          ? null
+                          : iconPlateGlow(
+                              context,
+                              _iconPlate(context),
+                              highContrastIcon
+                                  ? readableOn(vividAccent(accent), _iconPlate(context))
+                                  : vividAccent(accent),
+                            ),
                       borderRadius: BorderRadius.circular(14),
                       // Neu ya pinta su halo en AccentGlow. No sumar otro
                       // resplandor fijo que haga el claro tan fuerte como el
@@ -354,6 +403,7 @@ class VetModuleTile extends StatelessWidget {
                     ),
                     child: Icon(
                       icon,
+                      shadows: onTap == null ? null : _glyphGlow(context, accent),
                       color: _pastelNeuIcon(context)
                           ? _pastelIconInk(accent, _iconPlate(context))
                           : highContrastIcon
@@ -515,15 +565,21 @@ class VetIconBox extends StatelessWidget {
     return AccentGlow(
       color: accent,
       radius: size * .32,
-      emphasis: 1,
+      emphasis: Theme.of(context).brightness == Brightness.dark ? .76 : 1,
       child: Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
           color: plate,
+          gradient: iconPlateGlow(context, plate, vivid),
           borderRadius: BorderRadius.circular(size * .32),
         ),
-        child: Icon(icon, color: vivid, size: size * .52),
+        child: Icon(
+          icon,
+          color: vivid,
+          size: size * .52,
+          shadows: _glyphGlow(context, accent),
+        ),
       ),
     );
   }

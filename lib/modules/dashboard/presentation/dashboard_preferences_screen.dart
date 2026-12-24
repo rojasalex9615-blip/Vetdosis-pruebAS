@@ -1,3 +1,4 @@
+import '../../../core/widgets/brand_progress.dart';
 import 'package:flutter/material.dart';
 
 import '../../auth/domain/clinic_membership.dart';
@@ -179,7 +180,7 @@ class _DashboardPreferencesScreenState
     return Scaffold(
       appBar: AppBar(title: const Text('Mi dashboard')),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: PawProgress())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [

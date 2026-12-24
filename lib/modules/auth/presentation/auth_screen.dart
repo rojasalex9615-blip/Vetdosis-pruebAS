@@ -1,3 +1,4 @@
+import '../../../core/widgets/brand_progress.dart';
 import 'clinic_setup_card.dart';
 import 'team_duty_screen.dart';
 import '../domain/personal_profile_repository.dart';
@@ -95,19 +96,22 @@ class _AuthScreenState extends State<AuthScreen> {
     return AccessBackdrop(
       child: Scaffold(
         backgroundColor: veiled ? Colors.transparent : null,
-        appBar: AppBar(
-          // Con el velo de acceso la marca ya va en el bloque central: repetirla
-          // en la barra duplicaba «VetDosis Pro» y robaba alto a la pantalla.
-          title: veiled ? null : const Text('VetDosis Pro'),
-          backgroundColor: veiled ? Colors.transparent : null,
-          scrolledUnderElevation: veiled ? 0 : null,
-        ),
+        appBar: veiled && !Navigator.canPop(context)
+            ? null
+            : AppBar(
+                // Con el velo de acceso la marca ya va en el bloque central: repetirla
+                // en la barra duplicaba «VetDosis Pro» y robaba alto a la pantalla.
+                title: veiled ? null : const Text('VetDosis Pro'),
+                backgroundColor: veiled ? Colors.transparent : null,
+                scrolledUnderElevation: veiled ? 0 : null,
+              ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                shrinkWrap: veiled && entering,
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
                 children: [
                   if (widget.onLanguageChanged != null)
                     UiLanguageSelector(onChanged: widget.onLanguageChanged!),
@@ -124,9 +128,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ? context.ui('Registro de usuario')
                         : context.ui('Inicio de sesión'),
                     textAlign: veiled && entering ? TextAlign.center : null,
-                    // Un paso por debajo de titleLarge: el título acompañaba
-                    // al formulario, no competía con él.
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -212,7 +214,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: Text(context.ui('Cancelar y cerrar sesión')),
                     ),
                   ] else if (model.loadingMemberships) ...[
-                    const Center(child: CircularProgressIndicator()),
+                    const Center(child: PawProgress()),
                   ] else if (!model.signedIn) ...[
                     // En acceso, el subtítulo de arriba ya dice lo mismo. La
                     // segunda línea solo hace falta en el estilo clásico.
@@ -292,14 +294,29 @@ class _AuthScreenState extends State<AuthScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    if (!_reset && model.recoveryAvailable)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: model.busy
+                              ? null
+                              : () => setState(() {
+                                  _reset = true;
+                                  _register = false;
+                                  _password.clear();
+                                }),
+                          child: Text(context.ui('Olvidé mi contraseña')),
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 18),
                     FilledButton(
                       onPressed: model.busy ? null : submitAccess,
-                      // Sin alto forzado: el de Material 3 son 40, y a 48 el
-                      // boton se veia hinchado frente a los campos. El area
-                      // tactil sigue siendo de 48 porque los botones usan
-                      // MaterialTapTargetSize.padded, asi que no se pierde
-                      // accesibilidad al dejar la altura visual en 40.
+                      style: veiled
+                          ? FilledButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            )
+                          : null,
                       child: Text(
                         _reset
                             ? context.ui('Enviar enlace de recuperación')
@@ -310,17 +327,19 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     if (!_reset && model.googleEnabled) ...[
                       const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          const Expanded(child: Divider()),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: Text(context.ui('O ingresa con')),
-                          ),
-                          const Expanded(child: Divider()),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
+                      if (!veiled) ...[
+                        Row(
+                          children: [
+                            const Expanded(child: Divider()),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              child: Text(context.ui('O ingresa con')),
+                            ),
+                            const Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       OutlinedButton(
                         onPressed: model.busy ? null : model.googleSignIn,
                         // En Neu el acceso con Google va en placa oscura, como
@@ -329,7 +348,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         style: veiled
                             ? OutlinedButton.styleFrom(
                                 backgroundBuilder: plainButtonLayer,
-                                backgroundColor: const Color(0xFF2B2B31),
+                                minimumSize: const Size(0, 48),
+                                backgroundColor: const Color(0xFF111119),
                                 foregroundColor: Colors.white,
                                 disabledBackgroundColor: const Color(
                                   0x662B2B31,
@@ -367,17 +387,6 @@ class _AuthScreenState extends State<AuthScreen> {
                             : context.ui('Crear una cuenta'),
                       ),
                     ),
-                    if (!_reset && model.recoveryAvailable)
-                      TextButton(
-                        onPressed: model.busy
-                            ? null
-                            : () => setState(() {
-                                _reset = true;
-                                _register = false;
-                                _password.clear();
-                              }),
-                        child: Text(context.ui('Olvidé mi contraseña')),
-                      ),
                     const LegalSmallPrint(preLogin: true),
                   ] else ...[
                     if (model.error == null) ...[
@@ -454,7 +463,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   if (model?.busy == true)
                     const Padding(
                       padding: EdgeInsets.all(16),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: PawProgress()),
                     ),
                   if (model?.error != null)
                     Text(
@@ -662,74 +671,66 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     const SizedBox(height: 8),
                   ],
                   for (final member in model.memberships) ...[
-                    VetCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      child: InkWell(
-                        onTap: model.busy
-                            ? null
-                            : () => model.selectClinic(member),
-                        borderRadius: BorderRadius.circular(16),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color:
-                                    (model.active == member
-                                            ? VetColors.success
-                                            : theme.colorScheme.primary)
-                                        .withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
+                    Semantics(
+                      selected: model.active == member,
+                      child: VetCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        child: InkWell(
+                          onTap: model.busy
+                              ? null
+                              : () => model.selectClinic(member),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Row(
+                            children: [
+                              AccentIcon(
                                 member.isPersonal
                                     ? VetIcons.userCircle
                                     : VetIcons.hospital,
+                                enabled: model.active == member,
                                 color: model.active == member
-                                    ? VetColors.success
-                                    : theme.colorScheme.primary,
-                                size: 22,
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurfaceVariant,
+                                size: 26,
                               ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    member.displayName,
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    member.isPersonal
-                                        ? 'Pacientes y dosis propios, sin equipo'
-                                        : member.role.label,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      member.displayName,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      member.isPersonal
+                                          ? 'Pacientes y dosis propios, sin equipo'
+                                          : member.role.label,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            if (model.active == member) ...[
-                              const VetStatusBadge(
-                                label: 'Activa',
-                                kind: VetBadgeKind.success,
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(
-                                VetIcons.checkCircle,
-                                color: VetColors.success,
-                                size: 20,
-                              ),
+                              if (model.active == member)
+                                const VetStatusBadge(
+                                  label: 'Activa',
+                                  kind: VetBadgeKind.success,
+                                )
+                              else
+                                const Icon(VetIcons.chevronRight, size: 18),
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -972,7 +973,7 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                 ],
                 if (model.busy) ...[
                   const SizedBox(height: 12),
-                  const LinearProgressIndicator(),
+                  const BrandProgressBar(),
                 ],
                 const SizedBox(height: 20),
                 OutlinedButton.icon(

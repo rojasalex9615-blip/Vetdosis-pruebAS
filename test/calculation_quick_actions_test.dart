@@ -47,6 +47,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byType(FloatingActionButton));
       await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Accesos de cálculo'));
+      await t.pumpAndSettle();
       expect(find.text('Escáner de precios'), findsOneWidget);
       expect(find.text('Por principio activo'), findsNothing);
       expect(find.text('Escanear y revisar etiqueta'), findsNothing);
@@ -83,6 +85,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byType(FloatingActionButton));
       await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Accesos de cálculo'));
+      await t.pumpAndSettle();
       expect(find.text('Escanear y revisar etiqueta'), findsOneWidget);
       expect(find.text('Cálculo de dosis avanzado'), findsOneWidget);
       expect(find.text('Por principio activo'), findsOneWidget);
@@ -98,6 +102,8 @@ void main() {
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       await t.tap(find.byType(FloatingActionButton));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Accesos de cálculo'));
       await t.pumpAndSettle();
       await t.tap(find.text('Cálculo de dosis avanzado'));
       await t.pumpAndSettle();
@@ -199,6 +205,8 @@ void main() {
       await t.pumpWidget(VetDosisApp(model: core, auth: auth));
       await t.pumpAndSettle();
       await t.tap(find.byType(FloatingActionButton));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Accesos de cálculo'));
       await t.pumpAndSettle();
       expect(find.text('Cálculo de dosis avanzado'), findsOneWidget);
       expect(find.text('Operaciones de dosis'), findsOneWidget);

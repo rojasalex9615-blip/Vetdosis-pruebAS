@@ -30,9 +30,13 @@ import '../modules/aviculture/domain/rearing_project_repository.dart';
 import '../modules/hospital/presentation/hospital_calculation_access.dart';
 import '../modules/about/presentation/app_info_screen.dart';
 import 'widgets/accent_glow.dart';
+import 'widgets/work_area_tile.dart';
 import 'widgets/brand_gradient.dart';
+import 'widgets/action_pastels.dart';
 import 'widgets/glass_surface.dart';
-import 'widgets/contrast.dart';
+import 'widgets/radial_shortcuts.dart';
+import 'widgets/interface_motion.dart';
+import 'widgets/paw_refresh.dart';
 import 'widgets/screen_title.dart';
 import '../modules/hospital/presentation/hospital_dose_patient_screen.dart';
 import '../modules/clinic_experience/domain/clinic_experience.dart';
@@ -623,13 +627,9 @@ class VetDosisApp extends StatelessWidget {
       // teclado o con mando.
       outlinedButtonTheme: neumorphic
           ? OutlinedButtonThemeData(
-              style: neuButtonStyle(dark, base: neuRaised(dark, surface))
-                  .copyWith(
-                    side: WidgetStateProperty.resolveWith(_neuSide(primary)),
-                    backgroundColor: WidgetStatePropertyAll(
-                      neuRaised(dark, surface),
-                    ),
-                  ),
+              style: ActionPastel.sky.style(dark).copyWith(
+                side: WidgetStateProperty.resolveWith(_neuSide(primary)),
+              ),
             )
           : null,
       // Los botones de linea y los chips llevaban un borde gris fijo que los
@@ -1504,62 +1504,82 @@ class CoreShell extends StatelessWidget {
   }
 
   Widget bottomNavigation(BuildContext context) {
+    final shortcut = _calculationActionButton(context);
     final destinations = <(String, IconData)>[
       ('Inicio', VetIcons.home),
       if (allowed('Agenda')) ('Agenda', VetIcons.calendar),
       if (allowed('Pacientes')) ('Pacientes', VetIcons.paw),
-      if (allowed('Cálculos')) ('Cálculos', VetIcons.mathOps),
-      // «Más» abria SectionMenu, el MISMO widget que el cajon lateral: el
-      // quinto hueco de la barra repetia lo que el boton de hamburguesa ya
-      // daba. Lo cede al asistente, que antes solo se alcanzaba por un icono
-      // pequeño de la cabecera. Si no hay asistente (sin repositorio de IA o
-      // sin permiso) el hueco vuelve a «Más» en vez de quedarse vacio.
-      if (showsAiAction)
+      if (shortcut == null && allowed('Cálculos')) ('Cálculos', VetIcons.mathOps),
+      if (shortcut == null && showsAiAction)
         ('Asistente IA', VetIcons.sparkles)
       else
         ('Más', VetIcons.grid),
     ];
+    if (shortcut != null) {
+      // Keep both sides balanced when only one clinical destination is visible.
+      if (destinations.length.isOdd) {
+        destinations.insert(allowed('Agenda') ? 2 : 1, ('Mi cuenta', VetIcons.userCircle));
+      }
+      destinations.insert(destinations.length ~/ 2, ('Rayo', VetIcons.quickActions));
+    }
     final page = switch (model.screen) {
+      'Hospitalización' when allowed('Pacientes') => 'Pacientes',
       'Cálculo rápido' ||
       'Consulta rápida de dosis' ||
       'Dosis por principio activo' ||
       'Vademécum' ||
       'Operaciones de dosis' ||
       'Cálculos clínicos' => 'Cálculos',
-      'Producción y grandes especies' || 'Dashboard Pecuario' || 'Producción pecuaria' || 'Exóticos' || 'Dashboard Exóticos' => 'Inicio',
+      'Producción y grandes especies' ||
+      'Dashboard Pecuario' ||
+      'Producción pecuaria' ||
+      'Exóticos' ||
+      'Dashboard Exóticos' => 'Inicio',
       _ => model.screen,
     };
     final selected = destinations.indexWhere((entry) => entry.$1 == page);
-    // Estar en una pantalla que no esta en la barra iluminaba el ULTIMO hueco,
-    // que era «Más» y resultaba honesto: ahi se encontraba. Ahora el ultimo es
-    // el asistente, y decir «estas en el asistente» cuando estas en
-    // Hospitalizacion seria mentira. Sin coincidencia se cae a Inicio, que es
-    // la raiz; a esas pantallas se llega por el cajon.
-    final respaldo = destinations.indexWhere((entry) => entry.$1 == 'Más');
+    // Keep the actual section highlighted even when it lives in the drawer.
+    if (selected < 0) {
+      destinations[destinations.length - 1] = ('Más', VetIcons.grid);
+    }
     final neu = _neu(context);
+    final compact =
+        _compactHeader(context) ||
+        (shortcut != null && MediaQuery.sizeOf(context).width < 460);
+    final raised = neu && shortcut != null;
+    final soft = neu && Theme.of(context).brightness == Brightness.light &&
+        !MediaQuery.highContrastOf(context);
     final bar = NavigationBar(
-      height: neu ? 72 : null,
+      animationDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : null,
+      height: neu ? (raised ? 72 : (compact ? 60 : 72)) : null,
+      indicatorColor: soft ? const Color(0x3500bdb4) : neu ? Theme.of(context).colorScheme.primary : null,
       backgroundColor: neu ? Colors.transparent : null,
       surfaceTintColor: neu ? Colors.transparent : null,
       elevation: neu ? 0 : null,
-      labelBehavior: _compactHeader(context)
+      labelBehavior: compact
           ? NavigationDestinationLabelBehavior.alwaysHide
           : NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: selected >= 0 ? selected : (respaldo >= 0 ? respaldo : 0),
-      onDestinationSelected: (index) => model.navigate(destinations[index].$1),
+      selectedIndex: selected >= 0 ? selected : destinations.length - 1,
+      onDestinationSelected: (index) {
+        final route = destinations[index].$1;
+        if (route == 'Mi cuenta') {
+          openAccount(context);
+        } else if (route != 'Rayo') {
+          model.navigate(route);
+        }
+      },
       destinations: [
         for (final entry in destinations)
-          NavigationDestination(
+          if (entry.$1 == 'Rayo')
+            Align(alignment: raised ? Alignment.topCenter : Alignment.center,
+                child: SizedBox.square(dimension: raised ? 52 : 48, child: shortcut))
+          else
+            NavigationDestination(
             icon: Icon(entry.$2),
-            selectedIcon:
-                Theme.of(context).extension<WorkspaceStyle>()?.neumorphic ==
-                    true
-                ? AccentIcon(
-                    entry.$2,
-                    color: Theme.of(context).colorScheme.primary,
-                    emphasis: .75,
-                  )
-                : Icon(entry.$2),
+            selectedIcon: Icon(
+              entry.$2,
+              color: soft ? const Color(0xff006562) : neu ? Theme.of(context).colorScheme.onPrimary : null,
+            ),
             // «Asistente IA» no cabe en el hueco de 72 px de un telefono y
             // se recortaba contra el borde de la pantalla. El destino es el
             // mismo; solo cambia la etiqueta visible, y el tooltip conserva
@@ -1569,7 +1589,9 @@ class CoreShell extends StatelessWidget {
           ),
       ],
     );
-    return neu ? GlassDock(child: bar) : bar;
+    return neu
+        ? GlassDock(raised: raised, child: DockSelection(bar: bar))
+        : SafeArea(top: false, child: bar);
   }
 
   LocalAction? get localLaunch => model.launchFor(auth?.active);
@@ -1709,6 +1731,10 @@ class CoreShell extends StatelessWidget {
   /// La hoja del contenido: en Neu sube con esquinas redondeadas sobre la
   /// banda de marca que continua la de la barra.
   Widget _sheet(BuildContext context, Widget child) {
+    if (model.screen == 'Inicio' && auth?.active != null &&
+        auth?.offline == false && auth?.active?.role != ClinicRole.revisor) {
+      child = PawRefresh(child: child);
+    }
     child = AppHeadingScope(screen: model.screen, child: child);
     if (!_neu(context)) return child;
     final theme = Theme.of(context);
@@ -1754,31 +1780,29 @@ class CoreShell extends StatelessWidget {
         MediaQuery.viewInsetsOf(context).bottom > 0) {
       return null;
     }
-    return AccentGlow(
-      color: VetColors.violet,
-      radius: 16,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: brandGradient(),
-        ),
-        child: FloatingActionButton(
-          heroTag: 'dose-label-scanner',
-          tooltip: 'Accesos de cálculo',
-          // El degradado lo pinta el contenedor; el botón aporta la
-          // pulsación y el foco, sin tapar ese fondo.
-          backgroundColor: Colors.transparent,
-          // El glifo se mide contra el degradado completo: en blanco
-          // se perdia sobre el extremo turquesa (1.79:1).
-          foregroundColor: inkOnGradient(brandGradientColors),
-          elevation: 0,
-          focusElevation: 0,
-          hoverElevation: 0,
-          highlightElevation: 0,
-          onPressed: () => openCalculationActions(context),
-          child: const Icon(VetIcons.quickActions),
-        ),
-      ),
+    final member = auth!.active!;
+    final scope = '${member.userId}.${member.clinicId}.${selectedBranch.name}';
+    final options = <RayItem>[
+      if (allowed('Hospitalización')) ('Hospitalización', VetIcons.hospital),
+      if (allowed('Vademécum')) ('Vademécum', VetIcons.capsule),
+      if (showsAiAction) ('Asistente IA', VetIcons.aiSpark),
+      if (allowed('Receta')) ('Receta', VetIcons.document),
+      if (allowed('Cálculos')) ('Cálculos', VetIcons.mathOps),
+      if (allowed('Inventario')) ('Inventario', VetIcons.layers),
+      if (allowed('Formatos')) ('Formatos', VetIcons.documentCheck),
+    ];
+    return RadialShortcuts(
+      key: ValueKey((scope, model.screen, auth!.accessRevision)),
+      scope: scope,
+      options: options,
+      onSelect: (route) {
+        if (!context.mounted || auth?.active != member || !_showsCalculationAction) return;
+        if (route == rayCalculations) {
+          openCalculationActions(context);
+        } else if (allowed(route)) {
+          model.navigate(route);
+        }
+      },
     );
   }
 
@@ -2085,35 +2109,39 @@ class CoreShell extends StatelessWidget {
                     openPendingCenter(context);
                   },
                 )),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text('Área de trabajo'),
-              ),
-              for (final branch in ClinicalBranch.values.where(
-                (b) => b != ClinicalBranch.management && branchEnabled(b),
-              ))
-                ListTile(
-                  leading: Icon(branch.icon),
-                  title: Text(branch.label),
-                  selected: selectedBranch == branch,
-                  onTap: () {
-                    Navigator.pop(context);
-                    model.selectBranch(branch);
-                  },
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+                child: GlassSurface(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                        child: Text(
+                          'Área de trabajo',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      for (final branch in ClinicalBranch.values.where(branchEnabled))
+                        WorkAreaTile(
+                          key: ValueKey(branch),
+                          branch: branch,
+                          selected: selectedBranch == branch,
+                          onTap: () {
+                            Navigator.pop(context);
+                            model.selectBranch(branch);
+                          },
+                        ),
+                    ],
+                  ),
                 ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(VetIcons.clinic),
-                title: const Text('Gestión clínica'),
-                onTap: () {
-                  Navigator.pop(context);
-                  model.selectBranch(ClinicalBranch.management);
-                },
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: SectionMenu(
                   hideWorkAreaGroups: true,
+                  currentPage: model.screen,
                   member: auth?.active,
                   access: moduleAccess,
                   experience: experience,
@@ -2136,13 +2164,8 @@ class CoreShell extends StatelessWidget {
           ),
         ),
       ),
-      extendBody: _neu(context),
       bottomNavigationBar: bottomNavigation(context),
-      floatingActionButton: _calculationActionButton(context),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: AssistantStage(
-        reserveShortcut: _showsCalculationAction,
-        reserveDock: _neu(context),
         child: _sheet(
         context,
         SafeArea(
@@ -2152,21 +2175,14 @@ class CoreShell extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 1100),
             child: Builder(
               builder: (bodyContext) => ListView(
+              physics: model.screen == 'Inicio' ? const AlwaysScrollableScrollPhysics() : null,
               key: ValueKey((
                 auth?.active?.userId,
                 auth?.active?.clinicId,
                 selectedBranch,
                 model.screen,
               )),
-              // The list scrolls behind the floating button; its last row
-              // can still be scrolled fully above the button.
-              padding: EdgeInsets.fromLTRB(
-                24,
-                24,
-                24,
-                (_showsCalculationAction ? 96.0 : 24.0) +
-                    (_neu(context) ? MediaQuery.paddingOf(bodyContext).bottom : 0),
-              ),
+              padding: EdgeInsets.all(_compactHeader(context) ? 14 : 20),
               // One page owns these stateful sections and their models. Keep
               // them mounted while scrolling instead of lazily disposing a
               // section and reusing its already-disposed model on return.
@@ -2198,32 +2214,50 @@ class CoreShell extends StatelessWidget {
                   const SizedBox(height: 16),
                 ],
                 if (model.screen == 'Inicio') ...[
-                  if (auth?.active != null && auth!.active!.role != ClinicRole.revisor) ...[
-                    VetCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ClinicIdentity(
-                            key: ValueKey((auth!.active!.userId, auth!.active!.clinicId, auth!.active!.role)),
-                            member: auth!.active!,
-                            repository: forms,
-                            identity: identity,
+                  HomePracticeLayout(
+                    clinic: auth?.active == null || auth!.active!.role == ClinicRole.revisor
+                        ? null
+                        : VetCard(
+                            accent: VetColors.brandAqua,
+                            glassPanel: true,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ClinicIdentity(
+                                  key: ValueKey((
+                                    auth!.active!.userId,
+                                    auth!.active!.clinicId,
+                                    auth!.active!.role,
+                                  )),
+                                  member: auth!.active!,
+                                  repository: forms,
+                                  identity: identity,
+                                ),
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 8,
+                                  children: [
+                                    ActiveProfessional(
+                                      member: auth!.active!,
+                                      profiles: activeProfiles,
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: () => openAccount(context),
+                                      icon: const Icon(VetIcons.clinic),
+                                      label: const Text('Mi cuenta y clínicas'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                          ActiveProfessional(member: auth!.active!, profiles: activeProfiles),
-                          TextButton.icon(
-                            onPressed: () => openAccount(context),
-                            icon: const Icon(VetIcons.clinic),
-                            label: const Text('Mi cuenta y clínicas'),
-                          ),
-                        ],
-                      ),
+                    selector: HomePracticeSelector(
+                      selected: selectedBranch,
+                      workAreas: selectedWorkAreas,
+                      onChanged: model.selectBranch,
                     ),
-                    const SizedBox(height: 16),
-                  ],
-                  HomePracticeSelector(
-                    selected: selectedBranch,
-                    workAreas: selectedWorkAreas,
-                    onChanged: model.selectBranch,
                   ),
                 ] else if (![
                   'Más',
@@ -3279,29 +3313,31 @@ class CoreShell extends StatelessWidget {
     final theme = Theme.of(context);
     final usage = ProductUsageScope.maybeOf(context);
     return [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const AccentIcon(VetIcons.sliders, size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.ui('Ajustes'), style: theme.textTheme.headlineMedium),
-                const SizedBox(height: 4),
-                Text(
-                  context.ui('Personaliza la interfaz visual, gestiona tu cuenta y configura tus herramientas.'),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+      GlassSurface(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const AccentIcon(VetIcons.sliders, size: 28),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(context.ui('Ajustes'), style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: 4),
+                  Text(
+                    context.ui('Personaliza la interfaz visual, gestiona tu cuenta y configura tus herramientas.'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 16),
       const AssistantPreferences(),
       if (usage != null) ...[
         const SizedBox(height: 16),
@@ -3330,7 +3366,7 @@ class CoreShell extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(VetIcons.palette, size: 20, color: VetColors.violet),
+                const AccentIcon(VetIcons.palette, size: 22),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -3363,7 +3399,7 @@ class CoreShell extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            Text('Elige tu tema', style: theme.textTheme.titleLarge),
+            Text('Elige tu tema', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -3372,7 +3408,17 @@ class CoreShell extends StatelessWidget {
                 for (var index = 0; index < paletteNames.length; index++)
                   glowChip(
                     ChoiceChip(
-                      label: Text(paletteNames[index]),
+                      showCheckmark: false,
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(paletteNames[index]),
+                          if (model.settings.palette == index) ...[
+                            const SizedBox(width: 6),
+                            const Icon(Icons.check_rounded, size: 18),
+                          ],
+                        ],
+                      ),
                       avatar: CircleAvatar(
                         backgroundColor: paletteColors[index],
                         radius: 8,
@@ -3428,7 +3474,7 @@ class CoreShell extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(VetIcons.paw, size: 20, color: VetColors.mint),
+                const AccentIcon(VetIcons.paw, size: 22),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

@@ -1,3 +1,4 @@
+import '../../../core/widgets/brand_progress.dart';
 import 'package:flutter/material.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../domain/clinic_setup.dart';
@@ -123,7 +124,7 @@ class _ClinicSetupCardState extends State<ClinicSetupCard>
             style: Theme.of(context).textTheme.labelLarge,
           ),
           const SizedBox(height: 8),
-          LinearProgressIndicator(value: choosing ? 1 : 0.5),
+          BrandProgressBar(value: choosing ? 1 : 0.5),
           const SizedBox(height: 16),
           Text(
             choosing
@@ -173,7 +174,7 @@ class _ClinicSetupCardState extends State<ClinicSetupCard>
                   ] else if (skipProfile)
                     const Text('Podrás agregar tu nombre desde Mi perfil.')
                   else if (profile == null)
-                    const CircularProgressIndicator()
+                    const PawProgress()
                   else
                     TextFormField(
                       controller: name,

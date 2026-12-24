@@ -1,3 +1,4 @@
+import '../../../core/widgets/glass_surface.dart';
 import 'team_duty_screen.dart';
 import '../domain/personal_profile.dart';
 import '../domain/personal_profile_repository.dart';
@@ -75,7 +76,7 @@ class _TeamScreenState extends State<TeamScreen> {
 
   Future<void> change(String title, Future<void> Function() action) async {
     if (!allowed || busy) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showGlassDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),

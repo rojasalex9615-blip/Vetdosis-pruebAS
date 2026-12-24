@@ -50,6 +50,19 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(FloatingActionButton), findsOneWidget);
 
+    final bar = t.getRect(find.byType(NavigationBar));
+    final shortcut = t.getRect(find.byType(FloatingActionButton));
+    expect(shortcut.top, greaterThanOrEqualTo(bar.top));
+    expect(shortcut.bottom, lessThanOrEqualTo(bar.bottom));
+    expect(shortcut.center.dx, closeTo(bar.center.dx, 1));
+
+    core.navigate('Hospitalización');
+    await t.pumpAndSettle();
+    final navigation = t.widget<NavigationBar>(find.byType(NavigationBar));
+    final selected =
+        navigation.destinations[navigation.selectedIndex]
+            as NavigationDestination;
+    expect(selected.label, 'Pacientes');
     await t.pumpWidget(const SizedBox());
     core.dispose();
     auth.dispose();

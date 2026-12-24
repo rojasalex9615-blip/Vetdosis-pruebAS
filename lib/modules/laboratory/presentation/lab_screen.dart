@@ -1,3 +1,4 @@
+import '../../../core/widgets/interface_motion.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -79,7 +80,7 @@ class _LabScreenState extends State<LabScreen> {
     if (guardado == true && mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Toma guardada.')));
+      ).showSnackBar(const SnackBar(content: SaveConfirmation('Toma guardada.')));
     }
   }
 

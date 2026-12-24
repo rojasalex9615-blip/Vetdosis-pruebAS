@@ -1,4 +1,8 @@
+import '../../../core/widgets/interface_motion.dart';
 import 'dart:math' as math;
+
+import '../../../core/widgets/brand_gradient.dart';
+import '../../../core/widgets/glass_surface.dart';
 
 import '../../../vet_ui/vet_components.dart';
 import '../../../core/widgets/accent_glow.dart';
@@ -45,12 +49,14 @@ class HomeSurface extends StatelessWidget {
     this.selected = false,
     this.accent,
     this.glassPanel = false,
+    this.shadowDepth = 1,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final bool selected;
   final Color? accent;
   final bool glassPanel;
+  final double shadowDepth;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -61,7 +67,7 @@ class HomeSurface extends StatelessWidget {
     return AccentGlow(
       color: finish == null ? theme.colorScheme.primary : accent!,
       enabled: selected || finish != null,
-      emphasis: glassPanel || selected ? .65 : .42,
+      emphasis: glassPanel || selected ? .65 : (dark ? .07 : .42),
       radius: 24,
       child: Container(
         decoration: BoxDecoration(
@@ -84,7 +90,7 @@ class HomeSurface extends StatelessWidget {
                   color: theme.colorScheme.outlineVariant.withValues(alpha: .5),
                 ),
           boxShadow: theme.extension<WorkspaceStyle>()?.neumorphic == true
-              ? neuShadows(dark)
+              ? neuShadows(dark, depth: shadowDepth)
               : [
                   BoxShadow(
                     color: dark ? Colors.black26 : const Color(0xFFDDE4EE),
@@ -110,6 +116,40 @@ class HomeSurface extends StatelessWidget {
 }
 
 /// Selector del area clinica en la que se esta trabajando.
+class HomePracticeLayout extends StatelessWidget {
+  const HomePracticeLayout({
+    super.key,
+    required this.clinic,
+    required this.selector,
+  });
+  final Widget? clinic;
+  final Widget selector;
+
+  @override
+  Widget build(BuildContext context) {
+    if (clinic == null) return selector;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 840 &&
+            MediaQuery.textScalerOf(context).scale(16) <= 20) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 2, child: clinic!),
+              const SizedBox(width: 24),
+              Expanded(flex: 3, child: selector),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [clinic!, const SizedBox(height: 16), selector],
+        );
+      },
+    );
+  }
+}
+
 class HomePracticeSelector extends StatelessWidget {
   const HomePracticeSelector({
     super.key,
@@ -137,65 +177,101 @@ class HomePracticeSelector extends StatelessWidget {
       LayoutBuilder(
         builder: (context, constraints) {
           final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.4;
-          final columns = largeText || constraints.maxWidth < 280
+          final columns = largeText || constraints.maxWidth < 310
               ? 1
               : workAreas.length.clamp(1, 3);
-          return Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final branch in ClinicalBranch.values.where(
-                (b) =>
-                    b != ClinicalBranch.management &&
-                    workAreas.contains(b.areaId),
-              ))
-                SizedBox(
-                  width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
-                  child: Semantics(
+          final cards = <Widget>[
+            for (final branch in ClinicalBranch.values.where(
+              (b) =>
+                  b != ClinicalBranch.management &&
+                  workAreas.contains(b.areaId),
+            ))
+              SizedBox(
+                width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
+                child: Semantics(
+                  selected: branch == selected,
+                  button: true,
+                  child: HomeSurface(
+                    padding: EdgeInsets.zero,
                     selected: branch == selected,
-                    button: true,
-                    child: HomeSurface(
-                      padding: EdgeInsets.zero,
-                      selected: branch == selected,
-                      child: InkWell(
-                        onTap: () => onChanged(branch),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 18,
+                    child: InkWell(
+                      onTap: () => onChanged(branch),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: columns == 1 ? 42 : 76,
                           ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 80),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  branch.icon,
+                          child: Flex(
+                            direction: columns == 1
+                                ? Axis.horizontal
+                                : Axis.vertical,
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              AnimatedScale(
+                                scale: branch == selected ? 1.08 : 1,
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 180),
+                                child: Icon(
+                                  switch (branch) {
+                                    ClinicalBranch.small => VetIcons.dogSitting,
+                                    ClinicalBranch.exotic => VetIcons.rabbit,
+                                    _ => VetIcons.cowSpotted,
+                                  },
+                                  size: 32,
                                   color: branch == selected
                                       ? Theme.of(context).colorScheme.primary
                                       : Theme.of(
                                           context,
                                         ).colorScheme.onSurfaceVariant,
                                 ),
-                                const SizedBox(height: 12),
-                                Text(
+                              ),
+                              const SizedBox.square(dimension: 10),
+                              Flexible(
+                                fit: FlexFit.loose,
+                                child: Text(
                                   switch (branch) {
-                                    ClinicalBranch.small => 'Pequeñas especies',
+                                    ClinicalBranch.small =>
+                                      columns == 1 ? branch.label : 'Pequeñas',
                                     ClinicalBranch.exotic => 'Exóticos',
-                                    _ => 'Producción y grandes especies',
+                                    _ =>
+                                      columns == 1
+                                          ? branch.label
+                                          : 'Prod./Grand.',
                                   },
+                                  semanticsLabel: branch.label,
                                   textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.labelLarge,
+                                  style: Theme.of(context).textTheme.labelLarge
+                                      ?.copyWith(
+                                        fontSize: columns == 1 ? null : 13,
+                                        letterSpacing: 0,
+                                      ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-            ],
+              ),
+          ];
+          if (columns == 1) {
+            return Wrap(runSpacing: 10, children: cards);
+          }
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: cards,
+            ),
           );
         },
       ),
@@ -244,97 +320,100 @@ class HomeModuleGrid extends StatelessWidget {
           : constraints.maxWidth >= 260 && scale < 1.8
           ? 2
           : 1;
-      return Wrap(
+      return Column(
         spacing: 12,
-        runSpacing: 16,
         children: [
-          for (var i = 0; i < actions.length; i++)
-            SizedBox(
-              width: (constraints.maxWidth - 12 * (columns - 1)) / columns,
-              child: HomeSurface(
-                padding: EdgeInsets.zero,
-                accent: sectionAccent(actions[i].$2),
-                child: InkWell(
-                  onTap: () => onNavigate(actions[i].$2),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 132),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 16,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          VetIconBox(
-                            icon: sectionIcon(actions[i].$2),
-                            accent: sectionAccent(actions[i].$2),
-                            size: 48,
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  actions[i].$1,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.labelLarge
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                              if (favorites.contains(actions[i].$2)) ...[
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.star_rounded,
-                                  size: 16,
-                                  color: Theme.of(context).colorScheme.primary,
-                                  semanticLabel: 'Favorito',
-                                ),
-                              ],
-                            ],
-                          ),
-                          if (details[actions[i].$2] != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                details[actions[i].$2]!,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                            ),
-                        ],
-                      ),
+          for (var start = 0; start < actions.length; start += columns)
+            IntrinsicHeight(
+              child: Row(
+                spacing: 12,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = start; i < start + columns; i++)
+                    Expanded(
+                      child: i >= actions.length
+                          ? const SizedBox.shrink()
+                          : _module(context, i),
                     ),
-                  ),
-                ),
+                ],
               ),
             ),
         ],
       );
     },
   );
+
+  Widget _module(BuildContext context, int i) => HomeSurface(
+    shadowDepth: .65,
+    padding: EdgeInsets.zero,
+    child: InkWell(
+      onTap: () => onNavigate(actions[i].$2),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 112),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          child: Column(
+            mainAxisAlignment: details.isEmpty
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
+            children: [
+              VetIconBox(
+                icon: sectionIcon(actions[i].$2),
+                accent: sectionAccent(actions[i].$2),
+                size: 40,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      actions[i].$1,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (favorites.contains(actions[i].$2)) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.star_rounded,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.primary,
+                      semanticLabel: 'Favorito',
+                    ),
+                  ],
+                ],
+              ),
+              if (details[actions[i].$2] != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    details[actions[i].$2]!,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
-/// Fondo real de la tarjeta de un modulo: su color de marca, translucido,
-/// compuesto sobre la superficie. El contraste del icono se mide contra esto.
-Color _placa(BuildContext context, Color color) => composite(
-  color,
-  Theme.of(context).brightness == Brightness.dark ? .14 : .10,
-  Theme.of(context).colorScheme.surface,
-);
+/// Las cifras se apoyan en placas neutras. El color identifica al módulo
+/// únicamente en el icono, separado del fondo del panel.
+Color _metricSurface(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? VetColors.darkRaised
+    : VetColors.raised;
 
-/// Resumen del Inicio: las cifras del espacio y el grafico de la semana.
-///
-/// Cada cifra lleva el color de su modulo, retocado si hiciera falta para
-/// que el icono se distinga sobre su propia tarjeta tenida.
 class HomeSummary extends StatelessWidget {
   const HomeSummary({
     super.key,
@@ -353,102 +432,281 @@ class HomeSummary extends StatelessWidget {
   final String activityTitle;
   final GlowPeriodSelector? activitySelector;
   @override
-  Widget build(BuildContext context) => HomeSurface(
-    accent: VetColors.brandAqua,
-    glassPanel: true,
-    child: Column(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
+    final hasChart = activity != null && neu;
+    final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Tu espacio en cifras',
-          style: Theme.of(context).textTheme.titleMedium,
+          activity == null ? 'Tu espacio en cifras' : 'Resumen de tu espacio',
+          style: theme.textTheme.titleLarge,
         ),
         const SizedBox(height: 4),
         Text(
           'Datos consultados · según tus permisos',
-          style: Theme.of(context).textTheme.bodySmall,
+          style: theme.textTheme.bodySmall,
         ),
-        const SizedBox(height: 16),
-        if (metrics.isEmpty)
-          const Text('Elige un espacio con acceso para consultar su resumen.'),
+      ],
+    );
+    if (!hasChart) {
+      return HomeSurface(
+        accent: theme.brightness == Brightness.dark
+            ? VetColors.darkHighlight
+            : VetColors.softShadow,
+        glassPanel: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading,
+            if (activity != null) ...[
+              const SizedBox(height: 12),
+              _chart(context),
+            ],
+            _metrics(context),
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Stack(
+          children: [
+            Positioned.fill(
+              child: FractionallySizedBox(
+                alignment: Alignment.topCenter,
+                heightFactor: .68,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: screenHeaderGradient(theme),
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: heading,
+                  ),
+                  const SizedBox(height: 12),
+                  GlassSurface(radius: 22, child: _chart(context)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        _metrics(context),
+      ],
+    );
+  }
+
+  Widget _metrics(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: metrics.isEmpty
+        ? const Text('Elige un espacio con acceso para consultar su resumen.')
+        : LayoutBuilder(
+            builder: (context, bounds) {
+              final minWidth = MediaQuery.textScalerOf(context).scale(140);
+              final columns = ((bounds.maxWidth + 8) / (minWidth + 8))
+                  .floor()
+                  .clamp(1, 4);
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final metric in metrics)
+                    SizedBox(
+                      width: (bounds.maxWidth - 8 * (columns - 1)) / columns,
+                      child: _metric(context, metric),
+                    ),
+                ],
+              );
+            },
+          ),
+  );
+
+  Widget _metric(
+    BuildContext context,
+    (String, String, IconData, Color) metric,
+  ) {
+    final theme = Theme.of(context);
+    final plate = _metricSurface(context);
+    final box = composite(metric.$4, .18, plate);
+    final ink = readableOn(metric.$4, box);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+      decoration: BoxDecoration(
+        color: plate,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          AccentGlow(
+            color: metric.$4,
+            radius: 12,
+            emphasis: .35,
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: box,
+                gradient: iconPlateGlow(context, box, ink),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(metric.$3, color: ink, size: 18),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  metric.$2,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  metric.$1,
+                  style: theme.textTheme.bodySmall?.copyWith(letterSpacing: 0),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chart(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (activitySelector case final selector?)
+        LayoutBuilder(
+          builder: (context, constraints) => Wrap(
+            key: const ValueKey('home-activity-period-line'),
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Text(activityTitle, style: Theme.of(context).textTheme.bodySmall),
+              SizedBox(
+                width: math.min(
+                  selector.preferredWidth(context),
+                  constraints.maxWidth,
+                ),
+                child: selector,
+              ),
+            ],
+          ),
+        )
+      else
+        Text(activityTitle, style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 12),
+      if (activity!.every((day) => day.$2 == 0))
+        Text(
+          'Sin citas en los datos consultados de este periodo.',
+          style: Theme.of(context).textTheme.bodySmall,
+        )
+      else
         LayoutBuilder(
           builder: (context, constraints) {
-            final columns =
-                constraints.maxWidth >= 380 &&
-                    MediaQuery.textScalerOf(context).scale(1) < 1.25
-                ? 4
-                : constraints.maxWidth >= 240 &&
-                      MediaQuery.textScalerOf(context).scale(1) < 1.6
-                ? 2
-                : 1;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
+            if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
+              return Wrap(
+                spacing: 12,
+                children: [
+                  for (final day in activity!) Text('${day.$1}: ${day.$2}'),
+                ],
+              );
+            }
+            final max = activity!
+                .map((e) => e.$2)
+                .reduce((a, b) => a > b ? a : b);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                for (final metric in metrics)
-                  SizedBox(
-                    width:
-                        (constraints.maxWidth - 12 * (columns - 1)) / columns,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        // Cada modulo lleva su color de la paleta de marca en
-                        // lugar de un unico primary, para distinguirlos de un
-                        // vistazo igual que en el prototipo.
-                        color: _placa(context, metric.$4),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      // Centrada y con el icono dentro de su cuadrado
-                      // redondeado, igual que los modulos de abajo: antes el
-                      // glifo iba suelto y todo alineado a la izquierda, y las
-                      // dos rejillas de Inicio no se parecian entre si.
-                      child: Column(
-                        children: [
-                          Builder(
-                            builder: (context) {
-                              // El glifo ya no se apoya en la placa de la
-                              // tarjeta sino en su propio cuadrado, que lleva
-                              // un paso mas de tinte. El fondo se compone
-                              // opaco sobre la placa, y la tinta se mide
-                              // contra ese fondo real: medir contra la placa
-                              // dejaba el icono por debajo de 3:1 encima del
-                              // cuadrado que de verdad tiene detras.
-                              final placa = _placa(context, metric.$4);
-                              final caja = composite(metric.$4, .18, placa);
-                              return AccentGlow(
-                                color: metric.$4,
-                                radius: 13,
-                                emphasis: .8,
+                for (final day in activity!)
+                  Expanded(
+                    child: Semantics(
+                      label: '${day.$1}: ${day.$2} citas',
+                      child: ExcludeSemantics(
+                        child: Column(
+                          children: [
+                            Text(
+                              '${day.$2}',
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                            const SizedBox(height: 4),
+                            // Barra ancha y redondeada con el
+                            // recorrido de marca; el dia de mas citas va
+                            // a pleno y el resto algo mas tenue. Los dias
+                            // sin citas dejan solo una marca palida.
+                            GrowingBar(
+                              key: ValueKey((day, max)),
+                              child: AccentGlow(
+                                color: day.$2 == max
+                                    ? VetColors.violet
+                                    : VetColors.turquoise,
+                                radius: 9,
+                                enabled: day.$2 > 0,
+                                emphasis: day.$2 == max ? .9 : .55,
                                 child: Container(
-                                  width: 40,
-                                  height: 40,
+                                  width: 18,
+                                  height: day.$2 == 0 ? 3 : 96 * day.$2 / max,
                                   decoration: BoxDecoration(
-                                    color: caja,
-                                    borderRadius: BorderRadius.circular(13),
-                                  ),
-                                  child: Icon(
-                                    metric.$3,
-                                    color: readableOn(metric.$4, caja),
-                                    size: 22,
+                                    color: day.$2 == 0
+                                        ? Theme.of(context)
+                                              .colorScheme
+                                              .outlineVariant
+                                              .withValues(alpha: .55)
+                                        : null,
+                                    gradient: day.$2 == 0
+                                        ? null
+                                        : LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              for (final tono in const [
+                                                VetColors.turquoise,
+                                                VetColors.brandSky,
+                                                VetColors.violet,
+                                              ])
+                                                tono.withValues(
+                                                  alpha: day.$2 == max
+                                                      ? 1
+                                                      : .72,
+                                                ),
+                                            ],
+                                          ),
+                                    borderRadius: BorderRadius.circular(9),
                                   ),
                                 ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            metric.$2,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          Text(
-                            metric.$1,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(
-                              context,
-                            ).textTheme.bodySmall?.copyWith(letterSpacing: 0),
-                          ),
-                        ],
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              day.$1,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    fontWeight: day.$2 == max && max > 0
+                                        ? FontWeight.w800
+                                        : null,
+                                    color: day.$2 == max && max > 0
+                                        ? Theme.of(context).colorScheme.primary
+                                        : null,
+                                  ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -456,140 +714,7 @@ class HomeSummary extends StatelessWidget {
             );
           },
         ),
-        if (activity != null) ...[
-          const SizedBox(height: 20),
-          if (activitySelector case final selector?)
-            LayoutBuilder(
-              builder: (context, constraints) => Wrap(
-                key: const ValueKey('home-activity-period-line'),
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    activityTitle,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  SizedBox(
-                    width: math.min(
-                      selector.preferredWidth(context),
-                      constraints.maxWidth,
-                    ),
-                    child: selector,
-                  ),
-                ],
-              ),
-            )
-          else
-            Text(activityTitle, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
-          if (activity!.every((day) => day.$2 == 0))
-            Text(
-              'Sin citas en los datos consultados de este periodo.',
-              style: Theme.of(context).textTheme.bodySmall,
-            )
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
-                  return Wrap(
-                    spacing: 12,
-                    children: [
-                      for (final day in activity!) Text('${day.$1}: ${day.$2}'),
-                    ],
-                  );
-                }
-                final max = activity!
-                    .map((e) => e.$2)
-                    .reduce((a, b) => a > b ? a : b);
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final day in activity!)
-                      Expanded(
-                        child: Semantics(
-                          label: '${day.$1}: ${day.$2} citas',
-                          child: ExcludeSemantics(
-                            child: Column(
-                              children: [
-                                Text(
-                                  '${day.$2}',
-                                  style: Theme.of(context).textTheme.labelSmall,
-                                ),
-                                const SizedBox(height: 4),
-                                // Barra ancha y redondeada con el
-                                // recorrido de marca; el dia de mas citas va
-                                // a pleno y el resto algo mas tenue. Los dias
-                                // sin citas dejan solo una marca palida.
-                                AccentGlow(
-                                  color: day.$2 == max
-                                      ? VetColors.violet
-                                      : VetColors.turquoise,
-                                  radius: 9,
-                                  enabled: day.$2 > 0,
-                                  emphasis: day.$2 == max ? .9 : .55,
-                                  child: Container(
-                                    width: 18,
-                                    height: day.$2 == 0
-                                        ? 8
-                                        : 18 + 78 * day.$2 / max,
-                                    decoration: BoxDecoration(
-                                      color: day.$2 == 0
-                                          ? Theme.of(context)
-                                                .colorScheme
-                                                .outlineVariant
-                                                .withValues(alpha: .55)
-                                          : null,
-                                      gradient: day.$2 == 0
-                                          ? null
-                                          : LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: [
-                                                for (final tono in const [
-                                                  VetColors.violet,
-                                                  VetColors.brandSky,
-                                                  VetColors.turquoise,
-                                                ])
-                                                  tono.withValues(
-                                                    alpha: day.$2 == max
-                                                        ? 1
-                                                        : .72,
-                                                  ),
-                                              ],
-                                            ),
-                                      borderRadius: BorderRadius.circular(9),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  day.$1,
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                        fontWeight: day.$2 == max && max > 0
-                                            ? FontWeight.w800
-                                            : null,
-                                        color: day.$2 == max && max > 0
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.primary
-                                            : null,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-        ],
-      ],
-    ),
+    ],
   );
 }
 

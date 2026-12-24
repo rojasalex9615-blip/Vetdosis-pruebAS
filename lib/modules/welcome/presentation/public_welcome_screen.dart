@@ -343,6 +343,8 @@ class _FeatureCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: VetCard(
+        accent: accent,
+        glassPanel: true,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

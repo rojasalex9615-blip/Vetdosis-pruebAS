@@ -1,3 +1,4 @@
+import 'dose_metric.dart';
 import '../../../core/widgets/glass_surface.dart';
 import 'farmacologico_dose_screen.dart';
 import '../../../core/widgets/calculator_surface.dart';
@@ -1014,22 +1015,10 @@ class _DoseResultSummary extends StatelessWidget {
                 for (final (label, value) in metrics)
                   SizedBox(
                     width: width,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(label, style: theme.textTheme.labelLarge),
-                            const SizedBox(height: 4),
-                            Text(value, style: theme.textTheme.titleMedium),
-                          ],
-                        ),
-                      ),
+                    child: DoseMetric(
+                      label: label,
+                      value: value,
+                      icon: Icons.functions_rounded,
                     ),
                   ),
               ],

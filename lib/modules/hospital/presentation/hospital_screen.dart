@@ -1,3 +1,7 @@
+import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/brand_progress.dart';
+import '../../../core/widgets/action_pastels.dart';
+import 'cage_board.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../data/hospital_draft_store.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -68,6 +72,8 @@ class HospitalScreen extends StatefulWidget {
   State<HospitalScreen> createState() => _HospitalScreenState();
 }
 
+enum _HospitalView { cards, board, hours }
+
 class _HospitalScreenState extends State<HospitalScreen> {
   late final HospitalViewModel model;
   HospitalIsolationActions get isolationActions => HospitalIsolationActions(
@@ -75,7 +81,74 @@ class _HospitalScreenState extends State<HospitalScreen> {
     () => mounted && (widget.contextIsCurrent?.call(widget.member) ?? true),
   );
   DateTime day = DateTime.now();
-  bool table = false;
+  _HospitalView view = _HospitalView.cards;
+  String? boardStay;
+  final viewStart = GlobalKey();
+
+  void changeView(_HospitalView next, {String? stayId}) {
+    setState(() {
+      view = next;
+      boardStay = stayId;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = viewStart.currentContext;
+      if (mounted && target != null) Scrollable.ensureVisible(target);
+    });
+  }
+
+  Widget taskSummary(BuildContext context, List<HospitalTask> pending) {
+    final now = model.now();
+    final urgent = pending
+        .where(
+          (t) => const {
+            TaskUrgency.due,
+            TaskUrgency.escalated,
+          }.contains(t.urgency(now)),
+        )
+        .length;
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: AccentGlow(
+        color: colors.error,
+        enabled: urgent > 0,
+        radius: 14,
+        child: Material(
+          color: urgent > 0 ? colors.errorContainer : colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Icon(
+                  urgent > 0 ? Icons.alarm_on_rounded : Icons.schedule_rounded,
+                  color: urgent > 0
+                      ? colors.onErrorContainer
+                      : colors.onSecondaryContainer,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    [
+                      'Pendientes del día: ${pending.length}',
+                      if (urgent > 0) 'Con aviso activo: $urgent',
+                    ].join(' · '),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: urgent > 0
+                          ? colors.onErrorContainer
+                          : colors.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Iterable<HospitalStay> get visibleStays => model.snapshot.stays.where(
     (s) =>
         (widget.initialPatientId == null ||
@@ -174,7 +247,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
       final rows = await (widget.repository as HospitalLocationRepository)
           .cageHistory(widget.member.clinicId, stay.id);
       if (!mounted) return;
-      await showDialog<void>(
+      await showGlassDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
           title: Text('Ubicación · ${stay.patientName}'),
@@ -326,7 +399,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
   Future<String?> reason(String title) async {
     final controller = TextEditingController();
     String? error;
-    final result = await showDialog<String>(
+    final result = await showGlassDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
@@ -427,7 +500,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
       return;
     }
     bool checked = false;
-    final yes = await showDialog<bool>(
+    final yes = await showGlassDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
@@ -540,7 +613,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
 
   Future<void> snooze(HospitalTask task) async {
     int? minutes;
-    final amount = await showDialog<int>(
+    final amount = await showGlassDialog<int>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
@@ -731,6 +804,12 @@ class _HospitalScreenState extends State<HospitalScreen> {
           )
           .length;
       final tasks = model.snapshot.tasks.where(onDay).toList();
+      final pending = <String, List<HospitalTask>>{};
+      for (final task in tasks) {
+        if (task.state == HospitalTaskState.pending) {
+          (pending[task.stayId] ??= []).add(task);
+        }
+      }
       final hours = tasks.map((t) => t.dueAt.toLocal().hour).toSet().toList()
         ..sort();
       return Column(
@@ -800,6 +879,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 label: const Text('Ingresar paciente'),
               );
               final refresh = OutlinedButton.icon(
+                style: ActionPastel.sky.inTheme(context),
                 onPressed: model.busy ? null : () => model.refresh(),
                 icon: const Icon(VetIcons.refresh),
                 label: const Text('Actualizar hoja'),
@@ -834,6 +914,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
               children: [
                 if (widget.alerts.backend.supported) ...[
                   OutlinedButton.icon(
+                    style: ActionPastel.peach.inTheme(context),
                     onPressed: () async {
                       await widget.alerts.enable();
                       await model.refresh();
@@ -854,6 +935,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 if (model.snapshot.automationEnabled &&
                     widget.repository is HospitalAutomationRepository) ...[
                   OutlinedButton.icon(
+                    style: ActionPastel.lilac.inTheme(context),
                     onPressed: model.busy ? null : () => automation(null),
                     icon: const Icon(VetIcons.checklist, size: 16),
                     label: const Text('Órdenes diarias'),
@@ -863,6 +945,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 if (model.snapshot.isolationEnabled &&
                     widget.repository is HospitalIsolationRepository) ...[
                   OutlinedButton.icon(
+                    style: ActionPastel.mint.inTheme(context),
                     onPressed: model.busy
                         ? null
                         : () => isolationActions.history(context, null),
@@ -874,6 +957,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 if (model.snapshot.careResultsEnabled &&
                     widget.repository is HospitalCareResultRepository) ...[
                   OutlinedButton.icon(
+                    style: ActionPastel.sky.inTheme(context),
                     onPressed: model.busy ? null : () => careResults(null),
                     icon: const Icon(VetIcons.history, size: 16),
                     label: const Text('Historial de cuidados'),
@@ -883,6 +967,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 if (widget.repository is HospitalHistoryRepository &&
                     model.snapshot.permissions?['hospital.read'] == true) ...[
                   OutlinedButton.icon(
+                    style: ActionPastel.lilac.inTheme(context),
                     onPressed: model.busy
                         ? null
                         : () => Navigator.push(
@@ -937,7 +1022,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 ),
               ),
             ),
-          if (model.busy) const LinearProgressIndicator(),
+          if (model.busy) const BrandProgressBar(),
           if (model.error != null)
             Text(
               model.error!,
@@ -955,44 +1040,58 @@ class _HospitalScreenState extends State<HospitalScreen> {
               'La estancia del borrador no aparece en la hoja disponible. Revisa su estado y tus permisos antes de continuar.',
             ),
           const SizedBox(height: 16),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                TextButton.icon(
-                  onPressed: () async {
-                    final date = await showDatePicker(
-                      context: context,
-                      initialDate: day,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
-                    );
-                    if (date != null && mounted) setState(() => day = date);
-                  },
-                  icon: const Icon(VetIcons.calendar, size: 18),
-                  label: Text(
-                    'Fecha: ${day.toIso8601String().substring(0, 10)}',
-                  ),
-                ),
-                const SizedBox(width: 8),
-                glowChip(
-                  ChoiceChip(
-                    label: const Text('Fichas por jaula'),
-                    selected: !table,
-                    onSelected: (_) => setState(() => table = false),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                glowChip(
-                  ChoiceChip(
-                    label: const Text('Paciente × hora'),
-                    selected: table,
-                    onSelected: (_) => setState(() => table = true),
-                  ),
-                ),
-              ],
-            ),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              TextButton.icon(
+                onPressed: () async {
+                  final date = await showDatePicker(
+                    context: context,
+                    initialDate: day,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (date != null && mounted) setState(() => day = date);
+                },
+                icon: const Icon(VetIcons.calendar, size: 18),
+                label: Text('Fecha: ${day.toIso8601String().substring(0, 10)}'),
+              ),
+            ],
           ),
+          Wrap(
+            key: viewStart,
+            runSpacing: 4,
+            spacing: 8,
+            children: [
+              for (final option in const [
+                (_HospitalView.board, 'Tablero de jaulas'),
+                (_HospitalView.cards, 'Fichas por jaula'),
+                (_HospitalView.hours, 'Paciente × hora'),
+              ])
+                glowChip(
+                  ChoiceChip(
+                    label: Text(option.$2),
+                    selected: view == option.$1,
+                    onSelected: (_) => changeView(option.$1),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (boardStay != null) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => changeView(_HospitalView.board),
+                icon: const Icon(Icons.arrow_back_rounded),
+                label: const Text('Volver al tablero'),
+              ),
+            ),
+            if (!visibleStays.any((stay) => stay.id == boardStay) &&
+                !model.busy &&
+                model.error == null)
+              const Text('La estancia seleccionada ya no está disponible.'),
+          ],
           if (visibleStays.isEmpty && !model.busy && model.error == null)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -1000,7 +1099,17 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 'No hay estancias activas disponibles para esta selección.',
               ),
             ),
-          if (table && hours.isNotEmpty)
+          if (view == _HospitalView.board) ...[
+            if (!model.busy && model.error == null && visibleStays.isNotEmpty)
+              CageBoard(
+                stays: visibleStays.toList(),
+                snapshot: model.snapshot,
+                pending: pending,
+                now: model.now(),
+                onOpen: (stay) =>
+                    changeView(_HospitalView.cards, stayId: stay.id),
+              ),
+          ] else if (view == _HospitalView.hours && hours.isNotEmpty)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Table(
@@ -1050,13 +1159,16 @@ class _HospitalScreenState extends State<HospitalScreen> {
               ),
             )
           else
-            for (final stay in visibleStays)
+            for (final stay in visibleStays.where(
+              (stay) => boardStay == null || stay.id == boardStay,
+            ))
               // Cada paciente internado abre con su franja de cabecera, como
               // las tarjetas de «Hospitalizacion» de las referencias: jaula
               // y nombre arriba, y debajo lo que ya se mostraba.
               NeuHeaderCard(
+                key: ValueKey(stay.id),
                 title: 'Jaula ${stay.cageLabel} · ${stay.patientName}',
-                icon: VetIcons.paw,
+                icon: staySpeciesIcon(stay),
                 color: sectionAccent('Hospitalización'),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -1069,6 +1181,10 @@ class _HospitalScreenState extends State<HospitalScreen> {
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (!model.busy &&
+                          model.error == null &&
+                          pending.containsKey(stay.id))
+                        taskSummary(context, pending[stay.id]!),
                       for (final isolation in model.snapshot.isolations.where(
                         (i) => i.stayId == stay.id && i.active,
                       ))

@@ -1,7 +1,7 @@
 import '../../../vet_ui/vet_format.dart';
 import '../../../core/widgets/accent_glow.dart';
 import 'package:flutter/material.dart';
-import '../../../vet_ui/vet_components.dart';
+import '../../../core/widgets/contrast.dart';
 
 String appointmentKindLabel(Object? kind) => switch (kind) {
   'consulta' => 'Consulta',
@@ -22,10 +22,15 @@ class AppointmentSummary extends StatelessWidget {
   const AppointmentSummary({
     super.key,
     required this.rows,
+    required this.expanded,
+    required this.additionalFilters,
+    required this.onToggle,
     required this.selectedState,
     required this.onStateChanged,
   });
   final List<Map<String, dynamic>> rows;
+  final bool expanded, additionalFilters;
+  final VoidCallback onToggle;
   final String? selectedState;
   final ValueChanged<String?> onStateChanged;
   @override
@@ -49,27 +54,35 @@ class AppointmentSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        VetCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${VetFormat.plural(todayCount, 'cita', 'citas')} para hoy · ${VetFormat.plural(rows.length, 'cita cargada', 'citas cargadas')}',
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              '${VetFormat.plural(todayCount, 'cita', 'citas')} para hoy · ${VetFormat.plural(rows.length, 'cita cargada', 'citas cargadas')}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            TextButton.icon(
+              onPressed: onToggle,
+              icon: const Icon(Icons.tune_rounded, size: 18),
+              label: Text(
+                selectedState != null
+                    ? states[selectedState] ?? 'Estado'
+                    : additionalFilters
+                    ? 'Filtros activos'
+                    : 'Filtros',
               ),
-              const SizedBox(height: 6),
-              Text(
-                'Horarios del dispositivo · Desliza para ver todos los estados.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+        if (expanded) ...[
+          Text(
+            'Horarios del dispositivo',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
             children: [
               glowChip(
                 ChoiceChip(
@@ -79,22 +92,18 @@ class AppointmentSummary extends StatelessWidget {
                 ),
               ),
               for (final state in states.entries)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: glowChip(
-                    ChoiceChip(
-                      label: Text(
-                        '${state.value} (${rows.where((a) => a['state'] == state.key).length})',
-                      ),
-                      selected: selectedState == state.key,
-                      onSelected: (_) => onStateChanged(state.key),
+                glowChip(
+                  ChoiceChip(
+                    label: Text(
+                      '${state.value} (${rows.where((a) => a['state'] == state.key).length})',
                     ),
+                    selected: selectedState == state.key,
+                    onSelected: (_) => onStateChanged(state.key),
                   ),
                 ),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
+        ],
       ],
     );
   }
@@ -110,7 +119,7 @@ class AppointmentDetails extends StatelessWidget {
   final String stateLabel;
   @override
   Widget build(BuildContext context) {
-    final date = DateTime.parse(appointment['starts_at'] as String).toLocal();
+    final accent = _stateColor(appointment['state']);
     final theme = Theme.of(context);
     // Algunos registros viejos traen la cadena «null» en notas. Se pintaba
     // como una linea suelta debajo del estado de la cita.
@@ -125,25 +134,23 @@ class AppointmentDetails extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              Text(
-                VetFormat.dateTimeFromIso(date.toIso8601String()),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
+                  color: composite(accent, .15, theme.colorScheme.surface),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   stateLabel,
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onPrimaryContainer,
+                    color: readableOn(
+                      accent,
+                      composite(accent, .15, theme.colorScheme.surface),
+                      objetivo: 4.5,
+                    ),
                   ),
                 ),
               ),
@@ -153,6 +160,90 @@ class AppointmentDetails extends StatelessWidget {
             Padding(padding: const EdgeInsets.only(top: 8), child: Text(notes)),
         ],
       ),
+    );
+  }
+}
+
+Color _stateColor(Object? state) => switch (state) {
+  'agendado' => const Color(0xff5266c9),
+  'en_atencion' => const Color(0xff007d79),
+  'listo' => const Color(0xff8743bf),
+  'entregado' => const Color(0xff48744b),
+  'cancelado' => const Color(0xffa34353),
+  _ => const Color(0xff596677),
+};
+
+class AppointmentTimelineEntry extends StatelessWidget {
+  const AppointmentTimelineEntry({
+    super.key,
+    required this.appointment,
+    required this.child,
+  });
+  final Map<String, dynamic> appointment;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final date = DateTime.parse(appointment['starts_at'] as String).toLocal();
+    final theme = Theme.of(context);
+    final accent = readableOn(
+      _stateColor(appointment['state']),
+      theme.scaffoldBackgroundColor,
+    );
+    final time =
+        '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    return Stack(
+      children: [
+        Positioned(
+          top: 0,
+          bottom: 0,
+          left: 6,
+          child: Container(width: 2, color: theme.colorScheme.outlineVariant),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                AccentGlow(
+                  color: accent,
+                  radius: 8,
+                  child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        time,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        VetFormat.date(date),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 8, 0, 16),
+              child: child,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/accent_glow.dart';
 
 import 'dart:convert';
@@ -523,7 +524,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
       if (pdf == null || !mounted) return;
       final account = await DriveBackupAuthorization.chooseAccount();
       if (!mounted) return;
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showGlassDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Guardar copia en Drive'),

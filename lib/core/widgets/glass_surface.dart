@@ -87,7 +87,8 @@ class GlassSurface extends StatelessWidget {
 
 /// Rounded floating dock retaining the real NavigationBar and its semantics.
 class GlassDock extends StatelessWidget {
-  const GlassDock({super.key, required this.child});
+  const GlassDock({super.key, required this.child, this.raised = false});
+  final bool raised;
   final Widget child;
 
   @override
@@ -100,14 +101,71 @@ class GlassDock extends StatelessWidget {
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: GlassSurface(
-            radius: 40,
-            floating: true,
-            padding: EdgeInsets.zero,
-            child: child,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                top: raised ? 12 : 0,
+                child: const GlassSurface(
+                  radius: 40,
+                  floating: true,
+                  padding: EdgeInsets.zero,
+                  child: SizedBox.expand(),
+                ),
+              ),
+              child,
+            ],
           ),
         ),
       ),
     ),
+  );
+}
+
+/// Keep native dialog focus, dismissal, return values and accessibility.
+Future<T?> showGlassDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) {
+  final theme = Theme.of(context);
+  final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
+  final reduced = MediaQuery.disableAnimationsOf(context);
+  if (!neu || MediaQuery.highContrastOf(context)) {
+    return showDialog<T>(context: context, builder: builder);
+  }
+  final dark = theme.brightness == Brightness.dark;
+  return showDialog<T>(
+    context: context,
+    animationStyle: reduced ? AnimationStyle.noAnimation : null,
+    builder: (dialogContext) {
+      final animation = ModalRoute.of(dialogContext)!.animation!;
+      return AnimatedBuilder(
+        animation: animation,
+        child: DialogTheme(
+          data: theme.dialogTheme.copyWith(
+            backgroundColor: theme.colorScheme.surface.withValues(
+              alpha: dark ? .94 : .91,
+            ),
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(26),
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: dark ? .19 : .8),
+              ),
+            ),
+          ),
+          child: Builder(builder: builder),
+        ),
+        builder: (context, child) {
+          final blur = 8.0 * (reduced ? 1.0 : animation.value);
+          return ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+              child: child,
+            ),
+          );
+        },
+      );
+    },
   );
 }

@@ -1,3 +1,6 @@
+import '../../../core/widgets/interface_motion.dart';
+import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/accent_glow.dart';
 import 'package:flutter/material.dart';
 import '../domain/personal_profile.dart';
 import '../domain/personal_profile_repository.dart';
@@ -33,6 +36,7 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
   final _photo = TextEditingController();
   bool busy = false;
   String? message;
+  bool savedSuccessfully = false;
 
   @override
   void initState() {
@@ -74,7 +78,10 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
       helpText: 'Fecha de cumpleaños',
     );
     if (picked != null && mounted) {
-      setState(() => profile = profile.copy(birthday: picked));
+      setState(() {
+        savedSuccessfully = false;
+        profile = profile.copy(birthday: picked);
+      });
     }
   }
 
@@ -83,6 +90,7 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
     setState(() {
       busy = true;
       message = null;
+      savedSuccessfully = false;
     });
     final next = profile.copy(
       displayName: _name.text.trim(),
@@ -98,7 +106,7 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
       setState(() {
         profile = saved;
         _fill();
-        message = 'Perfil guardado.';
+        savedSuccessfully = true;
       });
     } catch (_) {
       if (mounted) {
@@ -120,6 +128,9 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
     TextInputType? keyboard,
   }) => TextFormField(
     controller: controller,
+    onChanged: (_) {
+      if (savedSuccessfully) setState(() => savedSuccessfully = false);
+    },
     enabled: !busy,
     maxLines: maxLines,
     keyboardType: keyboard,
@@ -129,9 +140,16 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
   Widget _visibility(String label, bool value, ValueChanged<bool> onChanged) =>
       CheckboxListTile(
         contentPadding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        tileColor: value
+            ? Theme.of(context).colorScheme.primary.withValues(alpha: .08)
+            : null,
         value: value,
         title: Text('Mostrar $label al equipo'),
-        onChanged: busy ? null : (next) => onChanged(next == true),
+        onChanged: busy ? null : (next) {
+          savedSuccessfully = false;
+          onChanged(next == true);
+        },
       );
 
   @override
@@ -160,11 +178,29 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Datos personales', style: theme.textTheme.titleLarge),
-                const SizedBox(height: 4),
-                Text(
-                  'Alergias y tipo de sangre están ocultos salvo que los marques. La foto se muestra al equipo por defecto.',
-                  style: theme.textTheme.bodySmall,
+                GlassSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const AccentIcon(Icons.privacy_tip_outlined),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Datos personales',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Alergias y tipo de sangre están ocultos salvo que los marques. La foto se muestra al equipo por defecto.',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 _field(_name, 'Nombre y apellidos', VetIcons.userCircle),
@@ -229,7 +265,13 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
                   profile.showPhoto,
                   (v) => setState(() => profile = profile.copy(showPhoto: v)),
                 ),
-                if (message != null) ...[
+                if (savedSuccessfully) ...[
+                  const SizedBox(height: 12),
+                  IconTheme.merge(
+                    data: IconThemeData(color: theme.colorScheme.primary),
+                    child: const SaveConfirmation('Perfil guardado.'),
+                  ),
+                ] else if (message != null) ...[
                   const SizedBox(height: 12),
                   Text(
                     message!,
@@ -290,28 +332,30 @@ class PersonalProfileViewScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 26,
-                      backgroundColor: theme.colorScheme.primaryContainer,
-                      backgroundImage: profile.photoUrl == null
-                          ? null
-                          : NetworkImage(profile.photoUrl!),
-                      child: profile.photoUrl == null
-                          ? const Icon(VetIcons.userCircle, size: 28)
-                          : null,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        profile.displayName.isEmpty
-                            ? 'Sin nombre'
-                            : profile.displayName,
-                        style: theme.textTheme.titleLarge,
+                GlassSurface(
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 26,
+                        backgroundColor: theme.colorScheme.primaryContainer,
+                        backgroundImage: profile.photoUrl == null
+                            ? null
+                            : NetworkImage(profile.photoUrl!),
+                        child: profile.photoUrl == null
+                            ? const Icon(VetIcons.userCircle, size: 28)
+                            : null,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          profile.displayName.isEmpty
+                              ? 'Sin nombre'
+                              : profile.displayName,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 if (rows.isEmpty)

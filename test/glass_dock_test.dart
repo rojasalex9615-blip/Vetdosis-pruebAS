@@ -85,7 +85,7 @@ void main() {
     });
   }
 
-  testWidgets('Pastel light plates are readable; dark colors are unchanged', (
+  testWidgets('Pastel claro y brillo interior oscuro conservan contraste', (
     tester,
   ) async {
     const accent = Color(0xFF28D7D1);
@@ -134,8 +134,15 @@ void main() {
             theme.colorScheme.surface,
           );
           expect(plateColor, original);
+          final glow = (plate.decoration! as BoxDecoration).gradient! as RadialGradient;
+          expect(glow.colors.last, original);
+          expect(glow.colors.first.computeLuminance(), greaterThan(original.computeLuminance()));
+          for (final color in glow.colors) {
+            expect(contrastRatio(glyph.color!, color), greaterThanOrEqualTo(3));
+          }
           expect(glyph.color, readableOn(vividAccent(accent), original));
         } else {
+          expect((plate.decoration! as BoxDecoration).gradient, isNull);
           expect(
             plateColor,
             Color.alphaBlend(
@@ -247,7 +254,13 @@ void main() {
                   (widget.decoration! as BoxDecoration).gradient != null,
             ),
           );
-          expect(tinted, neu ? findsOneWidget : findsNothing);
+          expect(tinted, neu && type == HomeSummary ? findsOneWidget : findsNothing);
+          if (type == HomeModuleGrid) {
+            final grid = find.byType(HomeModuleGrid);
+            final card = tester.widget<HomeSurface>(find.descendant(of: grid,matching:find.byType(HomeSurface)));
+            expect(card.accent,isNull);
+            expect(find.descendant(of:grid,matching:find.byType(VetIconBox)),findsOneWidget);
+          }
         }
         await tester.tap(find.text('Ventas'));
         await tester.ensureVisible(find.text('Agenda'));

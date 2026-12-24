@@ -36,6 +36,20 @@ Future<void> host(WidgetTester tester, Widget child) async {
 }
 
 void main() {
+  testWidgets('El menú identifica la sección activa al cerrar y abrir su grupo', (
+    tester,
+  ) async {
+    await host(tester, SectionMenu(currentPage: 'Ajustes', onNavigate: (_) {}));
+    expect(find.text('En uso · Ajustes'), findsOneWidget);
+    final group = find.text('Cuenta y ajustes');
+    await tester.ensureVisible(group);
+    await tester.tap(group);
+    await tester.pumpAndSettle();
+    final tile = find.widgetWithText(ListTile, 'Ajustes');
+    expect(tester.widget<ListTile>(tile).selected, isTrue);
+  });
+
+
   // El tema oscuro por omision (palette 0) mantiene legible su tinta sobre el
   // primario. No se fija el color: el primario sale de la semilla elegida en
   // Ajustes (ColorScheme.fromSeed), asi que el tono por omision es una

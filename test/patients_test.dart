@@ -358,7 +358,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Tutor reservado'), findsNothing);
     expect(find.text('Agregar consentimiento'), findsNothing);
-    // Brief alert and original chronological entry remain visible.
+    expect(find.textContaining('Sustancia ficticia'), findsOneWidget);
+    await tester.ensureVisible(find.text('Historial'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Historial'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Sustancia ficticia'), findsNWidgets(2));
     expect(find.text('Peso registrado: 1.5 kg'), findsOneWidget);
     expect(repo.writes, 0);
@@ -367,9 +371,7 @@ void main() {
   testWidgets('El expediente abre las analiticas y sin el modulo no', (
     tester,
   ) async {
-    // Pantalla alta a proposito: el boton vive al final del expediente y en
-    // 844 px de alto queda a 1594, fuera de cualquier toque.
-    tester.view.physicalSize = const Size(390, 2600);
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -381,6 +383,7 @@ void main() {
             body: ListView(
               children: [
                 PatientsScreen(
+                  key: ValueKey(conLaboratorio),
                   repository: FakePatients(),
                   member: membership(ClinicRole.mvz),
                   onOpenLab: conLaboratorio
@@ -402,7 +405,12 @@ void main() {
     await montar(conLaboratorio: false);
     expect(find.text('Analíticas de laboratorio'), findsNothing);
 
+    expect(find.text('Laboratorio'), findsNothing);
     await montar(conLaboratorio: true);
+    await tester.ensureVisible(find.text('Laboratorio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Laboratorio'));
+    await tester.pumpAndSettle();
     final boton = find.text('Analíticas de laboratorio');
     expect(boton, findsOneWidget);
     await tester.ensureVisible(boton);

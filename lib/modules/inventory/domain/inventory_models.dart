@@ -50,16 +50,26 @@ String stockQuantity(String text, {bool zero = false}) {
   return value;
 }
 
-String expiryLabel(Map<String, dynamic> lot) {
+enum LotExpiry { missing, expired, within30, within60, current }
+
+LotExpiry lotExpiry(Map<String, dynamic> lot) {
   final days = lot['days'];
-  if (lot['caducidad'] == null) return 'Sin caducidad capturada';
+  if (lot['caducidad'] == null) return LotExpiry.missing;
   if (lot['expired'] == true || days is int && days <= 0) {
-    return 'CADUCADO / bloqueo';
+    return LotExpiry.expired;
   }
-  if (days is int && days <= 30) return 'Caduca en $days días · alerta 30 días';
-  if (days is int && days <= 60) return 'Caduca en $days días · alerta 60 días';
-  return 'Vigente · ${lot['caducidad']}';
+  if (days is int && days <= 30) return LotExpiry.within30;
+  if (days is int && days <= 60) return LotExpiry.within60;
+  return LotExpiry.current;
 }
+
+String expiryLabel(Map<String, dynamic> lot) => switch (lotExpiry(lot)) {
+  LotExpiry.missing => 'Sin caducidad capturada',
+  LotExpiry.expired => 'CADUCADO / bloqueo',
+  LotExpiry.within30 => "Caduca en ${lot['days']} días · alerta 30 días",
+  LotExpiry.within60 => "Caduca en ${lot['days']} días · alerta 60 días",
+  LotExpiry.current => "Vigente · ${lot['caducidad']}",
+};
 
 String cutCsv(Map<String, dynamic> cut) {
   final totals = Map<String, dynamic>.from(cut['totals'] as Map);

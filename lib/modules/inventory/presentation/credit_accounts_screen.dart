@@ -1,3 +1,4 @@
+import 'cash_summary.dart';
 import 'package:flutter/material.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../patients/presentation/patient_view_model.dart'
@@ -209,13 +210,25 @@ class _CreditAccountsScreenState extends State<CreditAccountsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${row['debtor']} · ${row['sale_id']}'),
                   Text(
-                    'Venta neta: ${Money.parse('${row['account']['net_total']}').display} · Saldo: ${Money.parse('${row['account']['balance']}').display}',
+                    '${row['debtor']} · ${row['sale_id']}',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  Text(
-                    'Cobrado: ${Money.parse('${row['account']['paid']}').display} · Reembolsado: ${Money.parse('${row['account']['refunded']}').display}',
+                  const SizedBox(height: 8),
+                  CashSummary(
+                    icon: Icons.account_balance_wallet_outlined,
+                    warning:
+                        Money.parse('${row['account']['balance']}').cents >
+                        BigInt.zero,
+                    title:
+                        'Saldo: ${Money.parse('${row['account']['balance']}').display}',
+                    details: [
+                      'Venta neta: ${Money.parse('${row['account']['net_total']}').display}',
+                      'Cobrado: ${Money.parse('${row['account']['paid']}').display}',
+                      'Reembolsado: ${Money.parse('${row['account']['refunded']}').display}',
+                    ],
                   ),
+                  const SizedBox(height: 8),
                   for (final r in (row['returns'] as List? ?? []).cast<Map>())
                     Text(
                       'Devolución: ${Money.parse('${r['amount']}').display} · Dinero devuelto: ${Money.parse('${r['refund_amount']}').display} · Comisión ajustada: ${Money.parse('${r['commission_reduction']}').display} · ${r['reason']} · ${r['created_at']}',

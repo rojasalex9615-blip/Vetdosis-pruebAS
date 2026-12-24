@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_pastels.dart';
 import '../../aviculture/domain/rearing_project_repository.dart';
 import '../../aviculture/domain/rearing_project_backup.dart';
 import 'package:http/http.dart' as http;
@@ -1076,6 +1077,7 @@ class _BackupScreenState extends State<BackupScreen> {
                   ),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
                     FilledButton(
                       onPressed:
@@ -1108,7 +1110,8 @@ class _BackupScreenState extends State<BackupScreen> {
                             : null,
                         child: const Text('Guardar copia cifrada en Drive'),
                       ),
-                    TextButton(
+                    OutlinedButton(
+                      style: ActionPastel.mint.inTheme(context),
                       onPressed:
                           ack &&
                               !working &&
@@ -1121,7 +1124,12 @@ class _BackupScreenState extends State<BackupScreen> {
                       child: const Text('Tabla CSV'),
                     ),
                     for (final format in ['pdf', 'xlsx'])
-                      TextButton(
+                      OutlinedButton(
+                        style:
+                            (format == 'pdf'
+                                    ? ActionPastel.peach
+                                    : ActionPastel.lilac)
+                                .inTheme(context),
                         onPressed:
                             ack &&
                                 !working &&
