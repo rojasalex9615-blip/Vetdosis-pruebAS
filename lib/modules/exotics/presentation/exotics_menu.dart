@@ -240,8 +240,9 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       else
         for (final name in exoticSpecies)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 22),
             child: VetCard(
+              accent: ExoticSpeciesGlyphKind.forName(name)?.accent,
               padding: EdgeInsets.zero,
               child: InkWell(
                 onTap: () => setState(() {
@@ -276,11 +277,12 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
                           ],
                         ),
                       ),
-                      const Padding(
-                        padding: EdgeInsets.only(top: 14),
-                        child: Icon(
-                          VetIcons.chevronRight,
-                          color: VetColors.muted,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: VetIconBox(
+                          icon: VetIcons.chevronRight,
+                          accent: ExoticSpeciesGlyphKind.forName(name)?.accent ?? VetColors.brandSky,
+                          size: 31,
                         ),
                       ),
                     ],
@@ -312,7 +314,7 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       else
         for (final f in fichas)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 20),
             child: _FichaDeManejo(ficha: f),
           ),
       const SizedBox(height: 12),
@@ -615,8 +617,9 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
   Widget build(BuildContext context) {
     final f = widget.ficha;
     final textTheme = Theme.of(context).textTheme;
-    final (speciesIcon, accent) = _exoticVisual(f.taxon);
+    final (speciesIcon, taxonAccent) = _exoticVisual(f.taxon);
     final speciesGlyph = ExoticSpeciesGlyphKind.forName(f.especie);
+    final accent = speciesGlyph?.accent ?? taxonAccent;
     return VetCard(
       padding: EdgeInsets.zero,
       radius: 18,
@@ -721,7 +724,7 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                     color: VetColors.muted,
                   ),
                 ),
-                Text(valor, style: textTheme.bodySmall),
+                Text(valor, style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
               ],
             ),
           ),

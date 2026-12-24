@@ -1,7 +1,7 @@
 import '../../../core/widgets/species_icons.dart';
 import '../../../vet_ui/vet_components.dart';
 import 'package:flutter/material.dart';
-import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/contrast.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../domain/patient_models.dart';
 import '../../../vet_ui/vet_icons.dart';
@@ -49,16 +49,7 @@ class PatientCatalogTile extends StatelessWidget {
     final weight = lastWeightKg;
     final weightOn = lastWeightOn;
     final hasWeight = weight != null && weightOn != null;
-    final speciesAccent = switch (patientSearchText(patient.species)) {
-      'perro' || 'canino' || 'dog' => VetColors.brandAqua,
-      'gato' || 'felino' || 'cat' => VetColors.lilac,
-      'conejo' || 'rabbit' => VetColors.brandSky,
-      'ave' || 'bird' => VetColors.mint,
-      _ => VetColors.cyan,
-    };
     return VetCard(
-      accent: speciesAccent,
-      glassPanel: true,
       padding: EdgeInsets.zero,
       child: Column(
         children: [
@@ -111,6 +102,7 @@ class PatientCatalogTile extends StatelessWidget {
             ),
             trailing: Icon(
               selected ? VetIcons.checkCircle : VetIcons.chevronRight,
+              color: readableOn(VetColors.violet, theme.colorScheme.surface),
             ),
             onTap: onTap,
           ),
@@ -123,7 +115,11 @@ class PatientCatalogTile extends StatelessWidget {
 
 Widget _meta(BuildContext context, IconData icon, String text) => Row(
   children: [
-    Icon(icon, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
+    Icon(icon, size: 16, color: readableOn(switch (icon) {
+      VetIcons.scale => VetColors.brandSky,
+      VetIcons.calendar || VetIcons.calendarClock => VetColors.lilac,
+      _ => VetColors.mint,
+    }, Theme.of(context).colorScheme.surface)),
     const SizedBox(width: 6),
     Expanded(
       child: Text(
@@ -147,7 +143,7 @@ Widget _ownerMeta(BuildContext context, String ownerName) {
   return Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(VetIcons.userPaw, size: 16, color: theme.colorScheme.onSurfaceVariant),
+      Icon(VetIcons.userPaw, size: 16, color: readableOn(VetColors.pink, theme.colorScheme.surface)),
       const SizedBox(width: 6),
       Expanded(
         child: Wrap(
@@ -185,7 +181,7 @@ class PatientIdentity extends StatelessWidget {
     final age = patientAgeLabel(patient.birthDate);
     final weight = lastWeightKg;
     final weightOn = lastWeightOn;
-    return GlassSurface(
+    return VetCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

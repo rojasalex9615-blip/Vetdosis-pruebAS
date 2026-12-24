@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetdosis_pro/core/widgets/workspace_panel.dart';
 import 'package:vetdosis_pro/modules/welcome/presentation/guided_start_screen.dart';
-import 'package:vetdosis_pro/vet_ui/vet_components.dart';
 import 'package:vetdosis_pro/vet_ui/vet_theme.dart';
 
 void main() {
@@ -27,9 +26,22 @@ void main() {
         )),
       ));
       await tester.pumpAndSettle();
-      final cards = find.byWidgetPredicate((w) => w is VetCard && w.watermarkIcon != null);
-      expect(cards, findsNWidgets(guideSteps.length));
-      expect(tester.widgetList<VetCard>(cards).map((c) => c.accent).toSet().length, guideSteps.length);
+      final gradients = <String>{};
+      for (var i = 0; i < guideSteps.length; i++) {
+        final glyph = find.byKey(ValueKey('guide-masked-icon-$i'));
+        expect(glyph, findsOneWidget);
+        final clip = find.ancestor(of: glyph, matching: find.byType(ClipRRect)).first;
+        final bounds = tester.getRect(glyph);
+        final visible = bounds.intersect(tester.getRect(clip));
+        expect(visible.width / bounds.width, inInclusiveRange(.45, .55));
+        final ink = find.ancestor(of: glyph, matching: find.byWidgetPredicate(
+          (w) => w is Ink && w.decoration is BoxDecoration &&
+                  (w.decoration as BoxDecoration).gradient != null,
+        )).first;
+        final gradient = (tester.widget<Ink>(ink).decoration as BoxDecoration).gradient as LinearGradient;
+        gradients.add(gradient.colors.toString());
+      }
+      expect(gradients.length, guideSteps.length);
       final first = find.byType(CheckboxListTile).first;
       await tester.ensureVisible(first);
       await tester.tap(first);

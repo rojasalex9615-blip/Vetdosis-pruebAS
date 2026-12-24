@@ -1521,18 +1521,15 @@ class CoreShell extends StatelessWidget {
 
   Widget bottomNavigation(BuildContext context) {
     final shortcut = _calculationActionButton(context);
-    final dockSettings = shortcut != null && _neu(context) && allowed('Ajustes');
+    final directAi = shortcut == null && showsAiAction && auth?.offline != true;
+    final fallback = allowed('Ajustes') ? ('Ajustes', VetIcons.sliders)
+        : ('Información de la app', VetIcons.info);
     final destinations = <(String, IconData)>[
       ('Inicio', VetIcons.home),
       if (allowed('Agenda')) ('Agenda', VetIcons.calendar),
       if (allowed('Pacientes')) ('Pacientes', VetIcons.paw),
       if (shortcut == null && allowed('Cálculos')) ('Cálculos', VetIcons.mathOps),
-      if (shortcut == null && showsAiAction)
-        ('Asistente IA', VetIcons.sparkles)
-      else if (dockSettings)
-        ('Ajustes', VetIcons.sliders)
-      else
-        ('Más', VetIcons.grid),
+      if (directAi) ('Asistente IA', VetIcons.sparkles) else fallback,
     ];
     if (shortcut != null) {
       // Keep both sides balanced when only one clinical destination is visible.
@@ -1557,10 +1554,6 @@ class CoreShell extends StatelessWidget {
       _ => model.screen,
     };
     final selected = destinations.indexWhere((entry) => entry.$1 == page);
-    // Keep the actual section highlighted even when it lives in the drawer.
-    if (selected < 0 && !dockSettings) {
-      destinations[destinations.length - 1] = ('Más', VetIcons.grid);
-    }
     final neu = _neu(context);
     final compact =
         _compactHeader(context) ||
@@ -1571,14 +1564,14 @@ class CoreShell extends StatelessWidget {
     final bar = NavigationBar(
       animationDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : null,
       height: neu ? (raised ? 72 : (compact ? 60 : 72)) : null,
-      indicatorColor: dockSettings && selected < 0 ? Colors.transparent : soft ? const Color(0x3500bdb4) : neu ? Theme.of(context).colorScheme.primary : null,
+      indicatorColor: selected < 0 ? Colors.transparent : soft ? const Color(0x3500bdb4) : neu ? Theme.of(context).colorScheme.primary : null,
       backgroundColor: neu ? Colors.transparent : null,
       surfaceTintColor: neu ? Colors.transparent : null,
       elevation: neu ? 0 : null,
       labelBehavior: compact
           ? NavigationDestinationLabelBehavior.alwaysHide
           : NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: selected >= 0 ? selected : dockSettings ? 0 : destinations.length - 1,
+      selectedIndex: selected >= 0 ? selected : destinations.length - 1,
       onDestinationSelected: (index) {
         final route = destinations[index].$1;
         if (route == 'Mi cuenta') {
@@ -1597,19 +1590,19 @@ class CoreShell extends StatelessWidget {
             icon: Icon(entry.$2),
             selectedIcon: Icon(
               entry.$2,
-              color: dockSettings && selected < 0 ? Theme.of(context).colorScheme.onSurfaceVariant : soft ? const Color(0xff006562) : neu ? Theme.of(context).colorScheme.onPrimary : null,
+              color: selected < 0 ? Theme.of(context).colorScheme.onSurfaceVariant : soft ? const Color(0xff006562) : neu ? Theme.of(context).colorScheme.onPrimary : null,
             ),
             // «Asistente IA» no cabe en el hueco de 72 px de un telefono y
             // se recortaba contra el borde de la pantalla. El destino es el
             // mismo; solo cambia la etiqueta visible, y el tooltip conserva
             // el nombre completo para lectores de pantalla.
-            label: entry.$1 == 'Asistente IA' ? 'Asistente' : entry.$1,
+            label: entry.$1 == 'Asistente IA' ? 'Asistente' : entry.$1 == 'Información de la app' ? 'Info' : entry.$1,
             tooltip: entry.$1 == 'Asistente IA' ? 'Asistente IA' : null,
           ),
       ],
     );
     return neu
-        ? GlassDock(raised: raised, child: dockSettings && selected < 0 ? bar : DockSelection(bar: bar))
+        ? GlassDock(raised: raised, child: selected < 0 ? bar : DockSelection(bar: bar))
         : SafeArea(top: false, child: bar);
   }
 
@@ -3462,7 +3455,6 @@ class CoreShell extends StatelessWidget {
       ],
       VetCard(
         accent: VetColors.lilac,
-        glassPanel: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -3572,7 +3564,6 @@ class CoreShell extends StatelessWidget {
       const SizedBox(height: 16),
       VetCard(
         accent: VetColors.mint,
-        glassPanel: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -3657,8 +3648,6 @@ class CoreShell extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       VetCard(
-        accent: VetColors.brandSky,
-        glassPanel: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -3755,8 +3744,6 @@ class CoreShell extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       VetCard(
-        accent: VetColors.violet,
-        glassPanel: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
