@@ -307,8 +307,9 @@ class _GuideStepCard extends StatelessWidget {
     // Reserve a fixed proportion of the phone-width card for the visible
     // half of the glyph. Long descriptions cannot grow the icon without bound.
     final compact = MediaQuery.sizeOf(context).width < 365;
-    final glyphSize = compact ? 140.0 : 162.0;
-    final textInset = compact ? 86.0 : 98.0;
+    final enlargedText = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final glyphSize = enlargedText ? 98.0 : (compact ? 140.0 : 162.0);
+    final textInset = enlargedText ? 84.0 : (compact ? 116.0 : 134.0);
     return VetCard(
       padding: EdgeInsets.zero,
       child: ClipRRect(
@@ -333,14 +334,19 @@ class _GuideStepCard extends StatelessWidget {
                           clipBehavior: Clip.hardEdge,
                           children: [
                             Positioned(
-                              left: -size * .49,
+                              left: -size * .28,
                               top: (constraints.maxHeight - size) / 2,
-                              child: Icon(
-                                _stepIcon(index),
+                              child: SizedBox.square(
                                 key: ValueKey('guide-masked-icon-$index'),
-                                size: size,
-                                color: _stepAccent(index).withValues(
-                                  alpha: dark ? .48 : .58),
+                                dimension: size,
+                                child: Transform.rotate(
+                                  angle: .07,
+                                  child: Icon(
+                                    _stepIcon(index),
+                                    size: size,
+                                    color: _stepAccent(index).withValues(alpha: dark ? .48 : .58),
+                                  ),
+                                ),
                               ),
                             ),
                           ],

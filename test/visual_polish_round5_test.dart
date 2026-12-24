@@ -36,7 +36,7 @@ void main() {
     final glyphRect = t.getRect(glyph);
     final clipRect = t.getRect(cardClip);
     final visible = glyphRect.intersect(clipRect);
-    expect(visible.width / glyphRect.width, inInclusiveRange(.45, .55));
+    expect(visible.width / glyphRect.width, inInclusiveRange(.65, .80));
     expect(glyphRect.width, inInclusiveRange(140, 170));
     expect(glyphRect.right, lessThan(t.getRect(title).left));
     await t.tap(find.byType(CheckboxListTile).first);
