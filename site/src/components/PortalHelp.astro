@@ -1,0 +1,20 @@
+---
+const {lang="es"}=Astro.props;
+const t=(es:string,en:string)=>lang==='en'?en:es;
+const questions=[
+ [t("¿Puedo entrar desde el teléfono?","Can I use my phone?"),t("Sí. Abre la app en el navegador o instala la APK verificada en Android. Usa la guía de instalación si necesitas ayuda.","Yes. Open the app in your browser or install the verified Android APK. See the installation guide if needed.")],
+ [t("¿Puedo usar expedientes reales?","Can I use real patient records?"),t("En la beta usa exclusivamente datos ficticios. Las referencias y los cálculos requieren revisión veterinaria.","During beta testing, use fictional data only. References and calculations require veterinary review.")],
+ [t("¿Crear una cuenta me cobra?","Will creating an account charge me?"),t("No. Crear una cuenta no contrata un plan ni genera un cargo. Los planes son informativos en esta web de prueba.","No. Creating an account neither activates a plan nor incurs charges. Plans are for information on this test website.")],
+ [t("¿Por qué no encuentro una herramienta?","Why can't I find a tool?"),t("Revisa la clínica activa, tu área y los permisos. Algunas funciones permanecen en evaluación técnica o clínica.","Check the active clinic, practice area and permissions. Some features are still under technical or clinical evaluation.")],
+ [t("¿Cómo confirmo mi cuenta?","How do I confirm my account?"),t("Revisa el correo que utilizaste para registrarte y sigue el enlace de confirmación. Si no aparece, revisa correo no deseado o contacta soporte.","Check the email address used to register and follow the confirmation link. If it is missing, check spam or contact support.")]
+];
+---
+<section class="portal-help section" id="ayuda" aria-labelledby="help-title">
+  <p class="eyebrow">{t("CENTRO DE AYUDA","HELP CENTER")}</p>
+  <h2 id="help-title">{t("Dudas frecuentes.","Common questions.")}</h2>
+  <div class="faq-list">{questions.map(([q,a])=><details><summary>{q}</summary><p>{a}</p></details>)}</div>
+  <div class="help-links">
+    <a class="button" href={lang==='en'?'/en/#instalar':'/#instalar'}>{t("Guía de instalación","Installation guide")}</a>
+    <a class="quiet-link" href="mailto:provetdosis@gmail.com">{t("Contactar soporte","Contact support")}</a>
+  </div>
+</section>

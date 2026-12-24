@@ -1,0 +1,11 @@
+// Public, static routes. Do not add to the RUM allowlist without its privacy tests.
+export const marketingRoutes = Object.freeze({
+  home: {es:'/',en:'/en/'}, map:{es:'/mapa/',en:'/en/mapa/'},
+  features:{es:'/herramientas/',en:'/en/features/'},
+  plans:{es:'/planes/',en:'/en/plans/'},
+  help:{es:'/ayuda/',en:'/en/help/'},
+  demo:{es:'/demo/',en:'/en/demo/'}
+});
+export function marketingPath(page, lang) {
+  return (marketingRoutes[page] ?? marketingRoutes.home)[lang === 'en' ? 'en' : 'es'];
+}

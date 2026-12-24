@@ -4,7 +4,7 @@ import { campaignSlugs, cleanPublicAnalyticsUrl, mayLoadPublicAnalytics, PUBLIC_
 
 assert.equal(campaignSlugs.length, 7);
 assert.equal(new Set(campaignSlugs).size, campaignSlugs.length);
-for (const path of ['/', '/en/', '/mapa/', '/en/mapa/', ...campaignSlugs.map(s=>'/campana/'+s+'/')]) {
+for (const path of ['/', '/en/', '/mapa/', '/en/mapa/', '/herramientas/', '/planes/', '/ayuda/', '/demo/', '/en/features/', '/en/plans/', '/en/help/', '/en/demo/', ...campaignSlugs.map(s=>'/campana/'+s+'/')]) {
   const base = origin + path;
   assert.equal(mayLoadPublicAnalytics(base, null, false), true);
   const noisy = base + '?fbclid=synthetic&utm_source=facebook&utm_campaign=synthetic';
@@ -16,7 +16,7 @@ for (const path of ['/', '/en/', '/mapa/', '/en/mapa/', ...campaignSlugs.map(s=>
   assert.equal(cleanPublicAnalyticsUrl(base, '1', false), null);
   assert.equal(cleanPublicAnalyticsUrl(base, null, true), null);
 }
-for(const url of [origin+'/app/', origin+'/bienvenida/registro/', origin+'/en/welcome/review/', origin+'/campana/unknown/', 'https://preview.vetdosis-pro.pages.dev/']) assert.equal(cleanPublicAnalyticsUrl(url,null,false),null,url);
+for(const url of [origin+'/app/', origin+'/bienvenida/registro/', origin+'/en/welcome/review/', origin+'/campana/unknown/', origin+'/demo/patient/', origin+'/en/plans/checkout/', 'https://preview.vetdosis-pro.pages.dev/']) assert.equal(cleanPublicAnalyticsUrl(url,null,false),null,url);
 if (existsSync(new URL('../dist/index.html',import.meta.url))) for (const slug of campaignSlugs) {
   const html = readFileSync(new URL('../dist/campana/'+slug+'/index.html',import.meta.url),'utf8');
   assert.ok(html.includes('name="robots" content="noindex, follow"'),slug);

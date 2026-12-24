@@ -3,6 +3,11 @@ import { getImage } from "astro:assets";
 import huella from "../brand/huella.png";
 const favicon = await getImage({src:huella,width:96,format:"png"});
 import "../styles/global.css";
+import "../styles/liquid-portal.css";
+import { marketingPath } from "../marketing-routes.mjs";
+import LiquidIntro from "./LiquidIntro.astro";
+import PortalDemo from "./PortalDemo.astro";
+import PortalHelp from "./PortalHelp.astro";
 import Tour from './Tour.astro';
 import Platforms from "./Platforms.astro";
 import SiteHeader from "./SiteHeader.astro";
@@ -10,7 +15,17 @@ import SiteFooter from "./SiteFooter.astro";
 import PublicAnalytics from "./PublicAnalytics.astro";
 import Commercial from "./Commercial.astro";
 
-const { lang = "es", campaign = false } = Astro.props;
+const { lang = "es", campaign = false, view = "home" } = Astro.props;
+const home = view === "home";
+const labels = {
+  home: {es:"Tu espacio veterinario",en:"Your veterinary workspace"},
+  features: {es:"Explora las herramientas",en:"Explore the tools"},
+  plans: {es:"Planes y precios",en:"Plans and prices"},
+  help: {es:"Centro de ayuda",en:"Help center"},
+  demo: {es:"Recorrido interactivo",en:"Interactive tour"}
+};
+const pageTitle = labels[view as keyof typeof labels][lang === "en" ? "en" : "es"];
+const esPath=marketingPath(view,'es'), enPath=marketingPath(view,'en');
 const t = (es: string, en: string) => lang === "en" ? en : es;
 const modules = [
   ["01", t("Expediente clínico", "Clinical records"), t("Pacientes, antecedentes y seguimiento en un solo lugar.", "Patients, medical history and follow-up in one place."), "⌕"],
@@ -45,27 +60,43 @@ const comingSoon = [
     {campaign && <link rel="canonical" href="https://vetdosis-pro.pages.dev/" />}
     <meta name="theme-color" content="#f7f5fb" />
     <meta name="description" content={t("VetDosis Pro: herramientas digitales para organizar la práctica veterinaria.", "VetDosis Pro: digital tools for organizing veterinary practice.")} />
-    <title>{t("VetDosis Pro — Tu espacio veterinario", "VetDosis Pro — Your veterinary workspace")}</title>
-    <link rel="alternate" hreflang="es-MX" href="https://vetdosis-pro.pages.dev/" />
-    <link rel="alternate" hreflang="en" href="https://vetdosis-pro.pages.dev/en/" />
-    <link rel="alternate" hreflang="x-default" href="https://vetdosis-pro.pages.dev/" />
+    <title>VetDosis Pro — {pageTitle}</title>
+    <link rel="alternate" hreflang="es-MX" href={"https://vetdosis-pro.pages.dev"+esPath} />
+    <link rel="alternate" hreflang="en" href={"https://vetdosis-pro.pages.dev"+enPath} />
+    <link rel="alternate" hreflang="x-default" href={"https://vetdosis-pro.pages.dev"+esPath} />
     <link rel="icon" href={favicon.src} type="image/png" />
   </head>
-  <body>
+  <body class="liquid-portal" data-theme="light" data-view={view}>
+    <script is:inline>
+      try { const saved=localStorage.getItem('vetdosis-marketing-theme'); if(saved==='dark'||(!saved&&matchMedia('(prefers-color-scheme: dark)').matches)) document.body.dataset.theme='dark'; } catch {}
+    </script>
     <script>
       import { legacyCheckoutPath } from "../continuation.mjs";
       // Old Stripe sessions still return to the landing page. Do not
       // redirect auth callback fragments or carry untrusted parameters.
-      if (!window.location.hash) {
+      if (document.body.dataset.view === "home" && !window.location.hash) {
         const lang = document.documentElement.lang === "en" ? "en" : "es";
         const next = legacyCheckoutPath(window.location.search, lang);
         if (next) window.location.replace(next);
       }
     </script>
-    <SiteHeader lang={lang} />
-
-    <main>
-      <section class="hero">
+    <a class="skip-content" href="#main-content">{t("Saltar al contenido","Skip to content")}</a>
+    <SiteHeader lang={lang} page={view} />
+    <script>
+      const toggle=document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+      if(toggle){
+        const sync=()=>toggle.setAttribute("aria-pressed",String(document.body.dataset.theme==="dark"));
+        toggle.hidden=false;sync();
+        toggle.addEventListener("click",()=>{
+          document.body.dataset.theme=document.body.dataset.theme==="dark"?"light":"dark";
+          try {localStorage.setItem("vetdosis-marketing-theme",document.body.dataset.theme);}catch{}
+          sync();
+        });
+      }
+    </script>
+    <main id="main-content">
+      {!home && <div class="subpage-intro"><p class="eyebrow">VETDOSIS PRO · BETA</p><h1>{pageTitle}.</h1><p>{t("Consulta los módulos, accede a la beta y revisa la información según tus permisos. Usa solo datos ficticios.","Explore modules, access the beta and review information according to your permissions. Use fictional data only.")}</p><a class="quiet-link" href={marketingPath('home',lang)}>{t("← Volver al inicio","← Back to home")}</a></div>}
+      {home && <section class="hero">
         <div class="hero-copy">
           <p class="eyebrow">{t("TECNOLOGÍA PENSADA PARA MEDICINA VETERINARIA", "TECHNOLOGY DESIGNED FOR VETERINARY MEDICINE")}</p>
           <h1>{t("Tu espacio veterinario.", "Your veterinary workspace.")}<br /><em>{t("Web y Android.", "Web and Android.")}</em></h1>
@@ -77,28 +108,43 @@ const comingSoon = [
         <div class="phones" aria-label={t("Capturas de VetDosis con datos ficticios", "VetDosis screenshots with fictional data (Spanish interface)")}>
           <img src="/capturas/inicio.png" alt={t("Inicio de VetDosis con selección de área de trabajo", "VetDosis home screen with work area selection (Spanish interface)")} width="390" height="1050" />
           <img src="/capturas/rapida.png" alt={t("Dosis rápida con un fármaco ficticio y distintas pautas", "Quick dose with a fictional drug and different dosing references (Spanish interface)")} width="360" height="800" />
+          <LiquidIntro lang={lang}/>
         </div>
-      </section>
+      </section>}
 
-      <section class="strip"><span>{t("UN ENTORNO PARA EL DÍA A DÍA", "A WORKSPACE FOR EVERYDAY PRACTICE")}</span><b>{t("Atención　·　Seguimiento　·　Organización　·　Consulta", "Care · Follow-up · Organization · Reference")}</b></section>
+      {home && <section class="strip"><span>{t("UN ENTORNO PARA EL DÍA A DÍA", "A WORKSPACE FOR EVERYDAY PRACTICE")}</span><b>{t("Atención　·　Seguimiento　·　Organización　·　Consulta", "Care · Follow-up · Organization · Reference")}</b></section>}
 
-      <Commercial lang={lang} />
-      <Platforms lang={lang} />
-      <Tour lang={lang} />
+      {home && <Commercial lang={lang} />}
+      {(home || view === "demo") && <PortalDemo lang={lang}/>}
+      {(home || view === "help") && <Platforms lang={lang} />}
+      {(home || view === "help") && <Tour lang={lang} />}
 
-      <section class="section" id="herramientas">
+      {(home || view === "features") && <section class="section" id="herramientas">
         <div class="section-heading"><div><p class="eyebrow">{t("UN MISMO ESPACIO, DISTINTAS TAREAS", "ONE WORKSPACE, DIFFERENT TASKS")}</p><h2>{t("Todo empieza con", "It all starts with")}<br /><em>{t("una mejor organización.", "better organization.")}</em></h2></div><p>{t("VetDosis Pro reúne herramientas que ayudan a dar estructura a distintos momentos de la práctica veterinaria.", "VetDosis Pro brings together tools that help structure different aspects of veterinary practice.")}</p></div>
-        <div class="grid">{modules.map(([n, title, text, sym]) => <article class="module"><div class="module-top"><span>{n}</span><span>VETDOSIS PRO</span></div><div class="symbol">{sym}</div><h3>{title}</h3><p>{text}</p><span class="arrow">↗</span></article>)}</div>
+        <div class="filter-list" data-filter-tools hidden role="group" aria-label={t("Filtrar herramientas","Filter tools")}>
+          {[["all",t("Todas","All")],["clinical",t("Clínicas","Clinical")],["management",t("Gestión","Management")],["review",t("En revisión","Under review")]].map(([key,label])=><button data-category={key} type="button" aria-pressed={key==="all"?"true":"false"}>{label}</button>)}
+        </div>
+        <div class="grid">{modules.map(([n, title, text, sym]) => {
+          const group = ["10","12"].includes(n) ? "review" : ["05","06","08","09","11"].includes(n) ? "management" : "clinical";
+          return <article class="module" data-tool-group={group}><div class="module-top"><span>{n}</span><span>VETDOSIS PRO</span></div><div class="symbol">{sym}</div><h3>{title}</h3>{group==="review" && <span class="status">{t("En revisión técnica","Under technical review")}</span>}<p>{text}</p></article>;
+        })}</div>
         <p class="footnote">{t("Algunas herramientas dependen del plan que elijas.", "Some tools depend on the plan you choose.")}</p>
-      </section>
+      </section>}
+      <script>
+        const filters=document.querySelector<HTMLElement>("[data-filter-tools]");
+        if(filters){filters.hidden=false;for(const button of filters.querySelectorAll<HTMLButtonElement>("button[data-category]")) button.addEventListener("click",()=>{
+          for(const b of filters.querySelectorAll<HTMLButtonElement>("button")) b.setAttribute("aria-pressed",String(b===button));
+          for(const item of document.querySelectorAll<HTMLElement>("[data-tool-group]")) item.hidden=button.dataset.category!=="all" && item.dataset.toolGroup!==button.dataset.category;
+        });}
+      </script>
 
-      <section class="statement"><span>“</span><p>{t("La tecnología debe hacer más claro el trabajo, ", "Technology should make work clearer, ")}<em>{t("no complicarlo.", "not more complicated.")}</em></p><small>{t("VETDOSIS PRO · PROPÓSITO", "VETDOSIS PRO · PURPOSE")}</small></section>
+      {home && <section class="statement"><span>“</span><p>{t("La tecnología debe hacer más claro el trabajo, ", "Technology should make work clearer, ")}<em>{t("no complicarlo.", "not more complicated.")}</em></p><small>{t("VETDOSIS PRO · PROPÓSITO", "VETDOSIS PRO · PURPOSE")}</small></section>}
 
-      <section class="section plans" id="planes">
+      {(home || view === "plans") && <section class="section plans" id="planes">
         <div class="plans-head">
-          <p class="eyebrow">{t("PRECIOS EN PESOS MEXICANOS", "PRICES IN MEXICAN PESOS")}</p>
+          <p class="eyebrow">{t("PRECIOS DE REFERENCIA EN PESOS MEXICANOS", "REFERENCE PRICES IN MEXICAN PESOS")}</p>
           <h2>{t("Planes claros,", "Clear plans,")}<br /><em>{t("sin sorpresas.", "no surprises.")}</em></h2>
-          <p class="muted">{t("Precios de lanzamiento para los primeros 100 suscritos.", "Launch prices for the first 100 subscribers.")}</p>
+          <p class="muted">{t("Precios de referencia del esquema de lanzamiento para los primeros 100 suscritos. No hay contratación ni cobros activos en esta web de prueba.", "Reference launch pricing for the first 100 subscribers. No active subscription purchase or charges on this test website.")}</p>
         </div>
         <div class="plan-cards">
           <article class="plan-card">
@@ -147,7 +193,7 @@ const comingSoon = [
               <li>{t("Equipo con roles e invitaciones", "Team roles and invitations")}</li>
               <li>{t("Panel de clínica completo", "Full clinic dashboard")}</li>
               <li>{t("Estadísticas avanzadas", "Advanced statistics")}</li>
-              <li>{t("Asistente de IA", "AI assistant")}</li>
+              <li>{t("Asistente de IA · en revisión técnica", "AI assistant · under technical review")}</li>
             </ul>
             <a class="button" href={lang === "en" ? "/app/?acceso=registro&lang=en" : "/app/?acceso=registro"}>{t("Crear cuenta de prueba →", "Create trial account →")}</a>
           </article>
@@ -166,14 +212,16 @@ const comingSoon = [
             <a class="button" href="mailto:provetdosis@gmail.com?subject=Av%C3%ADsame%20cuando%20est%C3%A9%20listo%20VetDosis%20Pro%20-%20Plan%20Hospital">{t("Quiero que me avisen →", "Notify me →")}</a>
           </article>
         </div>
-        <p class="footnote">{t("Precios en pesos mexicanos. El anual equivale a diez mensualidades: dos meses de ahorro (16.7% frente a doce pagos mensuales). El precio de lanzamiento se mantiene mientras tu suscripción siga activa. La prueba gratis dura 30 días. Crear tu cuenta no contrata un plan ni genera cargos.", "Prices in Mexican pesos. The annual plan costs the equivalent of ten monthly payments, saving two months (16.7% compared with twelve monthly payments). The launch price remains in effect while your subscription is active. The free trial lasts 30 days. Creating an account does not subscribe you to a plan or incur charges.")}</p>
-      </section>
+        {view === "plans" && <div class="compare-wrap"><h3>{t("Compara los límites de referencia","Compare reference limits")}</h3><div class="compare-grid">{[[t("Individual","Individual"),t("1 a elegir","1 of your choice"),"500","1 GB"],[t("Individual Completo","Individual Plus"),"3","5,000","2 GB"],[t("Clínica","Clinic"),t("Equipo y roles","Team and roles"),t("Conforme a permisos y plan","According to plan and permissions"),t("Conforme a plan","According to plan")]].map(([title,areas,patients,storage])=><article><h4>{title}</h4><dl><dt>{t("Áreas o equipo","Areas or team")}</dt><dd>{areas}</dd><dt>{t("Pacientes","Patients")}</dt><dd>{patients}</dd><dt>{t("Archivos","Files")}</dt><dd>{storage}</dd></dl></article>)}</div></div>}
+        <p class="footnote">{t("Precios en pesos mexicanos. El anual equivale a diez mensualidades: dos meses de ahorro (16.7% frente a doce pagos mensuales). El esquema de lanzamiento y la prueba anunciada de 30 días son de referencia; confirma condiciones y disponibilidad antes de contratar. Crear tu cuenta no contrata un plan ni genera cargos.", "Prices in Mexican pesos. The annual plan costs the equivalent of ten monthly payments, saving two months (16.7% compared with twelve monthly payments). The launch scheme and advertised 30-day trial are for reference; confirm conditions and availability before subscribing. Creating an account does not subscribe you to a plan or incur charges.")}</p>
+      </section>}
 
-      <section class="section" id="proximamente">
+      {(home || view === "features") && <section class="section" id="proximamente">
         <div class="section-heading"><div><p class="eyebrow">{t("PRÓXIMAMENTE", "COMING SOON")}</p><h2>{t("Lo que viene", "What's next")}<br /><em>{t("en VetDosis Pro.", "for VetDosis Pro.")}</em></h2></div><p>{t("Esto es lo que estamos preparando para las próximas versiones.", "Here is what we are preparing for future versions.")}</p></div>
         <div class="grid">{comingSoon.map(([sym, title, text]) => <article class="module"><div class="symbol">{sym}</div><h3>{title}</h3><p>{text}</p></article>)}</div>
-      </section>
+      </section>}
 
+      {(home || view === "help" || view === "plans") && <PortalHelp lang={lang}/>}
       <section class="closing" id="acceso">
         <p class="eyebrow">VETDOSIS PRO · BETA</p>
         <h2>{t("Explora VetDosis ", "Explore VetDosis ")}<em>{t("desde tu navegador.", "in your browser.")}</em></h2>

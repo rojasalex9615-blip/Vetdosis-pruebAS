@@ -3,6 +3,15 @@ const { lang = "es" } = Astro.props;
 const t = (es: string, en: string) => lang === "en" ? en : es;
 ---
 <section class="commercial" id="comercial" aria-labelledby="commercial-title">
+  <!-- Actual SVG mask: the plus is transparent pigment absence, not a white overlay. -->
+  <svg class="pigment" viewBox="0 0 1000 680" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="pigment-gradient" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#b7e5e8"/><stop offset=".52" stop-color="#a7bde2"/><stop offset="1" stop-color="#d4c3ef"/></linearGradient>
+      <mask id="pigment-negative"><rect width="1000" height="680" fill="white"/><path d="M158 398h48v-48h35v48h48v35h-48v48h-35v-48h-48Z" fill="black"/></mask>
+    </defs>
+    <path d="M0 0H1000V525c-87 48-150 25-214 45s-135 94-240 64c-84-24-94-106-172-97-72 8-71 90-155 82-68-7-81-90-126-102-44-11-72 15-93-18Z" fill="url(#pigment-gradient)" mask="url(#pigment-negative)"/>
+    <ellipse cx="155" cy="615" rx="10" ry="17" fill="#a4c9e1"/><ellipse cx="320" cy="663" rx="7" ry="11" fill="#b2bce6"/>
+  </svg>
   <div class="commercial-copy">
     <h2 id="commercial-title">VetDosis Pro <em>{t("en acción.", "in action.")}</em></h2>
     <p>{t("Conoce en 46 segundos cómo se organiza la agenda, se consultan los recordatorios y se accede a las herramientas de cálculo.", "See in 46 seconds how to manage appointments, check reminders and access calculation tools.")}</p>
@@ -17,7 +26,12 @@ const t = (es: string, en: string) => lang === "en" ? en : es;
   </figure>
 </section>
 <style>
-  .commercial {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:center;gap:clamp(28px,7vw,96px);padding:clamp(40px,6vw,90px) 9vw;background:radial-gradient(ellipse at 90% 20%,#e2d8f6 0%,transparent 52%),radial-gradient(ellipse at 0% 100%,#c5f0ec 0%,transparent 46%),#f6f7fc}
+  .commercial {position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:center;gap:clamp(28px,7vw,96px);padding:clamp(40px,6vw,90px) 9vw clamp(90px,11vw,170px);background:var(--paper,#f6f7fc)}
+  .pigment{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+  .commercial-copy{background:var(--surface,#ffffffd9);padding:clamp(24px,3vw,38px);border-radius:28px;border:1px solid var(--outline,#fff);box-shadow:0 10px 26px #414e7225}
+  :global(.liquid-portal[data-theme=dark]) .pigment {opacity:.45}
+  :global(.liquid-portal[data-theme=dark]) h2{color:var(--ink)}
+  :global(.liquid-portal[data-theme=dark]) h2 em{color:var(--accent)}
   .commercial-copy {max-width:560px}
   h2 {font-size:clamp(32px,4.5vw,56px);letter-spacing:-.045em;margin:0 0 18px;color:#142344}
   h2 em {color:#7142a0}
@@ -26,5 +40,5 @@ const t = (es: string, en: string) => lang === "en" ? en : es;
   figure {margin:0;display:grid;justify-items:center}
   video {display:block;width:100%;max-width:320px;height:auto;aspect-ratio:9/20;border-radius:22px;border:4px solid #fff;background:#101821;box-shadow:0 18px 42px #35477030}
   video:focus-visible {outline:3px solid #6251a0;outline-offset:4px}
-  @media(max-width:760px){.commercial{grid-template-columns:1fr;gap:24px;padding:44px 22px}.commercial-copy{max-width:520px}.commercial video{max-width:min(100%,300px)}}
+  @media(max-width:760px){.commercial{grid-template-columns:1fr;gap:24px;padding:44px 22px 95px}.commercial-copy{max-width:520px}.commercial video{max-width:min(100%,300px)}}
 </style>

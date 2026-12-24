@@ -1,0 +1,94 @@
+/* VetDosis marketing skin. Scoped: never affects the Flutter app or return pages. */
+.liquid-portal{--paper:#f7fafc;--surface:#ffffffd9;--ink:#172b42;--soft-ink:#475871;--accent:#5d4292;--mint:#b7e5e8;--lilac:#d4c3ef;--outline:#d8dfed;--glow:#9a79d63b;background:var(--paper);color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.liquid-portal[data-theme=dark]{--paper:#181b25;--surface:#262b3bea;--ink:#f4f5fe;--soft-ink:#ced4e6;--accent:#dbc7ff;--mint:#234e54;--lilac:#493b67;--outline:#41465c;--glow:#a37ff965;color-scheme:dark}
+.liquid-portal [hidden]{display:none!important}
+.liquid-portal :where(a,button,summary):focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.liquid-portal .skip-content{position:absolute;left:16px;top:5px;z-index:1000;background:var(--paper);color:var(--ink);padding:10px;transform:translateY(-150%)}
+.liquid-portal .skip-content:focus{transform:translateY(0)}
+.liquid-portal .header{width:min(calc(100% - 32px),1240px);margin:12px auto 0;padding:5px clamp(10px,2vw,28px);min-height:76px;height:auto;border:1px solid #ffffffb0;border-radius:28px;background:var(--surface);box-shadow:0 14px 48px var(--glow),inset 0 1px 0 #ffffff65;position:sticky;top:8px;z-index:10;gap:10px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.liquid-portal .header nav{gap:clamp(8px,1.3vw,20px)}
+.liquid-portal .header nav a,.liquid-portal .quiet-link{color:var(--soft-ink);font-weight:700;font-size:13px}
+.liquid-portal .header nav a:hover{color:var(--accent);text-decoration:underline}
+.liquid-portal .header .brand{flex:none}
+.liquid-portal .header .wordmark{width:clamp(126px,16vw,186px);height:66px}
+.liquid-portal .header .button{min-height:40px}
+.liquid-portal .hero{margin-top:-100px;padding:clamp(126px,12vw,168px) clamp(22px,8vw,124px) clamp(36px,4vw,60px);min-height:620px;gap:clamp(24px,5vw,84px);background:radial-gradient(ellipse at 12% 15%,#b7e5e8 0%,transparent 62%),radial-gradient(ellipse at 95% 90%,#d4c3ef 0%,transparent 65%),#f5fbff}
+.liquid-portal .hero-copy{min-width:0}
+.liquid-portal h1,.liquid-portal h2{font-family:Manrope,system-ui,sans-serif;letter-spacing:-.045em;text-wrap:balance}
+.liquid-portal .hero h1{color:var(--ink);font-size:clamp(36px,5vw,72px);line-height:1.05;max-width:16ch}
+.liquid-portal .hero h1 em,.liquid-portal h2 em,.liquid-portal .eyebrow,.liquid-portal .promo-note,.liquid-portal .symbol{color:var(--accent)}
+.liquid-portal .hero .lead,.liquid-portal :where(.section-heading>p,.module p,.footnote,.hero .disclaimer,.muted,.plan-desc,.extensions,.closing>p:not(.eyebrow),footer){color:var(--soft-ink)}
+.liquid-portal .hero .actions{margin-top:24px}
+.liquid-portal .phones{position:relative}
+.liquid-portal .phones img{box-shadow:0 20px 38px #43597545,0 0 34px #f9ffffb5}
+.liquid-portal .strip{background:var(--paper);border:0;padding-block:16px}
+.liquid-portal .strip b,.liquid-portal .strip span{color:var(--soft-ink)}
+.liquid-portal .section{max-width:1440px;margin:auto;padding-block:clamp(54px,7vw,90px)}
+.liquid-portal .module,.liquid-portal .plan-card,.liquid-portal .demo-shell,.liquid-portal .faq-list details{background:var(--surface);border:1px solid var(--outline);border-radius:24px;box-shadow:0 12px 34px var(--glow),inset 0 1px 0 #ffffff55}
+.liquid-portal .module h3,.liquid-portal .plan-card h3{font-size:18px}
+.liquid-portal .module .symbol{display:grid;place-items:center;width:44px;height:44px;background:linear-gradient(145deg,#b7e5e880,#d4c3ef9c);border-radius:15px;margin-top:15px}
+.liquid-portal .module-top,.liquid-portal .module .arrow{color:var(--soft-ink)}
+.liquid-portal .module .status{display:inline-block;font-size:12px;font-weight:700;color:#5c407c;background:#eee5fa;padding:6px 9px;border-radius:14px;margin:0 0 10px}
+.liquid-portal .plan-card.featured{border:2px solid #8d71c8}
+.liquid-portal .plan-card .price b{font-size:clamp(32px,3vw,40px)}
+.liquid-portal .price s{color:var(--soft-ink)}
+.liquid-portal .plan-card .extensions{background:var(--paper)}
+.liquid-portal .button,.liquid-portal .button-light{border-radius:999px;min-height:44px;background:linear-gradient(115deg,#0d6d71,#5c429c);color:white;padding:12px 20px;font-weight:800;box-shadow:0 5px 14px #42287725}
+.liquid-portal .button:hover{box-shadow:0 7px 23px #5946a34d}
+.liquid-portal .tour-link,.liquid-portal #save-apk,.liquid-portal .secondary{color:var(--accent)}
+.liquid-portal .statement{background:linear-gradient(125deg,var(--mint),var(--lilac));color:var(--ink)}
+.liquid-portal .statement em,.liquid-portal .statement small{color:var(--accent)}
+.liquid-portal .closing{background:linear-gradient(125deg,var(--mint),var(--lilac));border-radius:34px;color:var(--ink);padding-block:clamp(50px,7vw,90px)}
+.liquid-portal .closing small{color:var(--soft-ink)}
+.liquid-portal section[id]{scroll-margin-top:112px}
+.liquid-portal .filter-list{display:flex;gap:8px;flex-wrap:wrap;padding:0;margin:0 0 28px}
+.liquid-portal .filter-list button,.liquid-portal .demo-actions button{border:1px solid var(--outline);border-radius:999px;background:var(--surface);color:var(--ink);padding:10px 16px;font:700 14px system-ui;cursor:pointer;min-height:44px}
+.liquid-portal .filter-list button[aria-pressed=true],.liquid-portal .demo-actions button[data-next],.liquid-portal .demo-actions button[data-restart]{background:#5c429c;color:#fff;border-color:#5c429c}
+.liquid-portal .filter-list button:hover,.liquid-portal .demo-actions button:hover{box-shadow:0 3px 14px var(--glow)}
+.liquid-portal .demo-actions button:disabled{opacity:.55;cursor:not-allowed}
+.liquid-portal .portal-demo{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:clamp(30px,5vw,72px);align-items:center}
+.liquid-portal .demo-warning{font-size:15px;line-height:1.65;color:var(--soft-ink)}
+.liquid-portal .demo-shell{padding:clamp(20px,3vw,36px);min-width:0}
+.liquid-portal .demo-badge{color:var(--accent);font-weight:800;letter-spacing:.07em;font-size:11px}
+.liquid-portal .demo-steps{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:11px;color:var(--soft-ink)}
+.liquid-portal .demo-steps li{display:grid;justify-items:center;gap:5px;flex:1;min-width:55px;text-align:center}
+.liquid-portal .demo-steps span{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;border:1px solid var(--outline);background:var(--paper);color:var(--ink)}
+.liquid-portal .demo-steps li[aria-current=step]{font-weight:800;color:var(--accent)}
+.liquid-portal .demo-steps li[aria-current=step] span{color:white;background:#5c429c;border-color:#5c429c}
+.liquid-portal #demo-stage{padding:20px 0;min-height:208px}
+.liquid-portal #demo-stage h3{font:800 23px/1.2 Manrope,system-ui;margin:0 0 12px}
+.liquid-portal #demo-stage p{color:var(--soft-ink);line-height:1.6}
+.liquid-portal #demo-stage fieldset{border:0;margin:0;padding:0;display:flex;gap:10px;flex-wrap:wrap}
+.liquid-portal #demo-stage legend{font-weight:700;margin-bottom:12px}
+.liquid-portal .weight-option{display:inline-flex;gap:8px;align-items:center;cursor:pointer;border:1px solid var(--outline);padding:10px;border-radius:12px;min-height:42px}
+.liquid-portal #demo-stage output{font:800 36px/1 Manrope,system-ui;color:var(--accent)}
+.liquid-portal .demo-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+.liquid-portal .faq-list{display:grid;gap:13px;max-width:900px}
+.liquid-portal .faq-list details{padding:15px 22px;box-shadow:none}
+.liquid-portal .faq-list summary{cursor:pointer;padding:5px 0;font-weight:800;min-height:42px}
+.liquid-portal .faq-list p{line-height:1.6;color:var(--soft-ink);margin:8px 0}
+.liquid-portal .help-links{display:flex;align-items:center;flex-wrap:wrap;gap:22px;margin-top:28px}
+.liquid-portal .compare-wrap{margin-top:32px}
+.liquid-portal .compare-wrap h3{font:800 23px Manrope,system-ui}
+.liquid-portal .compare-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.liquid-portal .compare-grid article{background:var(--surface);border:1px solid var(--outline);padding:20px;border-radius:18px}
+.liquid-portal .compare-grid h4{font:800 17px Manrope,system-ui;margin:0 0 10px}
+.liquid-portal .compare-grid dl{margin:0;display:grid;gap:7px}
+.liquid-portal .compare-grid dt{color:var(--soft-ink);font-size:13px}
+.liquid-portal .compare-grid dd{margin:0 0 7px;font-weight:700}
+.liquid-portal .subpage-intro{padding:clamp(30px,5vw,66px) 9vw 0;max-width:1150px}
+.liquid-portal .subpage-intro h1{font-size:clamp(36px,5vw,60px);margin:12px 0;line-height:1.1}
+.liquid-portal .subpage-intro p{color:var(--soft-ink);font-size:16px;line-height:1.65}
+.liquid-portal[data-theme=dark] .hero{background:radial-gradient(ellipse at 0 5%,#24595d,transparent 65%),radial-gradient(ellipse at 100% 100%,#4b386e,transparent 65%),#1a1d29}
+.liquid-portal[data-theme=dark] :where(.platforms,#guia,.commercial){background:var(--paper);color:var(--ink)}
+.liquid-portal[data-theme=dark] :where(.platforms article,.platforms aside,.platforms .installation){background:var(--surface);color:var(--ink);border-color:var(--outline)}
+.liquid-portal[data-theme=dark] :where(.platforms p,.platforms small,.platforms summary,.platforms #apk-status,.platforms a:not(.button),#guia p,.commercial p,.commercial h2,.commercial h2 em,.closing small,.closing>p:not(.eyebrow),.hero .actions .quiet-link){color:var(--soft-ink)}
+.liquid-portal[data-theme=dark] .header .brand{padding-inline:5px;border-radius:15px;background:#e5eef3}
+.liquid-portal[data-theme=dark] .language-selector{background:#303649;border-color:var(--outline)}
+.liquid-portal[data-theme=dark] .language-selector a{color:var(--ink)}
+.liquid-portal[data-theme=dark] .module .status{color:#eee3ff;background:#493969}
+.liquid-portal[data-theme=dark] .phones img{box-shadow:0 20px 40px #10131b90,0 0 35px #a37ff955}
+@media(max-width:1120px){.liquid-portal .header nav{display:none}}
+@media(max-width:800px){.liquid-portal .portal-demo{grid-template-columns:1fr}.liquid-portal .hero{min-height:auto;padding-top:130px}.liquid-portal .hero h1{max-width:none}.liquid-portal .compare-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.liquid-portal .header{width:calc(100% - 16px);margin-top:6px;padding:5px 8px;border-radius:20px;gap:5px;top:4px;min-height:60px}.liquid-portal .header .wordmark{width:clamp(94px,27vw,126px);height:50px}.liquid-portal .header .button{padding:10px 8px;font-size:11px;min-height:38px}.liquid-portal .hero{margin-top:-80px;padding-top:104px}.liquid-portal .section{padding-inline:22px}.liquid-portal section[id]{scroll-margin-top:88px}.liquid-portal .hero .disclaimer{margin-top:22px}}
+@media(prefers-reduced-motion:reduce){.liquid-portal *, .liquid-portal *::before,.liquid-portal *::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
