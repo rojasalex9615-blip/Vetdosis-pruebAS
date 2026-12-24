@@ -11,6 +11,12 @@ const token = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 final qa = Uri.parse('https://$registrationQaHost$registrationConfirmationPath#token_hash=$token');
 
 void main() {
+  test('cold-start link is consumed once', () {
+    final initial = RegistrationInitialLink(qa);
+    expect(initial.take(), qa);
+    expect(initial.take(), isNull);
+  });
+
   test('accepts only the exact QA route and single opaque token', () {
     expect(registrationTokenHash(qa), token);
     for (final uri in [
@@ -127,6 +133,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(result, isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('native confirmation runs once without extra tap', (tester) async {
+    int calls = 0;
+    await tester.pumpWidget(MaterialApp(home: RegistrationConfirmationScreen(
+      tokenHash: token,
+      autoConfirm: true,
+      verify: (_) async {
+        calls++;
+        return RegistrationConfirmationResult.confirmed;
+      },
+    )));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+    expect(find.text('¡Registro exitoso!'), findsOneWidget);
   });
 
   testWidgets('an invalid link cannot show success or attempt verification', (tester) async {
