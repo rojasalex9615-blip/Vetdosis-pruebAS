@@ -9,46 +9,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetdosis_pro/core/app.dart';
 import 'package:vetdosis_pro/modules/core/data/settings_repository.dart';
 import 'package:vetdosis_pro/modules/core/presentation/core_view_model.dart';
-import 'package:vetdosis_pro/modules/exotics/presentation/exotics_menu.dart';
-import 'package:vetdosis_pro/modules/anesthesia/presentation/anesthesia_screen.dart';
-import 'package:vetdosis_pro/modules/calculations/presentation/fluid_therapy_panel.dart';
 import 'package:vetdosis_pro/modules/patients/presentation/patients_screen.dart';
-import 'package:vetdosis_pro/modules/forms/clinical/clinical_screen.dart';
-import 'package:vetdosis_pro/modules/forms/clinical/clinical_models.dart';
 import '../patients_visual_test.dart' show CatalogPatients;
 import '../patients_test.dart' show membership, event;
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
 import 'package:vetdosis_pro/modules/patients/domain/patient_models.dart';
-import '../clinical_screen_contract_test.dart' show ContractClinical, admin, NoLegacyStaff;
 
-const _dir = String.fromEnvironment('VISUAL_ROUND_DIR', defaultValue: 'review/visual-polish-307');
-
-class _ClinicalPreview extends ContractClinical {
-  _ClinicalPreview() {
-    c.data.addAll({
-      'patient_name': 'Paciente DEMO ficticio',
-      'patient_species': 'Canino',
-      'clinical_date': '2026-12-24',
-      'reason': 'Demostración visual, sin uso clínico',
-    });
-    documents = [
-      {'id': 'demo', 'title': 'Hoja DEMO ficticia', 'is_original': true, 'state':'signed', 'revision':1},
-    ];
-  }
-
-  @override
-  Future<ClinicalBundle> bundle(String caseId) async =>
-      ClinicalBundle(c, [], [], [
-        {
-          'observed_at': '2026-12-24T10:00:00Z',
-          'fc': '100',
-          'fr': '20',
-          'temperature': '38',
-          'tllc': '2',
-          'notes': 'Cifras sintéticas para revisión visual; no son referencias.',
-        },
-      ], [], []);
-}
+const _dir = String.fromEnvironment('VISUAL_ROUND_DIR', defaultValue: 'review/visual-polish-307-tutor');
 
 Future<void> _fonts() async {
   await (FontLoader('Roboto')..addFont(rootBundle.load('assets/fonts/DejaVuSans.ttf'))).load();
@@ -127,52 +94,6 @@ void captureTest(String name, Future<void> Function(WidgetTester tester) body) {
 }
 
 void main() {
-  captureTest('Referencias con seis siluetas e identidad en detalle', (tester) async {
-    final key = GlobalKey();
-    await _setup(tester, key, _demo(const ExoticsMenu(), 'Exóticos'));
-    // Show the whole species group including Cuyo and Chinchilla.
-    await _visible(tester, find.text('Constantes y referencias'));
-    await _shot(tester, key, 'exoticos-especies');
-    await _visible(tester, find.text('Cuyo'));
-    await _shot(tester, key, 'exoticos-cuyo-chinchilla');
-    await tester.tap(find.text('Cuyo'));
-    await _settle(tester);
-    await _shot(tester, key, 'exoticos-detalle-cuyo');
-  });
-
-  captureTest('Paciente y selección manual ASA; plan y enlaces actuales', (tester) async {
-    final key = GlobalKey();
-    await _setup(tester, key, AnesthesiaScreen(
-      patientName: 'Paciente ficticio DEMO', species: 'Canino', weight: '12',
-      openTool: (_, _, _) {},
-    ));
-    await _shot(tester, key, 'anestesia-evaluacion');
-    final field = find.widgetWithText(TextField, 'Clasificación ASA (criterio MVZ)');
-    await _visible(tester, field);
-    await _shot(tester, key, 'anestesia-asa');
-    await _visible(tester, find.widgetWithText(ChoiceChip, 'Plan anestésico y analgesia'));
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Plan anestésico y analgesia'));
-    await _settle(tester);
-    await _shot(tester, key, 'anestesia-plan');
-  });
-
-  captureTest('Fluidoterapia solo resultados aritméticos de fixture', (tester) async {
-    final key = GlobalKey();
-    await _setup(tester, key, _demo(const FluidTherapyPanel(), 'Fluidoterapia'));
-    final fields = {'weight':'28.5','maintenance':'60','percent':'5','hours':'24','losses':'100','drop_factor':'20'};
-    for (final entry in fields.entries) {
-      final input = find.byKey(ValueKey('fluid:${entry.key}'));
-      await _visible(tester, input);
-      await tester.enterText(input, entry.value);
-    }
-    final calc = find.text('Calcular · Fluidoterapia');
-    await _visible(tester, calc);
-    await tester.tap(calc);
-    await _settle(tester);
-    await _visible(tester, find.text('Volumen del periodo (ml): 3235'));
-    await _shot(tester, key, 'fluidoterapia-resultados');
-  });
-
   captureTest('Expediente con identidad y datos ficticios', (tester) async {
     final key = GlobalKey();
     final repo = CatalogPatients();
@@ -187,27 +108,11 @@ void main() {
     ];
     await _setup(tester, key, _demo(PatientsScreen(repository: repo, member: membership(ClinicRole.admin)), 'Pacientes'));
     await _visible(tester, find.text('Lúna DEMO'));
+    expect(find.text('Tutor reservado de prueba'), findsOneWidget);
+    await _shot(tester, key, 'paciente-catalogo-tutor');
     await tester.tap(find.text('Lúna DEMO'));
     await _settle(tester);
     await _visible(tester, find.text('Expediente abierto'));
     await _shot(tester, key, 'paciente-expediente');
-    await _visible(tester, find.text('Historial'));
-    await tester.tap(find.text('Historial'));
-    await _settle(tester);
-    await _visible(tester, find.text('Historial clínico'));
-    await _shot(tester, key, 'paciente-historial');
-  });
-
-  captureTest('Cabecera de caso, PDF existente y constantes ficticias', (tester) async {
-    final key = GlobalKey();
-    await _setup(tester, key, ClinicalScreen(repository: _ClinicalPreview(), forms: NoLegacyStaff(), member: admin));
-    final item = find.text('Paciente DEMO ficticio · Historia');
-    await _visible(tester, item);
-    await tester.tap(item);
-    await _settle(tester);
-    await _visible(tester, find.text('Original firmado · Hoja DEMO ficticia'));
-    await _shot(tester, key, 'expediente-caso');
-    await _visible(tester, find.text('Constantes estructuradas'));
-    await _shot(tester, key, 'expediente-constantes');
   });
 }

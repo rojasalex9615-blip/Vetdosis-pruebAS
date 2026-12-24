@@ -16,24 +16,24 @@ jobs:
           fetch-depth: 2
       - name: Evidencia de fuente exacta
         run: |
-          test "$(git rev-parse HEAD^)" = "19064ec9f715f0e18d86f42fea7818c474821abd"
-          test "$(git diff --name-only 19064ec9f715f0e18d86f42fea7818c474821abd HEAD | wc -l)" -eq 2
-          git diff --name-only 19064ec9f715f0e18d86f42fea7818c474821abd HEAD
+          test "$(git rev-parse HEAD^2)" = "b340c995fd84e56c5fd21e0ae3cf593c7e2dcee5"
+          test "$(git diff --name-only b340c995fd84e56c5fd21e0ae3cf593c7e2dcee5 HEAD | wc -l)" -eq 2
+          git diff --name-only b340c995fd84e56c5fd21e0ae3cf593c7e2dcee5 HEAD
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.6'
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: Pruebas focales y regresión clínica visual
-        run: flutter test test/visual_polish_round4_test.dart test/exotics_reference_test.dart test/anesthesia_narrow_screen_test.dart test/anesthesia_support_links_test.dart test/anesthesia_read_only_test.dart test/fluid_panel_test.dart test/clinical_screen_contract_test.dart test/patients_visual_test.dart
+      - name: Pruebas focales de identidad y privacidad
+        run: flutter test test/patient_card_test.dart test/patients_visual_test.dart test/visual_polish_round4_test.dart
       - name: Capturar interfaz real con repositorios simulados
-        run: flutter test test/previews/capture_neu_307.dart --dart-define=VISUAL_ROUND_DIR=review/visual-polish-307c
+        run: flutter test test/previews/capture_neu_307.dart --dart-define=VISUAL_ROUND_DIR=review/visual-polish-307-tutor
       - name: Empaquetar solo PNG sintéticos
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vetdosis-neu-307c-capturas-privadas
-          path: review/visual-polish-307c/*.png
+          name: vetdosis-neu-307-tutor-capturas-privadas
+          path: review/visual-polish-307-tutor/*.png
           if-no-files-found: error
           retention-days: 5
