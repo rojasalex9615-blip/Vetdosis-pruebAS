@@ -1203,7 +1203,7 @@ class ProductionToolTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (iconPlate)
-              VetIconBox(icon: icon, accent: accent, size: 44)
+              VetIconBox(icon: icon, accent: accent, size: 44, softGlyphGlow: true)
             else
               VetBareIcon(icon: icon, accent: accent, size: 32, glow: true),
             const SizedBox(height: 12),

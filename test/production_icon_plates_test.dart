@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetdosis_pro/core/app.dart';
 import 'package:vetdosis_pro/core/widgets/contrast.dart';
+import 'package:vetdosis_pro/core/widgets/accent_glow.dart';
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
 import 'package:vetdosis_pro/modules/core/data/settings_repository.dart';
 import 'package:vetdosis_pro/modules/core/presentation/core_view_model.dart';
@@ -42,11 +43,19 @@ void main() {
           final size = tester.getSize(plate);
           expect(size.width, size.height);
           final glyph = tester.widget<Icon>(find.descendant(of: plate, matching: find.byType(Icon)).first);
-          final frame = tester.widget<Container>(find.descendant(of: plate, matching: find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).gradient != null)).first);
+          final frame = tester.widget<Container>(find.descendant(of: plate, matching: find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color != null)).first);
           final decoration = frame.decoration! as BoxDecoration;
           expect(decoration.borderRadius, isNotNull);
           expect(contrastRatio(glyph.color!, decoration.color!), greaterThanOrEqualTo(3));
           expect(glyph.shadows, isNotEmpty);
+          final glow = find.descendant(of: plate, matching: find.byType(AccentGlow));
+          expect(glow, findsOneWidget);
+          expect(tester.widget<CustomPaint>(find.descendant(of: glow, matching: find.byType(CustomPaint)).first).painter, isNotNull);
+          if (decoration.gradient case final RadialGradient gradient) {
+            for (final color in gradient.colors) {
+              expect(contrastRatio(glyph.color!, color), greaterThanOrEqualTo(3));
+            }
+          }
         }
         expect(tester.takeException(), isNull);
       });

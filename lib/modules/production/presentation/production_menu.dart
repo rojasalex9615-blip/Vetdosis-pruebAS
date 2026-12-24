@@ -964,7 +964,7 @@ class _SpeciesCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            VetIconBox(key: ValueKey('production-species-plate-$name'), icon: icon, accent: accent, size: 52),
+            VetIconBox(key: ValueKey('production-species-plate-$name'), icon: icon, accent: accent, size: 52, softGlyphGlow: true),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

@@ -636,13 +636,18 @@ class VetIconBox extends StatelessWidget {
     required this.icon,
     this.accent = VetColors.turquoise,
     this.size = 44,
+    this.softGlyphGlow = false,
   });
   final IconData icon;
   final Color accent;
   final double size;
+  final bool softGlyphGlow;
   @override
   Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
+    final theme = Theme.of(context);
+    final surface = theme.colorScheme.surface;
+    final glow = softGlyphGlow && !MediaQuery.highContrastOf(context) &&
+        theme.extension<AccentGlowStyle>()?.enabled == true;
     final pastel = _pastelNeuIcon(context);
     final plate = pastel
         ? _pastelIconPlate(accent, surface)
@@ -652,6 +657,7 @@ class VetIconBox extends StatelessWidget {
         : readableOn(vividAccent(accent), plate);
     return AccentGlow(
       color: accent,
+      enabled: !softGlyphGlow || !MediaQuery.highContrastOf(context),
       radius: size * .32,
       emphasis: Theme.of(context).brightness == Brightness.dark ? .76 : 1,
       child: Container(
@@ -666,7 +672,9 @@ class VetIconBox extends StatelessWidget {
           icon,
           color: vivid,
           size: size * .52,
-          shadows: _glyphGlow(context, accent),
+          shadows: glow && theme.brightness == Brightness.light
+              ? [Shadow(color: accent.withValues(alpha: .28), blurRadius: 5)]
+              : softGlyphGlow && MediaQuery.highContrastOf(context) ? null : _glyphGlow(context, accent),
         ),
       ),
     );
