@@ -83,6 +83,11 @@ import 'package:flutter/material.dart';
 import 'core/app.dart';
 import 'modules/doses/data/personal_dose_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:app_links/app_links.dart';
+import 'package:http/http.dart' as http;
+import 'modules/auth/domain/registration_confirmation.dart';
+import 'modules/auth/data/registration_confirmation_repository.dart';
+import 'modules/auth/data/registration_link_cleanup.dart';
 import 'modules/auth/data/supabase_auth_repository.dart';
 import 'modules/auth/presentation/auth_view_model.dart';
 import 'modules/core/data/settings_repository.dart';
@@ -95,6 +100,21 @@ import 'modules/offline/domain/offline_models.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  Uri? registrationUri;
+  if (kIsWeb && isRegistrationConfirmationUri(Uri.base)) {
+    registrationUri = Uri.base;
+    clearRegistrationLink();
+  } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    try {
+      final initial = await AppLinks().getInitialLink()
+          .timeout(const Duration(seconds: 2));
+      if (initial != null && isRegistrationConfirmationUri(initial)) {
+        registrationUri = initial;
+      }
+    } catch (_) {
+      // Other links, including recovery, remain with the existing SDK.
+    }
+  }
   final repository = SettingsRepository();
   final settings = await repository.load();
   const url = String.fromEnvironment('SUPABASE_URL');
@@ -334,6 +354,19 @@ Future<void> main() async {
       poultryFarms: poultryFarms,
       hospitalAlerts: alerts,
       requireAuth: true,
+      registrationUri: registrationUri,
+      registrationVerifier: channel == 'beta' && url.isNotEmpty && key.isNotEmpty
+          ? (tokenHash) async {
+              final client = http.Client();
+              try {
+                return await RegistrationConfirmationRepository(
+                  Uri.parse(url), key, client,
+                ).verify(tokenHash);
+              } finally {
+                client.close();
+              }
+            }
+          : null,
     ),
   );
 }
