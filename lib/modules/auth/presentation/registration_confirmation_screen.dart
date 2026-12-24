@@ -73,6 +73,7 @@ class _RegistrationConfirmationCoordinatorState
             tokenHash: registrationTokenHash(uri),
             verify: widget.verify,
             existingSession: widget.auth?.signedIn == true,
+            autoConfirm: !kIsWeb,
           ),
         ),
       );
@@ -108,11 +109,13 @@ class RegistrationConfirmationScreen extends StatefulWidget {
     required this.tokenHash,
     required this.verify,
     this.existingSession = false,
+    this.autoConfirm = false,
   });
 
   final String? tokenHash;
   final RegistrationVerifier verify;
   final bool existingSession;
+  final bool autoConfirm;
 
   @override
   State<RegistrationConfirmationScreen> createState() =>
@@ -130,8 +133,13 @@ class _RegistrationConfirmationScreenState
     super.initState();
     _tokenHash = widget.tokenHash;
     if (_tokenHash == null) _result = RegistrationConfirmationResult.invalid;
-    // The user presses Confirm once here, so email preview scanners cannot
-    // consume the one-time token just by loading the page.
+    // A verified Android app link is a direct user action; a browser asks
+    // for a click so email preview scanners cannot consume the token.
+    if (_tokenHash != null && widget.autoConfirm) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_confirm());
+      });
+    }
   }
 
   Future<void> _confirm() async {
