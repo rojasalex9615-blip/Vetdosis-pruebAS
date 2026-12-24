@@ -1,0 +1,39 @@
+name: VetDosis #307 - capturas privadas
+on:
+  push:
+    branches: ['dot/capturas-neu-307-20261224']
+    paths: ['.github/workflows/dot-preview-307-private.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Evidencia de fuente exacta
+        run: |
+          test "$(git rev-parse HEAD^)" = "fad74f0a2424a10da103a61625d4f95bc3b7162c"
+          test "$(git diff --name-only fad74f0a2424a10da103a61625d4f95bc3b7162c HEAD | wc -l)" -eq 2
+          git diff --name-only fad74f0a2424a10da103a61625d4f95bc3b7162c HEAD
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Pruebas focales y regresión clínica visual
+        run: flutter test test/visual_polish_round4_test.dart test/exotics_reference_test.dart test/anesthesia_narrow_screen_test.dart test/anesthesia_support_links_test.dart test/anesthesia_read_only_test.dart test/fluid_panel_test.dart test/clinical_screen_contract_test.dart test/patients_visual_test.dart
+      - name: Capturar interfaz real con repositorios simulados
+        run: flutter test test/previews/capture_neu_307.dart --dart-define=VISUAL_ROUND_DIR=review/visual-polish-307
+      - name: Empaquetar solo PNG sintéticos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vetdosis-neu-307-capturas-privadas
+          path: review/visual-polish-307/*.png
+          if-no-files-found: error
+          retention-days: 5
