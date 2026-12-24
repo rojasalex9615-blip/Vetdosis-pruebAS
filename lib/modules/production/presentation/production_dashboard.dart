@@ -8,7 +8,7 @@ import '../../identity/presentation/active_professional.dart';
 import '../../auth/domain/personal_profile_repository.dart';
 import '../../aviculture/domain/poultry_farm.dart';
 import 'package:flutter/material.dart';
-import '../../../core/widgets/accent_glow.dart';
+import '../../../vet_ui/vet_neu_choice_strip.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../../vet_ui/vet_theme.dart';
@@ -427,6 +427,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
         if (canCalculate && widget.onOpenTools != null) ...[
           const SizedBox(height: 12),
           ProductionShortcut(
+            panel: true,
             icon: VetIcons.calculator,
             accent: VetColors.turquoise,
             label: 'Calculadoras de $_selectedSpecies',
@@ -892,45 +893,17 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
             'Datos compartidos · consulta confirmada: ${_checked!.day}/${_checked!.month}/${_checked!.year} · ${TimeOfDay.fromDateTime(_checked!).format(context)}',
           ),
         const SizedBox(height: 8),
-        Wrap(
-          runSpacing: 4,
-          children: [
-            for (final sp in _speciesList) ...[
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: glowChip(
-                  ChoiceChip(
-                    selected: _selectedSpecies == sp,
-                    onSelected: (selected) {
-                      if (selected) {
-                        setState(() {
-                          _selectedSpecies = sp;
-                        });
-                        // Cada especie tiene sus propios lotes: al cambiar
-                        // de pestaña hay que releer, o se quedaria viendo
-                        // los datos de la especie anterior.
-                        _changeScope();
-                      }
-                    },
-                    label: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _speciesVisual(sp).$1,
-                          size: 16,
-                          color: _selectedSpecies == sp
-                              ? VetColors.ink
-                              : VetColors.mutedOn(context),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(child: Text(sp)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
+        VetNeuChoiceStrip<String>(
+          options: [
+            for (final sp in _speciesList)
+              (sp, sp, _speciesVisual(sp).$1, _speciesVisual(sp).$2),
           ],
+          selected: _selectedSpecies,
+          onChanged: (sp) {
+            setState(() => _selectedSpecies = sp);
+            // Cada especie tiene su propio ámbito; volver a cargar sus datos.
+            _changeScope();
+          },
         ),
         if (widget.member case final member?) ...[
           const SizedBox(height: 12),
@@ -1602,78 +1575,57 @@ class MassMedicationModalState extends State<MassMedicationModal> {
     });
   }
 
+  Widget _massField(TextEditingController controller, String label, String unit) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('$label ($unit)', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Semantics(
+              label: '$label ($unit)',
+              child: TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(hintText: unit),
+                onChanged: (_) => _recalc(),
+              ),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Dosificación Masiva Pecuaria'),
+      title: const Text('Dosificación Masiva Pecuaria'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('Agua (mg/L)')),
-                ButtonSegment(value: 1, label: Text('Alimento (ppm)')),
+            VetNeuChoiceStrip<int>(
+              options: const [
+                (0, 'Agua (mg/L)', VetIcons.waves, VetColors.brandSky),
+                (1, 'Alimento (ppm)', VetIcons.feedBag, VetColors.violet),
               ],
-              selected: {_tab},
-              onSelectionChanged: (val) {
+              selected: _tab,
+              onChanged: (value) {
                 setState(() {
-                  _tab = val.first;
+                  _tab = value;
                   _recalc();
                 });
               },
             ),
             const SizedBox(height: 16),
             if (_tab == 0) ...[
-              TextField(
-                controller: waterVolCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Volumen tinaco / bebedero (Litros)',
-                ),
-                onChanged: (_) => _recalc(),
-              ),
-              TextField(
-                controller: waterMgLCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Dosis meta en agua (mg / L o ppm)',
-                ),
-                onChanged: (_) => _recalc(),
-              ),
-              TextField(
-                controller: waterPctCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Concentración producto comercial (%)',
-                ),
-                onChanged: (_) => _recalc(),
-              ),
+              _massField(waterVolCtrl, 'Volumen de tinaco / bebedero', 'L'),
+              _massField(waterMgLCtrl, 'Dosis meta en agua', 'mg/L o ppm'),
+              _massField(waterPctCtrl, 'Concentración del producto comercial', '%'),
             ] else ...[
-              TextField(
-                controller: feedTonCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Toneladas de alimento a mezclar',
-                ),
-                onChanged: (_) => _recalc(),
-              ),
-              TextField(
-                controller: feedPpmCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Concentración objetivo en alimento (ppm o g/Ton)',
-                ),
-                onChanged: (_) => _recalc(),
-              ),
-              TextField(
-                controller: feedPrePctCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Concentración de la premezcla comercial (%)',
-                ),
-                onChanged: (_) => _recalc(),
-              ),
+              _massField(feedTonCtrl, 'Toneladas de alimento a mezclar', 't'),
+              _massField(feedPpmCtrl, 'Concentración objetivo en alimento', 'ppm o g/t'),
+              _massField(feedPrePctCtrl, 'Concentración de la premezcla comercial', '%'),
             ],
             const SizedBox(height: 14),
             Container(

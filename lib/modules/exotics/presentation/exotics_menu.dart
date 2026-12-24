@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/accent_glow.dart';
 import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_neu_choice_strip.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../../vet_ui/vet_theme.dart';
 import '../../auth/domain/clinic_membership.dart';
@@ -114,32 +115,14 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          // Con tres pestañas los segmentos ya no caben en un teléfono de
-          // 360 dp, así que se dejan desplazar en vez de recortarles el texto.
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(
-                  value: 0,
-                  label: Text('Panel Exóticos'),
-                  icon: Icon(VetIcons.paw),
-                ),
-                ButtonSegment(
-                  value: 1,
-                  label: Text('Dashboard'),
-                  icon: Icon(VetIcons.dashboard),
-                ),
-                ButtonSegment(
-                  value: 2,
-                  label: Text('Reproducción'),
-                  icon: Icon(VetIcons.heart),
-                ),
-              ],
-              selected: {_viewMode},
-              onSelectionChanged: (val) =>
-                  setState(() => _viewMode = val.first),
-            ),
+          child: VetNeuChoiceStrip<int>(
+            options: const [
+              (0, 'Panel Exóticos', VetIcons.paw, VetColors.brandSky),
+              (1, 'Dashboard', VetIcons.dashboard, VetColors.violet),
+              (2, 'Reproducción', VetIcons.heart, VetColors.pink),
+            ],
+            selected: _viewMode,
+            onChanged: (value) => setState(() => _viewMode = value),
           ),
         ),
         if (_viewMode == 1)
@@ -148,6 +131,10 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
             repository: widget.repository,
             writeRepository: widget.writeRepository,
             initialTaxon: _taxon,
+            onOpenAllometric: (taxon) => setState(() {
+              _taxon = taxon;
+              _viewMode = 0;
+            }),
           )
         else if (_viewMode == 2)
           // La misma pantalla que abre produccion.
@@ -635,9 +622,11 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
   Widget build(BuildContext context) {
     final f = widget.ficha;
     final textTheme = Theme.of(context).textTheme;
+    final (speciesIcon, accent) = _exoticVisual(f.taxon);
     return VetCard(
       padding: EdgeInsets.zero,
       radius: 18,
+      accent: accent,
       child: InkWell(
         onTap: () => setState(() => abierta = !abierta),
         child: Padding(
@@ -648,6 +637,8 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  VetIconBox(icon: speciesIcon, accent: accent, size: 34),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(f.especie, style: textTheme.titleSmall),
                   ),
@@ -709,7 +700,17 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icono, size: 15, color: VetColors.muted),
+          VetIconBox(
+            icon: icono,
+            accent: switch (icono) {
+              VetIcons.thermometer => VetColors.pink,
+              VetIcons.drop => VetColors.brandSky,
+              VetIcons.sun => VetColors.warning,
+              VetIcons.waves => VetColors.cyan,
+              _ => VetColors.mint,
+            },
+            size: 28,
+          ),
           const SizedBox(width: 8),
           // El rotulo y el valor van en columna, no en fila: a 360 dp un
           // "Temperatura" mas el gradiente completo no caben en una linea.
@@ -869,3 +870,12 @@ class _PacientesRecientesState extends State<_PacientesRecientes> {
     );
   }
 }
+
+(IconData, Color) _exoticVisual(ExoticTaxon taxon) => switch (taxon) {
+  ExoticTaxon.aves => (VetIcons.bird, VetColors.warning),
+  ExoticTaxon.reptiles => (VetIcons.leaf, VetColors.mint),
+  ExoticTaxon.anfibios => (VetIcons.drop, VetColors.brandSky),
+  ExoticTaxon.mamiferosPequenos => (VetIcons.rabbit, VetColors.lavender),
+  ExoticTaxon.pecesOrnamentales => (VetIcons.fish, VetColors.cyan),
+  ExoticTaxon.faunaSilvestre => (VetIcons.paw, VetColors.violet),
+};

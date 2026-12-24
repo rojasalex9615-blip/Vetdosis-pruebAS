@@ -218,12 +218,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.ultimasEspecies, ['bovino']);
 
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Porcinos'));
       await tester.tap(find.widgetWithText(ChoiceChip, 'Porcinos'));
       await tester.pumpAndSettle();
       // El selector dice «Porcinos» pero la tabla guarda «cerdo»: sin esa
       // traduccion la consulta no encontraria nada.
       expect(repo.ultimasEspecies, ['cerdo']);
 
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Aves'));
       await tester.tap(find.widgetWithText(ChoiceChip, 'Aves'));
       await tester.pumpAndSettle();
       expect(repo.ultimasEspecies, ['gallina', 'pavo']);

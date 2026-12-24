@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_neu_choice_strip.dart';
 
 enum ProductionArea {
   records('Registros'),
@@ -155,23 +157,18 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 12),
-        Wrap(
-          runSpacing: 4,
-          children: [
-            for (final a in ProductionArea.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(a.label),
-                  selected: a == area,
-                  onSelected: (_) => setState(() {
-                    area = a;
-                    search.clear();
-                    onlyFavorites = false;
-                  }),
-                ),
-              ),
+        VetNeuChoiceStrip<ProductionArea>(
+          options: const [
+            (ProductionArea.records, 'Registros', VetIcons.clipboardList, VetColors.mint),
+            (ProductionArea.calculators, 'Calculadoras', VetIcons.calculator, VetColors.violet),
+            (ProductionArea.references, 'Referencias', VetIcons.book, VetColors.brandSky),
           ],
+          selected: area,
+          onChanged: (value) => setState(() {
+            area = value;
+            search.clear();
+            onlyFavorites = false;
+          }),
         ),
         TextField(
           key: const ValueKey('production-search'),
@@ -209,6 +206,7 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: VetCard(
+              accent: e.area == ProductionArea.calculators ? _calculatorAccent(e, widget.entries) : null,
               padding: const EdgeInsets.fromLTRB(12, 4, 6, 6),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,7 +223,7 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
                               ProductionArea.references => VetIcons.book,
                               ProductionArea.calculators => VetIcons.calculator,
                             },
-                        accent: Theme.of(context).colorScheme.primary,
+                        accent: _calculatorAccent(e, widget.entries),
                       ),
                       title: Text(
                         e.title,
@@ -233,9 +231,11 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
                       ),
                       subtitle: e.subtitle.isEmpty ? null : Text(e.subtitle),
                       onTap: e.open,
-                      trailing: e.area == ProductionArea.calculators
-                          ? null
-                          : const Icon(VetIcons.chevronRight),
+                      trailing: VetIconBox(
+                        icon: VetIcons.chevronRight,
+                        accent: _calculatorAccent(e, widget.entries),
+                        size: 24,
+                      ),
                     ),
                   ),
                   if (e.area == ProductionArea.calculators &&
@@ -276,4 +276,19 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
       ],
     );
   }
+}
+
+Color _calculatorAccent(ProductionEntry entry, List<ProductionEntry> all) {
+  if (entry.area != ProductionArea.calculators) return VetColors.brandSky;
+  const colors = [
+    VetColors.brandSky,
+    VetColors.violet,
+    VetColors.mint,
+    VetColors.lavender,
+    VetColors.pink,
+    VetColors.brandAqua,
+  ];
+  final index = all.where((e) => e.area == ProductionArea.calculators)
+      .toList().indexWhere((e) => e.id == entry.id);
+  return colors[index < 0 ? 0 : index % colors.length];
 }

@@ -848,6 +848,7 @@ class ProductionCaptureBar extends StatelessWidget {
         children: [
           if (puedeGestionarLotes(member))
             ProductionShortcut(
+              panel: true,
               label: 'Nuevo lote',
               icon: VetIcons.layers,
               accent: const Color(0xff8860de),
@@ -855,6 +856,7 @@ class ProductionCaptureBar extends StatelessWidget {
             ),
           ProductionShortcut(
             tinted: true,
+            panel: true,
             accent: VetColors.turquoise,
             label: 'Registro productivo',
             icon: VetIcons.gauge,
@@ -862,6 +864,7 @@ class ProductionCaptureBar extends StatelessWidget {
           ),
           ProductionShortcut(
             tinted: true,
+            panel: true,
             accent: VetColors.violet,
             label: 'Evento de manejo',
             icon: VetIcons.calendar,
@@ -879,9 +882,11 @@ class ProductionActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      if (!bounds.hasBoundedWidth ||
-          bounds.maxWidth <
-              children.length * MediaQuery.textScalerOf(context).scale(224)) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final columns = bounds.hasBoundedWidth && scale < 1.35
+          ? (bounds.maxWidth >= 500 ? 3 : bounds.maxWidth >= 292 ? 2 : 1)
+          : 1;
+      if (columns == 1) {
         return Column(
           crossAxisAlignment: bounds.hasBoundedWidth
               ? CrossAxisAlignment.stretch
@@ -890,9 +895,16 @@ class ProductionActions extends StatelessWidget {
           children: children,
         );
       }
-      return Row(
+      return Wrap(
         spacing: 10,
-        children: [for (final action in children) Expanded(child: action)],
+        runSpacing: 10,
+        children: [
+          for (final action in children)
+            SizedBox(
+              width: (bounds.maxWidth - (columns - 1) * 10) / columns,
+              child: action,
+            ),
+        ],
       );
     },
   );
@@ -902,18 +914,29 @@ class ProductionShortcut extends StatelessWidget {
   const ProductionShortcut({
     super.key,
     this.tinted = false,
+    this.panel = false,
     required this.label,
     required this.icon,
     required this.accent,
     required this.onPressed,
   });
   final bool tinted;
+  final bool panel;
   final String label;
   final IconData icon;
   final Color accent;
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) {
+    if (panel) {
+      return VetModuleTile(
+        title: label,
+        icon: icon,
+        accent: accent,
+        highContrastIcon: true,
+        onTap: onPressed,
+      );
+    }
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final finish = vetAccentSurfaceStyle(context, accent);
