@@ -151,6 +151,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../modules/core/presentation/core_view_model.dart';
 import '../modules/auth/presentation/auth_view_model.dart';
 import '../modules/auth/presentation/auth_screen.dart';
+import '../modules/auth/domain/registration_confirmation.dart';
+import '../modules/auth/presentation/registration_confirmation_screen.dart';
 import '../modules/auth/domain/personal_profile_repository.dart';
 import '../modules/auth/presentation/birthday_banner.dart';
 import '../vet_ui/vet_icons.dart';
@@ -349,6 +351,8 @@ class VetDosisApp extends StatelessWidget {
     required this.model,
     this.auth,
     this.requireAuth = false,
+    this.registrationUri,
+    this.registrationVerifier,
     this.usageFactory,
     this.beta,
     this.personalDoses,
@@ -395,6 +399,8 @@ class VetDosisApp extends StatelessWidget {
   final CoreViewModel model;
   final AuthViewModel? auth;
   final bool requireAuth;
+  final Uri? registrationUri;
+  final RegistrationVerifier? registrationVerifier;
   // No real factory in main.dart until privacy review and deployment approval.
   final ProductUsageService Function()? usageFactory;
   final BetaRepository? beta;
@@ -761,7 +767,16 @@ class VetDosisApp extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) => UiLanguageScope(
         language: model.settings.language,
-        child: child ?? const SizedBox.shrink(),
+        child: registrationVerifier == null
+            ? child ?? const SizedBox.shrink()
+            : RegistrationConfirmationCoordinator(
+                navigatorKey: navigatorKey,
+                auth: auth,
+                verify: registrationVerifier!,
+                initialUri: registrationUri,
+                onLanguageChanged: (value) => model.updateSettings(language: value),
+                child: child ?? const SizedBox.shrink(),
+              ),
       ),
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),
