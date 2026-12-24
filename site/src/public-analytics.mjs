@@ -5,7 +5,7 @@ export const campaignSlugs = Object.freeze([
   'fb-pagina', ...Array.from({length: 6}, (_, i) => `fb-grupo-${String(i + 1).padStart(2, '0')}`),
 ]);
 export const publicAnalyticsPaths = Object.freeze([
-  '/', '/en/', '/mapa/', '/en/mapa/', ...campaignSlugs.map(slug => `/campana/${slug}/`),
+  '/', '/en/', '/mapa/', '/en/mapa/', '/herramientas/', '/planes/', '/ayuda/', '/demo/', '/en/features/', '/en/plans/', '/en/help/', '/en/demo/', ...campaignSlugs.map(slug => `/campana/${slug}/`),
 ]);
 const removableAdParameters = new Set([
   'fbclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id',

@@ -1,0 +1,74 @@
+---
+const {lang = "es"} = Astro.props;
+const t = (es:string,en:string)=>lang === 'en' ? en : es;
+const labels = [
+  t('Expediente','Record'),t('Ejercicio','Exercise'),t('Borrador','Draft'),t('Seguimiento','Follow-up'),t('Resumen','Summary')
+];
+---
+<section class="portal-demo section" id="demo" aria-labelledby="demo-title">
+  <div>
+    <p class="eyebrow">{t("RECORRIDO INTERACTIVO · SIN REGISTRO","INTERACTIVE TOUR · NO SIGN-IN")}</p>
+    <h2 id="demo-title">{t("Una consulta con Nala.","A visit with Nala.")}</h2>
+    <p class="demo-warning">{t("Caso exclusivamente ficticio. El ejercicio usa unidades abstractas, no una pauta clínica ni un medicamento. Nada se guarda, envía ni cobra.","Fictional case only. The exercise uses abstract units, not a clinical regimen or a drug. Nothing is saved, sent or charged.")}</p>
+  </div>
+  <div class="demo-shell" data-demo>
+    <p class="demo-badge">{t("PACIENTE FICTICIA · NALA","FICTIONAL PATIENT · NALA")}</p>
+    <ol class="demo-steps" aria-label={t("Etapas de la demo","Demo steps")}>{labels.map((label,i)=><li data-step-indicator={i} aria-current={i===0?"step":undefined}><span>{i+1}</span>{label}</li>)}</ol>
+    <noscript><p>{t("Activa JavaScript para recorrer el caso. No se requiere cuenta.","Enable JavaScript to explore the case. No account is required.")}</p></noscript>
+    <div id="demo-stage" aria-live="polite">
+      <section data-stage="0">
+        <h3 tabIndex="-1">{t("Expediente de Nala","Nala's record")}</h3>
+        <p>{t("Selecciona un peso de ejemplo para el recorrido.","Choose an example weight for the tour.")}</p>
+        <fieldset><legend>{t("Peso ficticio","Fictional weight")}</legend>
+          {[5,10,18,25].map(weight=><label class="weight-option"><input name="demo-weight" type="radio" value={String(weight)} checked={weight===10}/> <span>{weight} kg</span></label>)}
+        </fieldset>
+      </section>
+      <section data-stage="1" hidden>
+        <h3 tabIndex="-1">{t("Ejercicio de aritmética","Arithmetic exercise")}</h3>
+        <p>{t("Multiplica la cifra seleccionada por 3 unidades abstractas. No son mg, mL ni dosis.","Multiply the selected number by 3 abstract units. They are not mg, mL or doses.")}</p>
+        <output id="demo-result">30</output> <span>{t("unidades abstractas","abstract units")}</span>
+      </section>
+      <section data-stage="2" hidden>
+        <h3 tabIndex="-1">{t("Borrador de consulta","Visit draft")}</h3>
+        <p>{t("Ejemplo de organización: paciente, peso de demostración y notas pendientes de revisión. No se crea receta ni se indican tratamientos.","Example organization: patient, demo weight and notes pending review. No prescription is created or treatment indicated.")}</p>
+        <p><b>Nala · <span data-weight>10</span> kg</b></p>
+      </section>
+      <section data-stage="3" hidden>
+        <h3 tabIndex="-1">{t("Seguimiento","Follow-up")}</h3>
+        <p>{t("Imagina que agendas una revisión. Consulta el calendario real desde la aplicación con tus permisos; este ejemplo no crea citas.","Imagine scheduling a follow-up. Access the real calendar in the app with your permissions; this example creates no appointments.")}</p>
+      </section>
+      <section data-stage="4" hidden>
+        <h3 tabIndex="-1">{t("Resumen de la demo","Demo summary")}</h3>
+        <p>{t("Recorriste las etapas de organización. Ningún dato salió de esta pestaña y no se procesó ningún pago.","You explored the organizational steps. No data left this tab and no payment was processed.")}</p>
+        <a class="button" href={lang==='en'?'/app/?acceso=registro&lang=en':'/app/?acceso=registro'}>{t("Crear cuenta de prueba","Create trial account")}</a>
+      </section>
+    </div>
+    <div class="demo-actions" hidden data-demo-actions>
+      <button type="button" data-back disabled>{t("Anterior","Back")}</button><button type="button" data-next>{t("Siguiente","Next")}</button><button type="button" data-restart hidden>{t("Reiniciar","Restart")}</button>
+    </div>
+  </div>
+</section>
+<script>
+  const demo=document.querySelector<HTMLElement>('[data-demo]');
+  if (demo) {
+    const stages=Array.from(demo.querySelectorAll<HTMLElement>('[data-stage]'));
+    const indicators=Array.from(demo.querySelectorAll<HTMLElement>('[data-step-indicator]'));
+    const actions=demo.querySelector<HTMLElement>('[data-demo-actions]')!;
+    const back=demo.querySelector<HTMLButtonElement>('[data-back]')!;
+    const next=demo.querySelector<HTMLButtonElement>('[data-next]')!;
+    const restart=demo.querySelector<HTMLButtonElement>('[data-restart]')!;
+    const render=(step:number,focus=true)=>{
+      stages.forEach((s,i)=>s.hidden=i!==step);
+      indicators.forEach((el,i)=>i===step?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current'));
+      const current=Number(demo.querySelector<HTMLInputElement>(':checked')?.value ?? 10);
+      demo.querySelector('output')!.textContent=String(current*3);
+      demo.querySelectorAll('[data-weight]').forEach(el=>el.textContent=String(current));
+      back.disabled=step===0; next.hidden=step===stages.length-1; restart.hidden=step!==stages.length-1;
+      if(focus) stages[step].querySelector<HTMLElement>('h3')?.focus();
+    };
+    let step=0;actions.hidden=false; render(step,false);
+    back.addEventListener('click',()=>{if(step>0)render(--step)});
+    next.addEventListener('click',()=>{if(step<stages.length-1)render(++step)});
+    restart.addEventListener('click',()=>{demo.querySelector<HTMLInputElement>('input[value="10"]')!.checked=true;step=0;render(step)});
+  }
+</script>
