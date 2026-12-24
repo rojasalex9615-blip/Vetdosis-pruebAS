@@ -85,6 +85,7 @@ import '../modules/welcome/presentation/product_screen.dart';
 import '../modules/laboratory/domain/lab_repository.dart';
 import '../modules/laboratory/presentation/lab_screen.dart';
 import '../modules/welcome/presentation/public_welcome_screen.dart';
+import 'localization/ui_copy.dart';
 import '../modules/welcome/presentation/guided_start_screen.dart';
 import '../modules/ai/domain/ai_repository.dart';
 import '../modules/ai/presentation/ai_screen.dart';
@@ -692,8 +693,10 @@ class VetDosisApp extends StatelessWidget {
     builder: (context, _) => MaterialApp(
       navigatorKey: navigatorKey,
       title: 'VetDosis Pro',
-      locale: const Locale('es', 'MX'),
-      supportedLocales: const [Locale('es', 'MX')],
+      locale: model.settings.language == 'en'
+          ? const Locale('en')
+          : const Locale('es', 'MX'),
+      supportedLocales: const [Locale('es', 'MX'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),
@@ -725,8 +728,17 @@ class VetDosisApp extends StatelessWidget {
               auth!.recoveringPassword ||
               auth!.active == null)
       ? auth?.signedIn == true || auth?.recoveringPassword == true
-            ? AuthScreen(model: auth, configured: auth != null)
-            : PublicWelcomeScreen(auth: auth)
+            ? AuthScreen(
+                model: auth,
+                configured: auth != null,
+                onLanguageChanged: (value) =>
+                    model.updateSettings(language: value),
+              )
+            : PublicWelcomeScreen(
+                auth: auth,
+                onLanguageChanged: (value) =>
+                    model.updateSettings(language: value),
+              )
       : ModuleAccessBoundary(
           member: auth?.active,
           repository: moduleAccess,
@@ -3206,10 +3218,10 @@ class CoreShell extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Ajustes', style: theme.textTheme.headlineMedium),
+                Text(context.ui('Ajustes'), style: theme.textTheme.headlineMedium),
                 const SizedBox(height: 4),
                 Text(
-                  'Personaliza la interfaz visual, gestiona tu cuenta y configura tus herramientas.',
+                  context.ui('Personaliza la interfaz visual, gestiona tu cuenta y configura tus herramientas.'),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -3220,6 +3232,17 @@ class CoreShell extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 20),
+      VetCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            UiLanguageSelector(onChanged: (value) =>
+                model.updateSettings(language: value)),
+            if (context.uiEnglish) const Text(uiEnglishScopeNotice),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
       const AssistantPreferences(),
       if (canCustomizeDashboard) ...[
         VetCard(
@@ -3319,7 +3342,7 @@ class CoreShell extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
-                  model.saveError!,
+                  context.ui(model.saveError!),
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ),

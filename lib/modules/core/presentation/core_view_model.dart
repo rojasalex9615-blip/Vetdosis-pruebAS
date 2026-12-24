@@ -94,13 +94,17 @@ class CoreViewModel extends ChangeNotifier {
     String? visualStyle,
     Set<String>? workAreas,
     bool? includeAdmin,
+    String? language,
   }) async {
+    if (language != null && !supportedUiLanguages.contains(language)) return;
     settings = AppSettings(
       palette: palette ?? settings.palette,
       visualStyle: visualStyle ?? settings.visualStyle,
       brightness: brightness ?? settings.brightness,
       workAreas: workAreas ?? settings.workAreas,
       includeAdmin: includeAdmin ?? settings.includeAdmin,
+      language: language ?? settings.language,
+      languageExplicit: language != null || settings.languageExplicit,
     );
     saveError = null;
     notifyListeners();
