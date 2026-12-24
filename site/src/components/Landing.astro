@@ -10,7 +10,7 @@ import SiteFooter from "./SiteFooter.astro";
 import PublicAnalytics from "./PublicAnalytics.astro";
 import Commercial from "./Commercial.astro";
 
-const { lang = "es" } = Astro.props;
+const { lang = "es", campaign = false } = Astro.props;
 const t = (es: string, en: string) => lang === "en" ? en : es;
 const modules = [
   ["01", t("Expediente clínico", "Clinical records"), t("Pacientes, antecedentes y seguimiento en un solo lugar.", "Patients, medical history and follow-up in one place."), "⌕"],
@@ -40,6 +40,9 @@ const comingSoon = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {campaign && <meta name="robots" content="noindex, follow" />}
+    {campaign && <meta name="referrer" content="no-referrer" />}
+    {campaign && <link rel="canonical" href="https://vetdosis-pro.pages.dev/" />}
     <meta name="theme-color" content="#f7f5fb" />
     <meta name="description" content={t("VetDosis Pro: herramientas digitales para organizar la práctica veterinaria.", "VetDosis Pro: digital tools for organizing veterinary practice.")} />
     <title>{t("VetDosis Pro — Tu espacio veterinario", "VetDosis Pro — Your veterinary workspace")}</title>
