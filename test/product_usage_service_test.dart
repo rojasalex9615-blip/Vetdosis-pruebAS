@@ -9,6 +9,7 @@ import 'package:vetdosis_pro/modules/auth/presentation/auth_view_model.dart';
 import 'support/fake_auth.dart';
 import 'package:vetdosis_pro/core/telemetry/product_usage_consent_panel.dart';
 import 'package:vetdosis_pro/core/telemetry/product_usage_service.dart';
+import 'package:vetdosis_pro/core/telemetry/product_usage_route_presence.dart';
 
 const noticeText = 'Synthetic optional analytics: daily module presence only.';
 final hash = sha256.convert(utf8.encode(noticeText)).toString();
@@ -197,6 +198,30 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     auth.dispose();
     await repository.controller.close();
+  });
+
+  testWidgets('mounted route observer sends only an authorized enum view', (tester) async {
+    final f = Fixture()..granted = true;
+    final service = f.service();
+    await service.refresh();
+    Widget render(UsageModule? module) => MaterialApp(
+      home: ProductUsageScope(service: service,
+        child: ProductUsageRoutePresence(
+          module: module,
+          child: const Scaffold(body: Text('Synthetic module')),
+        ),
+      ),
+    );
+    await tester.pumpWidget(render(null));
+    await tester.pumpAndSettle();
+    expect(f.events, isEmpty);
+    await tester.pumpWidget(render(productUsageModuleForScreen('Vademécum')));
+    await tester.pumpAndSettle();
+    expect(f.events.single.$2, {'p_module':'catalog','p_platform':'web'});
+    await tester.pumpWidget(render(null));
+    await tester.pumpAndSettle();
+    expect(f.events.length, 1);
+    expect(productUsageModuleForScreen('synthetic private name'), isNull);
   });
 
   testWidgets('consent panel presents exact notice and separate withdrawal', (tester) async {

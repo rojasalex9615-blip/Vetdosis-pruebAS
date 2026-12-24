@@ -346,7 +346,11 @@ class ProductUsageService {
     final gap = _backgroundSince == null ? null : now.difference(_backgroundSince!);
     if (_session == null || gap != null && gap >= const Duration(minutes: 30) ||
         !_sessionSent && _pendingSessionDay != today) {
-      _session = _uuid();
+      try {
+        _session = _uuid();
+      } catch (_) {
+        return false;
+      }
       _sessionSent = false;
       _pendingSessionDay = today;
     }

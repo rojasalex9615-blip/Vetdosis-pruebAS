@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'telemetry/product_usage_service.dart';
 import 'telemetry/product_usage_consent_panel.dart';
+import 'telemetry/product_usage_route_presence.dart';
 import '../modules/ai/domain/local_action.dart';
 import '../modules/ai/presentation/local_tools.dart';
 import '../modules/ai/presentation/patient_intake.dart';
@@ -1640,7 +1641,10 @@ class CoreShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) => ProductUsageRoutePresence(
+    module: auth?.active != null && allowed(model.screen)
+        ? productUsageModuleForScreen(model.screen) : null,
+    child: Theme(
     data: homePilotTheme(Theme.of(context)),
     child: showsAiAction && auth?.offline != true
         ? AssistantHost(
@@ -1658,6 +1662,7 @@ class CoreShell extends StatelessWidget {
             child: Builder(builder: _buildShell),
           )
         : Builder(builder: _buildShell),
+    ),
   );
 
   /// Si la barra lleva el boton de cuenta.
