@@ -244,6 +244,31 @@ class VetSurfaceAction extends StatelessWidget {
   }
 }
 
+/// Compact, accessible groups instead of long stacks of action buttons.
+class VetActionGrid extends StatelessWidget {
+  const VetActionGrid({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final two = bounds.maxWidth >= 292 &&
+          bounds.maxWidth.isFinite &&
+          MediaQuery.textScalerOf(context).scale(14) <= 19;
+      final width = bounds.maxWidth.isFinite
+          ? (bounds.maxWidth - (two ? 8 : 0)) / (two ? 2 : 1)
+          : 260.0;
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final child in children)
+            SizedBox(width: width, child: child),
+        ],
+      );
+    },
+  );
+}
+
 class VetActionButton extends StatelessWidget {
   const VetActionButton({
     super.key,

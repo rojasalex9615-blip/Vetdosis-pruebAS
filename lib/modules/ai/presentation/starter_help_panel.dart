@@ -298,21 +298,29 @@ class _StarterHelpPanelState extends State<StarterHelpPanel> {
                 ),
             ],
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final entry in starterTopics.entries)
-                  ActionChip(
-                    label: Text(entry.value),
-                    onPressed: busy
-                        ? null
-                        : () => setState(() {
-                            composer.text = _topicPrompts[entry.key]!;
-                            operation = newOperationId();
-                          }),
-                  ),
-              ],
+            Text('Temas de ayuda · desliza para ver más',
+                style: Theme.of(context).textTheme.bodySmall),
+            SingleChildScrollView(
+              key: const ValueKey('starter-topic-strip'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  for (final entry in starterTopics.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ActionChip(
+                        label: Text(entry.value),
+                        onPressed: busy
+                            ? null
+                            : () => setState(() {
+                                composer.text = _topicPrompts[entry.key]!;
+                                operation = newOperationId();
+                              }),
+                      ),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             TextField(

@@ -15,6 +15,7 @@ import '../modules/offline/data/clinical_draft_store.dart';
 import '../modules/clinic_registers/clinic_register_repository.dart';
 import '../modules/clinic_registers/clinic_register_screen.dart';
 import '../modules/emergency/presentation/resuscitation_recovery_screen.dart';
+import '../modules/anesthesia/presentation/geriatric_anesthesia_review.dart';
 import '../vet_ui/vet_format.dart';
 import '../modules/doses/presentation/farmacologico_dose_screen.dart';
 import '../modules/doses/presentation/rapid_documented_dose_screen.dart';
@@ -3124,13 +3125,35 @@ class CoreShell extends StatelessWidget {
       return const Text('Reconecta para consultar o registrar procedimientos clínicos.');
     }
     final emergency = target == ClinicalEntryTarget.emergency;
+    final categories = emergency
+        ? const <(String,String,IconData,Color)>[
+            ('Ingreso y triaje','Recepción, valoración inicial y registro.',VetIcons.firstAidKit,VetColors.brandAqua),
+            ('Evaluación e intervención','Hallazgos y reevaluación del episodio.',VetIcons.clipboardList,VetColors.brandSky),
+            ('RCP','Registro de reanimación y eventos.',VetIcons.heartPulse,VetColors.lilac),
+            ('Transfusión','Registro y seguimiento vinculado al caso.',VetIcons.drop,VetColors.pink),
+            ('Toxicología e intoxicaciones','Exposición y hallazgos; registro descriptivo.',VetIcons.flask,VetColors.violet),
+          ]
+        : const <(String,String,IconData,Color)>[
+            ('Evaluación preanestésica','Antecedentes, exploración, ASA registrado por MVZ.',VetIcons.clipboardCheck,VetColors.brandAqua),
+            ('Plan anestésico y analgesia','Plan por etapas y contingencias.',VetIcons.document,VetColors.brandSky),
+            ('Equipamiento y monitorización','Registro de equipo y mediciones.',VetIcons.heartPulse,VetColors.lilac),
+            ('Complicaciones y recuperación','Incidencias, seguimiento y alta definidos por el MVZ.',VetIcons.checkCircle,VetColors.mint),
+          ];
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(emergency
-            ? 'Selecciona el caso del paciente para abrir o continuar un episodio de urgencias.'
-            : 'Selecciona el caso del paciente para abrir o continuar un procedimiento anestésico.'),
-        const SizedBox(height: 12),
+        VetCard(
+          accent: emergency ? VetColors.brandSky : VetColors.lilac,
+          glassPanel: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              VetSectionHeader(title: emergency ? 'Abrir episodio' : 'Abrir procedimiento',
+                icon: emergency ? VetIcons.firstAidKit : VetIcons.heartPulse),
+              Text(emergency
+                  ? 'Selecciona el caso del paciente para abrir o continuar un episodio de urgencias.'
+                  : 'Selecciona el caso del paciente para abrir o continuar un procedimiento anestésico.'),
+              const SizedBox(height: 12),
         FilledButton(
           onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
             builder: (_) => ClinicalScreen(
@@ -3146,6 +3169,58 @@ class CoreShell extends StatelessWidget {
           )),
           child: Text(emergency ? 'Seleccionar caso de urgencias' : 'Seleccionar caso anestésico'),
         ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        const VetSectionHeader(title: 'Apartados del registro'),
+        const Text('Disponibles después de seleccionar el caso. No son indicaciones ni protocolos automáticos.'),
+        const SizedBox(height: 8),
+        for (final category in categories)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: VetCard(
+              accent: category.$4,
+              glassPanel: true,
+              child: Row(children: [
+                VetIconBox(icon: category.$3, accent: category.$4),
+                const SizedBox(width: 10),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(category.$1, style: Theme.of(context).textTheme.titleSmall),
+                  Text(category.$2, style: Theme.of(context).textTheme.bodySmall),
+                ])),
+              ]),
+            ),
+          ),
+        const SizedBox(height: 12),
+        const VetSectionHeader(title: 'Consulta documental'),
+        if (!emergency)
+          VetCard(
+            accent: VetColors.violet,
+            glassPanel: true,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const VetSectionHeader(title: 'Anestesia en geriátricos', icon: VetIcons.book),
+              const Text('Material de revisión y referencias. No equivale a un protocolo aprobado ni genera recomendaciones automáticas.'),
+              VetSurfaceAction(label: 'Consultar revisión geriátrica', icon: VetIcons.arrowForward,
+                accent: VetColors.violet, onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
+                  builder: (_) => Scaffold(appBar: AppBar(title: const Text('Revisión geriátrica')),
+                    body: const SingleChildScrollView(padding: EdgeInsets.all(16),child: GeriatricAnesthesiaReview())),
+                ))),
+            ]),
+          ),
+        if (allowed('Protocolos de la clínica')) ...[
+          const SizedBox(height: 12),
+          VetCard(
+            accent: VetColors.mint,
+            glassPanel: true,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const VetSectionHeader(title: 'Protocolos de la clínica', icon: VetIcons.documentCheck),
+              const Text('Consulta las versiones existentes según tu acceso. Los borradores no se consideran aprobados.'),
+              VetSurfaceAction(label: 'Abrir biblioteca de protocolos', icon: VetIcons.arrowForward,
+                accent: VetColors.mint, onPressed: () => model.navigate('Protocolos de la clínica')),
+            ]),
+          ),
+        ],
       ],
     );
   }
