@@ -37,3 +37,9 @@ La consulta de crecimiento es opcional e independiente de la lista de administra
 5. Migración autorizada, programar purga y publicar aviso; habilitar mediante change control. Verificar métricas con cuentas de prueba y marcar denominador opt-in.
 
 Esta propuesta no activa seguimiento ni modifica los permisos profesionales, los datos de pacientes, el portal desplegado o la APK pública.
+
+### Relevo de privacidad (#289 a candidata integral)
+- Recuperación del cliente sobre #292; `usageFactory` es inyectable, pero **main.dart no la configura**, de modo que ninguna versión real recoge eventos. Ajustes muestra consentimiento solo si se inyecta el servicio de una cuenta autenticada. No hay aceptación implícita.
+- Texto exacto del aviso publicado por RPC, comprobación SHA-256, consentimiento ligado a versión/hash. Revocación local inmediata, marca durable por cuenta y retiro remoto antes de permitir nuevo consentimiento. Cola de presencia diaria sólo en memoria y limitada al catálogo enumerado, purgada al revocar/cambiar cuenta/fecha; no conserva horarios ni datos clínicos.
+- La propuesta SQL sigue desactivada. Excluye administradores, registros de avisos antiguos y cuenta sin consentimiento; prueba desechable separada.
+- La apertura se prueba vía SessionRouteGuard con servicio inyectado. Los hooks de módulos y factory real siguen sin activarse; sesiones, instalación verificada, cohortes D1/D7/D30, conversión y clasificación de cuentas de prueba requieren contrato distinto y validación. No inferirlos de la presencia diaria ni del login. Antes de activar: aviso analítico explícito revisado, RLS y concurrencia en entorno desechable, purga programada, revisión independiente, QA Android/web y autorización de migración.
