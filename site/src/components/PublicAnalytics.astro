@@ -1,17 +1,17 @@
 ---
-/* Cloudflare's current site uses manual installation. Never load inside Flutter,
- * welcome pages, checkout returns, local development or preview deployments. */
+/* Manual Web Analytics only. Cloudflare Pages project-wide automatic injection
+ * must be disabled before releasing this guarded loader. */
 ---
 <script>
-  import { PUBLIC_ANALYTICS_TOKEN, mayLoadPublicAnalytics } from "../public-analytics.mjs";
-  if (
-    mayLoadPublicAnalytics(
-      window.location.href,
-      navigator.doNotTrack,
-      (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl,
-    ) &&
-    !document.querySelector('script[data-cf-beacon]')
-  ) {
+  import { PUBLIC_ANALYTICS_TOKEN, cleanPublicAnalyticsUrl, mayLoadPublicAnalytics } from "../public-analytics.mjs";
+  const dnt = navigator.doNotTrack;
+  const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl;
+  const clean = cleanPublicAnalyticsUrl(window.location.href, dnt, gpc);
+  if (clean && clean !== window.location.href) {
+    try { window.history.replaceState(window.history.state, '', clean); }
+    catch { /* Fail closed: the guard below will reject any query string. */ }
+  }
+  if (mayLoadPublicAnalytics(window.location.href, dnt, gpc) && !document.querySelector('script[data-cf-beacon]')) {
     const beacon = document.createElement('script');
     beacon.type = 'module';
     beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
