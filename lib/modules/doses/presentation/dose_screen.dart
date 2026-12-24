@@ -22,6 +22,8 @@ import '../domain/dose_engine.dart';
 import 'dose_view_model.dart';
 import 'commercial_package_dose_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 class DoseScreen extends StatefulWidget {
   const DoseScreen({
@@ -758,18 +760,28 @@ class _DoseScreenState extends State<DoseScreen> {
                 ),
               if (selected != null) ...[
                 const Divider(),
-                Text(
-                  '${selected.name} · ${selected.species}',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                Text('Fuente: ${selected.evidence.source ?? 'Pendiente'}'),
-                Text(
-                  'Vía: ${selected.route ?? 'Pendiente'} · Intervalo: ${selected.interval ?? 'Pendiente'}',
-                ),
-                Text(
-                  selected.prescribedDose == null
-                      ? 'Dosis: sin valor único; este modo no calcula rangos automáticamente.'
-                      : 'Dosis registrada: ${selected.prescribedDose!.display()} mg/kg',
+                VetCard(
+                  accent: VetColors.violet,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      VetSectionHeader(
+                        title: '${selected.name} · ${selected.species}',
+                        icon: VetIcons.medicineBottle,
+                        accent: VetColors.violet,
+                      ),
+                      const SizedBox(height: 8),
+                      Text('Fuente: ${selected.evidence.source ?? 'Pendiente'}'),
+                      Text(
+                        'Vía: ${selected.route ?? 'Pendiente'} · Intervalo: ${selected.interval ?? 'Pendiente'}',
+                      ),
+                      Text(
+                        selected.prescribedDose == null
+                            ? 'Dosis: sin valor único; este modo no calcula rangos automáticamente.'
+                            : 'Dosis registrada: ${selected.prescribedDose!.display()} mg/kg',
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<Presentation>(
@@ -1018,7 +1030,11 @@ class _DoseResultSummary extends StatelessWidget {
                     child: DoseMetric(
                       label: label,
                       value: value,
-                      icon: Icons.functions_rounded,
+                      icon: switch (label) {
+                        'Masa calculada' => VetIcons.scale,
+                        'Volumen calculado' || 'Volumen redondeado' => VetIcons.syringe,
+                        _ => Icons.functions_rounded,
+                      },
                     ),
                   ),
               ],

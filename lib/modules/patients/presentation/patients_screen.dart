@@ -32,6 +32,8 @@ import 'event_form.dart';
 import 'signature_pad.dart';
 import 'weight_chart.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 class PatientsScreen extends StatefulWidget {
   const PatientsScreen({
@@ -615,6 +617,7 @@ class _PatientsScreenState extends State<PatientsScreen>
               patient: patient,
               lastWeightKg: selectedWeight?.kg,
               lastWeightOn: selectedWeight?.on,
+              ownerName: model.access.owners ? owner?.name : null,
             ),
             if (model.access.clinical && !model.busy && model.error == null)
               for (final allergy in model.events.where(
@@ -999,19 +1002,32 @@ class _PatientsScreenState extends State<PatientsScreen>
                             EventKind.preventive => VetIcons.syringe,
                             EventKind.consent => VetIcons.documentCheck,
                           },
-                          color: event.kind == EventKind.allergy
-                              ? Theme.of(context).colorScheme.error
-                              : Theme.of(context).colorScheme.primary,
+                          color: switch (event.kind) {
+                            EventKind.soap => VetColors.brandSky,
+                            EventKind.weight => VetColors.mint,
+                            EventKind.allergy => Theme.of(context).colorScheme.error,
+                            EventKind.preventive => VetColors.lavender,
+                            EventKind.consent => VetColors.violet,
+                          },
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  event.kind == EventKind.preventive
-                                      ? preventiveDateLabel(event.data)
-                                      : "${event.data['date'] ?? 'Fecha no registrada'}",
-                                  style: Theme.of(context).textTheme.bodySmall,
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const VetIconBox(icon: VetIcons.calendar, accent: VetColors.violet, size: 28),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        event.kind == EventKind.preventive
+                                            ? preventiveDateLabel(event.data)
+                                            : "${event.data['date'] ?? 'Fecha no registrada'}",
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 6),
                                 if (event.formDocumentId != null ||
@@ -1031,8 +1047,8 @@ class _PatientsScreenState extends State<PatientsScreen>
                                       ('assessment', 'Valoración'),
                                       ('plan', 'Plan'),
                                     ])
-                                      if ((event.data[pair.$1] as String).isNotEmpty)
-                                        Text('${pair.$2}: ${event.data[pair.$1]}'),
+                                      if ((event.data[pair.$1]?.toString() ?? '').isNotEmpty)
+                                        _soapDetail(pair.$2, '${event.data[pair.$1]}'),
                                   ],
                                   EventKind.weight => [
                                     Text(
@@ -1125,5 +1141,30 @@ class _PatientsScreenState extends State<PatientsScreen>
         ],
       );
     },
+  );
+}
+
+Widget _soapDetail(String label, String value) {
+  final (icon, accent) = switch (label) {
+    'Subjetivo' => (VetIcons.clipboardList, VetColors.brandSky),
+    'Objetivo' => (VetIcons.stethoscope, VetColors.mint),
+    'Valoración' => (VetIcons.heartPulse, VetColors.lavender),
+    _ => (VetIcons.clipboardChecks, VetColors.violet),
+  };
+  return Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: VetCard(
+      accent: accent,
+      padding: const EdgeInsets.all(10),
+      radius: 14,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          VetIconBox(icon: icon, accent: accent, size: 30),
+          const SizedBox(width: 8),
+          Expanded(child: Text('$label: $value')),
+        ],
+      ),
+    ),
   );
 }

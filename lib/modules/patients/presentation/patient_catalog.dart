@@ -105,14 +105,7 @@ class PatientCatalogTile extends StatelessWidget {
                 if (ownerName != null && ownerName!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      ownerName!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    child: _meta(context, VetIcons.userPaw, 'Tutor: $ownerName'),
                   ),
               ],
             ),
@@ -155,10 +148,13 @@ class PatientIdentity extends StatelessWidget {
     required this.patient,
     this.lastWeightKg,
     this.lastWeightOn,
+    this.ownerName,
   });
   final VetPatient patient;
   final double? lastWeightKg;
   final DateTime? lastWeightOn;
+  /// Provided only by a caller authorized to view owners.
+  final String? ownerName;
   @override
   Widget build(BuildContext context) {
     final age = patientAgeLabel(patient.birthDate);
@@ -189,18 +185,16 @@ class PatientIdentity extends StatelessWidget {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           if (patient.breed.isNotEmpty) Text(patient.breed),
-          Text(
-            [
-              patient.sex,
-              'Nacimiento: ${patient.birthDate ?? 'Pendiente'}',
-              if (age != null) 'Edad: $age',
-            ].join(' · '),
-          ),
+          _meta(context, VetIcons.paw, patient.sex),
+          _meta(context, VetIcons.calendar, 'Nacimiento: ${patient.birthDate ?? 'Pendiente'}'),
+          if (age != null) _meta(context, VetIcons.calendarClock, 'Edad: $age'),
           if (weight != null && weightOn != null)
-            Text(
-              'Último peso: ${_kgLabel(weight)} · '
-              '${VetFormat.date(weightOn)}',
+            _meta(
+              context, VetIcons.scale,
+              'Último peso: ${_kgLabel(weight)} · ${VetFormat.date(weightOn)}',
             ),
+          if (ownerName?.trim().isNotEmpty == true)
+            _meta(context, VetIcons.userPaw, 'Tutor: $ownerName'),
         ],
       ),
     );

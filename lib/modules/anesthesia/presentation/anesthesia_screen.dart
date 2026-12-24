@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_neu_choice_strip.dart';
 import '../domain/anesthesia_record.dart';
 import '../domain/geriatric_anesthesia_catalog.dart';
 import 'geriatric_anesthesia_review.dart';
@@ -183,6 +187,68 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
     super.dispose();
   }
 
+  Widget _sectionField(String title, String field) {
+    final controller = controllers[field]!;
+    final readOnly = widget.readOnly || saving ||
+        widget.patientName != null &&
+        (field == 'Paciente / identificación' || field == 'Especie');
+    final asa = field == 'Clasificación ASA (criterio MVZ)';
+    final (icon, accent) = switch (field) {
+      'Paciente / identificación' => (VetIcons.idCardPaw, VetColors.brandSky),
+      'Especie' => (VetIcons.paw, VetColors.mint),
+      'Peso (kg)' => (VetIcons.scale, VetColors.brandSky),
+      'Clasificación ASA (criterio MVZ)' => (VetIcons.clipboardChecks, VetColors.violet),
+      'Premedicación' => (VetIcons.medicineBottle, VetColors.brandSky),
+      'Inducción' => (VetIcons.syringe, VetColors.violet),
+      'Mantenimiento' => (VetIcons.clock, VetColors.mint),
+      'Analgesia' => (VetIcons.heartPulse, VetColors.lavender),
+      'Reversión y contingencias' => (VetIcons.alertTriangle, VetColors.warning),
+      _ => (VetIcons.clipboardList, VetColors.brandSky),
+    };
+    final input = TextField(
+      controller: controller,
+      readOnly: readOnly,
+      onChanged: asa ? (_) => setState(() {}) : null,
+      decoration: InputDecoration(
+        labelText: field,
+        helperText: fieldGuidance[field],
+        helperMaxLines: 5,
+        border: const OutlineInputBorder(),
+      ),
+      maxLines: 2,
+    );
+    if (asa || title == 'Plan anestésico y analgesia' ||
+        (title == 'Evaluación preanestésica' &&
+         const {'Paciente / identificación', 'Especie', 'Peso (kg)'}.contains(field))) {
+      return VetCard(
+        accent: accent,
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(alignment: Alignment.centerLeft,
+              child: VetIconBox(icon: icon, accent: accent, size: 32)),
+            const SizedBox(height: 8),
+            if (asa && !readOnly)
+              VetNeuChoiceStrip<String>(
+                options: const [
+                  ('I', 'ASA I', VetIcons.clipboardChecks, VetColors.mint),
+                  ('II', 'ASA II', VetIcons.clipboardChecks, VetColors.brandSky),
+                  ('III', 'ASA III', VetIcons.clipboardChecks, VetColors.violet),
+                  ('IV', 'ASA IV', VetIcons.clipboardChecks, VetColors.pink),
+                  ('V', 'ASA V', VetIcons.clipboardChecks, VetColors.warning),
+                ],
+                selected: controller.text.trim(),
+                onChanged: (value) => setState(() => controller.text = value),
+              ),
+            input,
+          ],
+        ),
+      );
+    }
+    return input;
+  }
+
   @override
   Widget build(BuildContext context) {
     final title = sections.keys.elementAt(selected);
@@ -218,10 +284,16 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
               spacing: 8,
               children: [
                 for (final (id, label) in supportTools[title]!)
-                  OutlinedButton(
+                  OutlinedButton.icon(
                     onPressed: () => widget.openTool!(context, id,
                         controllers['Especie']!.text.trim()),
-                    child: Text(label),
+                    icon: Icon(switch (id) {
+                      'dose' => VetIcons.calculator,
+                      'cri' => VetIcons.syringe,
+                      'fluids' => VetIcons.drop,
+                      _ => VetIcons.book,
+                    }),
+                    label: Text(label),
                   ),
               ],
             ),
@@ -231,17 +303,7 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
             for (final field in sections[title]!)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: TextField(
-                  controller: controllers[field],
-                  readOnly: widget.readOnly || saving || widget.patientName != null &&
-                      (field == 'Paciente / identificación' || field == 'Especie'),
-                  decoration: InputDecoration(
-                    labelText: field,
-                    helperText: fieldGuidance[field],
-                    border: const OutlineInputBorder(),
-                  ),
-                  maxLines: 2,
-                ),
+                child: _sectionField(title, field),
               ),
           if (title == 'Monitorización') ...[
             DropdownButton<String>(value: chartField, isExpanded: true,
