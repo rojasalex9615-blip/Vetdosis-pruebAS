@@ -371,14 +371,32 @@ void main() {
             matching: find.byType(ProductionToolTile),
           );
           expect(tile, findsOneWidget);
-          final iconBox = find.descendant(of: tile, matching: find.byType(VetBareIcon));
-          expect(iconBox, findsNWidgets(2));
-          final glyph = iconBox.first;
-          final icon = find.descendant(of: glyph, matching: find.byType(Icon));
-          final background = Theme.of(tester.element(glyph)).colorScheme.surface;
-          expect(contrastRatio(tester.widget<Icon>(icon).color!, background),
+          final plate = find.descendant(of: tile, matching: find.byType(VetIconBox));
+          expect(plate, findsOneWidget);
+          expect(tester.widget<VetIconBox>(plate).softGlyphGlow, isTrue);
+          expect(tester.getSize(plate).width, tester.getSize(plate).height);
+          final icon = find.descendant(of: plate, matching: find.byType(Icon));
+          final frame = tester.widget<Container>(find.descendant(of: plate,
+            matching: find.byWidgetPredicate((w) => w is Container &&
+              w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color != null)).first);
+          final decoration = frame.decoration! as BoxDecoration;
+          expect(decoration.borderRadius, isNotNull);
+          expect(contrastRatio(tester.widget<Icon>(icon).color!, decoration.color!),
               greaterThanOrEqualTo(3));
-          expect(find.descendant(of: tile, matching: find.byType(VetIconBox)), findsNothing);
+          final arrow = find.descendant(of: tile, matching: find.byType(VetBareIcon));
+          expect(arrow, findsOneWidget);
+          expect(tester.widget<VetBareIcon>(arrow).icon, VetIcons.chevronRight);
+          final arrowIcon = find.descendant(of: arrow, matching: find.byType(Icon));
+          final background = Theme.of(tester.element(arrow)).colorScheme.surface;
+          expect(contrastRatio(tester.widget<Icon>(arrowIcon).color!, background),
+              greaterThanOrEqualTo(3));
+          final labelText = tester.widget<Text>(find.text(label));
+          for (final word in label.split(' ')) {
+            final measure = TextPainter(text: TextSpan(text: word, style: labelText.style),
+              textDirection: TextDirection.ltr, textScaler: TextScaler.linear(escala))..layout();
+            expect(tester.getSize(find.text(label)).width, greaterThanOrEqualTo(measure.width));
+            measure.dispose();
+          }
         }
         _sinOverflow(tester);
       });
