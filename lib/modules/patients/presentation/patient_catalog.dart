@@ -105,14 +105,7 @@ class PatientCatalogTile extends StatelessWidget {
                 if (ownerName != null && ownerName!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      ownerName!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    child: _ownerMeta(context, ownerName!),
                   ),
               ],
             ),
@@ -144,6 +137,31 @@ Widget _meta(BuildContext context, IconData icon, String text) => Row(
   ],
 );
 
+/// Keep the existing tutor identity as its own text node. The adjacent label
+/// is descriptive, and Wrap permits long names and enlarged text to reflow.
+Widget _ownerMeta(BuildContext context, String ownerName) {
+  final theme = Theme.of(context);
+  final style = theme.textTheme.bodySmall?.copyWith(
+    color: theme.colorScheme.onSurfaceVariant,
+  );
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(VetIcons.userPaw, size: 16, color: theme.colorScheme.onSurfaceVariant),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Wrap(
+          spacing: 3,
+          children: [
+            Text('Tutor:', style: style),
+            Text(ownerName, style: style),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 String _kgLabel(double kg) {
   final trimmed = kg.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
   return '${trimmed.isEmpty ? '0' : trimmed} kg';
@@ -155,10 +173,13 @@ class PatientIdentity extends StatelessWidget {
     required this.patient,
     this.lastWeightKg,
     this.lastWeightOn,
+    this.ownerName,
   });
   final VetPatient patient;
   final double? lastWeightKg;
   final DateTime? lastWeightOn;
+  /// Provided only by a caller authorized to view owners.
+  final String? ownerName;
   @override
   Widget build(BuildContext context) {
     final age = patientAgeLabel(patient.birthDate);
@@ -189,18 +210,16 @@ class PatientIdentity extends StatelessWidget {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           if (patient.breed.isNotEmpty) Text(patient.breed),
-          Text(
-            [
-              patient.sex,
-              'Nacimiento: ${patient.birthDate ?? 'Pendiente'}',
-              if (age != null) 'Edad: $age',
-            ].join(' · '),
-          ),
+          _meta(context, VetIcons.paw, patient.sex),
+          _meta(context, VetIcons.calendar, 'Nacimiento: ${patient.birthDate ?? 'Pendiente'}'),
+          if (age != null) _meta(context, VetIcons.calendarClock, 'Edad: $age'),
           if (weight != null && weightOn != null)
-            Text(
-              'Último peso: ${_kgLabel(weight)} · '
-              '${VetFormat.date(weightOn)}',
+            _meta(
+              context, VetIcons.scale,
+              'Último peso: ${_kgLabel(weight)} · ${VetFormat.date(weightOn)}',
             ),
+          if (ownerName?.trim().isNotEmpty == true)
+            _ownerMeta(context, ownerName!),
         ],
       ),
     );

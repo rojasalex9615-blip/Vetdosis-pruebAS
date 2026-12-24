@@ -18,6 +18,7 @@ import '../domain/exotic_husbandry.dart';
 import '../domain/exotic_reference.dart';
 import '../domain/exotic_taxon.dart';
 import 'allometric_calculator.dart';
+import 'exotic_species_glyph.dart';
 import 'exotics_dashboard.dart';
 
 /// Consulta de valores de referencia de mamíferos pequeños no convencionales.
@@ -252,11 +253,7 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const VetIconBox(
-                        icon: VetIcons.paw,
-                        accent: VetColors.turquoise,
-                        size: 52,
-                      ),
+                      _referenceSpeciesIcon(name, size: 52),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -466,11 +463,7 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       VetCard(
         child: Row(
           children: [
-            const VetIconBox(
-              icon: VetIcons.paw,
-              accent: VetColors.turquoise,
-              size: 56,
-            ),
+            _referenceSpeciesIcon(name, size: 56),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -623,6 +616,7 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
     final f = widget.ficha;
     final textTheme = Theme.of(context).textTheme;
     final (speciesIcon, accent) = _exoticVisual(f.taxon);
+    final speciesGlyph = ExoticSpeciesGlyphKind.forName(f.especie);
     return VetCard(
       padding: EdgeInsets.zero,
       radius: 18,
@@ -637,7 +631,10 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  VetIconBox(icon: speciesIcon, accent: accent, size: 34),
+                  if (speciesGlyph != null)
+                    ExoticSpeciesGlyph(kind: speciesGlyph, size: 34)
+                  else
+                    VetIconBox(icon: speciesIcon, accent: accent, size: 34),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(f.especie, style: textTheme.titleSmall),
@@ -879,3 +876,16 @@ class _PacientesRecientesState extends State<_PacientesRecientes> {
   ExoticTaxon.pecesOrnamentales => (VetIcons.fish, VetColors.cyan),
   ExoticTaxon.faunaSilvestre => (VetIcons.paw, VetColors.violet),
 };
+
+Widget _referenceSpeciesIcon(String name, {required double size}) {
+  final kind = ExoticSpeciesGlyphKind.forName(name);
+  if (kind == null) {
+    // Unknown future reference entries get a neutral book, not an invented animal.
+    return VetIconBox(icon: VetIcons.book, accent: VetColors.brandSky, size: size);
+  }
+  return ExoticSpeciesGlyph(
+    key: ValueKey('reference-species-$name'),
+    kind: kind,
+    size: size,
+  );
+}
