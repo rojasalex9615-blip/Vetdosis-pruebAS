@@ -1,3 +1,5 @@
+import { PLANS } from './subscription_catalog.mjs';
+
 export function checkoutParameters(
   request,
   origin,
@@ -8,7 +10,7 @@ export function checkoutParameters(
     throw new Error("https_origin_required");
   }
   if (
-    !["individual", "clinic"].includes(request.plan_code) ||
+    !Object.hasOwn(PLANS, request.plan_code) ||
     !["monthly", "annual"].includes(request.period) ||
     !Number.isSafeInteger(request.price_cents) || request.price_cents <= 0
   ) throw new Error("invalid_checkout_request");
@@ -23,7 +25,7 @@ export function checkoutParameters(
     "line_items[0][price_data][recurring][interval]":
       request.period === "annual" ? "year" : "month",
     "line_items[0][price_data][product_data][name]":
-      `VetDosis Pro · ${request.plan_code}`,
+      `VetDosis Pro · ${PLANS[request.plan_code].name}`,
     "subscription_data[metadata][vetdosis_request]": request.id,
   });
   if (request.trial_until) {
