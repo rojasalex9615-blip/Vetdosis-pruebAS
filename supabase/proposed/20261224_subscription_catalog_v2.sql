@@ -70,7 +70,7 @@ revoke all on private.subscription_offers_v2,private.subscription_extensions_v2 
 -- must issue scoped grants before application to entitlements.
 create function private.plan_offer_projection_v2(p_code text,p_extensions text[],p_areas text[])
 returns jsonb language plpgsql stable set search_path='' as $$
-declare p public.subscription_plans;max_areas integer;extra private.subscription_extensions_v2;code text;
+declare p public.subscription_plans;max_areas integer;extra private.subscription_extensions_v2;v_code text;
 begin
  select * into p from public.subscription_plans where subscription_plans.code=p_code and version=2;
  if not found or p_extensions is null or p_areas is null
@@ -83,8 +83,8 @@ begin
  if 'individual_plus'=any(p_extensions) and
     ('extra_area'=any(p_extensions) or 'storage_1gb'=any(p_extensions))
  then raise exception 'overlapping_extension';end if;
- foreach code in array p_extensions loop
-   select * into extra from private.subscription_extensions_v2 e where e.code=code and p_code=any(e.eligible_plans);
+ foreach v_code in array p_extensions loop
+   select * into extra from private.subscription_extensions_v2 e where e.code=v_code and p_code=any(e.eligible_plans);
    if not found then raise exception 'incompatible_extension';end if;
    max_areas=max_areas+extra.additional_areas;
    p.patient_limit=p.patient_limit+extra.additional_patients;
