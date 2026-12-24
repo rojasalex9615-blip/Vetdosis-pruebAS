@@ -1,0 +1,186 @@
+name: VetDosis #310 - APK firmada QA (sin publicación)
+on:
+  push:
+    branches: ['dot/apk-qa-310-20261224']
+    paths: ['.github/workflows/dot-build-310-private.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vetdosis-310-private-qa
+  cancel-in-progress: false
+jobs:
+  native_draft_qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verificar que solo cambia workflow QA respecto de candidata #310
+        shell: bash
+        run: |
+          test "$(git diff --name-only b635058090296563cdcef97d09ba507571f9fe54 HEAD)" = ".github/workflows/dot-build-310-private.yml"
+          test "$(git rev-parse HEAD^)" = "b635058090296563cdcef97d09ba507571f9fe54"
+          printf 'Fuente de aplicación exacta: b635058090296563cdcef97d09ba507571f9fe54\n'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Preparar NDK del proyecto
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"'
+      - run: flutter pub get
+      - name: Compilar sonda sintética de recuperación nativa
+        run: flutter build apk --debug --flavor beta --target-platform android-x64 --target test/native/clinical_draft_probe.dart
+      - name: Habilitar KVM para el usuario del runner aislado
+        run: |
+          test -c /dev/kvm
+          sudo chown "$USER" /dev/kvm
+      - name: Probar Keystore y recuperación tras cierre forzado
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/android/check_native_drafts.sh
+      - name: Conservar evidencia sintética de QA Android
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-rcp-ui-evidence
+          path: build/native-qa/
+          if-no-files-found: ignore
+  build:
+    needs: native_draft_qa
+    if: always() && !cancelled() && (needs.native_draft_qa.result == 'success' || needs.native_draft_qa.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VETDOSIS_GOOGLE_ENABLED: 'false'
+      SUPABASE_TEST_URL: https://wtrelwtztkddfktrfdpb.supabase.co
+      SUPABASE_TEST_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verificar que solo cambia workflow QA respecto de candidata #310
+        shell: bash
+        run: |
+          test "$(git diff --name-only b635058090296563cdcef97d09ba507571f9fe54 HEAD)" = ".github/workflows/dot-build-310-private.yml"
+          test "$(git rev-parse HEAD^)" = "b635058090296563cdcef97d09ba507571f9fe54"
+          printf 'Fuente de aplicación exacta: b635058090296563cdcef97d09ba507571f9fe54\n'
+      - name: Preparar firma propia y versión incremental
+        env:
+          ANDROID_BETA_KEYSTORE_BASE64: ${{ secrets.ANDROID_BETA_KEYSTORE_BASE64 }}
+          ANDROID_BETA_STORE_PASSWORD: ${{ secrets.ANDROID_BETA_STORE_PASSWORD }}
+          ANDROID_BETA_KEY_ALIAS: ${{ secrets.ANDROID_BETA_KEY_ALIAS }}
+          ANDROID_BETA_KEY_PASSWORD: ${{ secrets.ANDROID_BETA_KEY_PASSWORD }}
+          ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
+        run: python3 scripts/android/prepare_ci.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Comprobar certificado antes de compilar
+        env:
+          ANDROID_BETA_STORE_PASSWORD: ${{ secrets.ANDROID_BETA_STORE_PASSWORD }}
+          ANDROID_BETA_KEY_ALIAS: ${{ secrets.ANDROID_BETA_KEY_ALIAS }}
+          ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
+        run: python3 scripts/android/check_keystore.py
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Instalar NDK requerido por Flutter
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
+      - name: Preparar configuración pública de pruebas
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+          key = os.environ.get('SUPABASE_TEST_PUBLISHABLE_KEY', '').strip()
+          if not key.startswith('sb_publishable_'):
+              raise SystemExit('Falta la variable SUPABASE_TEST_PUBLISHABLE_KEY; usar únicamente la clave publicable.')
+          if os.environ['SUPABASE_TEST_URL'] != 'https://wtrelwtztkddfktrfdpb.supabase.co':
+              raise SystemExit('El APK beta debe usar exclusivamente el proyecto de pruebas aprobado.')
+          google_enabled = os.environ.get('VETDOSIS_GOOGLE_ENABLED') == 'true'
+          if google_enabled:
+              request = urllib.request.Request(os.environ['SUPABASE_TEST_URL'] + '/auth/v1/settings', headers={'apikey': key})
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  settings = json.load(response)
+              if settings.get('external', {}).get('google') is not True:
+                  raise SystemExit('Google todavía no está habilitado en Supabase; no se generará un APK con un botón inoperante.')
+          Path('supabase/config.test.local.json').write_text(json.dumps({
+              'SUPABASE_URL': os.environ['SUPABASE_TEST_URL'],
+              'SUPABASE_PUBLISHABLE_KEY': key,
+              'SUPABASE_EXISTING_SCHEMA': True,
+              'SUPABASE_GOOGLE_ENABLED': google_enabled,
+          }))
+          PY
+      - name: Pruebas de configuración de firma y recuperación cifrada
+        run: python3 -m unittest discover -s scripts/android -p 'test_*.py'
+      - run: flutter pub get
+      - run: flutter analyze
+      - name: Pruebas unitarias y de interfaz
+        run: flutter test --timeout 5m
+      - name: Generar APKs beta con firma propia
+        env:
+          ANDROID_BETA_STORE_PASSWORD: ${{ secrets.ANDROID_BETA_STORE_PASSWORD }}
+          ANDROID_BETA_KEY_ALIAS: ${{ secrets.ANDROID_BETA_KEY_ALIAS }}
+          ANDROID_BETA_KEY_PASSWORD: ${{ secrets.ANDROID_BETA_KEY_PASSWORD }}
+        run: flutter build apk --release --flavor beta --build-number "$BETA_VERSION_CODE" -Pforce-version-code-ignoring-abi=true --split-per-abi --target-platform android-arm,android-arm64 --dart-define=APP_CHANNEL=beta --dart-define=BETA_BUILD="$BETA_VERSION_CODE" --dart-define-from-file=supabase/config.test.local.json --verbose
+      - name: Verificar identidad, versión y firma de ambos APK
+        env:
+          ANDROID_BETA_CERT_SHA256: ${{ vars.ANDROID_BETA_CERT_SHA256 }}
+        run: python3 scripts/android/verify_apk.py
+      - name: Comprobar ABI, tamaño y procedencia de los binarios firmados
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, zipfile
+          from pathlib import Path
+          folder = Path('build/app/outputs/flutter-apk')
+          manifest_path = folder / 'BUILD-INFO.json'
+          report = json.loads(manifest_path.read_text())
+          report['source_commit'] = 'b635058090296563cdcef97d09ba507571f9fe54'
+          report['published'] = False
+          report['google_enabled'] = False
+          observed = set()
+          for entry in report['apks']:
+              apk = folder / entry['file']
+              assert hashlib.sha256(apk.read_bytes()).hexdigest() == entry['sha256']
+              with zipfile.ZipFile(apk) as data:
+                  abis = {name.split('/')[1] for name in data.namelist() if name.startswith('lib/') and name.endswith('.so')}
+              assert len(abis) == 1 and abis <= {'arm64-v8a', 'armeabi-v7a'}, abis
+              observed.update(abis)
+              entry['abi'] = next(iter(abis))
+              entry['size_bytes'] = apk.stat().st_size
+          assert observed == {'arm64-v8a', 'armeabi-v7a'}
+          manifest_path.write_text(json.dumps(report, indent=2))
+          print(json.dumps(report, indent=2))
+          PY
+          (cd build/app/outputs/flutter-apk && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vetdosis-pruebas-apks
+          path: |
+            build/app/outputs/flutter-apk/app-*-release.apk
+            build/app/outputs/flutter-apk/SHA256SUMS.txt
+            build/app/outputs/flutter-apk/BUILD-INFO.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Eliminar material de firma temporal
+        if: always()
+        shell: bash
+        run: rm -f -- "$RUNNER_TEMP/vetdosis-beta.jks"
