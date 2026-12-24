@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vetdosis_pro/vet_ui/vet_components.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetdosis_pro/modules/production/presentation/production_workspace.dart';
 import 'package:vetdosis_pro/modules/production/domain/production_session_math.dart';
@@ -174,6 +175,8 @@ void main() {
     await t.pumpAndSettle();
     final grid = find.byKey(const ValueKey('production-calculator-grid'));
     expect(find.descendant(of: grid, matching: find.byKey(const ValueKey('favorite-first'))), findsOneWidget);
+    expect(find.descendant(of: grid, matching: find.byType(VetIconBox)), findsNWidgets(2));
+    expect(find.descendant(of: grid, matching: find.byType(VetBareIcon)), findsNWidgets(2));
     expect(find.descendant(of: grid, matching: find.text('Dosis calculada por lote')), findsOneWidget);
     final a = t.getRect(find.text('Conversión alimenticia de referencia'));
     final b = t.getRect(find.text('Dosis calculada por lote'));
