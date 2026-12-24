@@ -3202,10 +3202,9 @@ class CoreShell extends StatelessWidget {
         if (allowed('Protocolos de la clínica')) ...[
           const SizedBox(height: 12),
           VetCard(
-            accent: emergency ? VetColors.mint : null,
-            glassPanel: emergency,
+
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              VetSectionHeader(title: 'Protocolos de la clínica', icon: VetIcons.documentCheck, bareIcon: !emergency, accent: emergency ? null : VetColors.turquoise),
+              VetSectionHeader(title: 'Protocolos de la clínica', icon: VetIcons.documentCheck, bareIcon: true, accent: VetColors.turquoise),
               const Text('Consulta las versiones existentes según tu acceso. Los borradores no se consideran aprobados.'),
               VetSurfaceAction(label: 'Abrir biblioteca de protocolos', icon: VetIcons.arrowForward,
                 accent: VetColors.mint, onPressed: () => model.navigate('Protocolos de la clínica')),

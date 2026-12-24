@@ -156,16 +156,7 @@ class CageBoard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: accent.withValues(alpha: .48)),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                accent.withValues(
-                  alpha: theme.brightness == Brightness.dark ? .19 : .1,
-                ),
-                accent.withValues(alpha: 0),
-              ],
-            ),
+            color: alert ? colors.errorContainer.withValues(alpha: .12) : null,
           ),
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -173,7 +164,7 @@ class CageBoard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  VetIconBox(icon: staySpeciesIcon(stay), accent: accent),
+                  VetBareIcon(icon: staySpeciesIcon(stay), accent: accent, size: 32, glow: true),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -193,7 +184,7 @@ class CageBoard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded),
+                  VetBareIcon(icon: Icons.chevron_right_rounded, accent: accent, size: 24, glow: true),
                 ],
               ),
               if (alert) ...[
@@ -259,7 +250,7 @@ class CageBoard extends StatelessWidget {
               const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
-                  color: colors.surface.withValues(alpha: .78),
+                  color: colors.surface.withValues(alpha: .36),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 padding: const EdgeInsets.all(12),

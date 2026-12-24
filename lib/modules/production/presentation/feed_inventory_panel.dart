@@ -275,7 +275,7 @@ class _FeedInventoryPanelState extends State<FeedInventoryPanel> {
     );
   }
 
-  Widget _vacio() => VetCard(
+  Widget _vacio() => VetEmptyGradient(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

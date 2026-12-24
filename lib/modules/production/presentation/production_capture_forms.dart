@@ -929,12 +929,15 @@ class ProductionShortcut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (panel) {
-      return VetModuleTile(
-        title: label,
-        icon: icon,
-        accent: accent,
-        highContrastIcon: true,
-        onTap: onPressed,
+      return VetCard(
+        padding: EdgeInsets.zero,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          leading: VetIconBox(icon: icon, accent: accent, size: 40),
+          title: Text(label, style: Theme.of(context).textTheme.titleSmall),
+          trailing: VetBareIcon(icon: VetIcons.chevronRight, accent: accent, size: 25, glow: true),
+          onTap: onPressed,
+        ),
       );
     }
     final theme = Theme.of(context);

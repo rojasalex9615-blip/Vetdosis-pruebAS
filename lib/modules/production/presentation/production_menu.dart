@@ -329,11 +329,11 @@ class _ProductionMenuState extends State<ProductionMenu> {
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: VetModuleTile(
+                          child: ProductionToolTile(
                             title: label,
+                            subtitle: '',
                             icon: toolIcon,
                             accent: accent,
-                            highContrastIcon: true,
                             onTap: () => open(
                               CalculationScreen(
                                 initialTool: id,
@@ -977,7 +977,7 @@ class _SpeciesCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
-                      VetIconBox(icon: VetIcons.chevronRight, accent: accent, size: 28),
+                      VetBareIcon(icon: VetIcons.chevronRight, accent: accent, size: 27, glow: true),
                     ],
                   ),
                   const SizedBox(height: 4),

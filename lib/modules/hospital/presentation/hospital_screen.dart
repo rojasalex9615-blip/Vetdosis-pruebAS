@@ -1177,10 +1177,10 @@ class _HospitalScreenState extends State<HospitalScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       VetCard(
-                        accent: VetColors.brandSky,
                         padding: const EdgeInsets.all(12),
                         child: Column(
-                          spacing: 8,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 10,
                           children: [
                             _stayDetail(context, staySpeciesIcon(stay), 'Especie',
                                 stay.species),
@@ -1420,7 +1420,7 @@ Widget _stayDetail(
 ) => Row(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
-    VetIconBox(icon: icon, accent: VetColors.brandSky, size: 30),
+    VetBareIcon(icon: icon, accent: icon == VetIcons.calendarClock ? VetColors.violet : icon == VetIcons.homePaw ? VetColors.mint : VetColors.brandSky, size: 24, glow: true),
     const SizedBox(width: 8),
     Expanded(
       child: Column(

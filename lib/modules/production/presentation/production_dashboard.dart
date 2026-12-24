@@ -615,7 +615,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
   Widget _buildFarmEmptyCard() {
     final especieSinCatalogo =
         (codigosDeEspecie[_selectedSpecies] ?? const []).isEmpty;
-    return VetCard(
+    return VetEmptyGradient(
       child: Column(
         children: [
           Icon(
@@ -1216,13 +1216,14 @@ class ProductionToolTile extends StatelessWidget {
                     fontSize: 12,
                   ),
                 ),
-                Text(
+                if (subtitle.isNotEmpty) Text(
                   subtitle,
                   style: TextStyle(
                     fontSize: 12,
                     color: VetColors.mutedOn(context),
                   ),
                 ),
+                Align(alignment: Alignment.centerRight, child: VetBareIcon(icon: VetIcons.chevronRight, accent: accent, size: 23, glow: true)),
               ],
             ),
           ],
@@ -1599,6 +1600,8 @@ class MassMedicationModalState extends State<MassMedicationModal> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      surfaceTintColor: Colors.transparent,
       title: const Text('Dosificación Masiva Pecuaria'),
       content: SingleChildScrollView(
         child: Column(

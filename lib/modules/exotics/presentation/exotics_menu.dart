@@ -232,17 +232,16 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       ),
       const SizedBox(height: 10),
       if (!hayReferencias)
-        const VetEmptyState(
+        const VetEmptyGradient(child: VetEmptyState(
           text:
               'Todavía no se han cargado valores citados para este grupo. Los disponibles son de mamíferos pequeños.',
           icon: VetIcons.book,
-        )
+        ))
       else
         for (final name in exoticSpecies)
           Padding(
             padding: const EdgeInsets.only(bottom: 22),
             child: VetCard(
-              accent: ExoticSpeciesGlyphKind.forName(name)?.accent,
               padding: EdgeInsets.zero,
               child: InkWell(
                 onTap: () => setState(() {
@@ -279,10 +278,10 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
                       ),
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: VetIconBox(
+                        child: VetBareIcon(
                           icon: VetIcons.chevronRight,
                           accent: ExoticSpeciesGlyphKind.forName(name)?.accent ?? VetColors.brandSky,
-                          size: 31,
+                          size: 29, glow: true,
                         ),
                       ),
                     ],
@@ -307,10 +306,10 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       ),
       const SizedBox(height: 10),
       if (fichas.isEmpty)
-        const VetEmptyState(
+        const VetEmptyGradient(child: VetEmptyState(
           text: 'Aún no hay ficha de manejo para este grupo.',
           icon: VetIcons.leaf,
-        )
+        ))
       else
         for (final f in fichas)
           Padding(
@@ -335,6 +334,7 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       ),
       const SizedBox(height: 10),
       VetCard(
+        accent: VetColors.lilac,
         padding: EdgeInsets.zero,
         radius: 18,
         child: Padding(
@@ -377,6 +377,7 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       if (widget.tambienPecuario && widget.onNavigate != null) ...[
         const SizedBox(height: 4),
         VetCard(
+          accent: VetColors.brandAqua,
           padding: EdgeInsets.zero,
           radius: 18,
           child: InkWell(
@@ -623,7 +624,6 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
     return VetCard(
       padding: EdgeInsets.zero,
       radius: 18,
-      accent: accent,
       child: InkWell(
         onTap: () => setState(() => abierta = !abierta),
         child: Padding(
@@ -646,7 +646,7 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                   Icon(
                     abierta ? VetIcons.arrowUp : VetIcons.arrowDown,
                     size: 18,
-                    color: VetColors.muted,
+                    color: accent,
                   ),
                 ],
               ),
@@ -660,7 +660,14 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                 _dato(context, VetIcons.bowlPaw, 'Dieta', f.dieta),
                 if (f.advertencia.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Row(
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: VetColors.warningOn(context).withValues(alpha: .07),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: VetColors.warningOn(context).withValues(alpha: .55)),
+                    ),
+                    child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
@@ -678,7 +685,7 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                         ),
                       ),
                     ],
-                  ),
+                  )),
                 ],
               ],
             ],
@@ -700,7 +707,8 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          VetIconBox(
+          VetBareIcon(
+            glow: true,
             icon: icono,
             accent: switch (icono) {
               VetIcons.thermometer => VetColors.pink,
@@ -709,7 +717,7 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
               VetIcons.waves => VetColors.cyan,
               _ => VetColors.mint,
             },
-            size: 28,
+            size: 23,
           ),
           const SizedBox(width: 8),
           // El rotulo y el valor van en columna, no en fila: a 360 dp un

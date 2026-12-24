@@ -676,14 +676,47 @@ class VetIconBox extends StatelessWidget {
 /// A tinted glyph with no plate; opt-in so existing clinical/semantic
 /// indicators and numbered steps retain their original visual treatment.
 class VetBareIcon extends StatelessWidget {
-  const VetBareIcon({super.key, required this.icon, required this.accent, this.size = 28});
+  const VetBareIcon({super.key, required this.icon, required this.accent, this.size = 28, this.glow = false});
   final IconData icon;
   final Color accent;
   final double size;
+  final bool glow;
   @override
   Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
-    return Icon(icon, size: size, color: readableOn(vividAccent(accent), surface));
+    final theme = Theme.of(context);
+    final surface = theme.colorScheme.surface;
+    return Icon(icon, size: size, color: readableOn(vividAccent(accent), surface),
+      shadows: glow && !MediaQuery.highContrastOf(context)
+          ? [Shadow(color: accent.withValues(alpha: theme.brightness == Brightness.dark ? .34 : .24), blurRadius: 9)]
+          : null);
+  }
+}
+
+/// Color is reserved for explicitly established empty states, not a failed
+/// query or a claim of data availability.
+class VetEmptyGradient extends StatelessWidget {
+  const VetEmptyGradient({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
+    final dark = theme.brightness == Brightness.dark;
+    final surface = theme.colorScheme.surface;
+    Color tint(Color c) => Color.alphaBlend(c.withValues(alpha: dark ? .22 : .56), surface);
+    return VetCard(
+      padding: EdgeInsets.zero,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(23),
+          gradient: !neu || MediaQuery.highContrastOf(context) ? null : LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [tint(const Color(0xffb7a9ef)), tint(const Color(0xffb3d8f5)), tint(const Color(0xff8dd9d9))],
+          ),
+        ),
+        child: Padding(padding: const EdgeInsets.all(16), child: child),
+      ),
+    );
   }
 }
 
