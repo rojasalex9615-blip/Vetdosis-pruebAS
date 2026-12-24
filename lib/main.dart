@@ -354,7 +354,7 @@ Future<void> main() async {
       poultryFarms: poultryFarms,
       hospitalAlerts: alerts,
       requireAuth: true,
-      registrationUri: registrationUri,
+      initialRegistrationLink: RegistrationInitialLink(registrationUri),
       registrationVerifier: channel == 'beta' && url.isNotEmpty && key.isNotEmpty
           ? (tokenHash) async {
               final client = http.Client();
