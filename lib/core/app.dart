@@ -698,6 +698,10 @@ class VetDosisApp extends StatelessWidget {
           : const Locale('es', 'MX'),
       supportedLocales: const [Locale('es', 'MX'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => UiLanguageScope(
+        language: model.settings.language,
+        child: child ?? const SizedBox.shrink(),
+      ),
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),

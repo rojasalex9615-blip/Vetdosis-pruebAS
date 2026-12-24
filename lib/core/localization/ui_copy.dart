@@ -107,8 +107,27 @@ const _englishUi = <String, String>{
   'Aviso de privacidad': 'Privacy notice',
 };
 
+/// The product's language is explicit. Standalone/test MaterialApp widgets
+/// may default to English even though the product defaults to Mexican Spanish.
+class UiLanguageScope extends InheritedWidget {
+  const UiLanguageScope({
+    super.key,
+    required this.language,
+    required super.child,
+  });
+  final String language;
+
+  static String of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<UiLanguageScope>()?.language ??
+      'es';
+
+  @override
+  bool updateShouldNotify(UiLanguageScope oldWidget) =>
+      language != oldWidget.language;
+}
+
 extension UiCopy on BuildContext {
-  bool get uiEnglish => Localizations.maybeLocaleOf(this)?.languageCode == 'en';
+  bool get uiEnglish => UiLanguageScope.of(this) == 'en';
   String ui(String original) => uiEnglish ? _englishUi[original] ?? original : original;
 }
 
