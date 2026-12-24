@@ -56,6 +56,11 @@ abstract interface class PlatformGrowthRepository {
   Future<Map<String, dynamic>> platformGrowth();
 }
 
+/// Optional consented usage aggregates. No identifiers are returned.
+abstract interface class PlatformLifecycleRepository {
+  Future<Map<String, dynamic>> platformLifecycle();
+}
+
 abstract interface class PlatformProfessionalRepository {
   Future<List<Map<String, dynamic>>> globalProfessionalReviews();
   Future<void> revokeGlobalProfessionalReview(String id, String reason);
