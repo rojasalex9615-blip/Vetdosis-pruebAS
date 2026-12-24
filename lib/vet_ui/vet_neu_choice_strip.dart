@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/widgets/contrast.dart';
 import '../core/widgets/neu_identity.dart';
 import '../core/widgets/workspace_panel.dart';
-import 'vet_theme.dart';
 
 /// Single-row navigation that keeps labels complete even on narrow screens.
 /// ChoiceChip retains focus, selected semantics and the existing tap behavior.
