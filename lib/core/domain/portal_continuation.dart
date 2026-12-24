@@ -5,14 +5,16 @@ enum PortalContinuation { registration, interest }
 
 /// Only the integrated HTTPS portal mounts Flutter at /app/.
 /// Never copy a query, token, email, fragment, or arbitrary redirect target.
-Uri? portalContinuationUri(Uri current, PortalContinuation state) {
+Uri? portalContinuationUri(Uri current, PortalContinuation state, {String? language}) {
   if (current.scheme != 'https' ||
       current.host.isEmpty ||
       current.userInfo.isNotEmpty ||
       (current.path != '/app/' && current.path != '/app')) {
     return null;
   }
-  final english = current.queryParameters['lang'] == 'en';
+  final hints = current.queryParametersAll['lang'];
+  final english = language == 'en' ||
+      (language == null && hints != null && hints.length == 1 && hints.single == 'en');
   final path = switch (state) {
     PortalContinuation.registration =>
       english ? '/en/welcome/registration/' : '/bienvenida/registro/',
@@ -28,9 +30,9 @@ Uri? portalContinuationUri(Uri current, PortalContinuation state) {
 }
 
 /// Native deployments keep the existing in-app confirmation.
-Future<void> openPortalContinuation(PortalContinuation state) async {
+Future<void> openPortalContinuation(PortalContinuation state, {String? language}) async {
   if (!kIsWeb) return;
-  final uri = portalContinuationUri(Uri.base, state);
+  final uri = portalContinuationUri(Uri.base, state, language: language);
   if (uri == null) return;
   try {
     await launchUrl(uri, webOnlyWindowName: '_self');

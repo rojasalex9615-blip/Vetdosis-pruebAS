@@ -1,0 +1,42 @@
+name: Validar idioma y entrada Flutter
+on:
+  pull_request:
+    paths:
+      - 'lib/core/app.dart'
+      - 'lib/core/localization/**'
+      - 'lib/core/domain/portal_continuation.dart'
+      - 'lib/core/widgets/neu_identity.dart'
+      - 'lib/modules/auth/presentation/**'
+      - 'lib/modules/core/data/settings_repository.dart'
+      - 'lib/modules/core/presentation/core_view_model.dart'
+      - 'lib/modules/welcome/**'
+      - 'lib/modules/legal/presentation/**'
+      - 'test/ui_language_test.dart'
+      - '.github/workflows/test-ui-language.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  language:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - name: Test language, auth, welcome and mobile appearance (synthetic only)
+        run: >-
+          flutter test --no-pub
+          test/ui_language_test.dart
+          test/portal_continuation_test.dart
+          test/auth_test.dart
+          test/public_welcome_screen_test.dart
+          test/pending_access_forms_test.dart
+          test/widget_test.dart

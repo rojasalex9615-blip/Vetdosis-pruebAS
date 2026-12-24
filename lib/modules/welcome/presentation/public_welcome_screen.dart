@@ -4,6 +4,7 @@ import '../domain/product_catalog.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/brand_gradient.dart';
+import '../../../core/localization/ui_copy.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
 import '../../auth/presentation/auth_screen.dart';
@@ -21,8 +22,10 @@ class PublicWelcomeScreen extends StatefulWidget {
     super.key,
     required this.auth,
     this.initialAccess,
+    this.onLanguageChanged,
   });
   final String? initialAccess;
+  final ValueChanged<String>? onLanguageChanged;
 
   final AuthViewModel? auth;
 
@@ -70,6 +73,7 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
           model: widget.auth,
           configured: widget.auth != null,
           initialRegister: register,
+          onLanguageChanged: widget.onLanguageChanged,
         ),
       ),
     );
@@ -109,6 +113,16 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
               constraints: BoxConstraints(maxWidth: wide ? 980 : 680),
               child: Column(
                 children: [
+                  if (widget.onLanguageChanged != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: UiLanguageSelector(onChanged: widget.onLanguageChanged!),
+                    ),
+                  if (context.uiEnglish)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      child: Text(uiEnglishScopeNotice, textAlign: TextAlign.center),
+                    ),
                   Expanded(
                     child: PageView(
                       controller: _controller,
@@ -154,7 +168,7 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
                                   fit: BoxFit.scaleDown,
                                   child: TextButton(
                                     onPressed: () => _turn(-1),
-                                    child: const Text('Anterior'),
+                                    child: Text(context.ui('Anterior')),
                                   ),
                                 )
                               : const SizedBox.shrink(),
@@ -185,7 +199,7 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
                                   fit: BoxFit.scaleDown,
                                   child: FilledButton.tonal(
                                     onPressed: () => _turn(1),
-                                    child: const Text('Siguiente'),
+                                    child: Text(context.ui('Siguiente')),
                                   ),
                                 )
                               : const SizedBox.shrink(),
@@ -196,7 +210,7 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                     child: Text(
-                      _footer,
+                      context.ui(_footer),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall,
                     ),
@@ -215,13 +229,13 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
   // pantalla, y enseguida los dos accesos.
   List<Widget> _accessChildren(ThemeData theme) => [
     Text(
-      'Bienvenido a VetDosis',
+      context.ui('Bienvenido a VetDosis'),
       textAlign: TextAlign.center,
       style: theme.textTheme.headlineMedium,
     ),
     const SizedBox(height: 10),
     Text(
-      'Dosis, expedientes y equipo de tu clínica, en un solo lugar.',
+      context.ui('Dosis, expedientes y equipo de tu clínica, en un solo lugar.'),
       textAlign: TextAlign.center,
       style: theme.textTheme.titleMedium?.copyWith(color: VetColors.muted),
     ),
@@ -232,55 +246,55 @@ class _PublicWelcomeScreenState extends State<PublicWelcomeScreen> {
     FilledButton.icon(
       onPressed: () => _openAccess(context),
       icon: const Icon(VetIcons.login),
-      label: const Text('Iniciar sesión'),
+      label: Text(context.ui('Iniciar sesión')),
     ),
     const SizedBox(height: 10),
     OutlinedButton(
       onPressed: widget.auth == null
           ? null
           : () => _openAccess(context, register: true),
-      child: const Text('Crear cuenta'),
+      child: Text(context.ui('Crear cuenta')),
     ),
     const SizedBox(height: 16),
   ];
 
   List<Widget> _descriptionChildren(ThemeData theme) => [
-    const VetSectionHeader(
-      title: 'Qué incluye VetDosis Pro',
-      subtitle: 'Lo que ya puedes usar en la beta cerrada.',
+    VetSectionHeader(
+      title: context.ui('Qué incluye VetDosis Pro'),
+      subtitle: context.ui('Lo que ya puedes usar en la beta cerrada.'),
       large: true,
     ),
-    const _GroupLabel('Especies'),
+    _GroupLabel(context.ui('Especies')),
     // Las tres iban en turquesa, menta y cian: 172°, 178° y 186° de matiz, o
     // sea 14° entre las tres, y a ese paso los cuadros se leen como el mismo
     // color repetido. Se reparten por la rueda dejando el aqua de marca en la
     // especie principal: 178°, 242° y 326°.
-    const _FeatureCard(
+    _FeatureCard(
       icon: VetIcons.paw,
       accent: VetColors.turquoise,
-      title: 'Pequeñas especies',
-      description: 'Perro y gato, con dosis por peso y por especie.',
+      title: context.ui('Pequeñas especies'),
+      description: context.ui('Perro y gato, con dosis por peso y por especie.'),
     ),
-    const _FeatureCard(
+    _FeatureCard(
       icon: VetIcons.tractor,
       accent: VetColors.violet,
-      title: 'Producción animal',
+      title: context.ui('Producción animal'),
       description:
-          'Aves, bovinos, ovinos/caprinos, porcinos, peces, abejas y equinos, con herramientas por especie.',
+          context.ui('Aves, bovinos, ovinos/caprinos, porcinos, peces, abejas y equinos, con herramientas por especie.'),
     ),
-    const _FeatureCard(
+    _FeatureCard(
       icon: VetIcons.leaf,
       accent: VetColors.pink,
-      title: 'Exóticos',
+      title: context.ui('Exóticos'),
       description:
-          'Herramientas y registros para exóticos y silvestres, según permisos.',
+          context.ui('Herramientas y registros para exóticos y silvestres, según permisos.'),
     ),
     const SizedBox(height: 18),
-    const _GroupLabel('Administración clínica'),
+    _GroupLabel(context.ui('Administración clínica')),
     const ClinicHighlights(),
     const SizedBox(height: 4),
-    const _GroupLabel('Próximamente'),
-    _SoonList([for (final feature in comingSoonFeatures) feature.$1]),
+    _GroupLabel(context.ui('Próximamente')),
+    _SoonList([for (final feature in comingSoonFeatures) context.ui(feature.$1)]),
     const SizedBox(height: 16),
   ];
 
