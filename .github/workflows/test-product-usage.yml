@@ -1,0 +1,20 @@
+name: Contrato aislado de analítica opt-in
+on:
+  pull_request:
+    paths:
+      - 'supabase/proposed/product_usage_analytics_20261221.sql'
+      - 'supabase/tests/product_usage_analytics_test.sql'
+      - 'supabase/tests/run_product_usage_analytics.sh'
+      - '.github/workflows/test-product-usage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  product-usage-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: bash supabase/tests/run_product_usage_analytics.sh
