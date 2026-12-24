@@ -43,6 +43,13 @@ def assemble(promo, app, out, android):
         raise ValueError('El destino debe estar vacío')
     shutil.copytree(promo, out, dirs_exist_ok=True)
     shutil.copytree(app, out / 'app', ignore=shutil.ignore_patterns('*.symbols'))
+    # Dedicated entry with the same Flutter bundle; the base stays /app/.
+    confirm_dir = out / 'app' / 'confirmar-registro'
+    confirm_dir.mkdir(exist_ok=True)
+    confirmation_index = (out / 'app' / 'index.html').read_text()
+    confirmation_index = confirmation_index.replace(
+        '<head>', '<head>\n  <meta name="referrer" content="no-referrer">\n  <meta name="robots" content="noindex,nofollow">', 1)
+    (confirm_dir / 'index.html').write_text(confirmation_index)
     add_android(android, out)
     pages = {}
     marketing = ['/', '/mapa/', '/en/', '/en/mapa/']
@@ -52,7 +59,7 @@ def assemble(promo, app, out, android):
         '/en/welcome/registration/', '/en/welcome/interest/',
         '/en/welcome/review/', '/en/welcome/cancelled/',
     ]
-    for route in marketing + continuation + ['/app/']:
+    for route in marketing + continuation + ['/app/', '/app/confirmar-registro/']:
         page = Links()
         page.feed((out / route.lstrip('/') / 'index.html').read_text())
         pages[route] = page
