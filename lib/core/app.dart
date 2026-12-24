@@ -3189,10 +3189,8 @@ class CoreShell extends StatelessWidget {
         const VetSectionHeader(title: 'Consulta documental'),
         if (!emergency)
           VetCard(
-            accent: VetColors.violet,
-            glassPanel: true,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const VetSectionHeader(title: 'Anestesia en geriátricos', icon: VetIcons.book),
+              const VetSectionHeader(title: 'Anestesia en geriátricos', icon: VetIcons.book, bareIcon: true, accent: VetColors.violet),
               const Text('Material de revisión y referencias. No equivale a un protocolo aprobado ni genera recomendaciones automáticas.'),
               VetSurfaceAction(label: 'Consultar revisión geriátrica', icon: VetIcons.arrowForward,
                 accent: VetColors.violet, onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
@@ -3204,10 +3202,10 @@ class CoreShell extends StatelessWidget {
         if (allowed('Protocolos de la clínica')) ...[
           const SizedBox(height: 12),
           VetCard(
-            accent: VetColors.mint,
-            glassPanel: true,
+            accent: emergency ? VetColors.mint : null,
+            glassPanel: emergency,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const VetSectionHeader(title: 'Protocolos de la clínica', icon: VetIcons.documentCheck),
+              VetSectionHeader(title: 'Protocolos de la clínica', icon: VetIcons.documentCheck, bareIcon: !emergency, accent: emergency ? null : VetColors.turquoise),
               const Text('Consulta las versiones existentes según tu acceso. Los borradores no se consideran aprobados.'),
               VetSurfaceAction(label: 'Abrir biblioteca de protocolos', icon: VetIcons.arrowForward,
                 accent: VetColors.mint, onPressed: () => model.navigate('Protocolos de la clínica')),

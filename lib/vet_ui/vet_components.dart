@@ -673,6 +673,20 @@ class VetIconBox extends StatelessWidget {
   }
 }
 
+/// A tinted glyph with no plate; opt-in so existing clinical/semantic
+/// indicators and numbered steps retain their original visual treatment.
+class VetBareIcon extends StatelessWidget {
+  const VetBareIcon({super.key, required this.icon, required this.accent, this.size = 28});
+  final IconData icon;
+  final Color accent;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
+    return Icon(icon, size: size, color: readableOn(vividAccent(accent), surface));
+  }
+}
+
 /// Título de pantalla o de bloque con una línea de apoyo opcional.
 /// Con [icon] el encabezado lleva delante un cuadro tintado, que es lo que
 /// permite encontrar donde empieza cada bloque sin leerlo. En una pantalla
@@ -690,6 +704,7 @@ class VetSectionHeader extends StatelessWidget {
     this.icon,
     this.step,
     this.accent,
+    this.bareIcon = false,
   }) : assert(
          icon == null || step == null,
          'El cuadro pinta el numero o el icono, no los dos.',
@@ -706,6 +721,7 @@ class VetSectionHeader extends StatelessWidget {
 
   /// Tono del cuadro. Por omision el primario del tema.
   final Color? accent;
+  final bool bareIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -741,7 +757,7 @@ class VetSectionHeader extends StatelessWidget {
     );
     final boxSize = large ? 44.0 : 36.0;
     final Widget? box = switch ((icon, step)) {
-      (final IconData i, _) => VetIconBox(
+      (final IconData i, _) => bareIcon ? VetBareIcon(icon: i, accent: boxAccent, size: boxSize * .78) : VetIconBox(
         icon: i,
         accent: boxAccent,
         size: boxSize,

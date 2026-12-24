@@ -76,6 +76,15 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
     }
   }
 
+  Color iconAccent(IconData icon) => switch (icon) {
+    VetIcons.folder => VetColors.brandSky,
+    VetIcons.lock => VetColors.violet,
+    VetIcons.book => VetColors.mint,
+    VetIcons.document => VetColors.lilac,
+    VetIcons.headset => VetColors.pink,
+    _ => VetColors.brandAqua,
+  };
+
   Widget card({
     required IconData icon,
     required String title,
@@ -83,18 +92,14 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
   }) => Padding(
     padding: const EdgeInsets.only(top: 12),
     child: VetCard(
-      accent: icon == VetIcons.folder ? VetColors.brandSky
-          : icon == VetIcons.lock ? VetColors.violet
-          : icon == VetIcons.book ? VetColors.mint
-          : icon == VetIcons.document ? VetColors.lilac
-          : icon == VetIcons.headset ? VetColors.pink : VetColors.brandAqua,
+      accent: iconAccent(icon),
       glassPanel: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              VetIconBox(icon: icon, size: 36),
+              VetBareIcon(icon: icon, accent: iconAccent(icon), size: 29),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -145,6 +150,8 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
               'Qué datos usa VetDosis, de dónde salen, con qué licencias y '
               'quién colabora.',
           icon: VetIcons.shieldCheck,
+          accent: VetColors.violet,
+          bareIcon: true,
           large: true,
         ),
         card(
@@ -259,6 +266,8 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
               'Personas y modelos que aportaron, con su área y su evidencia. '
               'El registro completo está en docs/colaboradores-y-aportes.md.',
           icon: VetIcons.usersGroup,
+          accent: VetColors.pink,
+          bareIcon: true,
         ),
         if (loading) const LinearProgressIndicator(),
         if (!loading && collaborators.isEmpty)
@@ -271,7 +280,7 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const CircleAvatar(child: Icon(VetIcons.userCircle)),
+                  const VetBareIcon(icon: VetIcons.userCircle, accent: VetColors.brandSky, size: 29),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(

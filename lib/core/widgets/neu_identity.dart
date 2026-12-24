@@ -418,7 +418,7 @@ Color neuGlow(bool dark) =>
 /// (ver ButtonStyleButton.clipBehavior), asi que una sombra EXTERIOR pintada
 /// ahi se recorta y no se ve. Comprobado en la implementacion, no supuesto.
 ///
-/// Lo que si entra por ese hueco es el relieve INTERIOR: el degradado que va
+/// El degradado conserva la variación de tono sin sombras internas: va
 /// de un tono mas claro arriba a la izquierda al color base abajo a la
 /// derecha, que es el mismo recurso que ya usa [NeuPrimaryButton] bajo sus
 /// sombras. Da la lectura de placa levantada sin cambiar el tamano del boton
@@ -512,64 +512,12 @@ ButtonStyle neuButtonStyle(
   },
 );
 
+/// Keep the existing color, focus, material state overlay and outer relief.
+/// The previous inset painter produced the puffy internal seam.
+/// Inputs and selected Neu selectors deliberately use their own relief.
 Widget neuPressLayer(
   BuildContext context,
   Set<WidgetState> states,
   double radius,
   Widget child,
-) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
-  if (states.contains(WidgetState.disabled)) return child;
-  final reduced = MediaQuery.disableAnimationsOf(context);
-  return TweenAnimationBuilder<double>(
-    tween: Tween(end: states.contains(WidgetState.pressed) ? 1.0 : 0.0),
-    duration: reduced ? Duration.zero : const Duration(milliseconds: 110),
-    curve: Curves.easeOut,
-    child: child,
-    builder: (context, t, content) => CustomPaint(
-      foregroundPainter: _ButtonRelief(dark, radius, t),
-      child: content,
-    ),
-  );
-}
-
-class _ButtonRelief extends CustomPainter {
-  const _ButtonRelief(this.dark, this.radius, this.amount);
-  final bool dark;
-  final double radius, amount;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final shape = RRect.fromRectAndRadius(rect, Radius.circular(radius));
-    // La luz superior pasa al borde inferior al hundirse la placa.
-    final shift = 2.0 - 6.2 * amount;
-    final blur = 2.1 + 1.3 * amount;
-    canvas.save();
-    canvas.clipRRect(shape);
-    for (final (offset, color) in [
-      (shift, Colors.white.withValues(alpha: dark ? .22 : .56)),
-      (
-        -shift,
-        (dark ? Colors.black : const Color(0xff344b79)).withValues(
-          alpha: (dark ? .36 : .20) + .15 * amount,
-        ),
-      ),
-    ]) {
-      final edge = Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(rect.inflate(24))
-        ..addRRect(shape.shift(Offset(offset, offset)));
-      canvas.drawPath(
-        edge,
-        Paint()
-          ..color = color
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
-      );
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_ButtonRelief old) =>
-      old.dark != dark || old.radius != radius || old.amount != amount;
-}
+) => child;
