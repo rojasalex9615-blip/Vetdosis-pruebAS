@@ -302,7 +302,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
       // 3/2/1 columnas según el ancho disponible.
       LayoutBuilder(
         builder: (context, constraints) {
-          const tileMinWidth = 150.0;
+          final tileMinWidth = 150.0 * MediaQuery.textScalerOf(context).scale(12) / 12;
           final width = constraints.maxWidth;
           final perRow = width >= tileMinWidth * 3
               ? 3

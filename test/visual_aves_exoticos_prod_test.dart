@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vetdosis_pro/modules/production/presentation/production_dashboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/core/widgets/contrast.dart';
 import 'package:vetdosis_pro/modules/aviculture/domain/aviculture_records.dart';
@@ -291,7 +292,7 @@ void main() {
   });
 
   group('Producción: «Medicación» sin partir a media palabra', () {
-    // El tile compartido (VetModuleTile) no cambia: el menú reparte las
+    // El tile perlado de producción conserva el icono contrastado: el menú reparte las
     // calculadoras rápidas en 3/2/1 columnas según el ancho disponible.
     // Con la fuente de pruebas (Ahem) toda letra mide fontSize × fontSize,
     // así que la aserción honesta es de distribución: a 320 dp caben 2
@@ -367,9 +368,12 @@ void main() {
         ]) {
           final tile = find.ancestor(
             of: find.text(label),
-            matching: find.byType(VetModuleTile),
+            matching: find.byType(ProductionToolTile),
           );
-          final icon = find.descendant(of: tile, matching: find.byType(Icon));
+          expect(tile, findsOneWidget);
+          final iconBox = find.descendant(of: tile, matching: find.byType(VetIconBox));
+          expect(iconBox, findsOneWidget);
+          final icon = find.descendant(of: iconBox, matching: find.byType(Icon));
           final plate = find
               .ancestor(of: icon, matching: find.byType(Container))
               .first;

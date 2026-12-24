@@ -16,9 +16,9 @@ jobs:
           fetch-depth: 2
       - name: Evidencia de fuente exacta
         run: |
-          test "$(git rev-parse HEAD^)" = "1d4eaaf1e53255559341332219178c9c7ab9c1c7"
-          test "$(git diff --name-only 1d4eaaf1e53255559341332219178c9c7ab9c1c7 HEAD | wc -l)" -eq 2
-          git diff --name-only 1d4eaaf1e53255559341332219178c9c7ab9c1c7 HEAD
+          test "$(git rev-parse HEAD^2)" = "4f8084acd0ef23783422d86a89059324f7139fb1"
+          test "$(git diff --name-only 4f8084acd0ef23783422d86a89059324f7139fb1 HEAD | wc -l)" -eq 2
+          git diff --name-only 4f8084acd0ef23783422d86a89059324f7139fb1 HEAD
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.6'
@@ -33,7 +33,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vetdosis-neu-310-capturas-privadas
+          name: vetdosis-neu-310b-capturas-privadas
           path: review/visual-polish-310/*.png
           if-no-files-found: error
           retention-days: 5
