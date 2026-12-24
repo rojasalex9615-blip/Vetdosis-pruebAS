@@ -351,7 +351,7 @@ class VetDosisApp extends StatelessWidget {
     required this.model,
     this.auth,
     this.requireAuth = false,
-    this.registrationUri,
+    this.initialRegistrationLink,
     this.registrationVerifier,
     this.usageFactory,
     this.beta,
@@ -399,7 +399,7 @@ class VetDosisApp extends StatelessWidget {
   final CoreViewModel model;
   final AuthViewModel? auth;
   final bool requireAuth;
-  final Uri? registrationUri;
+  final RegistrationInitialLink? initialRegistrationLink;
   final RegistrationVerifier? registrationVerifier;
   // No real factory in main.dart until privacy review and deployment approval.
   final ProductUsageService Function()? usageFactory;
@@ -773,7 +773,7 @@ class VetDosisApp extends StatelessWidget {
                 navigatorKey: navigatorKey,
                 auth: auth,
                 verify: registrationVerifier!,
-                initialUri: registrationUri,
+                initialLink: initialRegistrationLink,
                 onLanguageChanged: (value) => model.updateSettings(language: value),
                 child: child ?? const SizedBox.shrink(),
               ),
