@@ -1,0 +1,38 @@
+name: VetDosis #304 - capturas privadas de UI
+on:
+  push:
+    branches: ['dot/capturas-neu-304-20261224']
+    paths: ['.github/workflows/dot-preview-304-private.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verificar fuente exacta y alcance de captura
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD^)" = "bb6e616cb9856b238fc1c9cc956652e1d9cc3635"
+          test "$(git diff --name-only bb6e616cb9856b238fc1c9cc956652e1d9cc3635 HEAD | wc -l)" -eq 2
+          git diff --name-only bb6e616cb9856b238fc1c9cc956652e1d9cc3635 HEAD
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Capturar interfaz real con repositorios simulados
+        run: flutter test test/previews/capture_neu_304.dart --dart-define=VISUAL_ROUND_DIR=review/visual-polish-304
+      - name: Empaquetar solamente capturas PNG sintéticas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vetdosis-neu-304-capturas-privadas
+          path: review/visual-polish-304/*.png
+          if-no-files-found: error
+          retention-days: 5
