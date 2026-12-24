@@ -9,8 +9,8 @@ import 'package:vetdosis_pro/modules/core/presentation/core_view_model.dart';
 ///
 /// «Más» abria SectionMenu, el MISMO widget que el cajon lateral: la barra
 /// gastaba un hueco de cinco en repetir lo que el boton de hamburguesa ya
-/// daba. Ale lo noto en el APK. Ese hueco pasa al asistente, que antes solo
-/// se alcanzaba por un icono pequeño de la cabecera.
+/// daba. Ale lo noto en el APK. Ese hueco es el asistente cuando procede,
+/// o Ajustes cuando no hay asistente conectado.
 void main() {
   Future<CoreViewModel> abrir(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -23,19 +23,23 @@ void main() {
   }
 
   testWidgets('La barra no repite el cajon', (tester) async {
-    await abrir(tester);
-    // Sin sesion el asistente no esta disponible, asi que el hueco vuelve a
-    // «Más» en vez de quedarse vacio: cinco huecos siguen siendo cinco.
+    final core = await abrir(tester);
+    // Sin sesión el asistente no está disponible. Ajustes debe sustituir a Más,
+    // sin repetir el cajón ni abrir una pantalla de asistente inaccesible.
     final destinos = tester
         .widgetList<NavigationDestination>(find.byType(NavigationDestination))
         .map((d) => d.label)
         .toList();
     expect(destinos, isNotEmpty);
     expect(
-      destinos.where((l) => l == 'Más' || l == 'Asistente IA'),
-      hasLength(1),
-      reason: 'el quinto hueco es uno de los dos, nunca los dos ni ninguno',
+      destinos.where((l) => l == 'Ajustes'), hasLength(1),
     );
+    expect(destinos, isNot(contains('Más')));
+    expect(destinos, isNot(contains('Asistente')));
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Ajustes'));
+    await tester.pumpAndSettle();
+    expect(core.screen, 'Ajustes');
+    expect(tester.state<ScaffoldState>(find.byType(Scaffold).first).isDrawerOpen, isFalse);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -59,7 +63,7 @@ void main() {
     final elegido = destinos[barra.first.selectedIndex];
     expect(
       elegido,
-      isNot('Asistente IA'),
+      isNot('Asistente'),
       reason: 'una pantalla cualquiera no puede marcar el asistente',
     );
     expect(tester.takeException(), isNull);
