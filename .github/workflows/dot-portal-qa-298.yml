@@ -1,0 +1,146 @@
+name: VetDosis portal QA integral 298 (artefacto sin despliegue)
+on:
+  push:
+    branches:
+      - dot/portal-qa-298-20261224
+    paths:
+      - '.github/workflows/dot-portal-qa-298.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vetdosis-portal-qa-298
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 4ad59c1cfbd4a605c99c7bbc22c92b1538e3cd9d
+      - name: Verify immutable source
+        run: test "$(git rev-parse HEAD)" = 4ad59c1cfbd4a605c99c7bbc22c92b1538e3cd9d
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Build and test public portal
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+        run: |
+          npm ci
+          npm run check:portal
+      - name: Build Flutter for test Auth and existing MFA
+        env:
+          TEST_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          case "$TEST_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "Missing test publishable key"; exit 1 ;; esac
+          flutter pub get
+          flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run --pwa-strategy=none \
+            --dart-define=APP_CHANNEL=beta \
+            --dart-define=SUPABASE_URL=https://wtrelwtztkddfktrfdpb.supabase.co \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$TEST_PUBLISHABLE_KEY" \
+            --dart-define=SUPABASE_EXISTING_SCHEMA=true \
+            --dart-define=SUPABASE_GOOGLE_ENABLED=false
+      - name: Assemble unchanged web and create QA-only access guard
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from unittest.mock import patch
+          from scripts.web.assemble_portal import assemble
+          import hashlib, re, json
+          out=Path('build/portal-qa-298')
+          with TemporaryDirectory() as temp, patch('scripts.web.assemble_portal.add_android') as android:
+              assemble(Path('site/dist'),Path('build/web'),out,Path(temp))
+              android.assert_called_once()
+          assert not (out/'android').exists()
+          guard = "(() => {\n  'use strict';\n  const testOrigin = 'https://wtrelwtztkddfktrfdpb.supabase.co';\n  const readRPC = new Set([\n    'beta_status','workspace_memberships','workspace_management_status',\n    'personal_profile_get','account_identity_get','clinic_identity_get',\n    'app_module_workspace','clinic_experience_read','form_branding',\n    'permission_snapshot','permission_professional_snapshot','clinic_team_snapshot',\n    'platform_beta_list','platform_growth_stats','platform_product_lifecycle_stats',\n    'platform_beta_professional_list','platform_catalog_supervisor_list'\n  ]);\n  const permitted = (input, method = 'GET') => {\n    let u; try { u = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, location.href); }\n    catch (_) { return false; }\n    const verb=String(method).toUpperCase();\n    if (u.username || u.password || u.hash) return false;\n    if (u.origin===location.origin) return ['GET','HEAD'].includes(verb);\n    if (u.origin!==testOrigin) return false;\n    const p=u.pathname;\n    if (p.startsWith('/auth/v1/')) {\n      if (['GET','HEAD'].includes(verb))\n        return ['/auth/v1/user','/auth/v1/settings','/auth/v1/factors'].includes(p);\n      if (verb!=='POST') return false;\n      if (p==='/auth/v1/token') return ['password','refresh_token'].includes(u.searchParams.get('grant_type'));\n      if(p==='/auth/v1/logout') return true;\n      return /^\\/auth\\/v1\\/factors\\/[0-9a-f-]{36}\\/(challenge|verify)$/i.test(p);\n    }\n    if (p.startsWith('/rest/v1/rpc/')) return ['POST','GET','HEAD'].includes(verb)&&readRPC.has(p.slice('/rest/v1/rpc/'.length));\n    if (p.startsWith('/rest/v1/')) return ['GET','HEAD'].includes(verb);\n    if (p.startsWith('/storage/v1/object/')) return ['GET','HEAD'].includes(verb);\n    return false;\n  };\n  const nativeFetch=window.fetch.bind(window);\n  window.fetch=(input,init)=>permitted(input,init?.method??input?.method??'GET') ? nativeFetch(input,init) : Promise.reject(new DOMException('Operación bloqueada en la vista QA','SecurityError'));\n  const xp=XMLHttpRequest.prototype, nativeOpen=xp.open;\n  xp.open=function(method,url,...rest) {\n    if(!permitted(url,method)) throw new DOMException('Operación bloqueada en la vista QA','SecurityError');\n    return nativeOpen.call(this,method,url,...rest);\n  };\n  // Realtime and telemetry transports are not needed for the admin QA walk.\n  const nativeSocket=window.WebSocket;\n  if(nativeSocket) window.WebSocket=class extends nativeSocket { constructor(){ throw new DOMException('Realtime no disponible en QA','SecurityError'); } };\n  if(navigator.sendBeacon) navigator.sendBeacon=()=>false;\n  window.__vetdosisQaReady=true;\n})();"
+          (out/'app'/'qa-network-guard.js').write_text(guard)
+          banner='<div role="note" style="position:relative;z-index:20;text-align:center;padding:9px;background:#35285a;color:white;font:700 13px system-ui,sans-serif">QA integral VetDosis · Pruebas exclusivamente · sin registro, descargas, cobros ni telemetría</div>'
+          for p in out.rglob('*.html'):
+              html=p.read_text()
+              html=re.sub(r'<meta\s+name="(?:robots|referrer)"[^>]*>','',html,flags=re.I)
+              html=html.replace('</head>','<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"></head>')
+              if p==out/'app'/'index.html':
+                  html=html.replace('<title>VetDosis Pro</title>','<title>VetDosis Pro · QA Pruebas</title>')
+                  html=html.replace('<script src="startup.js"></script>','<script src="qa-network-guard.js"></script><script>if(window.__vetdosisQaReady===true){const s=document.createElement("script");s.src="startup.js";document.body.append(s);}else{document.getElementById("startup-status").textContent="Guardia de acceso QA no disponible."}</script>')
+                  assert 'qa-network-guard.js' in html and '__vetdosisQaReady' in html
+                  html=html.replace('<h1 id="startup-title">VetDosis Pro</h1>','<h1 id="startup-title">VetDosis Pro · QA Pruebas</h1><p>Solo acceso a cuentas existentes y MFA; sin cambios de registro, cobro ni telemetría.</p>')
+              elif not str(p.relative_to(out)).startswith('app/'):
+                  html=re.sub(r'(<body\b[^>]*>)',r'\1'+banner,html,count=1)
+                  html=re.sub(r'<script\b[^>]*>.*?</script>',lambda m:'' if any(s in m.group() for s in ('cloudflareinsights.com','app-arm64-v8a-beta-release.apk','subscription=')) else m.group(),html,flags=re.S)
+                  html=re.sub(r'href="(?:/app/\?acceso=registro[^"]*|mailto:[^"]*|https?://(?:checkout|billing)\.stripe\.com[^"]*)"', 'href="/qa-info/"',html,flags=re.I)
+                  html=re.sub(r'<button\b([^>]*?)\sdata-abi="[^"]+"([^>]*)>(.*?)</button>',lambda m:'<a href="/qa-info/"'+m.group(1)+m.group(2)+'>'+m.group(3)+'</a>',html,flags=re.S)
+                  html=re.sub(r'<a\b[^>]*id="save-apk"[^>]*>.*?</a>','',html,flags=re.S)
+                  assert 'cloudflareinsights.com' not in html and 'data-abi=' not in html and 'href="mailto:' not in html,p
+              p.write_text(html)
+          notice='<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow,noarchive"><title>VetDosis QA</title></head><body><main><h1>Acceso de pruebas</h1><p>El artefacto no registra cuentas, descargas APK, cobros ni contactos. Solo se permite iniciar sesión en una cuenta existente de Pruebas y confirmar MFA existente.</p><a href="/app/?acceso=ingresar">Abrir app de pruebas</a> · <a href="/">Volver</a></main></body></html>'
+          for name in ('qa-info','android'):
+              p=out/name;p.mkdir();(p/'index.html').write_text(notice)
+          for p in list((out/'bienvenida').rglob('index.html'))+list((out/'en'/'welcome').rglob('index.html')):
+              p.write_text(notice)
+          (out/'robots.txt').write_text('User-agent: *\nDisallow: /\n')
+          (out/'_headers').write_text("""/*
+            X-Robots-Tag: noindex, nofollow, noarchive
+            Referrer-Policy: no-referrer
+            X-Content-Type-Options: nosniff
+            Cache-Control: no-store
+            Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://wtrelwtztkddfktrfdpb.supabase.co; media-src 'self' blob:; connect-src 'self' https://wtrelwtztkddfktrfdpb.supabase.co; worker-src 'self' blob:; frame-src 'none'; form-action 'none'; base-uri 'self'; frame-ancestors 'none'
+          """.replace('\n            ','\n').replace('\n          ','\n'))
+          (out/'QA-README.txt').write_text('Source 4ad59c1cfbd4a605c99c7bbc22c92b1538e3cd9d\nFlutter web from unmodified source. APP_CHANNEL=beta, no registered APK build ID, test-only Supabase public project, OAuth off. QA guard restricts browser requests to existing login/refresh/logout, existing MFA challenge/verify and read-only workspace/admin endpoint whitelist; no account creation, email, MFA enroll/unenroll, payments, telemetría, APK. Backend RLS/MFA remain authoritative. Client guard is not a security boundary. Artifact is from public repo: no private key, no session, no patient/user data. Do not deploy to public Pages. Require access-controlled hosting and restrictive routes, no auto RUM. Actual login/MFA and physical phone tests outstanding; if beta gate rejects build 0 or a required request is blocked, do not override production policy or impersonate a registered build.\n')
+          (out/'preview-source.txt').write_text('4ad59c1cfbd4a605c99c7bbc22c92b1538e3cd9d\n')
+          # Fail closed if any draft legal documents, packaged APK, secrets, private paths or common personal mailbox addresses appear.
+          blocked=[]
+          email=re.compile(rb'[A-Za-z0-9._%+-]+@(?:gmail|hotmail|outlook|yahoo|icloud|live|protonmail)\.[A-Za-z.]+',re.I)
+          for p in out.rglob('*'):
+              if not p.is_file(): continue
+              rel=str(p.relative_to(out))
+              if p.suffix.lower() in ('.apk','.aab','.jks','.p12','.doc','.docx','.odt') or '/legal/' in '/'+rel.lower() or '/docs/' in '/'+rel.lower() or p.name.startswith('.env'):
+                  blocked.append(rel)
+              if p.suffix.lower() in ('.html','.js','.json','.txt','.css','.csv'):
+                  body=p.read_bytes()
+                  if any(a.lower()!=b'provetdosis@gmail.com' for a in email.findall(body)): blocked.append(rel+' (non-support mailbox)')
+                  if b'-----BEGIN PRIVATE KEY-----' in body or b'sb_secret_' in body: blocked.append(rel+' (private key marker)')
+          if blocked: raise RuntimeError('Restricted material in QA output: '+', '.join(sorted(set(blocked))))
+          for name in ('main.dart.js','flutter_bootstrap.js','canvaskit/canvaskit.wasm','qa-network-guard.js'):
+              assert (out/'app'/name).stat().st_size>0,name
+          assert not list(out.rglob('*.apk'))
+          manifest={str(p.relative_to(out)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.rglob('*')) if p.is_file()}
+          (out/'SHA256-manifest.json').write_text(json.dumps(manifest,indent=2))
+          print('Artifact QA: no private mailboxes, draft documents, APKs, private key markers or external deploy. Source exact.')
+          PY
+      - name: Verify guard with synthetic network calls (no backend)
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+          const s=fs.readFileSync('build/portal-qa-298/app/qa-network-guard.js','utf8');
+          const origin='https://qa.invalid',test='https://wtrelwtztkddfktrfdpb.supabase.co';
+          class XHR{open(){return 1}}
+          const ctx={URL,DOMException,Promise,location:{origin,href:origin+'/app/'},navigator:{sendBeacon:()=>true},XMLHttpRequest:XHR,fetch:async()=>1};ctx.window=ctx;vm.runInNewContext(s,ctx);
+          assert.equal(ctx.__vetdosisQaReady,true);
+          for(const p of ['/auth/v1/token?grant_type=password','/auth/v1/token?grant_type=refresh_token','/auth/v1/factors/00000000-0000-0000-0000-000000000000/challenge','/auth/v1/factors/00000000-0000-0000-0000-000000000000/verify','/rest/v1/rpc/platform_growth_stats','/rest/v1/rpc/platform_beta_list'])
+              assert.equal(await ctx.fetch(test+p,{method:'POST'}),1,p);
+          for(const p of ['/auth/v1/signup','/auth/v1/recover','/auth/v1/otp','/auth/v1/factors','/functions/v1/subscriptions-gateway','/rest/v1/rpc/plan_request','/rest/v1/rpc/reward_redeem','/rest/v1/rpc/product_usage_status','/rest/v1/rpc/product_usage_set_consent','/rest/v1/rpc/product_usage_record','/rest/v1/rpc/product_usage_record_lifecycle','/rest/v1/clinics'])
+              await assert.rejects(ctx.fetch(test+p,{method:'POST'}),p);
+          await assert.rejects(ctx.fetch('https://production.invalid/rest/v1/user'));
+          assert.throws(()=>new XHR().open('POST',test+'/auth/v1/signup'));
+          assert.equal(new XHR().open('POST',test+'/rest/v1/rpc/platform_growth_stats'),1);
+          assert.equal(ctx.navigator.sendBeacon(),false);
+          console.log('Guard: existing sign-in/MFA/read checks allowed; signup, recovery, mutation, checkout, telemetry, external origin and beacon blocked.');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vetdosis-portal-qa-298-NO-DISTRIBUIR
+          path: build/portal-qa-298/
+          if-no-files-found: error
+          retention-days: 3
