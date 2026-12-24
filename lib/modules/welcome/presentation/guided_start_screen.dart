@@ -304,6 +304,11 @@ class _GuideStepCard extends StatelessWidget {
     final (a, b) = colors[index % colors.length];
     Color tint(Color color) => Color.alphaBlend(
       color.withValues(alpha: dark ? .13 : .62), surface);
+    // Reserve a fixed proportion of the phone-width card for the visible
+    // half of the glyph. Long descriptions cannot grow the icon without bound.
+    final compact = MediaQuery.sizeOf(context).width < 365;
+    final glyphSize = compact ? 140.0 : 162.0;
+    final textInset = compact ? 86.0 : 98.0;
     return VetCard(
       padding: EdgeInsets.zero,
       child: ClipRRect(
@@ -323,20 +328,19 @@ class _GuideStepCard extends StatelessWidget {
                   child: IgnorePointer(
                     child: ExcludeSemantics(
                       child: LayoutBuilder(builder: (context, constraints) {
-                        final size = (constraints.maxHeight * 1.25)
-                            .clamp(100.0, 420.0).toDouble();
+                        final size = glyphSize;
                         return Stack(
                           clipBehavior: Clip.hardEdge,
                           children: [
                             Positioned(
-                              left: -size + (size * .30).clamp(36.0, 54.0).toDouble(),
+                              left: -size * .49,
                               top: (constraints.maxHeight - size) / 2,
                               child: Icon(
                                 _stepIcon(index),
                                 key: ValueKey('guide-masked-icon-$index'),
                                 size: size,
                                 color: _stepAccent(index).withValues(
-                                  alpha: dark ? .30 : .48),
+                                  alpha: dark ? .48 : .58),
                               ),
                             ),
                           ],
@@ -346,7 +350,7 @@ class _GuideStepCard extends StatelessWidget {
                   ),
                 ),
               Padding(
-                padding: EdgeInsets.fromLTRB(highContrast ? 14 : 66, 12, 14, 12),
+                padding: EdgeInsets.fromLTRB(highContrast ? 14 : textInset, 12, 14, 12),
                 child: child,
               ),
             ],
