@@ -230,10 +230,8 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
         ],
         const SizedBox(height: 16),
         for (var i = 0; i < guideSteps.length; i++) ...[
-          VetCard(
-            accent: _stepAccent(i),
-            glassPanel: true,
-            watermarkIcon: _stepIcon(i),
+          _GuideStepCard(
+            index: i,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -241,28 +239,6 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
                   contentPadding: EdgeInsets.zero,
                   value: done.contains(i),
                   onChanged: !loaded ? null : (v) => mark(i, v ?? false),
-                  secondary: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: done.contains(i)
-                          ? VetColors.success.withValues(alpha: 0.15)
-                          : theme.colorScheme.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: done.contains(i)
-                            ? VetColors.success.withValues(alpha: 0.3)
-                            : theme.colorScheme.primary.withValues(alpha: 0.25),
-                      ),
-                    ),
-                    child: Icon(
-                      done.contains(i) ? VetIcons.checkCircle : _stepIcon(i),
-                      color: done.contains(i)
-                          ? VetColors.success
-                          : theme.colorScheme.primary,
-                      size: 20,
-                    ),
-                  ),
                   title: Text(
                     guideSteps[i].$1,
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -299,6 +275,84 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
           const SizedBox(height: 10),
         ],
       ],
+    );
+  }
+}
+
+/// The artwork is intentionally cut at the card's left edge; it never
+/// takes focus or affects the text/checkbox layout.
+class _GuideStepCard extends StatelessWidget {
+  const _GuideStepCard({required this.index, required this.child});
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final highContrast = MediaQuery.highContrastOf(context);
+    final surface = theme.colorScheme.surface;
+    final colors = <(Color, Color)>[
+      (const Color(0xffc7b5e9), const Color(0xffa7e4e7)),
+      (const Color(0xffe8bbdf), const Color(0xffc6c6ef)),
+      (const Color(0xffafd7ee), const Color(0xffb2e5df)),
+      (const Color(0xffeed0e4), const Color(0xffc5d8f3)),
+      (const Color(0xffb6e7d6), const Color(0xffc8d6f0)),
+      (const Color(0xffc7b5e9), const Color(0xffc2e6ed)),
+      (const Color(0xffb3e1ed), const Color(0xffd7c8ed)),
+    ];
+    final (a, b) = colors[index % colors.length];
+    Color tint(Color color) => Color.alphaBlend(
+      color.withValues(alpha: dark ? .13 : .62), surface);
+    return VetCard(
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(23),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: highContrast ? null : LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [tint(a), tint(b)],
+            ),
+          ),
+          child: Stack(
+            children: [
+              if (!highContrast)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ExcludeSemantics(
+                      child: LayoutBuilder(builder: (context, constraints) {
+                        final size = (constraints.maxHeight * 1.25)
+                            .clamp(100.0, 420.0).toDouble();
+                        return Stack(
+                          clipBehavior: Clip.hardEdge,
+                          children: [
+                            Positioned(
+                              left: -size + (size * .30).clamp(36.0, 54.0).toDouble(),
+                              top: (constraints.maxHeight - size) / 2,
+                              child: Icon(
+                                _stepIcon(index),
+                                key: ValueKey('guide-masked-icon-$index'),
+                                size: size,
+                                color: _stepAccent(index).withValues(
+                                  alpha: dark ? .30 : .48),
+                              ),
+                            ),
+                          ],
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(highContrast ? 14 : 66, 12, 14, 12),
+                child: child,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
