@@ -29,6 +29,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
       code = TextEditingController();
   Map<String, dynamic>? data;
   Map<String, dynamic>? growth;
+  Map<String, dynamic>? usage;
   BetaMfaSetup? setup;
   bool busy = false;
   String? error;
@@ -47,6 +48,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
       loadRevision++;
       data = null;
       growth = null;
+      usage = null;
       error = null;
     }
     if (widget.mfaReady && (!oldWidget.mfaReady || repositoryChanged)) {
@@ -95,7 +97,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
     if (!widget.mfaReady) return;
     final request = ++loadRevision;
     final repository = widget.repository;
-    setState(() => growth = null);
+    setState(() { growth = null; usage = null; });
     try {
       final value = await repository.administration();
       if (!_currentLoad(request, repository)) return;
@@ -108,11 +110,15 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
       if (repository is PlatformGrowthRepository) {
         unawaited(_loadGrowth(request, repository));
       }
+      if (repository is PlatformLifecycleRepository) {
+        unawaited(_loadUsage(request, repository));
+      }
     } catch (_) {
       if (_currentLoad(request, repository)) {
         setState(() {
           data = null;
           growth = null;
+      usage = null;
           error =
               'No se pudo consultar la administración. Verifica 2FA y acceso.';
         });
@@ -132,6 +138,20 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
       // A discarded or unauthorized read never restores data.
       if (_currentLoad(request, repository)) {
         setState(() => growth = null);
+      }
+    }
+  }
+
+  Future<void> _loadUsage(int request, BetaRepository repository) async {
+    try {
+      final result =
+          await (repository as PlatformLifecycleRepository).platformLifecycle();
+      if (_currentLoad(request, repository)) {
+        setState(() => usage = result);
+      }
+    } catch (_) {
+      if (_currentLoad(request, repository)) {
+        setState(() => usage = null);
       }
     }
   }
@@ -254,7 +274,7 @@ class _PlatformBetaScreenState extends State<PlatformBetaScreen> {
                 ],
               ] else ...[
                 const SizedBox(height: 16),
-                PlatformGrowthPanel(growth: growth),
+                PlatformGrowthPanel(growth: growth, usage: usage),
                 const SizedBox(height: 24),
                 Text(
                   'Gestión de acceso',

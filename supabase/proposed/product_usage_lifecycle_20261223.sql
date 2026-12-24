@@ -152,6 +152,16 @@ begin
   counts as (
     select st.class,
       (select count(*) from permitted p where p.class=st.class) as consented_accounts,
+      (select count(distinct d.user_id) from private.product_usage_daily d join permitted p on p.user_id=d.user_id
+         where p.class=st.class and d.module='app_open' and d.day=today) as active_1d,
+      (select count(distinct d.user_id) from private.product_usage_daily d join permitted p on p.user_id=d.user_id
+         where p.class=st.class and d.module='app_open' and d.day between today-6 and today) as active_7d,
+      (select count(distinct d.user_id) from private.product_usage_daily d join permitted p on p.user_id=d.user_id
+         where p.class=st.class and d.module='app_open' and d.day between today-29 and today) as active_30d,
+      (select coalesce(jsonb_agg(jsonb_build_object('module',m.module,'accounts',m.accounts) order by m.accounts desc,m.module),'[]'::jsonb)
+       from (select d.module,count(distinct d.user_id) as accounts
+         from private.product_usage_daily d join permitted p on p.user_id=d.user_id where p.class=st.class
+           and d.day between today-p_days+1 and today and d.module<>'app_open' group by d.module) m) as module_accounts,
       (select count(*) from private.product_usage_instances i join permitted p on p.user_id=i.user_id
          where p.class=st.class and i.first_day between today-p_days+1 and today and i.platform in ('android','ios')) as native_first_observed,
       (select count(*) from private.product_usage_instances i join permitted p on p.user_id=i.user_id

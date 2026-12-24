@@ -256,8 +256,9 @@ class ProductUsageService {
   Future<bool> _persistWithdrawal() async {
     try {
       await _withdrawals.mark(_owner!);
-      final instances = _withdrawals;
-      if (instances is UsageInstanceStore) {
+      final instances = _withdrawals is UsageInstanceStore
+          ? _withdrawals as UsageInstanceStore : null;
+      if (instances != null) {
         await instances.clearInstance(_owner!);
       }
       return true;
@@ -275,8 +276,9 @@ class ProductUsageService {
         'p_notice_hash': null,
       });
       if (!_valid || result != false) return false;
-      final instances = _withdrawals;
-      if (instances is UsageInstanceStore) {
+      final instances = _withdrawals is UsageInstanceStore
+          ? _withdrawals as UsageInstanceStore : null;
+      if (instances != null) {
         await instances.clearInstance(_owner!);
       }
       await _withdrawals.clear(_owner!);
@@ -359,8 +361,9 @@ class ProductUsageService {
     final daily = await record(UsageModule.appOpen);
     return _serialize(() async {
       if (!granted || epoch != _epoch || !_foreground) return false;
-      final instances = _withdrawals;
-      if (instances is! UsageInstanceStore) return daily;
+      final instances = _withdrawals is UsageInstanceStore
+          ? _withdrawals as UsageInstanceStore : null;
+      if (instances == null) return daily;
       try {
         if (_instance == null) {
           _instance = await instances.readInstance(_owner!);

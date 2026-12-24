@@ -131,6 +131,9 @@ do $$declare
 begin
   if public.product_usage_record_lifecycle('session_start','web',instance,session,session)
     then raise exception 'session accepted without first observation'; end if;
+  if not public.product_usage_record('app_open','web') or
+     not public.product_usage_record('calculator','web') then
+    raise exception 'external daily module fixture'; end if;
   if not public.product_usage_record_lifecycle('first_open','web',instance,null,instance)
     or not public.product_usage_record_lifecycle('first_open','web',instance,null,instance)
     or public.product_usage_record_lifecycle('session_start','android',instance,session,session)
@@ -146,6 +149,7 @@ do $$declare
 begin
   if public.product_usage_record_lifecycle('first_open','android',instance,null,instance)
     or not public.product_usage_set_consent(true,'v2',public.product_usage_status()->>'notice_hash')
+    or not public.product_usage_record('app_open','android')
     or not public.product_usage_record_lifecycle('first_open','android',instance,null,instance)
     or not public.product_usage_record_lifecycle('session_start','android',instance,session,session)
     then raise exception 'test class consent gate'; end if;
@@ -170,7 +174,8 @@ do $$declare stats jsonb;begin
   stats:=public.platform_product_lifecycle_stats(30);
   if stats->>'installation_verified' is distinct from 'false'
     or not exists(select 1 from jsonb_array_elements(stats->'counts') a where a->>'class'='external'
-      and a->>'native_first_observed'='0' and a->>'web_first_observed'='1')
+      and a->>'native_first_observed'='0' and a->>'web_first_observed'='1'
+      and a->>'active_1d'='1' and a->'module_accounts'->0->>'module'='calculator')
     or not exists(select 1 from jsonb_array_elements(stats->'counts') a where a->>'class'='test'
       and a->>'native_first_observed'='1')
     or not exists(select 1 from jsonb_array_elements(stats->'retention') a where a->>'class'='external'
