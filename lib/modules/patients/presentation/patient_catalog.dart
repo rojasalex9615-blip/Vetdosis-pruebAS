@@ -105,7 +105,7 @@ class PatientCatalogTile extends StatelessWidget {
                 if (ownerName != null && ownerName!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: _meta(context, VetIcons.userPaw, 'Tutor: $ownerName'),
+                    child: _ownerMeta(context, ownerName!),
                   ),
               ],
             ),
@@ -136,6 +136,31 @@ Widget _meta(BuildContext context, IconData icon, String text) => Row(
     ),
   ],
 );
+
+/// Keep the existing tutor identity as its own text node. The adjacent label
+/// is descriptive, and Wrap permits long names and enlarged text to reflow.
+Widget _ownerMeta(BuildContext context, String ownerName) {
+  final theme = Theme.of(context);
+  final style = theme.textTheme.bodySmall?.copyWith(
+    color: theme.colorScheme.onSurfaceVariant,
+  );
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(VetIcons.userPaw, size: 16, color: theme.colorScheme.onSurfaceVariant),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Wrap(
+          spacing: 3,
+          children: [
+            Text('Tutor:', style: style),
+            Text(ownerName, style: style),
+          ],
+        ),
+      ),
+    ],
+  );
+}
 
 String _kgLabel(double kg) {
   final trimmed = kg.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
@@ -194,7 +219,7 @@ class PatientIdentity extends StatelessWidget {
               'Último peso: ${_kgLabel(weight)} · ${VetFormat.date(weightOn)}',
             ),
           if (ownerName?.trim().isNotEmpty == true)
-            _meta(context, VetIcons.userPaw, 'Tutor: $ownerName'),
+            _ownerMeta(context, ownerName!),
         ],
       ),
     );
