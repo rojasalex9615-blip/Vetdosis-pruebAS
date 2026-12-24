@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../../../core/localization/ui_copy.dart';
 import '../data/registration_legal_repository.dart';
 import '../domain/legal_document.dart';
 import 'legal_document_screen.dart';
@@ -50,11 +51,11 @@ class _LegalSmallPrintState extends State<LegalSmallPrint> {
       child: Text.rich(
         TextSpan(
           children: [
-            TextSpan(text: 'Al usar VetDosis Pro: ', style: style),
-            TextSpan(text: 'Términos de uso', style: link, recognizer: _terms),
+            TextSpan(text: context.ui('Al usar VetDosis Pro: '), style: style),
+            TextSpan(text: context.ui('Términos de uso'), style: link, recognizer: _terms),
             TextSpan(text: ' · ', style: style),
             TextSpan(
-              text: 'Aviso de privacidad',
+              text: context.ui('Aviso de privacidad'),
               style: link,
               recognizer: _privacy,
             ),

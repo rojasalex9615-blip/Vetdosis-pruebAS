@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'telemetry/product_usage_service.dart';
+import 'telemetry/product_usage_consent_panel.dart';
+import 'telemetry/product_usage_route_presence.dart';
 import '../modules/ai/domain/local_action.dart';
 import '../modules/ai/presentation/local_tools.dart';
 import '../modules/ai/presentation/patient_intake.dart';
@@ -85,6 +89,7 @@ import '../modules/welcome/presentation/product_screen.dart';
 import '../modules/laboratory/domain/lab_repository.dart';
 import '../modules/laboratory/presentation/lab_screen.dart';
 import '../modules/welcome/presentation/public_welcome_screen.dart';
+import 'localization/ui_copy.dart';
 import '../modules/welcome/presentation/guided_start_screen.dart';
 import '../modules/ai/domain/ai_repository.dart';
 import '../modules/ai/presentation/ai_screen.dart';
@@ -209,8 +214,10 @@ class SessionRouteGuard extends StatefulWidget {
     super.key,
     required this.auth,
     required this.builder,
+    this.usageFactory,
   });
 
+  final ProductUsageService Function()? usageFactory;
   final AuthViewModel? auth;
   final Widget Function(
     BuildContext context,
@@ -222,7 +229,43 @@ class SessionRouteGuard extends StatefulWidget {
   State<SessionRouteGuard> createState() => _SessionRouteGuardState();
 }
 
-class _SessionRouteGuardState extends State<SessionRouteGuard> {
+class _SessionRouteGuardState extends State<SessionRouteGuard>
+    with WidgetsBindingObserver {
+  ProductUsageService? _usage;
+  String? _usageOwner;
+
+  void _syncUsage() {
+    final auth = widget.auth;
+    final owner = auth?.signedIn == true && auth?.recoveringPassword != true
+        ? auth?.repository.userId : null;
+    if (owner == _usageOwner && _usage != null) return;
+    _usage?.dispose();
+    _usage = null;
+    _usageOwner = owner;
+    if (owner == null) return;
+    final service = widget.usageFactory?.call();
+    _usage = service;
+    if (service != null) unawaited(_recordOpen(service));
+  }
+
+  Future<void> _recordOpen(ProductUsageService service) async {
+    if (await service.refresh() && mounted && identical(_usage, service)) {
+      await service.foreground();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final service = _usage;
+      if (service != null) unawaited(_recordOpen(service));
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _usage?.background();
+    }
+  }
+
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   String? _sessionFingerprint;
 
@@ -247,6 +290,8 @@ class _SessionRouteGuardState extends State<SessionRouteGuard> {
     super.initState();
     _sessionFingerprint = _fingerprint(widget.auth);
     widget.auth?.addListener(_handleSessionChange);
+    WidgetsBinding.instance.addObserver(this);
+    _syncUsage();
   }
 
   @override
@@ -257,9 +302,17 @@ class _SessionRouteGuardState extends State<SessionRouteGuard> {
       _sessionFingerprint = _fingerprint(widget.auth);
       widget.auth?.addListener(_handleSessionChange);
     }
+    if (oldWidget.usageFactory != widget.usageFactory) {
+      _usage?.dispose();
+      _usage = null;
+    }
+    _syncUsage();
   }
 
   void _handleSessionChange() {
+    final previous = _usage;
+    _syncUsage();
+    if (!identical(previous, _usage) && mounted) setState(() {});
     final next = _fingerprint(widget.auth);
     if (next == _sessionFingerprint) return;
     _sessionFingerprint = next;
@@ -272,11 +325,16 @@ class _SessionRouteGuardState extends State<SessionRouteGuard> {
   @override
   void dispose() {
     widget.auth?.removeListener(_handleSessionChange);
+    WidgetsBinding.instance.removeObserver(this);
+    _usage?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _navigatorKey);
+  Widget build(BuildContext context) => ProductUsageScope(
+    service: _usage,
+    child: widget.builder(context, _navigatorKey),
+  );
 }
 
 /// Raiz de la aplicacion: arma el tema, decide si hay que autenticar y
@@ -287,6 +345,7 @@ class VetDosisApp extends StatelessWidget {
     required this.model,
     this.auth,
     this.requireAuth = false,
+    this.usageFactory,
     this.beta,
     this.personalDoses,
     this.doseStores,
@@ -332,6 +391,8 @@ class VetDosisApp extends StatelessWidget {
   final CoreViewModel model;
   final AuthViewModel? auth;
   final bool requireAuth;
+  // No real factory in main.dart until privacy review and deployment approval.
+  final ProductUsageService Function()? usageFactory;
   final BetaRepository? beta;
   final PersonalDoseRepository? personalDoses;
   final DoseStoreFactory? doseStores;
@@ -683,6 +744,7 @@ class VetDosisApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SessionRouteGuard(
     auth: auth,
+    usageFactory: usageFactory,
     builder: (context, navigatorKey) => ListenableBuilder(
     listenable: Listenable.merge([model, ?auth]),
     // Keep MaterialApp (and its Navigator/Element tree) stable across
@@ -692,9 +754,15 @@ class VetDosisApp extends StatelessWidget {
     builder: (context, _) => MaterialApp(
       navigatorKey: navigatorKey,
       title: 'VetDosis Pro',
-      locale: const Locale('es', 'MX'),
-      supportedLocales: const [Locale('es', 'MX')],
+      locale: model.settings.language == 'en'
+          ? const Locale('en')
+          : const Locale('es', 'MX'),
+      supportedLocales: const [Locale('es', 'MX'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => UiLanguageScope(
+        language: model.settings.language,
+        child: child ?? const SizedBox.shrink(),
+      ),
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),
@@ -725,8 +793,17 @@ class VetDosisApp extends StatelessWidget {
               auth!.recoveringPassword ||
               auth!.active == null)
       ? auth?.signedIn == true || auth?.recoveringPassword == true
-            ? AuthScreen(model: auth, configured: auth != null)
-            : PublicWelcomeScreen(auth: auth)
+            ? AuthScreen(
+                model: auth,
+                configured: auth != null,
+                onLanguageChanged: (value) =>
+                    model.updateSettings(language: value),
+              )
+            : PublicWelcomeScreen(
+                auth: auth,
+                onLanguageChanged: (value) =>
+                    model.updateSettings(language: value),
+              )
       : ModuleAccessBoundary(
           member: auth?.active,
           repository: moduleAccess,
@@ -1580,7 +1657,10 @@ class CoreShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) => ProductUsageRoutePresence(
+    module: auth?.active != null && allowed(model.screen)
+        ? productUsageModuleForScreen(model.screen) : null,
+    child: Theme(
     data: homePilotTheme(Theme.of(context)),
     child: showsAiAction && auth?.offline != true
         ? AssistantHost(
@@ -1598,6 +1678,7 @@ class CoreShell extends StatelessWidget {
             child: Builder(builder: _buildShell),
           )
         : Builder(builder: _buildShell),
+    ),
   );
 
   /// Si la barra lleva el boton de cuenta.
@@ -3196,6 +3277,7 @@ class CoreShell extends StatelessWidget {
 
   List<Widget> settings(BuildContext context) {
     final theme = Theme.of(context);
+    final usage = ProductUsageScope.maybeOf(context);
     return [
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3206,10 +3288,10 @@ class CoreShell extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Ajustes', style: theme.textTheme.headlineMedium),
+                Text(context.ui('Ajustes'), style: theme.textTheme.headlineMedium),
                 const SizedBox(height: 4),
                 Text(
-                  'Personaliza la interfaz visual, gestiona tu cuenta y configura tus herramientas.',
+                  context.ui('Personaliza la interfaz visual, gestiona tu cuenta y configura tus herramientas.'),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -3221,6 +3303,15 @@ class CoreShell extends StatelessWidget {
       ),
       const SizedBox(height: 20),
       const AssistantPreferences(),
+      if (usage != null) ...[
+        const SizedBox(height: 16),
+        VetCard(
+          child: ProductUsageConsentPanel(
+            key: ObjectKey(usage),
+            service: usage,
+          ),
+        ),
+      ],
       if (canCustomizeDashboard) ...[
         VetCard(
           child: ListTile(
@@ -3319,10 +3410,14 @@ class CoreShell extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
-                  model.saveError!,
+                  context.ui(model.saveError!),
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ),
+            const SizedBox(height: 20),
+            UiLanguageSelector(onChanged: (value) =>
+                model.updateSettings(language: value)),
+            if (context.uiEnglish) const Text(uiEnglishScopeNotice),
           ],
         ),
       ),

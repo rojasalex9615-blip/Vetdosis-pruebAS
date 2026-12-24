@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'platform_usage_panel.dart';
 
 /// Only aggregate metrics are accepted. Missing or malformed values never
 /// become zero, and no user or clinical identifiers are displayed.
 class PlatformGrowthPanel extends StatelessWidget {
-  const PlatformGrowthPanel({super.key, required this.growth});
+  const PlatformGrowthPanel({super.key, required this.growth, this.usage});
 
   final Map<String, dynamic>? growth;
+  final Map<String, dynamic>? usage;
 
   int? _count(Object? value) {
     if (value is int && value >= 0) return value;
@@ -134,7 +136,9 @@ class PlatformGrowthPanel extends StatelessWidget {
         const SizedBox(height: 20),
         Text('Métricas de uso', style: theme.textTheme.titleLarge),
         const SizedBox(height: 8),
-        _ChartCard(
+        if (usage?['available'] == true)
+          PlatformUsagePanel(data: usage!)
+        else _ChartCard(
           title: 'Medición pendiente',
           subtitle: 'Todavía no hay eventos de producto disponibles para estos indicadores.',
           children: [

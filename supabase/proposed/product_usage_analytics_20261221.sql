@@ -46,19 +46,26 @@ as $$
 declare
   pol private.product_usage_policy;
   accepted boolean;
+  notice_text text;
 begin
   if auth.uid() is null then raise exception 'authentication_required'; end if;
-  select * into pol from private.product_usage_policy where singleton
-    and enabled and exists (
+  select p.* into pol from private.product_usage_policy p where p.singleton
+    and p.enabled and exists (
       select 1 from private.beta_privacy_notices n where n.published
-        and n.version=notice_version and n.content_hash=notice_hash
+        and n.version=p.notice_version and n.content_hash=p.notice_hash
+        and n.content_hash=pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(n.content,'UTF8')),'hex')
     );
   if not found then return jsonb_build_object('available',false,'granted',false); end if;
+  if exists(select 1 from private.platform_admins a where a.user_id=auth.uid() and a.enabled)
+    then return jsonb_build_object('available',false,'granted',false); end if;
+  select n.content into notice_text from private.beta_privacy_notices n
+    where n.version=pol.notice_version and n.content_hash=pol.notice_hash and n.published;
   select exists(select 1 from private.product_usage_consent c where c.user_id=auth.uid()
     and c.granted and c.notice_version=pol.notice_version and c.notice_hash=pol.notice_hash)
     into accepted;
   return jsonb_build_object('available',true,'granted',accepted,
-    'notice_version',pol.notice_version,'notice_hash',pol.notice_hash);
+    'notice_version',pol.notice_version,'notice_hash',pol.notice_hash,
+    'notice_content',notice_text);
 end $$;
 
 -- Opt-in requires the exact reviewed, published notice. Refusal is always
@@ -84,11 +91,19 @@ begin
   select * into pol from private.product_usage_policy where singleton and enabled
     and notice_version=p_notice_version and notice_hash=p_notice_hash
     and exists (select 1 from private.beta_privacy_notices n where n.published
-      and n.version=p_notice_version and n.content_hash=p_notice_hash)
+      and n.version=p_notice_version and n.content_hash=p_notice_hash
+      and n.content_hash=pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(n.content,'UTF8')),'hex'))
     for share;
   if not found then return false; end if;
   if exists(select 1 from private.platform_admins where user_id=subject and enabled)
     then return false; end if;
+  -- Lock current consent before deleting rows from an older notice.
+  perform 1 from private.product_usage_consent c where c.user_id=subject for update;
+  if exists(select 1 from private.product_usage_consent c where c.user_id=subject
+    and (c.notice_version is distinct from pol.notice_version or
+         c.notice_hash is distinct from pol.notice_hash)) then
+    delete from private.product_usage_daily where user_id=subject;
+  end if;
   insert into private.product_usage_consent(user_id,granted,notice_version,notice_hash)
     values(subject,true,pol.notice_version,pol.notice_hash)
     on conflict(user_id) do update set granted=true,notice_version=excluded.notice_version,
@@ -113,9 +128,10 @@ begin
   ) or p_platform not in ('android','ios','web','other') then return false; end if;
   if exists(select 1 from private.platform_admins where user_id=subject and enabled)
     then return false; end if;
-  select * into pol from private.product_usage_policy where singleton and enabled
+  select p.* into pol from private.product_usage_policy p where p.singleton and p.enabled
     and exists(select 1 from private.beta_privacy_notices n where n.published
-      and n.version=notice_version and n.content_hash=notice_hash) for share;
+      and n.version=p.notice_version and n.content_hash=p.notice_hash
+      and n.content_hash=pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(n.content,'UTF8')),'hex')) for share;
   if not found then return false; end if;
   -- Serialize with opt-out so a concurrent write cannot recreate a deleted row.
   perform 1 from private.product_usage_consent c where c.user_id=subject and c.granted
@@ -148,11 +164,22 @@ begin
       select coalesce(jsonb_agg(jsonb_build_object('module',m.module,'accounts',m.accounts)
         order by m.accounts desc,m.module),'[]'::jsonb)
       from (select module,count(distinct user_id) as accounts
-        from private.product_usage_daily where day between today-p_days+1 and today
-          and module<>'app_open' group by module) m
+        from private.product_usage_daily d where day between today-p_days+1 and today
+          and module<>'app_open'
+          and exists(select 1 from private.product_usage_consent c
+            join private.product_usage_policy p on p.singleton and p.enabled and
+              p.notice_version=c.notice_version and p.notice_hash=c.notice_hash
+            where c.user_id=d.user_id and c.granted)
+          and not exists(select 1 from private.platform_admins a where a.user_id=d.user_id and a.enabled)
+          group by module) m
     ),
     'measured_at',now()
-  ) into result from private.product_usage_daily where day between today-p_days+1 and today;
+  ) into result from private.product_usage_daily where day between today-p_days+1 and today
+    and exists(select 1 from private.product_usage_consent c
+      join private.product_usage_policy p on p.singleton and p.enabled and
+        p.notice_version=c.notice_version and p.notice_hash=c.notice_hash
+      where c.user_id=product_usage_daily.user_id and c.granted)
+    and not exists(select 1 from private.platform_admins a where a.user_id=product_usage_daily.user_id and a.enabled);
   return result;
 end $$;
 

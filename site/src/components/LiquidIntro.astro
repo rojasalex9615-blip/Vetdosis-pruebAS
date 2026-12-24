@@ -1,0 +1,57 @@
+---
+const { lang = "es" } = Astro.props;
+---
+<div class="liquid-intro" aria-hidden="true">
+  <svg viewBox="0 0 240 170" focusable="false">
+    <defs>
+      <linearGradient id="vial-glass" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f5ffff" stop-opacity=".96"/><stop offset="1" stop-color="#d4bae9" stop-opacity=".82"/></linearGradient>
+      <linearGradient id="vial-fluid" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#62c6c4"/><stop offset="1" stop-color="#ae8fdc"/></linearGradient>
+      <linearGradient id="vial-cap" x1="0" x2="1"><stop stop-color="#27435d"/><stop offset=".6" stop-color="#8099a8"/><stop offset="1" stop-color="#304963"/></linearGradient>
+    </defs>
+    <g class="intro-vial" transform="translate(80 23)">
+      <path d="M25 36h42v14c0 6 19 14 19 31v53q0 12-13 12H19Q6 146 6 134V81c0-17 19-25 19-31Z" fill="url(#vial-glass)" stroke="#4d7b91" stroke-width="2"/>
+      <rect x="22" y="17" width="48" height="22" rx="5" fill="url(#vial-cap)"/>
+      <path d="M12 89Q42 82 80 94v39q0 7-8 7H20q-8 0-8-7Z" fill="url(#vial-fluid)" opacity=".86"/>
+      <rect x="17" y="63" width="59" height="37" rx="8" fill="#fff" opacity=".86"/>
+      <path d="M39 73h15v8h8v13H54v8H39v-8h-8V81h8Z" fill="#8176b6" transform="translate(6 3) scale(.87)"/>
+      <path d="M16 76v51" stroke="white" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+    </g>
+    <g class="intro-drop" fill="url(#vial-fluid)"><path d="M48 95C43 105 39 111 39 117a10 10 0 0 0 20 0c0-6-5-12-11-22Z"/><ellipse cx="48" cy="149" rx="19" ry="5"/></g>
+  </svg>
+</div>
+<button class="intro-skip" type="button" hidden>{lang === "en" ? "Skip animation" : "Omitir animación"}</button>
+<script>
+  const intro = document.querySelector<HTMLElement>('.liquid-intro');
+  const skip = document.querySelector<HTMLButtonElement>('.intro-skip');
+  if (intro && skip && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let seen = false;
+    try { seen = sessionStorage.getItem('vetdosis-intro-seen') === '1'; } catch { seen = true; }
+    if (!seen) {
+      intro.classList.add('is-playing');
+      skip.hidden = false;
+      let timer: ReturnType<typeof setTimeout>;
+      const finish = () => {
+        clearTimeout(timer);
+        intro.classList.remove('is-playing');
+        skip.hidden = true;
+        try { sessionStorage.setItem('vetdosis-intro-seen', '1'); } catch { /* optional preference */ }
+      };
+      timer = setTimeout(finish, 2200);
+      skip.addEventListener('click', finish, { once:true });
+    }
+  }
+</script>
+<style>
+  .liquid-intro {position:absolute;inset:auto 0 0 auto;width:clamp(100px,16vw,190px);opacity:0;pointer-events:none;z-index:2}
+  .liquid-intro svg{display:block;width:100%;height:auto;overflow:visible}
+  .is-playing {animation: reveal-vial 2.2s ease forwards}
+  .is-playing .intro-vial {transform-box:fill-box;transform-origin:center;animation: tilt-vial 2.2s ease forwards}
+  .intro-drop{opacity:0}
+  .is-playing .intro-drop{animation: drip-vial 2.2s ease forwards}
+  .intro-skip {position:absolute;right:0;bottom:0;border:1px solid #68529f;background:#ffffffed;color:#493779;padding:8px 12px;min-height:36px;border-radius:999px;cursor:pointer;z-index:3;font:600 13px/1.2 system-ui}
+  .intro-skip[hidden]{display:none}
+  @keyframes reveal-vial{0%,100%{opacity:0;transform:translateY(12px)}16%,85%{opacity:1;transform:translateY(0)}}
+  @keyframes tilt-vial{0%,100%{rotate:0deg}35%,75%{rotate:-56deg}}
+  @keyframes drip-vial{0%,30%,100%{opacity:0;translate:0 -9px}55%,80%{opacity:1;translate:0 14px}}
+  @media(prefers-reduced-motion:reduce){.liquid-intro,.intro-skip{display:none!important}}
+</style>

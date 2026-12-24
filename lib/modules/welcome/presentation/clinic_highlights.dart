@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/ui_copy.dart';
 
 import '../../../core/widgets/neu_identity.dart' show neuShadows;
 import '../../../vet_ui/vet_theme.dart';
@@ -54,8 +55,8 @@ class ClinicHighlights extends StatelessWidget {
       for (var i = 0; i < clinicHighlights.length; i++)
         _HighlightCard(
           number: i + 1,
-          title: clinicHighlights[i].$1,
-          description: clinicHighlights[i].$2,
+          title: context.ui(clinicHighlights[i].$1),
+          description: context.ui(clinicHighlights[i].$2),
           tinted: i % 3 == 0,
         ),
     ],

@@ -1,20 +1,19 @@
 ---
 import Brand from "./Brand.astro";
+import { marketingPath } from "../marketing-routes.mjs";
 const { lang = "es", page = "home" } = Astro.props;
 const en = lang === "en";
 const home = en ? "/en/" : "/";
 const map = en ? "/en/mapa/" : "/mapa/";
-const esPath = page === "map" ? "/mapa/" : "/";
-const enPath = page === "map" ? "/en/mapa/" : "/en/";
+const esPath = marketingPath(page,'es');
+const enPath = marketingPath(page,'en');
+const marketing = page !== 'map';
+const links = [[home + "#descargas", en ? "Web and Android" : "Web y Android"], [marketingPath('features',lang),en?"Tools":"Herramientas"],[marketingPath('plans',lang),en?"Plans":"Planes"],[marketingPath('demo',lang),en?"Demo":"Demo"],[marketingPath('help',lang),en?"Help":"Ayuda"],[map,en?"App map":"Mapa"]];
 ---
 <header class="header">
   <a class="brand" href={home}><Brand lang={lang} /></a>
   <nav aria-label={en ? "Main navigation" : "Navegación principal"}>
-    <a href={home + "#descargas"}>{en ? "Web and Android" : "Web y Android"}</a>
-    <a href={home + "#herramientas"}>{en ? "Tools" : "Herramientas"}</a>
-    <a href={home + "#planes"}>{en ? "Plans" : "Planes"}</a>
-    <a href={home + "#proximamente"}>{en ? "Coming soon" : "Próximamente"}</a>
-    <a href={map}>{en ? "App map" : "Mapa"}</a>
+    {links.map(([href,label])=><a href={href}>{label}</a>)}
   </nav>
   <div class="header-actions">
     <div class="language-selector" role="group" aria-label={en ? "Language" : "Idioma"}>
@@ -22,6 +21,13 @@ const enPath = page === "map" ? "/en/mapa/" : "/en/";
       <a href={enPath} lang="en" hreflang="en" aria-label="English" aria-current={en ? "page" : undefined}>EN</a>
     </div>
     <a class="button button-small" href={en ? "/app/?acceso=ingresar&lang=en" : "/app/?acceso=ingresar"}>{en ? "Sign in" : "Iniciar sesión"}</a>
+    <details class:list={["more-menu",{"map-menu":!marketing}]}>
+      <summary aria-label={en?"More navigation":"Más opciones de navegación"}>☰</summary>
+      <div class="more-links">
+        {links.map(([href,label])=><a href={href}>{label}</a>)}
+        {marketing && <button type="button" data-theme-toggle hidden aria-pressed="false">{en?"Dark theme":"Tema oscuro"}</button>}
+      </div>
+    </details>
   </div>
 </header>
 <style>
@@ -32,4 +38,6 @@ const enPath = page === "map" ? "/en/mapa/" : "/en/";
   .language-selector a:focus-visible{outline:2px solid #087773;outline-offset:2px}
   @media(max-width:600px){.header-actions{gap:6px}.language-selector a{min-width:30px;min-height:32px}.header .button-small{white-space:nowrap;font-size:11px;padding:10px 9px}}
   @media(max-width:360px){.header{padding-inline:8px;gap:4px}.header-actions{gap:4px}.language-selector a{min-width:28px}.header .button-small{padding-inline:7px}}
+  .more-menu{position:relative}.more-menu summary{list-style:none;cursor:pointer;display:grid;place-items:center;min-width:38px;min-height:38px;border:1px solid #b8bfd1;border-radius:50%;font-size:18px;font-weight:700;color:inherit}.more-menu summary::-webkit-details-marker{display:none}.more-menu summary:focus-visible{outline:3px solid currentColor;outline-offset:3px}.more-links{position:absolute;top:calc(100% + 9px);right:0;width:max-content;max-width:min(260px,calc(100vw - 36px));display:grid;gap:3px;padding:10px;border:1px solid var(--outline,#d8dfed);border-radius:18px;background:var(--paper,#f7fafc);box-shadow:0 12px 34px #432d6b28;color:var(--ink,#172b42)}.more-links a,.more-links button{min-height:42px;border:0;border-radius:11px;color:inherit;text-align:left;text-decoration:none;padding:10px 12px;background:transparent;font:700 14px system-ui;cursor:pointer}.more-links a:hover,.more-links button:hover{background:var(--surface,#eae7f3)}
+  @media(min-width:1121px){.more-links a{display:none}.map-menu{display:none}}@media(max-width:600px){.more-menu summary{min-width:32px;min-height:34px}.header-actions{gap:4px}}
 </style>

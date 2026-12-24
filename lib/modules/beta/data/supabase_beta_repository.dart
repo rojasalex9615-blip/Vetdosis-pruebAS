@@ -6,6 +6,7 @@ class SupabaseBetaRepository
         BetaRepository,
         PlatformProfessionalRepository,
         PlatformGrowthRepository,
+        PlatformLifecycleRepository,
         PlatformCatalogSupervisorRepository {
   SupabaseBetaRepository(this.client, this.build);
   final SupabaseClient client;
@@ -69,6 +70,12 @@ class SupabaseBetaRepository
   @override
   Future<Map<String, dynamic>> platformGrowth() async =>
       Map<String, dynamic>.from(await client.rpc('platform_growth_stats'));
+
+  @override
+  Future<Map<String, dynamic>> platformLifecycle() async =>
+      Map<String, dynamic>.from(await client.rpc(
+        'platform_product_lifecycle_stats', params: {'p_days': 30},
+      ));
 
   @override
   Future<void> setEmail(String email, bool enabled, String reason) async {
