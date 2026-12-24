@@ -266,7 +266,7 @@ class CageBoard extends StatelessWidget {
                     if (upcoming.isNotEmpty)
                       line(
                         Icons.schedule_rounded,
-                        '${TimeOfDay.fromDateTime(upcoming.first.dueAt.toLocal()).format(context)}', label: 'Próxima tarea',
+                        TimeOfDay.fromDateTime(upcoming.first.dueAt.toLocal()).format(context), label: 'Próxima tarea',
                       ),
                   ],
                 ),

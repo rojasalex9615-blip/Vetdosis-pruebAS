@@ -29,7 +29,6 @@ void main() {
           final label = find.byKey(ValueKey('production-panel-title-$title'));
           expect(label, findsOneWidget);
           final text = tester.widget<Text>(label);
-          final ctx = tester.element(label);
           expect(text.maxLines, isNull);
           for (final word in title.split(' ')) {
             final measure = TextPainter(text: TextSpan(text: word, style: text.style),
