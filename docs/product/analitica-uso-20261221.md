@@ -45,3 +45,31 @@ Esta propuesta no activa seguimiento ni modifica los permisos profesionales, los
 - La apertura se prueba vía SessionRouteGuard con servicio inyectado. Los hooks de módulos autorizados al montar la vista envían sólo el enum y nunca un resultado clínico; no hay hooks de subfunciones anidadas. La factory real sigue sin activarse. Propuesta separada `product_usage_lifecycle_20261223.sql` con IDs aleatorios por cuenta-instancia únicamente después del opt-in, sesiones al inicio frío y tras ≥30 minutos en segundo plano y recibos deduplicados. Primer arranque observado de instancia nativa ≠ instalación física/tienda; web es otra categoría. Cohortes D1/D7/D30 por primera sesión observada en ciclo de consentimiento, días exactos UTC completos, numerador y denominador separado. Clasificación external/test/internal sólo explícita por titular de datos; sin clasificación queda unknown y no se cuenta como externo. No clasificar por email ni inventar. Duración, conversión enlazada y eventos de resultados clínicos permanecen sin medir. No inferirlos de la presencia diaria ni del login. Antes de activar: aviso analítico explícito revisado, RLS y concurrencia en entorno desechable, purga programada, revisión independiente, QA Android/web y autorización de migración.
 
 El panel global sólo consulta agregados opcionales tras MFA y tras cargar administración; una RPC inexistente, denegada o tardía no bloquea controles. Separa clases de cuenta elegidas, aperturas diarias/semanales/mensuales, sesiones e instancias observadas, cohortes maduras y módulos. No usa correos ni datos clínicos. Las cuentas sin clasificación no aparecen en externas.
+
+## QA local en una compilación de pruebas
+`VETDOSIS_USAGE_QA_MOCK=true` sólo construye la fábrica sintética si
+`APP_CHANNEL=beta` y `SUPABASE_URL` coincide exactamente con la URL aprobada
+de Pruebas definida en build_channel.dart. El valor por omisión es false.
+La fábrica no recibe el cliente Supabase, ni ID de cuenta real, ni almacén de
+preferencias; descarta los recibos simulados y conserva únicamente estado
+efímero en RAM. El aviso mostrado dice PRUEBA LOCAL SINTÉTICA, no es un
+aviso publicado. La cuenta y navegación existentes conservan sus guardias.
+No usar este flag para distribuciones; no se cambia ningún secreto, flujo de
+publicación o APK candidata. El servicio Supabase continúa sin cablear a main.
+La revocación offline durable se prueba por separado con el contrato sintético.
+No habilitar captura real hasta aprobación del aviso, política apagada por
+omisión, ACL/grants/RLS verificados, QA específico con cuentas sintéticas,
+purga autorizada y validación de concurrencia/revocación.
+
+### Métricas adicionales antes de habilitación
+- Duración: requeriría medir intervalos de primer plano con reloj monotónico,
+  finalizar o acotar al ir al fondo y no extrapolar si el proceso muere.
+  Sólo buckets agregados, sin cronología individual ni tiempo exacto de acción.
+- Función completada: instrumentar únicamente éxito del flujo confirmado, enum
+  versionado y deduplicación; jamás dosis, fármacos, paciente, texto OCR/IA o IDs
+  clínicos. Una apertura no confirma una finalización.
+- Descargas: HTTP/entrega de bytes o enlace no prueban instalación; instalaciones
+  certificadas requerirían fuente de tienda/atestación compatible y no recopilar
+  huellas del dispositivo. Conversión web-app no se enlaza sin consentimiento y
+  diseño explícito, y no se deduce de totales independientes.
+No se amplía el contrato ni se crea métrica alguna para estos tres puntos.

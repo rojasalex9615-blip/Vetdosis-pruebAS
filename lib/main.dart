@@ -81,6 +81,8 @@ import 'modules/patients/domain/patient_repository.dart';
 import 'modules/patients/data/supabase_patient_repository.dart';
 import 'package:flutter/material.dart';
 import 'core/app.dart';
+import 'core/telemetry/product_usage_qa_factory.dart';
+import 'core/telemetry/product_usage_service.dart';
 import 'modules/doses/data/personal_dose_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'modules/auth/data/supabase_auth_repository.dart';
@@ -334,6 +336,18 @@ Future<void> main() async {
       poultryFarms: poultryFarms,
       hospitalAlerts: alerts,
       requireAuth: true,
+      usageFactory: productUsageQaFactory(
+        enabled: const bool.fromEnvironment('VETDOSIS_USAGE_QA_MOCK'),
+        channel: channel,
+        backendUrl: url,
+        platform: kIsWeb
+            ? UsagePlatform.web
+            : switch (defaultTargetPlatform) {
+                TargetPlatform.android => UsagePlatform.android,
+                TargetPlatform.iOS => UsagePlatform.ios,
+                _ => UsagePlatform.other,
+              },
+      ),
     ),
   );
 }
