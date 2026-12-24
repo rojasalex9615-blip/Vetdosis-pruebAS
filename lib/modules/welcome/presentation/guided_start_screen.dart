@@ -134,6 +134,7 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
     final completedCount = done.length;
     final progress = total > 0 ? (completedCount / total).clamp(0.0, 1.0) : 0.0;
     final isAllDone = completedCount >= total;
+    final compact = MediaQuery.sizeOf(context).width < 365;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -235,6 +236,31 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (compact) ...[
+                  Text(
+                    guideSteps[i].$1,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      decoration: done.contains(i) ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    guideSteps[i].$2,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant, height: 1.4,
+                    ),
+                  ),
+                  Semantics(
+                    label: guideSteps[i].$1,
+                    child: CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: done.contains(i),
+                      onChanged: !loaded ? null : (v) => mark(i, v ?? false),
+                      title: const Text('Revisado'),
+                    ),
+                  ),
+                ] else
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: done.contains(i),
@@ -308,8 +334,8 @@ class _GuideStepCard extends StatelessWidget {
     // half of the glyph. Long descriptions cannot grow the icon without bound.
     final compact = MediaQuery.sizeOf(context).width < 365;
     final enlargedText = MediaQuery.textScalerOf(context).scale(14) > 21;
-    final glyphSize = enlargedText ? 98.0 : (compact ? 140.0 : 162.0);
-    final textInset = enlargedText ? 84.0 : (compact ? 116.0 : 134.0);
+    final glyphSize = enlargedText ? 76.0 : (compact ? 92.0 : 162.0);
+    final textInset = enlargedText ? 66.0 : (compact ? 78.0 : 134.0);
     return VetCard(
       padding: EdgeInsets.zero,
       child: ClipRRect(
