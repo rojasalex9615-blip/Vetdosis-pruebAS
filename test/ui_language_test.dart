@@ -81,9 +81,11 @@ void main() {
       of: find.byType(ListView).first,
       matching: find.byType(Scrollable),
     ).first;
-    await tester.scrollUntilVisible(registration, 100,
+    await tester.scrollUntilVisible(registration.hitTestable(), 100,
       scrollable: welcomeScroll);
-    await tester.tap(registration);
+    await tester.pumpAndSettle();
+    expect(registration.hitTestable(), findsOneWidget);
+    await tester.tap(registration.hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('User registration'), findsOneWidget);
     final email = find.byType(TextFormField).first;
@@ -92,12 +94,14 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     final spanish = find.widgetWithText(ChoiceChip, 'Español');
-    await tester.scrollUntilVisible(spanish, -100,
+    await tester.scrollUntilVisible(spanish.hitTestable(), -100,
       scrollable: find.descendant(
         of: find.byType(ListView).first,
         matching: find.byType(Scrollable),
       ).first);
-    await tester.tap(spanish);
+    await tester.pumpAndSettle();
+    expect(spanish.hitTestable(), findsOneWidget);
+    await tester.tap(spanish.hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('Registro de usuario'), findsOneWidget);
     expect(tester.widget<TextFormField>(find.byType(TextFormField).first).controller?.text,
