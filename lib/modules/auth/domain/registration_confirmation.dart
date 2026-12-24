@@ -24,3 +24,16 @@ enum RegistrationConfirmationResult { confirmed, invalid, retry, unavailable }
 typedef RegistrationVerifier = Future<RegistrationConfirmationResult> Function(
   String tokenHash,
 );
+
+/// Single-use inbox for the cold-start link; do not keep the secret after
+/// a new navigator or theme rebuilds.
+class RegistrationInitialLink {
+  RegistrationInitialLink(this._uri);
+  Uri? _uri;
+
+  Uri? take() {
+    final uri = _uri;
+    _uri = null;
+    return uri;
+  }
+}
