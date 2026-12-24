@@ -3236,17 +3236,6 @@ class CoreShell extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 20),
-      VetCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            UiLanguageSelector(onChanged: (value) =>
-                model.updateSettings(language: value)),
-            if (context.uiEnglish) const Text(uiEnglishScopeNotice),
-          ],
-        ),
-      ),
-      const SizedBox(height: 16),
       const AssistantPreferences(),
       if (canCustomizeDashboard) ...[
         VetCard(
@@ -3350,6 +3339,10 @@ class CoreShell extends StatelessWidget {
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ),
+            const SizedBox(height: 20),
+            UiLanguageSelector(onChanged: (value) =>
+                model.updateSettings(language: value)),
+            if (context.uiEnglish) const Text(uiEnglishScopeNotice),
           ],
         ),
       ),

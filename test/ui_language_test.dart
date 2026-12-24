@@ -55,6 +55,10 @@ void main() {
   });
 
   testWidgets('Welcome locale selector preserves registration form and values', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
     final repo = FakeAuth()..userId = null;
     final auth = AuthViewModel(repo);
@@ -73,7 +77,12 @@ void main() {
     expect(find.text('Welcome to VetDosis'), findsOneWidget);
     expect(find.text(uiEnglishScopeNotice), findsOneWidget);
     final registration = find.text('Create account');
-    await tester.ensureVisible(registration);
+    final welcomeScroll = find.descendant(
+      of: find.byType(ListView).first,
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(registration, 100,
+      scrollable: welcomeScroll);
     await tester.tap(registration);
     await tester.pumpAndSettle();
     expect(find.text('User registration'), findsOneWidget);
@@ -83,7 +92,11 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     final spanish = find.widgetWithText(ChoiceChip, 'Español');
-    await tester.ensureVisible(spanish);
+    await tester.scrollUntilVisible(spanish, -100,
+      scrollable: find.descendant(
+        of: find.byType(ListView).first,
+        matching: find.byType(Scrollable),
+      ));
     await tester.tap(spanish);
     await tester.pumpAndSettle();
     expect(find.text('Registro de usuario'), findsOneWidget);
