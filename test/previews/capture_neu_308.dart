@@ -21,7 +21,7 @@ import 'package:vetdosis_pro/modules/auth/presentation/auth_screen.dart';
 import 'package:vetdosis_pro/modules/auth/presentation/auth_view_model.dart';
 import '../support/fake_auth.dart';
 
-const _dir = String.fromEnvironment('VISUAL_ROUND_DIR', defaultValue: 'review/visual-polish-308');
+const _dir = String.fromEnvironment('VISUAL_ROUND_DIR', defaultValue: 'review/visual-polish-308b');
 
 Future<void> _fonts() async {
   await (FontLoader('Roboto')..addFont(rootBundle.load('assets/fonts/DejaVuSans.ttf'))).load();
@@ -104,52 +104,5 @@ void main() {
     final key=GlobalKey();
     await _setup(tester,key,_demo(GuidedStartScreen(scope:'demo', onNavigate: (_) {}),'Inicio guiado'));
     await _shot(tester,key,'guia-degradado');
-  });
-  captureTest('Exotic species and spacing', (tester) async {
-    final key=GlobalKey();
-    await _setup(tester,key,_demo(const ExoticsMenu(),'Exóticos'));
-    await _visible(tester,find.text('Constantes y referencias'));
-    await _shot(tester,key,'exoticos-especies');
-    await _visible(tester,find.text('Cuyo'));
-    await _shot(tester,key,'exoticos-cuyo-chinchilla');
-  });
-  captureTest('Calendar day selection', (tester) async {
-    final key=GlobalKey();
-    await _setup(tester,key,_demo(AppointmentCalendar(
-      appointments:const [], selectedDay:DateTime(2026,12,24),
-      today:DateTime(2026,12,23), firstDate:DateTime(2026,12,1),
-      lastDate:DateTime(2027,1,31), onDateChanged:(_) {},
-    ),'Agenda'));
-    await _shot(tester,key,'calendario-glow');
-  });
-  captureTest('Patient cards neutral', (tester) async {
-    final key=GlobalKey();
-    final repo=CatalogPatients();
-    repo.roster[0] = const VetPatient(id:'dog', clinicId:'a', name:'Lúna DEMO',
-        species:'Canino', breed:'Mestizo', sex:'hembra', birthDate:'2024-01-01', ownerId:'owner-a');
-    repo.rows = [event(EventKind.weight, data:{'date':'2026-12-24','kg':'12'})];
-    await _setup(tester,key,_demo(PatientsScreen(repository:repo,member:membership(ClinicRole.admin)),'Pacientes'));
-    await _visible(tester,find.text('Lúna DEMO'));
-    await _shot(tester,key,'pacientes-neutros');
-    await tester.tap(find.text('Lúna DEMO'));
-    await _settle(tester);
-    await _visible(tester,find.text('Expediente abierto'));
-    await _shot(tester,key,'paciente-info-neutra');
-  });
-  captureTest('Account and the actual shell settings with dock', (tester) async {
-    final key=GlobalKey();
-    final repo=FakeAuth()..rows=[const ClinicMembership(clinicId:'a',userId:'user-a',role:ClinicRole.admin,clinicName:'Clínica DEMO ficticia')];
-    final auth=AuthViewModel(repo);
-    await auth.start();
-    await _setup(tester,key,ClinicAccountScreen(model:auth));
-    await _shot(tester,key,'cuenta-resumen');
-    final model=CoreViewModel(SettingsRepository(),const AppSettings(visualStyle:'neu',brightness:'light'))..navigate('Ajustes');
-    await tester.pumpWidget(RepaintBoundary(key:key,child:VetDosisApp(model:model,auth:auth)));
-    await _settle(tester);
-    await _shot(tester,key,'ajustes-dock');
-    await _visible(tester,find.text('Cuenta y espacio'));
-    await _shot(tester,key,'ajustes-cuenta-y-accesos');
-    await tester.pumpWidget(const SizedBox());
-    model.dispose();auth.dispose();await repo.controller.close();
   });
 }

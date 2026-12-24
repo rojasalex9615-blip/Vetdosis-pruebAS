@@ -32,7 +32,13 @@ void main() {
     final title = find.text(guideSteps.first.$1);
     expect(glyph, findsOneWidget);
     expect(find.ancestor(of: glyph, matching: find.byType(ClipRRect)), findsWidgets);
-    expect(t.getRect(glyph).right, lessThan(t.getRect(title).left));
+    final cardClip = find.ancestor(of: glyph, matching: find.byType(ClipRRect)).first;
+    final glyphRect = t.getRect(glyph);
+    final clipRect = t.getRect(cardClip);
+    final visible = glyphRect.intersect(clipRect);
+    expect(visible.width / glyphRect.width, inInclusiveRange(.45, .55));
+    expect(glyphRect.width, inInclusiveRange(140, 170));
+    expect(glyphRect.right, lessThan(t.getRect(title).left));
     await t.tap(find.byType(CheckboxListTile).first);
     await t.pumpAndSettle();
     expect(t.widget<CheckboxListTile>(find.byType(CheckboxListTile).first).value, true);

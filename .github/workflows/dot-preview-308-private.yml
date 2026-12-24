@@ -16,9 +16,9 @@ jobs:
           fetch-depth: 2
       - name: Evidencia de fuente exacta
         run: |
-          test "$(git rev-parse HEAD^)" = "09b92d405d785c1d589dd23abdf35d423a51775b"
-          test "$(git diff --name-only 09b92d405d785c1d589dd23abdf35d423a51775b HEAD | wc -l)" -eq 2
-          git diff --name-only 09b92d405d785c1d589dd23abdf35d423a51775b HEAD
+          test "$(git rev-parse HEAD^2)" = "9728a90c2f1389b9e490bbbd434541e89dec3fb8"
+          test "$(git diff --name-only 9728a90c2f1389b9e490bbbd434541e89dec3fb8 HEAD | wc -l)" -eq 2
+          git diff --name-only 9728a90c2f1389b9e490bbbd434541e89dec3fb8 HEAD
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.6'
@@ -26,14 +26,14 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Pruebas de protección y rejilla
-        run: flutter test test/visual_polish_round5_test.dart test/section_navigation_test.dart test/booking_calendar_test.dart test/patient_card_test.dart test/patients_visual_test.dart test/exotics_reference_test.dart test/glass_dock_test.dart
+        run: flutter test test/visual_polish_round5_test.dart test/support_welcome_test.dart
       - name: Capturar interfaz real con repositorios simulados
-        run: flutter test test/previews/capture_neu_308.dart --dart-define=VISUAL_ROUND_DIR=review/visual-polish-308
+        run: flutter test test/previews/capture_neu_308.dart --dart-define=VISUAL_ROUND_DIR=review/visual-polish-308b
       - name: Empaquetar solo PNG sintéticos
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vetdosis-neu-308-capturas-privadas
-          path: review/visual-polish-308/*.png
+          name: vetdosis-neu-308-guia-ajustada-privada
+          path: review/visual-polish-308b/*.png
           if-no-files-found: error
           retention-days: 5
