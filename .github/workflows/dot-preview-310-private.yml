@@ -33,7 +33,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vetdosis-neu-310d-capturas-privadas
+          name: vetdosis-neu-310e-capturas-privadas
           path: review/visual-polish-310/*.png
           if-no-files-found: error
           retention-days: 5

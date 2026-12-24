@@ -15,7 +15,7 @@ import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
 import 'package:vetdosis_pro/modules/auth/presentation/auth_view_model.dart';
 import 'package:vetdosis_pro/modules/core/data/settings_repository.dart';
 import 'package:vetdosis_pro/modules/core/presentation/core_view_model.dart';
-import '../support/fake_auth.dart';
+import '../support/fake_auth.dart' show FakeAuth;
 import '../forms_test.dart' show FakeForms;
 import '../inventory_test.dart' show Repo, data;
 import '../hospital_test.dart' show FakeAlarms, FakeHospital, member, stay;
