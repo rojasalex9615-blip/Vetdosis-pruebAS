@@ -16,9 +16,9 @@ jobs:
           fetch-depth: 2
       - name: Evidencia de fuente exacta
         run: |
-          test "$(git rev-parse HEAD^2)" = "4f8084acd0ef23783422d86a89059324f7139fb1"
-          test "$(git diff --name-only 4f8084acd0ef23783422d86a89059324f7139fb1 HEAD | wc -l)" -eq 2
-          git diff --name-only 4f8084acd0ef23783422d86a89059324f7139fb1 HEAD
+          test "$(git rev-parse HEAD^2)" = "163ddad2dbe733702b69b87c7434ae7a9172a2bc"
+          test "$(git diff --name-only 163ddad2dbe733702b69b87c7434ae7a9172a2bc HEAD | wc -l)" -eq 2
+          git diff --name-only 163ddad2dbe733702b69b87c7434ae7a9172a2bc HEAD
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.6'
@@ -26,14 +26,14 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Pruebas de protección y rejilla
-        run: flutter test test/visual_polish_round3_test.dart test/visual_polish_round4_test.dart test/production_workspace_test.dart test/production_navigation_test.dart test/visual_aves_exoticos_prod_test.dart test/feed_inventory_test.dart test/exotics_reference_test.dart test/hospital_test.dart test/hospital_isolation_test.dart test/clinical_entry_navigation_test.dart test/neu_controls_test.dart test/neu_button_relief_test.dart
+        run: flutter test test/visual_polish_round3_test.dart test/visual_polish_round4_test.dart test/production_workspace_test.dart test/production_navigation_test.dart test/visual_aves_exoticos_prod_test.dart test/feed_inventory_test.dart test/exotics_reference_test.dart test/hospital_test.dart test/hospital_isolation_test.dart test/clinical_entry_navigation_test.dart test/neu_controls_test.dart test/neu_button_relief_test.dart test/production_panel_width_test.dart
       - name: Capturar interfaz real con repositorios simulados
         run: flutter test test/previews/capture_neu_310.dart --dart-define=VISUAL_ROUND_DIR=review/visual-polish-310
       - name: Empaquetar solo PNG sintéticos
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vetdosis-neu-310b-capturas-privadas
+          name: vetdosis-neu-310c-capturas-privadas
           path: review/visual-polish-310/*.png
           if-no-files-found: error
           retention-days: 5

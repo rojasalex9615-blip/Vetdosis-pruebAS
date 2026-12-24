@@ -297,7 +297,7 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
       padding: const EdgeInsets.all(10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          VetIconBox(icon: e.icon ?? VetIcons.calculator, accent: accent, size: 36),
+          VetBareIcon(icon: e.icon ?? VetIcons.calculator, accent: accent, size: 32, glow: true),
           const Spacer(),
           if (preferenceKey != null)
             IconButton(

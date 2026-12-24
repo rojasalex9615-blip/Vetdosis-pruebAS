@@ -371,18 +371,14 @@ void main() {
             matching: find.byType(ProductionToolTile),
           );
           expect(tile, findsOneWidget);
-          final iconBox = find.descendant(of: tile, matching: find.byType(VetIconBox));
-          expect(iconBox, findsOneWidget);
-          final icon = find.descendant(of: iconBox, matching: find.byType(Icon));
-          final plate = find
-              .ancestor(of: icon, matching: find.byType(Container))
-              .first;
-          final background =
-              (tester.widget<Container>(plate).decoration! as BoxDecoration)
-                  .color!;
-          expect(background.a, 1);
+          final iconBox = find.descendant(of: tile, matching: find.byType(VetBareIcon));
+          expect(iconBox, findsNWidgets(2));
+          final glyph = iconBox.first;
+          final icon = find.descendant(of: glyph, matching: find.byType(Icon));
+          final background = Theme.of(tester.element(glyph)).colorScheme.surface;
           expect(contrastRatio(tester.widget<Icon>(icon).color!, background),
               greaterThanOrEqualTo(3));
+          expect(find.descendant(of: tile, matching: find.byType(VetIconBox)), findsNothing);
         }
         _sinOverflow(tester);
       });
