@@ -1,0 +1,57 @@
+name: Publish verified APK beta 220288156
+on:
+  push:
+    branches: ['dot/distribucion-beta-220288156']
+    paths: ['.github/workflows/distribute-beta-220288156.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: distribute-beta-220288156
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Recover exact previously verified signed APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "rojasalex9615-blip/Vetdosis-pruebAS"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17779881193" --jq '.workflow_run.head_sha' | grep -Fx d9580d4df45e6adecec47efa91af0bc64da59e74
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17779881193/zip" > candidate.zip
+          echo 'f530ad9cba1a31608ff404a728091bb8ccf2b023e6bb38a7d046a4fb9468543d  candidate.zip' | sha256sum -c
+          mkdir files
+          unzip -j candidate.zip app-arm64-v8a-beta-release.apk app-armeabi-v7a-beta-release.apk -d files
+          cd files
+          printf '%s\n' 'cf13797b70387a5a8b9b3d5e1d726c2bf4d4d949e682627d6f5a81aa9fcb633e  app-arm64-v8a-beta-release.apk' 'fe6f4b475b88b0c98ee4a26c6af9e86553f4b73e110ee8b3cfee222e63115c25  app-armeabi-v7a-beta-release.apk' > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Prepare a versioned prerelease without changing existing downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=beta-220288156
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; do not replace it automatically."
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          Android beta for voluntary usability testing. Use fictional data only; not clinically validated. Sign in or register with email (Google sign-in is disabled in this build). English is available for welcome and account access; most clinical modules remain in Spanish.
+
+          Choose ARM64 for most modern phones, or ARMv7 only for older 32-bit devices. Keep Android Play Protect enabled. This version is a separate preview and does not replace the current public website or stable beta.
+
+          Build 220288156 · previously verified signed APKs · SHA256SUMS included.
+          EOF
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target d9580d4df45e6adecec47efa91af0bc64da59e74 --title 'VetDosis Pro — Android beta 220288156' --notes-file notes.md --draft --prerelease
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" files/app-arm64-v8a-beta-release.apk files/app-armeabi-v7a-beta-release.apk files/SHA256SUMS.txt
+          for file in files/*; do
+            name="$(basename "$file")"
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            actual="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq ".assets[] | select(.name == \"$name\") | .digest")"
+            test "$actual" = "$expected"
+          done
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
