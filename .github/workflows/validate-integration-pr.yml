@@ -45,7 +45,39 @@ jobs:
       - name: Static analysis
         run: flutter analyze
       - name: Full Flutter test suite
-        run: flutter test --timeout 5m
+        run: flutter test --coverage --timeout 5m
+      - name: Preserve Flutter LCOV report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-coverage-lcov
+          path: coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Check Codecov token availability
+        id: codecov-token
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        run: |
+          if [[ -n "$CODECOV_TOKEN" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload Flutter coverage to Codecov
+        if: >-
+          ${{
+            success() &&
+            steps.codecov-token.outputs.available == 'true' &&
+            (github.event_name != 'pull_request' ||
+            github.event.pull_request.head.repo.full_name == github.repository)
+          }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: coverage/lcov.info
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
       - name: Create synthetic Firebase config for compile-only build
         shell: bash
         run: |
