@@ -1,6 +1,9 @@
 import '../../identity/domain/identity_repository.dart';
 import '../../exports/domain/branded_export.dart';
 import '../../exports/presentation/branded_export_action.dart';
+import '../../ai/domain/ai_repository.dart';
+import '../../ai/domain/operational_tools.dart';
+import '../../ai/presentation/request_ai_draft.dart';
 import 'payments_view_model.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -17,10 +20,12 @@ class PaymentsScreen extends StatefulWidget {
     required this.repository,
     required this.member,
     this.identity,
+    this.ai,
   });
   final InventoryRepository repository;
   final ClinicMembership member;
   final IdentityRepository? identity;
+  final AiRepository? ai;
   @override
   State<PaymentsScreen> createState() => _PaymentsScreenState();
 }
@@ -61,7 +66,10 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   }
 
   Future<void> load() => model.load();
-  Future<void> report() async {
+  Future<void> report({
+    Map<String, dynamic> initial = const {},
+    bool aiAssisted = false,
+  }) async {
     if (!model.canReport) return;
     final ok = await Navigator.push<bool>(
       context,
@@ -124,13 +132,76 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             ),
             const RxField('notes', 'Nota sin datos bancarios sensibles'),
           ],
+          initial: initial,
+          reviewText: aiAssisted
+              ? 'Borrador generado con IA. Verifica cada dato; no se ejecuta ningún cobro.'
+              : 'Registrar una referencia externa no confirma el pago ni ejecuta un cobro.',
+          submitLabel: 'Revisar y registrar referencia',
           submit: (d, op) async {
+            if (!model.canReport) {
+              throw StateError('explicit_permission_required');
+            }
+            final payload = Map<String, dynamic>.from(
+              jsonDecode(jsonEncode(d)) as Map,
+            );
+            final confirmation = PaymentDraftConfirmation(
+              clinicId: widget.member.clinicId,
+              actorId: widget.member.userId,
+              operationId: op,
+              payload: payload,
+            );
+            final confirmed = await showDialog<bool>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: const Text('Confirmar referencia financiera'),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Revisa estos datos. Se registrará una referencia pendiente; no se cobrará ni conciliará ningún pago.',
+                      ),
+                      const SizedBox(height: 12),
+                      SelectableText(jsonEncode(payload)),
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: const Text('Cancelar'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    child: const Text('Confirmar y registrar'),
+                  ),
+                ],
+              ),
+            );
+            if (confirmed != true) {
+              throw const FormatException('Registro cancelado; no se guardó.');
+            }
             try {
-              await widget.repository.write('pay_report', {
-                'p_clinic': widget.member.clinicId,
-                'p_data': d,
-                'p_operation': op,
-              });
+              await model.load();
+              if (!model.canReport ||
+                  !confirmation.matches(
+                    clinicId: widget.member.clinicId,
+                    actorId: widget.member.userId,
+                    operationId: op,
+                    payload: payload,
+                  )) {
+                throw StateError('payment_confirmation_mismatch');
+              }
+              await executeConfirmedPaymentReference(
+                repository: widget.repository,
+                confirmation: confirmation,
+                clinicId: widget.member.clinicId,
+                actorId: widget.member.userId,
+                operationId: op,
+                payload: payload,
+                explicitlyConfirmed: confirmed == true,
+              );
             } catch (e) {
               throw FormatException(paymentError(e));
             }
@@ -139,6 +210,63 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       ),
     );
     if (ok == true && mounted) await load();
+  }
+
+  Future<void> prepareWithAi() async {
+    final assistant = widget.ai;
+    if (assistant == null || !model.canReport) return;
+    final controller = TextEditingController();
+    try {
+      final request = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Preparar referencia con IA'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLength: 2000,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              labelText: 'Datos no sensibles de la transacción',
+              helperText: 'No incluyas número completo de tarjeta ni CVV.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text),
+              child: const Text('Continuar'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || request == null) return;
+      final prompt = AiOperationalTools.paymentPrompt(request);
+      final output = await requestAiDraft(
+        context,
+        repository: assistant,
+        member: widget.member,
+        title: 'Borrador de referencia de pago',
+        prompt: prompt,
+      );
+      if (!mounted || output == null) return;
+      final initial = AiOperationalTools.parsePaymentPrefill(
+        tool: 'payment.reference.prefill',
+        output: output,
+      ).toMap();
+      await report(initial: initial, aiAssisted: true);
+    } catch (e) {
+      if (!mounted) return;
+      final message = e is FormatException ? e.message : paymentError(e);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } finally {
+      controller.dispose();
+    }
   }
 
   Future<void> reconcile(Map<String, dynamic> t) async {
@@ -245,6 +373,11 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                 onPressed: model.canReport ? report : null,
                 child: const Text('Registrar transacción'),
               ),
+              if (widget.ai != null)
+                OutlinedButton(
+                  onPressed: model.canReport ? prepareWithAi : null,
+                  child: const Text('Preparar referencia con IA'),
+                ),
               TextButton(
                 onPressed: busy ? null : export,
                 child: const Text('CSV'),
