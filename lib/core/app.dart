@@ -659,6 +659,47 @@ class VetDosisApp extends StatelessWidget {
               ),
             )
           : null,
+      checkboxTheme: neumorphic
+          ? CheckboxThemeData(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(5),
+              ),
+              side: WidgetStateBorderSide.resolveWith((states) {
+                if (states.contains(WidgetState.disabled) ||
+                    states.contains(WidgetState.error)) {
+                  return null;
+                }
+                return states.contains(WidgetState.selected)
+                    ? BorderSide.none
+                    : BorderSide(color: scheme.outline, width: 1.5);
+              }),
+            )
+          : null,
+      switchTheme: neumorphic
+          ? SwitchThemeData(
+              trackColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.disabled)) return null;
+                return states.contains(WidgetState.selected)
+                    ? primary
+                    : Color.alphaBlend(
+                        scheme.onSurface.withValues(alpha: .12), surface,
+                      );
+              }),
+              thumbColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.disabled)) return null;
+                return states.contains(WidgetState.selected)
+                    ? scheme.onPrimary
+                    : surface;
+              }),
+              thumbIcon: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.disabled)) return null;
+                return states.contains(WidgetState.selected)
+                    ? Icon(Icons.check_rounded, color: primary)
+                    : Icon(Icons.remove_rounded, color: scheme.onSurfaceVariant);
+              }),
+              trackOutlineWidth: const WidgetStatePropertyAll(1),
+            )
+          : null,
       chipTheme: neumorphic
           ? ChipThemeData(
               shape: RoundedRectangleBorder(

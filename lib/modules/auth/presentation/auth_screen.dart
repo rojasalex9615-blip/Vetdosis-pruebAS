@@ -1,3 +1,4 @@
+import '../../../core/widgets/workspace_panel.dart';
 import '../../../core/widgets/brand_progress.dart';
 import 'clinic_setup_card.dart';
 import 'team_duty_screen.dart';
@@ -542,6 +543,28 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
     builder: (context, _) {
       final model = widget.model;
       final theme = Theme.of(context);
+      final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
+      final dark = theme.brightness == Brightness.dark;
+      ButtonStyle? actionStyle(Color accent, {bool logout = false}) {
+        if (!neu) return null;
+        final surface = theme.colorScheme.surface;
+        return neuButtonStyle(
+          dark,
+          base: surface,
+          ink: logout
+              ? (dark ? const Color(0xffffafa9) : const Color(0xff9c3737))
+              : theme.colorScheme.onSurface,
+          gradient: [
+            surface,
+            Color.alphaBlend(accent.withValues(alpha: dark ? .14 : .09), surface),
+          ],
+        ).copyWith(
+          side: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.disabled)
+                  ? null
+                  : BorderSide(color: accent.withValues(alpha: .52))),
+        );
+      }
 
       return Scaffold(
         appBar: AppBar(
@@ -562,8 +585,6 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
               children: [
                 if (model.active != null) ...[
                   VetCard(
-                    accent: VetColors.brandAqua,
-                    glassPanel: true,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -597,13 +618,12 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     radius: 24,
                     emphasis: 0.45,
                     child: VetCard(
-                      accent: VetColors.brandAqua,
-                      glassPanel: true,
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const AccentIcon(
-                          VetIcons.userCircle,
-                          size: 28,
+                        leading: const VetIconBox(
+                          icon: VetIcons.userCircle,
+                          accent: VetColors.lilac,
+                          size: 36,
                         ),
                         title: const Text(
                           'Mi perfil personal',
@@ -633,11 +653,9 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     model.active != null &&
                     !model.active!.isPersonal) ...[
                   VetCard(
-                    accent: VetColors.brandSky,
-                    glassPanel: true,
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const AccentIcon(VetIcons.mail, size: 28),
+                      leading: const VetIconBox(icon: VetIcons.mail, accent: VetColors.brandSky, size: 36),
                       title: const Text(
                         'Mensajes del equipo',
                         style: TextStyle(fontWeight: FontWeight.w700),
@@ -668,13 +686,12 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     radius: 24,
                     emphasis: 0.45,
                     child: VetCard(
-                      accent: VetColors.lilac,
-                      glassPanel: true,
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const AccentIcon(
-                          VetIcons.userCircle,
-                          size: 28,
+                        leading: const VetIconBox(
+                          icon: VetIcons.userCircle,
+                          accent: VetColors.lilac,
+                          size: 36,
                         ),
                         title: const Text(
                           'Mi espacio personal',
@@ -729,8 +746,6 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     Semantics(
                       selected: model.active == member,
                       child: VetCard(
-                        accent: member.isPersonal ? VetColors.lilac : VetColors.mint,
-                        glassPanel: true,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 10,
@@ -799,6 +814,7 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     model.active != null &&
                     model.repository is PermissionRepository) ...[
                   OutlinedButton.icon(
+                    style: actionStyle(VetColors.brandAqua),
                     onPressed: model.busy
                         ? null
                         : () => Navigator.push(
@@ -820,6 +836,7 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     model.active?.isPersonal != true &&
                     model.repository is TeamDutyRepository) ...[
                   OutlinedButton.icon(
+                    style: actionStyle(VetColors.brandSky),
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute<void>(
@@ -840,6 +857,7 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                       (model.repository as TeamRepository)
                           .teamManagementAvailable) ...[
                     OutlinedButton.icon(
+                      style: actionStyle(VetColors.lilac),
                       onPressed: model.busy
                           ? null
                           : () => Navigator.push(
@@ -857,16 +875,16 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     const SizedBox(height: 12),
                   ],
                   VetCard(
-                    accent: VetColors.lilac,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
                           children: [
-                            const Icon(
-                              VetIcons.userPlus,
-                              size: 20,
-                              color: VetColors.brandSky,
+                            const VetIconBox(
+                              icon: VetIcons.userPlus,
+                              size: 36,
+                              accent: VetColors.lilac,
+                              softGlyphGlow: true,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -959,9 +977,8 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                 ],
                 if (!model.offline) ...[
                   VetCard(
-                    accent: VetColors.brandSky,
                     child: ExpansionTile(
-                      leading: const Icon(VetIcons.plusCircle),
+                      leading: const VetIconBox(icon: VetIcons.plusCircle, accent: VetColors.brandAqua, size: 36),
                       title: const Text(
                         'Agregar otra clínica',
                         style: TextStyle(fontWeight: FontWeight.w700),
@@ -1036,6 +1053,7 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                 ],
                 const SizedBox(height: 20),
                 OutlinedButton.icon(
+                  style: actionStyle(const Color(0xffe57570), logout: true),
                   onPressed: model.busy
                       ? null
                       : () async {
