@@ -9,6 +9,29 @@ import 'package:vetdosis_pro/vet_ui/vet_theme.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
+    testWidgets('Neu roadmap uses distinct icons at 320 px $brightness', (tester) async {
+      tester.view.physicalSize = const Size(320, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(
+        theme: ThemeData(
+          brightness: brightness,
+          extensions: [const WorkspaceStyle(neumorphic: true)],
+        ),
+        home: const Scaffold(body: SingleChildScrollView(
+          padding: EdgeInsets.all(16),
+          child: LaunchCatalogPanel(),
+        )),
+      ));
+      expect(find.text('Plan Hospital'), findsOneWidget);
+      final icons = tester.widgetList<VetIconBox>(find.descendant(
+        of: find.byType(LaunchRoadmap), matching: find.byType(VetIconBox),
+      ));
+      expect(icons.map((box) => box.icon).toSet().length, comingSoonFeatures.length);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Launch prices and expandable features remain readable in Neu $brightness', (tester) async {
       tester.view.physicalSize = const Size(320, 900);
       tester.view.devicePixelRatio = 1;
