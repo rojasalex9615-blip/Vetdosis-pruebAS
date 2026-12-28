@@ -156,3 +156,99 @@ class NeuSwitchTile extends StatelessWidget {
     );
   }
 }
+
+/// A recessed rim and a small reflection over the native animated radio.
+class NeuRadioTile<T> extends StatelessWidget {
+  const NeuRadioTile({
+    super.key,
+    required this.value,
+    required this.title,
+    this.subtitle,
+  });
+  final T value;
+  final Widget title;
+  final Widget? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final group = RadioGroup.maybeOf<T>(context);
+    if (theme.extension<WorkspaceStyle>()?.neumorphic != true ||
+        MediaQuery.highContrastOf(context) ||
+        group == null) {
+      return RadioListTile<T>(value: value, title: title, subtitle: subtitle);
+    }
+    final selected = group.groupValue == value;
+    final dark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 160);
+    return MergeSemantics(
+      child: ListTile(
+        title: title,
+        subtitle: subtitle,
+        onTap: () {
+          if (!selected) group.onChanged(value);
+        },
+        leading: Stack(
+          alignment: Alignment.center,
+          children: [
+            AnimatedContainer(
+              duration: duration,
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    dark ? Colors.black87 : const Color(0xff969db5),
+                    theme.colorScheme.surface,
+                    dark ? Colors.white24 : Colors.white,
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: primary.withValues(
+                      alpha: selected ? (dark ? .4 : .23) : 0,
+                    ),
+                    blurRadius: 10,
+                  ),
+                ],
+              ),
+            ),
+            Radio<T>(
+              value: value,
+              backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+            ),
+            IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: selected ? 1 : 0,
+                duration: duration,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      center: Alignment(-.4, -.5),
+                      radius: .85,
+                      colors: [
+                        Colors.white70,
+                        Colors.transparent,
+                        Colors.black26,
+                      ],
+                      stops: [0, .42, 1],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

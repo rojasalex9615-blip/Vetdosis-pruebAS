@@ -676,11 +676,19 @@ class VetDosisApp extends StatelessWidget {
           : null,
       radioTheme: neumorphic
           ? RadioThemeData(
-              innerRadius: const WidgetStatePropertyAll(5.5),
+              innerRadius: const WidgetStatePropertyAll(5),
+              side: WidgetStateBorderSide.resolveWith((states) {
+                if (states.contains(WidgetState.disabled)) return null;
+                final selected = states.contains(WidgetState.selected);
+                return BorderSide(
+                  width: selected ? 1.6 : 1.3,
+                  color: selected ? primary : scheme.outline,
+                );
+              }),
               backgroundColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.disabled)) return null;
                 return states.contains(WidgetState.selected)
-                    ? primary.withValues(alpha: dark ? .24 : .16)
+                    ? Color.alphaBlend(primary.withValues(alpha: dark ? .32 : .22), surface)
                     : scheme.onSurface.withValues(alpha: .08);
               }),
             )

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/core/app.dart';
+import 'package:vetdosis_pro/core/widgets/neu_controls.dart';
 import 'package:vetdosis_pro/modules/core/data/settings_repository.dart';
 import 'package:vetdosis_pro/modules/core/presentation/core_view_model.dart';
 import 'package:vetdosis_pro/vet_ui/vet_theme.dart';
@@ -12,6 +13,33 @@ void main() {
   ThemeData tema(Brightness brightness) => VetDosisApp(
     model: CoreViewModel(SettingsRepository(), const AppSettings()),
   ).theme(brightness);
+
+  testWidgets('El reflejo sigue a la selección por fila y por círculo', (t) async {
+    var active = false;
+    await t.pumpWidget(MaterialApp(
+      theme: tema(Brightness.light),
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (_, update) => RadioGroup<bool>(
+            groupValue: active,
+            onChanged: (next) => update(() => active = next!),
+            child: const Column(children: [
+              NeuRadioTile(value: false, title: Text('A')),
+              NeuRadioTile(value: true, title: Text('B')),
+            ]),
+          ),
+        ),
+      ),
+    ));
+    await t.tap(find.text('B'));
+    await t.pumpAndSettle();
+    expect(active, isTrue);
+    expect(t.widgetList<AnimatedOpacity>(find.byType(AnimatedOpacity))
+        .map((widget) => widget.opacity), [0, 1]);
+    await t.tap(find.byType(Radio<bool>).first);
+    await t.pumpAndSettle();
+    expect(active, isFalse);
+  });
 
   for (final brightness in Brightness.values) {
     final modo = brightness.name;

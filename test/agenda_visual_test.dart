@@ -137,6 +137,45 @@ void main() {
     },
   );
 
+  testWidgets('Only active appointment days have a weekly marker', (t) async {
+    final fake = PermissionAgendaFake();
+    final monday = DateTime(2026, 12, 21);
+    fake.response['appointments'] = [
+      for (final state in ['agendado', 'cancelado'])
+        {
+          'id': state,
+          'patient_name': 'Demo',
+          'kind': 'consulta',
+          'starts_at': DateTime(2026, 12, state == 'agendado' ? 21 : 22, 9)
+              .toIso8601String(),
+          'state': state,
+          'version': 1,
+        },
+    ];
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: OperationsScreen(
+            initialDay: monday,
+            repository: fake,
+            member: const ClinicMembership(
+              clinicId: 'c1',
+              clinicName: 'Demo',
+              userId: 'u1',
+              role: ClinicRole.admin,
+            ),
+          ),
+        ),
+      ),
+    ));
+    await t.pumpAndSettle();
+    final marked = find.byWidgetPredicate((w) =>
+        w is Semantics && (w.properties.label ?? '').endsWith('con citas'));
+    expect(marked, findsOneWidget);
+    expect(find.descendant(of: marked, matching: find.text('21')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('Status and date filters compose without changing appointments', (
     tester,
   ) async {

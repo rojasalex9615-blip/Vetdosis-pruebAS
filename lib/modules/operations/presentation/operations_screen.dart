@@ -94,7 +94,21 @@ class _OperationsScreenState extends State<OperationsScreen>
     careDay = false;
   });
 
+  List<Map<String, dynamic>> get calendarRows {
+    final multiple = professionalIds.length >= 2;
+    return patientAppointments.where((a) =>
+        (widget.initialPatientId == null || a['patient_id'] == widget.initialPatientId) &&
+        (filterProfessional == null || !multiple || a['professional_id'] == filterProfessional),
+    ).toList();
+  }
+
   Widget weekStrip(BuildContext context) {
+    final booked = <DateTime>{};
+    for (final row in calendarRows) {
+      if (row['state'] == 'cancelado') continue;
+      final start = DateTime.tryParse('${row['starts_at']}')?.toLocal();
+      if (start != null) booked.add(DateUtils.dateOnly(start));
+    }
     final today = DateTime.now();
     final anchor = calendarDay ?? today;
     final first = DateTime(
@@ -163,6 +177,7 @@ class _OperationsScreenState extends State<OperationsScreen>
                         DateTime(first.year, first.month, first.day + i),
                         today,
                         colors,
+                        booked.contains(DateTime(first.year, first.month, first.day + i)),
                       ),
                     ),
                 ],
@@ -179,16 +194,21 @@ class _OperationsScreenState extends State<OperationsScreen>
     DateTime date,
     DateTime today,
     ColorScheme colors,
+    bool booked,
   ) {
     final selected = DateUtils.isSameDay(date, calendarDay);
     final current = DateUtils.isSameDay(date, today);
     final vivid = Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
         !MediaQuery.highContrastOf(context);
-    final fill = vivid ? VetColors.violet : colors.primary;
+    final fill = colors.primary;
     final ink = selected ? readableOn(colors.onPrimary, fill) : colors.onSurface;
     return Semantics(
       selected: selected,
-      label: MaterialLocalizations.of(context).formatFullDate(date),
+      label: [
+        MaterialLocalizations.of(context).formatFullDate(date),
+        if (current) 'hoy',
+        if (booked) 'con citas',
+      ].join(', '),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 1),
         child: AccentGlow(
@@ -202,12 +222,19 @@ class _OperationsScreenState extends State<OperationsScreen>
               padding: const EdgeInsets.symmetric(vertical: 6),
               backgroundColor: selected ? fill : Colors.transparent,
               foregroundColor: ink,
-              side: current && !selected
-                  ? BorderSide(color: colors.primary)
+              side: current
+                  ? BorderSide(color: selected ? ink : colors.primary, width: 1.5)
                   : null,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
+            ).copyWith(
+              backgroundBuilder: vivid && selected
+                  ? (context, states, child) => DecoratedBox(
+                      decoration: selectedDayFinish(colors, 14),
+                      child: child,
+                    )
+                  : null,
             ),
             onPressed: () => chooseDay(date),
             child: Column(
@@ -220,6 +247,15 @@ class _OperationsScreenState extends State<OperationsScreen>
                 Text(
                   '${date.day}',
                   style: TextStyle(fontWeight: FontWeight.w800, color: ink),
+                ),
+                const SizedBox(height: 2),
+                Container(
+                  width: 5,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: !booked ? Colors.transparent : selected ? ink : colors.primary,
+                  ),
                 ),
               ],
             ),
@@ -1025,16 +1061,7 @@ class _OperationsScreenState extends State<OperationsScreen>
               AppointmentCalendar(
                 selectedDay: calendarDay,
                 unavailable: model.busy || model.error != null,
-                appointments: patientAppointments
-                    .where(
-                      (a) =>
-                          (widget.initialPatientId == null ||
-                              a['patient_id'] == widget.initialPatientId) &&
-                          (filterProfessional == null ||
-                              professionalIds.length < 2 ||
-                              a['professional_id'] == filterProfessional),
-                    )
-                    .toList(),
+                appointments: calendarRows,
                 firstDate: DateTime.now().subtract(const Duration(days: 90)),
                 lastDate: DateTime(DateTime.now().year + 5, 12, 31),
                 onDateChanged: chooseDay,
@@ -1077,7 +1104,7 @@ class _OperationsScreenState extends State<OperationsScreen>
                 if (calendarDay != null)
                   InputChip(
                     label: Text(
-                      'Día local · ${MaterialLocalizations.of(context).formatMediumDate(calendarDay!)}',
+                      'Día local · ${VetFormat.date(calendarDay!)}',
                     ),
                     onDeleted: () => setState(() => calendarDay = null),
                   ),

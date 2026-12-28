@@ -121,6 +121,16 @@ class AppointmentDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = _stateColor(appointment['state']);
     final theme = Theme.of(context);
+    final background = composite(accent, .15, theme.colorScheme.surface);
+    final ink = readableOn(accent, background, objetivo: 4.5);
+    final icon = switch (appointment['state']) {
+      'agendado' => Icons.schedule_rounded,
+      'en_atencion' => Icons.monitor_heart_outlined,
+      'listo' => Icons.check_circle_outline,
+      'entregado' => Icons.done_all,
+      'cancelado' => Icons.cancel_outlined,
+      _ => Icons.info_outline,
+    };
     // Algunos registros viejos traen la cadena «null» en notas. Se pintaba
     // como una linea suelta debajo del estado de la cita.
     final notes = (appointment['notes']?.toString() ?? '').trim();
@@ -130,31 +140,24 @@ class AppointmentDetails extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: composite(accent, .15, theme.colorScheme.surface),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: background,
+              border: Border.all(color: ink.withValues(alpha: .25)),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: ink),
+                const SizedBox(width: 5),
+                Flexible(child: Text(
                   stateLabel,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: readableOn(
-                      accent,
-                      composite(accent, .15, theme.colorScheme.surface),
-                      objetivo: 4.5,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+                  style: theme.textTheme.labelMedium?.copyWith(color: ink),
+                )),
+              ],
+            ),
           ),
           if (hasNotes)
             Padding(padding: const EdgeInsets.only(top: 8), child: Text(notes)),
@@ -222,10 +225,17 @@ class AppointmentTimelineEntry extends StatelessWidget {
                     spacing: 10,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(
-                        time,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: .12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          time,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                       Text(

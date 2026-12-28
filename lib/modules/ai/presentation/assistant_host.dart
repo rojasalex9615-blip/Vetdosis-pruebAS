@@ -415,12 +415,12 @@ class AssistantPreferences extends StatelessWidget {
             },
             child: const Column(
               children: [
-                RadioListTile(
+                NeuRadioTile<bool>(
                   value: false,
                   title: Text('Asistencia mínima'),
                   subtitle: Text('Solo el chat habitual.'),
                 ),
-                RadioListTile(
+                NeuRadioTile<bool>(
                   value: true,
                   title: Text('Asistencia semiintegrada'),
                   subtitle: Text('Chat flotante y accesos opcionales.'),

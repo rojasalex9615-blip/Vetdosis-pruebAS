@@ -1,9 +1,26 @@
+import '../../../core/widgets/workspace_panel.dart';
 import '../domain/booking_calendar.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../../vet_ui/vet_icons.dart';
+
+/// The same contrast pair is used for the monthly and weekly selectors.
+BoxDecoration selectedDayFinish(ColorScheme colors, double radius) {
+  final dark = colors.brightness == Brightness.dark;
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        colors.primary,
+        dark ? const Color(0xffb9adff) : const Color(0xff5747b6),
+      ],
+    ),
+  );
+}
 
 /// Marks loaded appointments, never infers free capacity from missing records.
 class AppointmentCalendar extends StatefulWidget {
@@ -91,6 +108,8 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
     final counts = <DateTime, int>{};
     if (!widget.unavailable) {
       for (final row in widget.appointments) {
@@ -201,7 +220,7 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                         final isToday = DateUtils.isSameDay(day, now);
                         final isSelected = DateUtils.isSameDay(day, selected);
                         final enabled = inRange(day);
-                        final selectionGlow = MediaQuery.highContrastOf(context)
+                        final selectionGlow = neu ? cs.primary : MediaQuery.highContrastOf(context)
                             ? cs.primary
                             : theme.brightness == Brightness.dark
                                 ? const Color(0xff58e4dd)
@@ -252,7 +271,9 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                                     : Colors.transparent,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(22),
-                                  side: isSelected
+                                  side: neu && isSelected && isToday
+                                      ? BorderSide(color: cs.onPrimary, width: 2)
+                                      : isSelected
                                       ? BorderSide(color: selectionGlow, width: 1.5)
                                       : isToday
                                       ? BorderSide(color: cs.tertiary)
@@ -264,7 +285,10 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                                   ),
                                   borderRadius: BorderRadius.circular(22),
                                   onTap: enabled ? () => selectDay(day) : null,
-                                  child: SizedBox(
+                                  child: Ink(
+                                    decoration: neu && isSelected
+                                        ? selectedDayFinish(cs, 22)
+                                        : null,
                                     height: math.max(40, 32 * scale),
                                     child: Column(
                                       mainAxisAlignment:
@@ -282,7 +306,9 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                                                           count > 0
                                                       ? FontWeight.w700
                                                       : FontWeight.normal,
-                                                  color: enabled
+                                                  color: neu && isSelected
+                                                      ? cs.onPrimary
+                                                      : enabled
                                                       ? cs.onSurface
                                                       : cs.onSurfaceVariant
                                                             .withValues(
@@ -299,7 +325,7 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                                                     width: 4,
                                                     height: 4,
                                                     decoration: BoxDecoration(
-                                                      color: accent,
+                                                      color: neu && isSelected && booking == null ? cs.onPrimary : accent,
                                                       shape: BoxShape.circle,
                                                     ),
                                                   ),
@@ -322,6 +348,7 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
           const SizedBox(height: 8),
           Wrap(
             spacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
             runSpacing: 4,
             children: [
               Text(
