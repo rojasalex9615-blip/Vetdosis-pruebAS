@@ -1197,35 +1197,14 @@ class _OperationsScreenState extends State<OperationsScreen>
                               model.allowed('patient.read'))
                       ? () => openPatient(a['patient_id'] as String)
                       : null,
-                  title: Text(
-                    a['patient_name'] as String? ?? 'Sin nombre',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                  title: _AppointmentPatientName(
+                    name: a['patient_name'] as String? ?? 'Sin nombre',
+                    species: a['patient_species'] ?? a['species'],
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        spacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if ((a['patient_species'] ?? a['species'])
-                              case final String species)
-                            if (species.trim().isNotEmpty)
-                              Tooltip(
-                                message: species,
-                                child: VetIconBox(
-                                  icon: indicatedSpeciesIcons([species]).firstOrNull?.$2 ??
-                                      VetIcons.paw,
-                                  accent: VetColors.brandAqua,
-                                  size: 30,
-                                  softGlyphGlow: true,
-                                ),
-                              ),
-                          Text(appointmentKindLabel(a['kind'])),
-                        ],
-                      ),
+                      Text(appointmentKindLabel(a['kind'])),
                       if (a['patient_id'] != null)
                         Text(
                           'Vinculado al expediente',
@@ -2021,3 +2000,39 @@ String appointmentStateLabel(String state) => switch (state) {
   'cancelado' => 'Cancelada',
   _ => state,
 };
+
+
+class _AppointmentPatientName extends StatelessWidget {
+  const _AppointmentPatientName({required this.name, required this.species});
+
+  final String name;
+  final Object? species;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Text(
+      name,
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.bold,
+      ),
+    );
+    final value = species;
+    if (value is! String || value.trim().isEmpty) return label;
+    final icon = indicatedSpeciesIcons([value]).firstOrNull?.$2 ?? VetIcons.paw;
+    return Row(
+      children: [
+        Tooltip(
+          message: value,
+          child: VetIconBox(
+            icon: icon,
+            accent: icon == VetIcons.cat ? VetColors.lilac : VetColors.brandAqua,
+            size: 30,
+            softGlyphGlow: true,
+          ),
+        ),
+        const SizedBox(width: 9),
+        Expanded(child: label),
+      ],
+    );
+  }
+}

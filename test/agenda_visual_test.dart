@@ -90,6 +90,7 @@ void main() {
           {
             'id': 'visit-$hour',
             'patient_name': 'Paciente $hour',
+            if (hour == 9) 'patient_species': 'Canino',
             'kind': 'consulta',
             'patient_id': null,
             'starts_at': day.add(Duration(hours: hour)).toIso8601String(),
@@ -122,6 +123,11 @@ void main() {
         final date = DateTime(monday.year, monday.month, monday.day + i);
         expect(find.text('${date.day}').hitTestable(), findsOneWidget);
       }
+      final species = find.byTooltip('Canino');
+      final patient = tester.getCenter(find.text('Paciente 9'));
+      expect(species, findsOneWidget);
+      expect(tester.getCenter(species).dy, closeTo(patient.dy, 1));
+      expect(tester.getCenter(species).dx, lessThan(patient.dx));
       expect(find.text('Paciente 9').hitTestable(), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Paciente 9')).dy,

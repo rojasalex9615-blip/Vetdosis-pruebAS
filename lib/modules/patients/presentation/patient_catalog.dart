@@ -19,7 +19,7 @@ String patientSearchText(String text) {
 String patientEventTimestamp(BuildContext context, DateTime timestamp) {
   final date = timestamp.toLocal();
   final local = MaterialLocalizations.of(context);
-  return '${local.formatShortDate(date)} · ${local.formatTimeOfDay(TimeOfDay.fromDateTime(date))}';
+  return '${VetFormat.date(date)} · ${local.formatTimeOfDay(TimeOfDay.fromDateTime(date))}';
 }
 
 class PatientCatalogTile extends StatelessWidget {
@@ -191,21 +191,28 @@ class PatientIdentity extends StatelessWidget {
               _SpeciesAvatar(patient.species),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  'Expediente abierto',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Expediente abierto',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    Text(
+                      '${patient.name} · ${patient.species}',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (patient.breed.isNotEmpty) Text(patient.breed),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            '${patient.name} · ${patient.species}',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          if (patient.breed.isNotEmpty) Text(patient.breed),
+          const Divider(height: 20),
           _meta(context, VetIcons.paw, patient.sex),
           _meta(context, VetIcons.calendar, 'Nacimiento: ${patient.birthDate ?? 'Pendiente'}'),
           if (age != null) _meta(context, VetIcons.calendarClock, 'Edad: $age'),

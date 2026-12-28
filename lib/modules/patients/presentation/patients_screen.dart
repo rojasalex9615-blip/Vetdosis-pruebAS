@@ -295,6 +295,8 @@ class _PatientsScreenState extends State<PatientsScreen>
       final selectedWeight = lastRecordedWeight(model.events);
       final snapshot = activity?.snapshot;
       final colors = Theme.of(context).colorScheme;
+      final neu = Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
+          !MediaQuery.highContrastOf(context);
       final selectedActivity =
           snapshot != null &&
               activityFilter != null &&
@@ -696,6 +698,27 @@ class _PatientsScreenState extends State<PatientsScreen>
                 child: TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
+                  dividerColor: neu ? Colors.transparent : null,
+                  indicatorSize: neu ? TabBarIndicatorSize.tab : null,
+                  indicator: neu
+                      ? BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: colors.primary.withValues(alpha: .55)),
+                          gradient: LinearGradient(colors: [
+                            colors.primary.withValues(alpha: .17),
+                            VetColors.lilac.withValues(alpha: .13),
+                          ]),
+                          boxShadow: [
+                            BoxShadow(
+                              color: colors.primary.withValues(alpha: .10),
+                              blurRadius: 8,
+                              spreadRadius: -2,
+                            ),
+                          ],
+                        )
+                      : null,
+                  labelColor: neu ? colors.onSurface : null,
+                  unselectedLabelColor: neu ? colors.onSurfaceVariant : null,
                   labelPadding: const EdgeInsets.symmetric(horizontal: 14),
                   onTap: (index) {
                     FocusManager.instance.primaryFocus?.unfocus();
@@ -705,7 +728,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                     for (final item in tabs)
                       Tab(
                         text: item.title,
-                        icon: Icon(item.icon, size: 20),
+                        icon: Icon(item.icon, size: 20, color: neu && item == tab ? colors.primary : null),
                         iconMargin: const EdgeInsets.only(bottom: 4),
                       ),
                   ],
@@ -791,8 +814,13 @@ class _PatientsScreenState extends State<PatientsScreen>
                             e.data['record_type'] == 'clinical_history',
                       ))
                         ExpansionTile(
-                          leading: const Icon(VetIcons.clipboardPaw),
-                          title: Text('Historia clínica · ${e.data['date']}'),
+                          leading: const VetIconBox(
+                            icon: VetIcons.clipboardPaw,
+                            accent: VetColors.lilac,
+                            size: 34,
+                            softGlyphGlow: true,
+                          ),
+                          title: Text('Historia clínica · ${VetFormat.dateFromIso(e.data['date'])}'),
                           subtitle: Text(
                             'Registro: ${patientEventTimestamp(context, e.createdAt)} · ${e.createdBy}',
                           ),
@@ -933,11 +961,9 @@ class _PatientsScreenState extends State<PatientsScreen>
                       ),
                     ],
                     if (tab == _RecordTab.history) ...[
-                      const SizedBox(height: 20),
                       Text(
                         'Historial clínico',
-
-                        style: Theme.of(context).textTheme.titleLarge,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -992,11 +1018,14 @@ class _PatientsScreenState extends State<PatientsScreen>
                           ),
                         ],
                       ),
-                      const Text(
+                      const SizedBox(height: 8),
+                      Text(
                         'Orden por fecha clínica. Fechas preventivas desconocidas: se usa la fecha de registro. El motivo agrupa consultas, sin unir ni modificar documentos.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
-
-                      const Divider(height: 32),
+                      const SizedBox(height: 12),
                       if (model.events.isEmpty && !model.busy)
                         const Text('Sin entradas clínicas registradas.'),
                       if (model.events.isNotEmpty &&
@@ -1022,7 +1051,8 @@ class _PatientsScreenState extends State<PatientsScreen>
                         oldestFirst: historyOldestFirst,
                         byReason: !documents && historyByReason,
                       ))
-                        NeuHeaderCard(
+                        _RecordEntry(
+                          timeline: neu && !documents,
                           title: event.data['record_type'] == 'clinical_history'
                               ? 'Historia clínica'
                               : event.data['record_type'] == 'care_discharge'
@@ -1056,7 +1086,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                                       child: Text(
                                         event.kind == EventKind.preventive
                                             ? preventiveDateLabel(event.data)
-                                            : "${event.data['date'] ?? 'Fecha no registrada'}",
+                                            : VetFormat.dateFromIso(event.data['date'] ?? 'Fecha no registrada'),
                                         style: Theme.of(context).textTheme.bodySmall,
                                       ),
                                     ),
@@ -1175,6 +1205,49 @@ class _PatientsScreenState extends State<PatientsScreen>
       );
     },
   );
+}
+
+class _RecordEntry extends StatelessWidget {
+  const _RecordEntry({
+    required this.timeline,
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.child,
+  });
+
+  final bool timeline;
+  final String title;
+  final IconData icon;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = NeuHeaderCard(title: title, icon: icon, color: color, child: child);
+    if (!timeline || MediaQuery.textScalerOf(context).scale(14) > 20) return card;
+    return Stack(
+      children: [
+        PositionedDirectional(
+          top: 0, bottom: 0, start: 5, width: 2,
+          child: ColoredBox(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+        PositionedDirectional(
+          start: 0, top: 29,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color,
+              border: Border.all(color: Theme.of(context).colorScheme.surface, width: 2),
+              boxShadow: [BoxShadow(color: color.withValues(alpha: .35), blurRadius: 6)],
+            ),
+            child: const SizedBox.square(dimension: 12),
+          ),
+        ),
+        Padding(padding: const EdgeInsetsDirectional.only(start: 18), child: card),
+      ],
+    );
+  }
 }
 
 Widget _soapDetail(String label, String value) {
