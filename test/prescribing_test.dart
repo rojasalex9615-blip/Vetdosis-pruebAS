@@ -60,6 +60,53 @@ const auxiliary = ClinicMembership(
   role: ClinicRole.auxiliar,
 );
 void main() {
+  testWidgets(
+    'La ficha de medicación mantiene visibles el lote y el aviso de vinculación',
+    (tester) async {
+      tester.view.physicalSize = const Size(340, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const vial = 'Producto de prueba · lote de prueba 123 · saldo 8 ml';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RxEntryScreen(
+            title: 'Reportar aplicación realizada',
+            initial: const {'vial': 'v'},
+            fields: const [
+              RxField('product', 'Producto'),
+              RxField('quantity', 'Cantidad', type: 'quantity'),
+              RxField('route', 'Vía'),
+              RxField(
+                'observed',
+                'Hora observada',
+                type: 'instant',
+                required: true,
+              ),
+              RxField('vial', 'Frasco', type: 'select', options: {'v': vial}),
+              RxField('lot', 'Lote'),
+              RxField('prescription', 'Receta', type: 'select'),
+              RxField('task', 'Tarea', type: 'select'),
+            ],
+            submit: (_, _) async => fail('No debe enviar al navegar'),
+          ),
+        ),
+      );
+      expect(find.text('Producto y cantidad'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Guardar'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Al guardar se confirma la tarea vinculada.'),
+        findsOneWidget,
+      );
+      expect(find.text(vial), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
   test(
     'exact application quantity rejects zero, exponent, separators and excess precision',
     () {

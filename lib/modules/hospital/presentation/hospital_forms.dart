@@ -1,3 +1,5 @@
+import '../../../vet_ui/clinical_panel.dart';
+import '../../../vet_ui/vet_format.dart';
 import 'treatment_summary.dart';
 import '../../core/presentation/unsaved_form_scope.dart';
 import 'dart:convert';
@@ -81,45 +83,53 @@ class _HospitalAdmitFormState extends State<HospitalAdmitForm> {
     dirty: dirty,
     busy: busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Ingresar a hospitalización')),
+      appBar: AppBar(title: const Text('Ingreso hospitalario')),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         children: [
-          if (widget.patients.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 16),
-              child: Text(
-                'No hay pacientes disponibles para ingresar. '
-                'Registra un paciente y actualiza hospitalización.',
-              ),
-            ),
-          DropdownButtonFormField<String>(
-            initialValue: patientId,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Paciente'),
-            items: widget.patients
-                .map(
-                  (p) => DropdownMenuItem(
-                    value: p.id,
-                    child: Text('${p.name} · ${p.species}'),
+          ClinicalPanel(
+            'Paciente y ubicación',
+            Icons.pets,
+            children: [
+              if (widget.patients.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    'No hay pacientes disponibles para ingresar. '
+                    'Registra un paciente y actualiza hospitalización.',
                   ),
-                )
-                .toList(),
-            onChanged: busy ? null : (v) => setState(() => patientId = v),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: cage,
-            enabled: !busy,
-            decoration: InputDecoration(
-              labelText: widget.optionalCage
-                  ? 'Jaula / box (opcional)'
-                  : 'Jaula / box',
-              helperText: widget.optionalCage
-                  ? 'Puedes asignarla o cambiarla después.'
-                  : null,
-              border: OutlineInputBorder(),
-            ),
+                ),
+              DropdownButtonFormField<String>(
+                initialValue: patientId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Paciente'),
+                items: widget.patients
+                    .map(
+                      (p) => DropdownMenuItem(
+                        value: p.id,
+                        child: Text('${p.name} · ${p.species}'),
+                      ),
+                    )
+                    .toList(),
+                onChanged: busy ? null : (v) => setState(() => patientId = v),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: cage,
+                enabled: !busy,
+                decoration: InputDecoration(
+                  helperMaxLines: 3,
+                  prefixIcon: const Icon(Icons.home_outlined),
+                  labelText: widget.optionalCage
+                      ? 'Jaula / box (opcional)'
+                      : 'Jaula / box',
+                  helperText: widget.optionalCage
+                      ? 'Puedes asignarla o cambiarla después.'
+                      : null,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
           ),
           if (error != null)
             Text(
@@ -298,107 +308,128 @@ class _HospitalOrderFormState extends State<HospitalOrderForm> {
       appBar: AppBar(
         title: Text(
           widget.reviewTypes == null
-              ? 'Indicar tratamiento / revisión'
+              ? 'Nueva indicación'
               : 'Programar revisión',
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         children: [
-          Text('${widget.stay.patientName} · Jaula ${widget.stay.cageLabel}'),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            initialValue: kind.isEmpty ? null : kind,
-            decoration: InputDecoration(
-              labelText: widget.reviewTypes == null
-                  ? 'Tipo'
-                  : 'Tipo de procedimiento',
-            ),
-            items:
-                widget.reviewTypes
-                    ?.map(
-                      (t) => DropdownMenuItem(value: t.id, child: Text(t.name)),
-                    )
-                    .toList() ??
-                const [
-                  DropdownMenuItem(
-                    value: 'medicacion',
-                    child: Text('Medicación'),
-                  ),
-                  DropdownMenuItem(value: 'revision', child: Text('Revisión')),
-                ],
-            onChanged: busy
-                ? null
-                : (v) => setState(() {
-                    kind = v ?? kind;
-                    reviewed = false;
-                  }),
-          ),
-          if (widget.reviewTypes?.isEmpty == true)
-            const Text(
-              'No hay tipos activos. Solicita su configuración; no se asignan automáticamente.',
-            ),
-          const SizedBox(height: 16),
-          TextField(
-            enabled: !busy,
-            controller: label,
-            decoration: InputDecoration(
-              labelText: widget.reviewTypes == null
-                  ? 'Fármaco / revisión'
-                  : 'Revisión',
-              border: OutlineInputBorder(),
-            ),
-            onChanged: (_) => setState(() => reviewed = false),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            enabled: !busy,
-            controller: instructions,
-            maxLines: 4,
-            decoration: InputDecoration(
-              labelText: 'Indicación del MVZ',
-              helperText: widget.reviewTypes == null
-                  ? 'Medicación: captura presentación, cantidad, unidad, vía y cuidados indicados.'
-                  : 'Describe la revisión indicada; no se registran medicamentos desde este formulario.',
-              border: OutlineInputBorder(),
-            ),
-            onChanged: (_) => setState(() => reviewed = false),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Horarios en la zona local de este dispositivo; revisa fecha y hora antes de guardar.',
-          ),
-          for (final time in times)
-            ListTile(
-              title: Text(time.toString().substring(0, 16)),
-              trailing: IconButton(
-                tooltip: 'Quitar horario',
-                onPressed: busy
+          ClinicalPanel(
+            '${widget.stay.patientName} · Jaula ${widget.stay.cageLabel}',
+            Icons.pets,
+            children: [
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: kind.isEmpty ? null : kind,
+                decoration: InputDecoration(
+                  labelText: widget.reviewTypes == null
+                      ? 'Tipo'
+                      : 'Tipo de procedimiento',
+                ),
+                items:
+                    widget.reviewTypes
+                        ?.map(
+                          (t) => DropdownMenuItem(
+                            value: t.id,
+                            child: Text(t.name),
+                          ),
+                        )
+                        .toList() ??
+                    const [
+                      DropdownMenuItem(
+                        value: 'medicacion',
+                        child: Text('Medicación'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'revision',
+                        child: Text('Revisión'),
+                      ),
+                    ],
+                onChanged: busy
                     ? null
-                    : () => setState(() {
-                        times.remove(time);
+                    : (v) => setState(() {
+                        kind = v ?? kind;
                         reviewed = false;
                       }),
-                icon: const Icon(VetIcons.trash),
               ),
-            ),
-          OutlinedButton.icon(
-            onPressed: busy ? null : addTime,
-            icon: const Icon(VetIcons.clock),
-            label: const Text('Añadir horario'),
+              if (widget.reviewTypes?.isEmpty == true)
+                const Text(
+                  'No hay tipos activos. Solicita su configuración; no se asignan automáticamente.',
+                ),
+              const SizedBox(height: 16),
+              TextField(
+                enabled: !busy,
+                controller: label,
+                decoration: InputDecoration(
+                  labelText: widget.reviewTypes == null
+                      ? 'Fármaco / revisión'
+                      : 'Revisión',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (_) => setState(() => reviewed = false),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                enabled: !busy,
+                controller: instructions,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  helperMaxLines: 6,
+                  labelText: 'Indicación del MVZ',
+                  helperText: widget.reviewTypes == null
+                      ? 'Medicación: captura presentación, cantidad, unidad, vía y cuidados indicados.'
+                      : 'Describe la revisión indicada; no se registran medicamentos desde este formulario.',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (_) => setState(() => reviewed = false),
+              ),
+            ],
           ),
-          TextField(
-            enabled: !busy,
-            controller: delay,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Aviso de retraso tras (minutos)',
-              helperText:
-                  'Solo configura el aviso; no modifica la indicación clínica.',
-            ),
-            onChanged: (_) => setState(() => reviewed = false),
+          ClinicalPanel(
+            'Horarios y avisos',
+            Icons.schedule,
+            children: [
+              const Text(
+                'Horarios en la zona local de este dispositivo; revisa fecha y hora antes de guardar.',
+              ),
+              for (final time in times)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(VetFormat.dateTimeFromIso(time)),
+                  trailing: IconButton(
+                    tooltip: 'Quitar horario',
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            times.remove(time);
+                            reviewed = false;
+                          }),
+                    icon: const Icon(VetIcons.trash),
+                  ),
+                ),
+              OutlinedButton.icon(
+                onPressed: busy ? null : addTime,
+                icon: const Icon(VetIcons.clock),
+                label: const Text('Añadir horario'),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                enabled: !busy,
+                controller: delay,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  helperMaxLines: 4,
+                  labelText: 'Aviso de retraso tras (minutos)',
+                  helperText:
+                      'Solo configura el aviso; no modifica la indicación clínica.',
+                ),
+                onChanged: (_) => setState(() => reviewed = false),
+              ),
+            ],
           ),
           CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
             title: const Text(
               'Revisé paciente, indicación y todos los horarios.',
             ),
@@ -481,24 +512,34 @@ class _HospitalCageFormState extends State<HospitalCageForm> {
     child: Scaffold(
       appBar: AppBar(title: const Text('Cambiar jaula')),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         children: [
-          Text(widget.stay.patientName),
-          Text('Ubicación actual: ${widget.stay.cageLabel}'),
-          TextField(
-            controller: cage,
-            enabled: !busy,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Nueva jaula / box (opcional)',
-              helperText: 'Vacío deja la estancia sin jaula asignada.',
-            ),
-          ),
-          TextField(
-            controller: reason,
-            enabled: !busy,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Motivo (opcional)'),
+          ClinicalPanel(
+            widget.stay.patientName,
+            Icons.pets,
+            children: [
+              Text('Ubicación actual: ${widget.stay.cageLabel}'),
+              const SizedBox(height: 16),
+              TextField(
+                controller: cage,
+                enabled: !busy,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  helperMaxLines: 3,
+                  labelText: 'Nueva jaula / box (opcional)',
+                  helperText: 'Vacío deja la estancia sin jaula asignada.',
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: reason,
+                enabled: !busy,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Motivo (opcional)',
+                ),
+              ),
+            ],
           ),
           if (error != null) Text(error!),
           FilledButton(
@@ -604,26 +645,44 @@ class _HospitalResolutionFormState extends State<HospitalResolutionForm> {
         children: [
           if (widget.task != null)
             TreatmentSummary(widget.stay, widget.task!)
-          else ...[
-            Text(widget.stay.patientName, style: Theme.of(context).textTheme.titleLarge),
-            Text('Jaula: ${widget.stay.cageLabel}'),
-          ],
+          else
+            ClinicalPanel(
+              '${widget.stay.patientName} · Jaula ${widget.stay.cageLabel}',
+              Icons.pets,
+            ),
           if (discharge) ...[
             if (widget.isolationCleaning)
-              const Text(
-                'El alta dejará desinfección pendiente en los espacios expuestos. No autoriza reutilizar la jaula hasta confirmar su checklist.',
+              const ClinicalPanel(
+                'Desinfección pendiente',
+                Icons.cleaning_services_outlined,
+                warning: true,
+                children: [
+                  Text(
+                    'El alta dejará desinfección pendiente en los espacios expuestos. No autoriza reutilizar la jaula hasta confirmar su checklist.',
+                  ),
+                ],
               ),
-            Text(
-              '${widget.preview?.pending.length ?? 0} indicaciones pendientes se cancelarán por alta.',
+            ClinicalPanel(
+              widget.preview?.pending.length == 1
+                  ? '1 indicación pendiente se cancelará por alta.'
+                  : '${widget.preview?.pending.length ?? 0} indicaciones pendientes se cancelarán por alta.',
+              Icons.event_busy_outlined,
+              warning: widget.preview?.pending.isNotEmpty == true,
+              children: [
+                const Text(
+                  'Incluye las indicaciones futuras. Las aplicaciones registradas y los saldos se conservan.',
+                ),
+                for (final t
+                    in widget.preview?.pending ?? <Map<String, dynamic>>[])
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(t['label'] as String),
+                    subtitle: Text(
+                      '${t['instructions']}\n${VetFormat.dateTimeFromIso(t['due_at'])} · hora local',
+                    ),
+                  ),
+              ],
             ),
-            const Text(
-              'Incluye las indicaciones futuras. Las aplicaciones registradas y los saldos se conservan.',
-            ),
-            for (final t in widget.preview?.pending ?? <Map<String, dynamic>>[])
-              ListTile(
-                title: Text(t['label'] as String),
-                subtitle: Text('${t['instructions']}\n${t['due_at']}'),
-              ),
           ] else if (snooze) ...[
             const Text(
               'Solo cambia el aviso; la hora de la indicación se conserva.',
@@ -649,7 +708,7 @@ class _HospitalResolutionFormState extends State<HospitalResolutionForm> {
             const Text(
               'Solo esta dosis quedará como no aplicada. No descuenta producto ni modifica las dosis siguientes.',
             ),
-          const SizedBox(height: 16),
+          if (!discharge) const SizedBox(height: 16),
           TextField(
             controller: reason,
             enabled: !busy,
@@ -678,7 +737,13 @@ class _HospitalResolutionFormState extends State<HospitalResolutionForm> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           FilledButton.icon(
-            icon: Icon(discharge ? Icons.logout : snooze ? Icons.snooze : Icons.block),
+            icon: Icon(
+              discharge
+                  ? Icons.logout
+                  : snooze
+                  ? Icons.snooze
+                  : Icons.block,
+            ),
             onPressed: busy ? null : save,
             label: Text(
               discharge

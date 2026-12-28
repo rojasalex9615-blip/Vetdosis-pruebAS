@@ -322,7 +322,7 @@ void main() {
         ),
       );
       expect(find.text('Future synthetic indication'), findsOneWidget);
-      expect(find.textContaining('1 indicaciones pendientes'), findsOneWidget);
+      expect(find.textContaining('1 indicación pendiente'), findsOneWidget);
       await tester.enterText(
         find.byType(TextField),
         'Synthetic reviewed reason',

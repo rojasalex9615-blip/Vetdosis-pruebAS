@@ -1,3 +1,4 @@
+import '../../../vet_ui/clinical_panel.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../core/domain/plan_errors.dart';
 import 'dart:convert';
@@ -226,7 +227,18 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
           initialValue: f.options.containsKey(data[f.key]) ? data[f.key] : null,
           isExpanded: true,
           decoration: InputDecoration(
-            labelText: '${f.label}${f.required ? ' *' : ''}',
+            labelText: medicationEntry && f.key == 'task'
+                ? 'Tarea hospitalaria'
+                : '${f.label}${f.required ? ' *' : ''}',
+            helperMaxLines: 10,
+            helperText: medicationEntry
+                ? switch (f.key) {
+                    'task' => 'Al guardar se confirma la tarea vinculada.',
+                    'vial' || 'product' when (data[f.key] ?? '') != '' =>
+                      f.options[data[f.key]],
+                    _ => null,
+                  }
+                : null,
           ),
           items: [
             for (final e in f.options.entries)
@@ -353,9 +365,14 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
         maxLines: f.type == 'text' ? null : 1,
         maxLength: f.key.contains('reason') ? 1000 : 4000,
         decoration: InputDecoration(
-          labelText: '${f.label}${f.required ? ' *' : ''}',
+          labelText: medicationEntry && f.key == 'observed'
+              ? 'Fecha y hora (UTC) *'
+              : '${f.label}${f.required ? ' *' : ''}',
+          helperMaxLines: medicationEntry ? 3 : null,
           helperText: f.type == 'instant'
-              ? 'AAAA-MM-DDTHH:MM:SSZ (UTC)'
+              ? (medicationEntry && f.key == 'observed'
+                    ? 'Hora observada de aplicación en UTC.\nAAAA-MM-DDTHH:MM:SSZ'
+                    : 'AAAA-MM-DDTHH:MM:SSZ (UTC)')
               : f.type == 'quantity'
               ? 'Cantidad real exacta; no una dosis sugerida'
               : null,
@@ -463,6 +480,38 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
     );
   }
 
+  // Only the application and correction forms carry this complete field set.
+  bool get medicationEntry => widget.fields
+      .map((f) => f.key)
+      .toSet()
+      .containsAll({'product', 'quantity', 'route', 'observed', 'vial', 'lot'});
+
+  Iterable<Widget> medicationPanels() sync* {
+    const sections = {
+      'product': ('Producto y cantidad', Icons.medication_outlined),
+      'procedure': ('Aplicación', Icons.assignment_ind_outlined),
+      'vial': ('Frasco y lote', Icons.inventory_2_outlined),
+      'prescription': ('Receta y tarea', Icons.link),
+      'reason': ('Corrección', Icons.edit_note),
+    };
+    var heading = sections['product']!;
+    var controls = <Widget>[];
+    for (final f in widget.fields) {
+      final next = sections[f.key];
+      if (next != null) {
+        if (controls.isNotEmpty) {
+          yield ClinicalPanel(heading.$1, heading.$2, children: controls);
+        }
+        heading = next;
+        controls = [];
+      }
+      controls.add(field(f));
+    }
+    if (controls.isNotEmpty) {
+      yield ClinicalPanel(heading.$1, heading.$2, children: controls);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
     canPop: leaving || (!busy && !dirty),
@@ -471,14 +520,23 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
     },
     child: Scaffold(
       appBar: AppBar(
-        title: Text(widget.title),
+        title: Text(
+          widget.title,
+          maxLines: medicationEntry ? 2 : null,
+          style: medicationEntry
+              ? Theme.of(context).textTheme.titleMedium
+              : null,
+        ),
         leading: BackButton(onPressed: busy ? null : leave),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           if (widget.reviewText != null) SelectableText(widget.reviewText!),
-          for (final f in widget.fields) field(f),
+          if (medicationEntry)
+            ...medicationPanels()
+          else
+            for (final f in widget.fields) field(f),
           if (error != null)
             Text(
               error!,

@@ -1,3 +1,5 @@
+import '../../../vet_ui/clinical_panel.dart';
+import '../../../vet_ui/vet_format.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -344,38 +346,57 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
         .toList();
     final absent = status == HospitalDatumStatus.absent;
     return Scaffold(
-      appBar: AppBar(title: const Text('Monitorización y balance')),
+      appBar: AppBar(
+        title: Text(
+          'Monitorización y balance',
+          maxLines: 2,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('${widget.stay.patientName} · ${widget.stay.species}'),
-          const Text(
-            'Referencia documental AAHA 2024, tablas 19–20. '
-            'Cotejo técnico y validación clínica pendientes. '
-            'Sin umbrales, frecuencias ni decisiones automáticas.',
-          ),
-          const SizedBox(height: 12),
-          SegmentedButton<_EntryKind>(
-            segments: const [
-              ButtonSegment(
-                value: _EntryKind.observation,
-                label: Text('Observación'),
-              ),
-              ButtonSegment(value: _EntryKind.fluid, label: Text('Líquidos')),
-              ButtonSegment(
-                value: _EntryKind.device,
-                label: Text('Dispositivo'),
+          ClinicalPanel(
+            '${widget.stay.patientName} · ${widget.stay.species}',
+            Icons.pets,
+            children: [
+              Text('Jaula: ${widget.stay.cageLabel}'),
+              const SizedBox(height: 8),
+              const Text(
+                'Referencia documental AAHA 2024, tablas 19–20. '
+                'Cotejo técnico y validación clínica pendientes. '
+                'Sin umbrales, frecuencias ni decisiones automáticas.',
               ),
             ],
-            selected: {kind},
-            onSelectionChanged:
-                busy || uncertain || !widget.canWrite || !current
-                ? null
-                : (selection) => setState(() {
-                    kind = selection.first;
-                    changed();
-                  }),
           ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final option in _EntryKind.values)
+                ChoiceChip(
+                  selected: kind == option,
+                  label: Text(switch (option) {
+                    _EntryKind.observation => 'Observación',
+                    _EntryKind.fluid => 'Líquidos',
+                    _EntryKind.device => 'Dispositivo',
+                  }),
+                  onSelected: busy || uncertain || !widget.canWrite || !current
+                      ? null
+                      : (_) {
+                          if (kind != option) {
+                            setState(() {
+                              kind = option;
+                              changed();
+                            });
+                          }
+                        },
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
           if (kind == _EntryKind.observation)
             DropdownButtonFormField<String>(
               isExpanded: true,
@@ -411,6 +432,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
                     }),
             ),
           if (kind != _EntryKind.device) ...[
+            const SizedBox(height: 16),
             DropdownButtonFormField<HospitalDatumStatus>(
               isExpanded: true,
               initialValue: status,
@@ -510,23 +532,31 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
                   : 'Guardar registro',
             ),
           ),
-          const Divider(height: 32),
-          Row(
+          const SizedBox(height: 20),
+          ClinicalPanel(
+            'Historial de la estancia',
+            Icons.history,
             children: [
-              const Expanded(child: Text('Historial de la estancia')),
-              IconButton(
-                tooltip: 'Actualizar',
-                onPressed: busy || !current ? null : refresh,
-                icon: const Icon(Icons.refresh),
+              Row(
+                children: [
+                  if (rows.isEmpty && !busy)
+                    const Expanded(child: Text('Todavía no hay registros.'))
+                  else
+                    const Spacer(),
+                  IconButton(
+                    tooltip: 'Actualizar',
+                    onPressed: busy || !current ? null : refresh,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
               ),
             ],
           ),
-          if (rows.isEmpty && !busy) const Text('Todavía no hay registros.'),
           for (final row in rows)
             ListTile(
               title: Text('${row['kind'] ?? ''} · ${row['code'] ?? ''}'),
               subtitle: Text(
-                '${row['observed_at'] ?? ''} · '
+                '${VetFormat.dateTimeFromIso(row['observed_at'])} · '
                 '${row['status'] ?? ''} · ${row['value'] ?? row['volume_ml'] ?? ''}'
                 ' ${row['unit'] ?? ''}',
               ),

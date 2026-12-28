@@ -1,3 +1,4 @@
+import '../../../vet_ui/clinical_panel.dart';
 import 'dart:async';
 import '../../auth/domain/clinic_membership.dart';
 import '../data/hospital_draft_store.dart';
@@ -505,7 +506,7 @@ class _HospitalCareFormState extends State<HospitalCareForm>
       child: Scaffold(
         appBar: AppBar(title: Text(widget.kind.title)),
         body: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(16),
           children: [
             if (recovering) const Text('Recuperando borrador cifrado…'),
             if (drafts.restored && localReady)
@@ -529,121 +530,133 @@ class _HospitalCareFormState extends State<HospitalCareForm>
                 child: const Text('Reintentar recuperación local'),
               ),
             ],
-            Text('${widget.stay.patientName} · Jaula ${widget.stay.cageLabel}'),
-            const SizedBox(height: 12),
-            const Text(
-              'Captura la indicación del profesional. Todos los días elegidos tendrán los mismos horarios; revisa la zona horaria del dispositivo.',
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: procedure,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Tipo de procedimiento',
-              ),
-              items: [
-                for (final type in widget.reviewTypes)
-                  DropdownMenuItem(value: type.id, child: Text(type.name)),
-              ],
-              onChanged: locked
-                  ? null
-                  : (value) {
-                      procedure = value;
-                      changed();
-                    },
-            ),
-            if (widget.reviewTypes.isEmpty)
-              const Text(
-                'No hay tipos activos. Solicita su configuración antes de programar cuidados.',
-              ),
-            if (feeding) ...[
-              field(food, 'Alimento indicado', maxLength: 200),
-              field(portion, 'Porción por horario', number: true),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: unit,
-                decoration: const InputDecoration(
-                  labelText: 'Unidad de la porción',
-                ),
-                items: [
-                  for (final value in ['g', 'ml', 'porción'])
-                    DropdownMenuItem(value: value, child: Text(value)),
-                ],
-                onChanged: locked
-                    ? null
-                    : (value) {
-                        unit = value;
-                        changed();
-                      },
-              ),
-            ] else
-              field(
-                device,
-                'Dispositivo / sitio a revisar o cambiar',
-                maxLength: 200,
-              ),
-            field(
-              instructions,
-              feeding
-                  ? 'Indicaciones de alimentación'
-                  : 'Indicaciones del cuidado',
-              lines: 4,
-              maxLength: 3000,
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: locked ? null : chooseDates,
-              icon: const Icon(VetIcons.calendar),
-              label: Text(
-                dates == null
-                    ? 'Elegir fechas'
-                    : '${dateLabel(dates!.start)} a ${dateLabel(dates!.end)}',
-              ),
-            ),
-            Wrap(
-              spacing: 8,
+            ClinicalPanel(
+              '${widget.stay.patientName} · Jaula ${widget.stay.cageLabel}',
+              Icons.pets,
               children: [
-                for (final minute in minutes)
-                  InputChip(
-                    label: Text(timeLabel(minute)),
-                    onDeleted: busy
+                const Text(
+                  'Captura la indicación del profesional. Todos los días elegidos tendrán los mismos horarios; revisa la zona horaria del dispositivo.',
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: procedure,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Tipo de procedimiento',
+                  ),
+                  items: [
+                    for (final type in widget.reviewTypes)
+                      DropdownMenuItem(value: type.id, child: Text(type.name)),
+                  ],
+                  onChanged: locked
+                      ? null
+                      : (value) {
+                          procedure = value;
+                          changed();
+                        },
+                ),
+                if (widget.reviewTypes.isEmpty)
+                  const Text(
+                    'No hay tipos activos. Solicita su configuración antes de programar cuidados.',
+                  ),
+                if (feeding) ...[
+                  field(food, 'Alimento indicado', maxLength: 200),
+                  field(portion, 'Porción por horario', number: true),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: unit,
+                    decoration: const InputDecoration(
+                      labelText: 'Unidad de la porción',
+                    ),
+                    items: [
+                      for (final value in ['g', 'ml', 'porción'])
+                        DropdownMenuItem(value: value, child: Text(value)),
+                    ],
+                    onChanged: locked
                         ? null
-                        : () {
-                            minutes.remove(minute);
+                        : (value) {
+                            unit = value;
                             changed();
                           },
                   ),
+                ] else
+                  field(
+                    device,
+                    'Dispositivo / sitio a revisar o cambiar',
+                    maxLength: 200,
+                  ),
+                field(
+                  instructions,
+                  feeding
+                      ? 'Indicaciones de alimentación'
+                      : 'Indicaciones del cuidado',
+                  lines: 4,
+                  maxLength: 3000,
+                ),
               ],
             ),
-            OutlinedButton.icon(
-              onPressed: locked ? null : addTime,
-              icon: const Icon(VetIcons.clock),
-              label: const Text('Añadir horario diario'),
-            ),
-            if (scheduleNotice != null)
-              Text(
-                scheduleNotice,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            if (times.isNotEmpty) ...[
-              Text(
-                '${times.length} cuidados programados. La orden termina el ${dateLabel(dates!.end)}; no se renueva automáticamente.',
-              ),
-              ExpansionTile(
-                title: const Text('Revisar todos los horarios'),
-                children: [
-                  for (final time in times)
-                    ListTile(
-                      title: Text(
-                        '${dateLabel(time.toLocal())} · ${timeLabel(time.toLocal().hour * 60 + time.toLocal().minute)}',
+            ClinicalPanel(
+              'Programación diaria',
+              Icons.calendar_month_outlined,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: locked ? null : chooseDates,
+                  icon: const Icon(VetIcons.calendar),
+                  label: Text(
+                    dates == null
+                        ? 'Elegir fechas'
+                        : '${dateLabel(dates!.start)} a ${dateLabel(dates!.end)}',
+                  ),
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final minute in minutes)
+                      InputChip(
+                        label: Text(timeLabel(minute)),
+                        onDeleted: busy
+                            ? null
+                            : () {
+                                minutes.remove(minute);
+                                changed();
+                              },
                       ),
+                  ],
+                ),
+                OutlinedButton.icon(
+                  onPressed: locked ? null : addTime,
+                  icon: const Icon(VetIcons.clock),
+                  label: const Text('Añadir horario diario'),
+                ),
+                if (scheduleNotice != null)
+                  Text(
+                    scheduleNotice,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
                     ),
+                  ),
+                if (times.isNotEmpty) ...[
+                  Text(
+                    '${times.length} cuidados programados. La orden termina el ${dateLabel(dates!.end)}; no se renueva automáticamente.',
+                  ),
+                  ExpansionTile(
+                    title: const Text('Revisar todos los horarios'),
+                    children: [
+                      for (final time in times)
+                        ListTile(
+                          title: Text(
+                            '${dateLabel(time.toLocal())} · ${timeLabel(time.toLocal().hour * 60 + time.toLocal().minute)}',
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
-              ),
-            ],
-            field(delay, 'Aviso de retraso tras (minutos)', number: true),
-            const Text(
-              'El aviso no cambia la indicación ni avisa por sí solo a otro integrante del equipo.',
+                const SizedBox(height: 12),
+                field(delay, 'Aviso de retraso tras (minutos)', number: true),
+                const Text(
+                  'El aviso no cambia la indicación ni avisa por sí solo a otro integrante del equipo.',
+                ),
+              ],
             ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
