@@ -81,6 +81,7 @@ import '../modules/identity/presentation/identity_panel.dart';
 import '../modules/identity/presentation/active_professional.dart';
 import '../modules/dashboard/presentation/alert_preferences_panel.dart';
 import 'widgets/workspace_panel.dart';
+import 'widgets/neu_controls.dart';
 import '../modules/dashboard/presentation/dashboard_screen.dart';
 import '../modules/dashboard/presentation/dashboard_preferences_screen.dart';
 import '../modules/dashboard/presentation/dashboard_view_model.dart';
@@ -661,9 +662,7 @@ class VetDosisApp extends StatelessWidget {
           : null,
       checkboxTheme: neumorphic
           ? CheckboxThemeData(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(5),
-              ),
+              shape: NeuCheckShape(primary, dark),
               side: WidgetStateBorderSide.resolveWith((states) {
                 if (states.contains(WidgetState.disabled) ||
                     states.contains(WidgetState.error)) {
@@ -672,6 +671,17 @@ class VetDosisApp extends StatelessWidget {
                 return states.contains(WidgetState.selected)
                     ? BorderSide.none
                     : BorderSide(color: scheme.outline, width: 1.5);
+              }),
+            )
+          : null,
+      radioTheme: neumorphic
+          ? RadioThemeData(
+              innerRadius: const WidgetStatePropertyAll(5.5),
+              backgroundColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.disabled)) return null;
+                return states.contains(WidgetState.selected)
+                    ? primary.withValues(alpha: dark ? .24 : .16)
+                    : scheme.onSurface.withValues(alpha: .08);
               }),
             )
           : null,

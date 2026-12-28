@@ -1,3 +1,4 @@
+import '../../../core/widgets/neu_controls.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -428,7 +429,7 @@ class AssistantPreferences extends StatelessWidget {
             ),
           ),
           if (host.integrated) ...[
-            SwitchListTile(
+            NeuSwitchTile(
               title: const Text('Mostrar burbuja interna'),
               subtitle: const Text(
                 'Arrástrala para moverla o mantenla pulsada para ocultarla.',
@@ -436,7 +437,7 @@ class AssistantPreferences extends StatelessWidget {
               value: host.visible,
               onChanged: (v) => host.update(() => host.visible = v),
             ),
-            SwitchListTile(
+            NeuSwitchTile(
               title: const Text('Colocar a la izquierda'),
               value: host.position.dx < .5,
               onChanged: (v) => host.update(
@@ -444,7 +445,7 @@ class AssistantPreferences extends StatelessWidget {
               ),
             ),
             if (host.android) ...[
-              SwitchListTile(
+              NeuSwitchTile(
                 title: const Text('Acceso desde notificaciones'),
                 value: host.notification,
                 onChanged: (v) => host.update(
@@ -452,7 +453,7 @@ class AssistantPreferences extends StatelessWidget {
                   request: v ? 'notification' : null,
                 ),
               ),
-              SwitchListTile(
+              NeuSwitchTile(
                 title: const Text('Burbuja sobre otras apps'),
                 subtitle: const Text(
                   'Solo un acceso a VetDosis. Android exige permiso de superposición y muestra una notificación de servicio.',
