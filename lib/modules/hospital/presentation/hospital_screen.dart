@@ -658,13 +658,23 @@ class _HospitalScreenState extends State<HospitalScreen> {
     HospitalTask task, {
     bool compact = false,
   }) {
-    final urgency = task.urgency(model.now());
+    final now = model.now();
+    final urgency = task.urgency(now);
     final actionable =
-        task.state == HospitalTaskState.pending &&
-        !model.now().isBefore(task.dueAt);
+        task.state == HospitalTaskState.pending && !now.isBefore(task.dueAt);
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final (icon, tone) = switch (urgency) {
+      TaskUrgency.done => (Icons.check_circle_outline, dark ? const Color(0xff64e4cc) : const Color(0xff00695c)),
+      TaskUrgency.scheduled => (Icons.schedule, dark ? const Color(0xff92caff) : const Color(0xff235d96)),
+      TaskUrgency.snoozed => (Icons.snooze, dark ? const Color(0xffcfadff) : const Color(0xff65409c)),
+      TaskUrgency.due => (Icons.hourglass_top, dark ? const Color(0xffffca76) : const Color(0xff884c00)),
+      TaskUrgency.escalated => (Icons.warning_amber_rounded, theme.colorScheme.error),
+      TaskUrgency.cancelled => (Icons.block, theme.colorScheme.onSurfaceVariant),
+    };
     final status = switch (urgency) {
       TaskUrgency.done =>
-        task.kind == 'medicacion' ? 'Administrado ✓' : 'Realizado ✓',
+        task.kind == 'medicacion' ? 'Administrado' : 'Realizado',
       TaskUrgency.cancelled =>
         task.resolutionKind == 'not_given'
             ? 'No se aplicó'
@@ -676,39 +686,60 @@ class _HospitalScreenState extends State<HospitalScreen> {
       TaskUrgency.escalated => 'Retraso · revisión prioritaria',
       TaskUrgency.due => 'Pendiente: horario cumplido',
     };
-    return Card(
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: VetCard(
         padding: EdgeInsets.all(compact ? 10 : 16),
+        radius: compact ? 16 : 22,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
           children: [
-            Text(
-              '${task.dueAt.toLocal().toString().substring(11, 16)} · ${task.label}',
-              style: Theme.of(context).textTheme.titleSmall,
+            Row(
+              children: [
+                AccentGlow(
+                  color: tone,
+                  radius: 12,
+                  emphasis: .45,
+                  child: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: tone.withValues(alpha: dark ? .15 : .09),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: tone, size: 20),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 3,
+                    children: [
+                      Text(
+                        '${task.dueAt.toLocal().toString().substring(11, 16)} · ${task.label}',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      Text(status, style: theme.textTheme.labelLarge?.copyWith(
+                        color: tone, fontWeight: FontWeight.bold,
+                      )),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            Text(task.instructions),
-            Text(
-              status,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color:
-                    urgency == TaskUrgency.escalated ||
-                        urgency == TaskUrgency.due
-                    ? Theme.of(context).colorScheme.error
-                    : null,
-              ),
-            ),
-            if (task.snoozedUntil?.isAfter(model.now()) ?? false)
+            if (task.instructions.isNotEmpty) Text(task.instructions),
+            if (actionable && (task.snoozedUntil?.isAfter(now) ?? false))
               Text(
-                'Aviso pospuesto hasta ${task.snoozedUntil!.toLocal().toString().substring(11, 16)} · no registrado como administrado',
+                'Aviso pospuesto hasta ${VetFormat.dateTimeFromIso(task.snoozedUntil)} · ${task.kind == 'medicacion' ? 'no registrado como administrado' : 'sin realizar'}',
               ),
             if (task.resolutionKind != null)
               Text(
-                'Registró: ${task.cancelledBy == widget.member.userId ? 'Tú' : task.cancelledBy} · ${task.cancelledAt?.toLocal()}\nMotivo: ${task.cancelReason}',
+                'Registró: ${task.cancelledBy == widget.member.userId ? 'Tú' : task.cancelledBy} · ${task.cancelledAt == null ? 'Sin hora registrada' : VetFormat.dateTimeFromIso(task.cancelledAt)}\nMotivo: ${task.cancelReason}',
               ),
             if (task.state == HospitalTaskState.done)
               Text(
-                'Registró la realización: ${task.performedBy}\n${task.medicationRecordId == null ? 'Hora del servidor' : 'Hora observada de aplicación'}: ${task.performedAt?.toLocal()}',
+                'Registró la realización: ${task.performedBy}\n${task.medicationRecordId == null ? 'Hora del servidor' : 'Hora observada de aplicación'}: ${task.performedAt == null ? 'Sin hora registrada' : VetFormat.dateTimeFromIso(task.performedAt)}',
               ),
             if (model.snapshot.careResultsEnabled &&
                 widget.repository is HospitalCareResultRepository &&

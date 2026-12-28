@@ -502,6 +502,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('actor-servidor'), findsOneWidget);
+      expect(find.text('Administrado'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline), findsWidgets);
       expect(find.textContaining('Pendientes del día:'), findsNothing);
       expect(find.text('Ingresar paciente'), findsNothing);
       expect(tester.takeException(), isNull);
