@@ -1,3 +1,4 @@
+import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import '../domain/booking_calendar.dart';
 import 'dart:math' as math;
@@ -128,7 +129,7 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
         ? null
         : widget.availability[DateUtils.dateOnly(selected)];
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    return Padding(
+    final calendar = Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -387,6 +388,16 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
             ),
           ),
         ],
+      ),
+    );
+    if (!neu) return calendar;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: GlassSurface(
+        floating: true,
+        padding: EdgeInsets.zero,
+        radius: 24,
+        child: calendar,
       ),
     );
   }

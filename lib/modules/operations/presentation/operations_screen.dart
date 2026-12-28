@@ -1,3 +1,4 @@
+import '../../../core/widgets/neu_depth_action.dart';
 import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/species_icons.dart';
@@ -1076,9 +1077,9 @@ class _OperationsScreenState extends State<OperationsScreen>
               child: const Text('Mostrar todas las citas'),
             ),
           ],
-          const SizedBox(height: 10),
+          if (!calendarOpen) const SizedBox(height: 8),
           if (proposal == null)
-            FilledButton.icon(
+            NeuDepthAction(
               label: const Text('Agendar cita'),
               icon: const Icon(VetIcons.add),
               onPressed:
@@ -1088,7 +1089,6 @@ class _OperationsScreenState extends State<OperationsScreen>
                   ? null
                   : newAppointment,
             ),
-          const SizedBox(height: 8),
           if (patientFilter.isNotEmpty || calendarDay != null)
             Wrap(
               spacing: 8,
@@ -1134,7 +1134,6 @@ class _OperationsScreenState extends State<OperationsScreen>
               }),
             ),
           ],
-          const SizedBox(height: 6),
           if (careEnabled) ...[
             glowChip(
               FilterChip(
@@ -1216,12 +1215,12 @@ class _OperationsScreenState extends State<OperationsScreen>
                             if (species.trim().isNotEmpty)
                               Tooltip(
                                 message: species,
-                                child: Icon(
-                                  indicatedSpeciesIcons([
-                                        species,
-                                      ]).firstOrNull?.$2 ??
+                                child: VetIconBox(
+                                  icon: indicatedSpeciesIcons([species]).firstOrNull?.$2 ??
                                       VetIcons.paw,
-                                  size: 18,
+                                  accent: VetColors.brandAqua,
+                                  size: 30,
+                                  softGlyphGlow: true,
                                 ),
                               ),
                           Text(appointmentKindLabel(a['kind'])),

@@ -1,3 +1,5 @@
+import '../../../core/widgets/neu_depth_action.dart';
+import '../../../core/widgets/species_icons.dart';
 import '../../../core/widgets/interface_motion.dart';
 import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/action_pastels.dart';
@@ -34,6 +36,13 @@ import 'weight_chart.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
+
+IconData _activityIcon(PatientActivityKind kind) => switch (kind) {
+  PatientActivityKind.hospitalized => VetIcons.hospital,
+  PatientActivityKind.consultation => VetIcons.stethoscope,
+  PatientActivityKind.service => VetIcons.paw,
+  PatientActivityKind.ready => VetIcons.checkCircle,
+};
 
 class PatientsScreen extends StatefulWidget {
   const PatientsScreen({
@@ -337,13 +346,13 @@ class _PatientsScreenState extends State<PatientsScreen>
               runSpacing: 8,
               children: [
                 if (model.access.createPatient)
-                  FilledButton.icon(
+                  NeuDepthAction(
                     onPressed: model.busy ? null : create,
                     icon: const Icon(VetIcons.paw),
                     label: const Text('Nuevo paciente'),
                   ),
-                OutlinedButton.icon(
-                  style: ActionPastel.sky.inTheme(context),
+                NeuDepthAction(
+                  secondary: true,
                   onPressed: model.busy
                       ? null
                       : () async {
@@ -409,6 +418,9 @@ class _PatientsScreenState extends State<PatientsScreen>
                       if (snapshot.allowed(kind))
                         glowChip(
                           ChoiceChip(
+                            avatar: selectedActivity == kind ? null : Icon(
+                              _activityIcon(kind), size: 16,
+                            ),
                             label: Text(
                               '${kind.label} (${snapshot.count(kind, model.patients.map((p) => p.id).toSet())})',
                             ),
@@ -452,6 +464,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                 children: [
                   glowChip(
                     ChoiceChip(
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 3),
                       label: const Text('Todas las especies'),
                       selected: selectedSpecies == null,
                       onSelected: (_) => setState(() => species = null),
@@ -460,6 +473,11 @@ class _PatientsScreenState extends State<PatientsScreen>
                   for (final key in speciesKeys)
                     glowChip(
                       ChoiceChip(
+                        labelPadding: const EdgeInsets.symmetric(horizontal: 3),
+                        avatar: selectedSpecies == key ? null : Icon(
+                          indicatedSpeciesIcons([speciesNames[key]!]).firstOrNull?.$2 ?? VetIcons.paw,
+                          size: 16,
+                        ),
                         label: Text(speciesNames[key]!),
                         selected: selectedSpecies == key,
                         onSelected: (_) => setState(() => species = key),
@@ -525,6 +543,13 @@ class _PatientsScreenState extends State<PatientsScreen>
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(16),
+                            border: BorderDirectional(
+                              start: BorderSide(
+                                width: 3,
+                                color: item.kind == PatientActivityKind.hospitalized
+                                    ? colors.tertiary : colors.primary,
+                              ),
+                            ),
                             color:
                                 (item.kind == PatientActivityKind.hospitalized
                                         ? colors.tertiary
@@ -540,7 +565,15 @@ class _PatientsScreenState extends State<PatientsScreen>
                                 .textTheme
                                 .labelLarge
                                 ?.copyWith(fontWeight: FontWeight.bold),
-                            title: Text('${item.kind.label} · ${item.detail}'),
+                            title: Row(
+                              children: [
+                                Icon(_activityIcon(item.kind), size: 18,
+                                  color: item.kind == PatientActivityKind.hospitalized
+                                      ? colors.tertiary : colors.primary),
+                                const SizedBox(width: 6),
+                                Expanded(child: Text('${item.kind.label} · ${item.detail}')),
+                              ],
+                            ),
                             subtitle: Text(
                               '${item.kind == PatientActivityKind.hospitalized ? 'Ingreso' : 'Cita'}: ${item.localTime} · ${VetFormat.timezone(snapshot.timezone)}${item.responsible.isEmpty ? '' : ' · Responsable: ${item.responsible}'}',
                             ),
