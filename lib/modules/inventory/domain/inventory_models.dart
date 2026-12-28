@@ -63,10 +63,26 @@ LotExpiry lotExpiry(Map<String, dynamic> lot) {
   return LotExpiry.current;
 }
 
+/// Expiry filters select products with remaining stock, keeping all lots visible.
+bool matchesLotFilter(Map<String, dynamic> lot, String filter) {
+  final status = lotExpiry(lot);
+  final matches = switch (filter) {
+    'expired' => status == LotExpiry.expired,
+    'missing' => status == LotExpiry.missing,
+    '30' => status == LotExpiry.within30,
+    '60' => status == LotExpiry.within30 || status == LotExpiry.within60,
+    _ => false,
+  };
+  return matches && Quantity.parse(lot['cantidad']).positive;
+}
+
 String expiryLabel(Map<String, dynamic> lot) => switch (lotExpiry(lot)) {
   LotExpiry.missing => 'Sin caducidad capturada',
   LotExpiry.expired => 'CADUCADO / bloqueo',
-  LotExpiry.within30 => "Caduca en ${lot['days']} días · alerta 30 días",
+  LotExpiry.within30 =>
+    lot['days'] == 1
+        ? 'Caduca en 1 día · alerta 30 días'
+        : "Caduca en ${lot['days']} días · alerta 30 días",
   LotExpiry.within60 => "Caduca en ${lot['days']} días · alerta 60 días",
   LotExpiry.current => "Vigente · ${lot['caducidad']}",
 };

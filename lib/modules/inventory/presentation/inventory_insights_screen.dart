@@ -1,3 +1,4 @@
+import '../../../vet_ui/vet_components.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../ai/domain/ai_repository.dart';
@@ -102,7 +103,11 @@ class _InventoryInsightsScreenState extends State<InventoryInsightsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Existencias, caducidades y ventas'),
+      title: Text(
+        'Existencias, caducidades y ventas',
+        maxLines: 2,
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
       actions: [
         IconButton(
           onPressed: busy ? null : load,
@@ -127,92 +132,140 @@ class _InventoryInsightsScreenState extends State<InventoryInsightsScreen> {
               icon: const Icon(VetIcons.sparkles),
               label: const Text('Proponer compras u ofertas con IA'),
             ),
-          const Text(
-            'Las sugerencias se revisan antes de registrar un pedido, cambiar un precio o crear una promoción.',
-          ),
-          ExpansionTile(
-            initiallyExpanded: true,
-            title: const Text('Existencias bajas y reposición'),
-            children: [
-              if (!rows(
-                'products',
-              ).any((p) => p['low_stock'] == true || p['reorder'] == true))
-                const ListTile(
-                  title: Text('Sin productos bajo los umbrales registrados.'),
-                ),
-              for (final p in rows(
-                'products',
-              ).where((p) => p['low_stock'] == true || p['reorder'] == true))
-                ListTile(
-                  title: Text('${p['name']}'),
-                  subtitle: Text(
-                    'Disponible: ${p['available']} ${p['unit']} · Mínimo: ${p['minimum']} · Reorden: ${p['reorder_point']}',
-                  ),
-                ),
-            ],
-          ),
-          ExpansionTile(
-            title: const Text('Lotes próximos a caducar (90 días)'),
-            children: [
-              if (!rows('lots').any((l) => l['expired'] != true))
-                const ListTile(
-                  title: Text(
-                    'Sin lotes próximos a caducar en este intervalo.',
-                  ),
-                ),
-              for (final l in rows('lots').where((l) => l['expired'] != true))
-                ListTile(
-                  title: Text('${l['name']} · lote ${l['lot']}'),
-                  subtitle: Text(
-                    'Caduca ${l['expiry']} · ${l['days']} días · ${l['quantity']} ${l['unit']}',
-                  ),
-                ),
-            ],
-          ),
-          ExpansionTile(
-            title: const Text('Lotes vencidos — fuera del stock disponible'),
-            children: [
-              for (final l in rows('lots').where((l) => l['expired'] == true))
-                ListTile(
-                  title: Text('${l['name']} · lote ${l['lot']}'),
-                  subtitle: Text(
-                    'Caducidad: ${l['expiry']} · ${l['quantity']} ${l['unit']}',
-                  ),
-                ),
-            ],
-          ),
-          ExpansionTile(
-            title: const Text('Patrones de venta: comparación de 30 días'),
-            children: [
-              if (data!['sales_allowed'] != true)
-                const ListTile(
-                  title: Text('Se requiere sales.read para consultar ventas.'),
-                )
-              else ...[
-                ListTile(
-                  title: Text(
-                    'Actual: ${data!['current_from']} a ${data!['current_to']}',
-                  ),
-                  subtitle: Text(
-                    'Anterior: ${data!['previous_from']} a ${data!['previous_to']}\nVentas netas por fecha de movimiento; incluyen devoluciones.',
-                  ),
-                ),
-                if (rows('sales').isEmpty)
+          if (widget.ai != null)
+            const Text(
+              'Las sugerencias se revisan antes de registrar un pedido, cambiar un precio o crear una promoción.',
+            ),
+          const SizedBox(height: 12),
+          VetCard(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: ExpansionTile(
+              shape: const Border(),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+              initiallyExpanded: true,
+              leading: Icon(
+                Icons.inventory_2_outlined,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: const Text('Existencias bajas y reposición'),
+              children: [
+                if (!rows(
+                  'products',
+                ).any((p) => p['low_stock'] == true || p['reorder'] == true))
                   const ListTile(
-                    title: Text(
-                      'Sin movimientos de productos en estos dos periodos.',
-                    ),
+                    title: Text('Sin productos bajo los umbrales registrados.'),
                   ),
-                for (final s in rows('sales'))
+                for (final p in rows(
+                  'products',
+                ).where((p) => p['low_stock'] == true || p['reorder'] == true))
                   ListTile(
-                    title: Text('${s['name']}'),
+                    title: Text('${p['name']}'),
                     subtitle: Text(
-                      'Cantidad neta (${s['unit']}): ${s['current_quantity']} / anterior ${s['previous_quantity']}\nImporte neto: ${s['current_amount']} / anterior ${s['previous_amount']}',
+                      'Disponible: ${p['available']} ${p['unit']} · Mínimo: ${p['minimum']} · Reorden: ${p['reorder_point']}',
                     ),
                   ),
               ],
-            ],
+            ),
           ),
+          const SizedBox(height: 12),
+          VetCard(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: ExpansionTile(
+              shape: const Border(),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+              leading: Icon(
+                Icons.event_outlined,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: const Text('Lotes próximos a caducar (90 días)'),
+              children: [
+                if (!rows('lots').any((l) => l['expired'] != true))
+                  const ListTile(
+                    title: Text(
+                      'Sin lotes próximos a caducar en este intervalo.',
+                    ),
+                  ),
+                for (final l in rows('lots').where((l) => l['expired'] != true))
+                  ListTile(
+                    title: Text('${l['name']} · lote ${l['lot']}'),
+                    subtitle: Text(
+                      'Caduca ${l['expiry']} · ${l['days']} días · ${l['quantity']} ${l['unit']}',
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          VetCard(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: ExpansionTile(
+              shape: const Border(),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+              leading: Icon(
+                Icons.block,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              title: const Text('Lotes vencidos — fuera del stock disponible'),
+              children: [
+                if (!rows('lots').any((l) => l['expired'] == true))
+                  const ListTile(
+                    title: Text('Sin lotes vencidos en esta consulta.'),
+                  ),
+                for (final l in rows('lots').where((l) => l['expired'] == true))
+                  ListTile(
+                    title: Text('${l['name']} · lote ${l['lot']}'),
+                    subtitle: Text(
+                      'Caducidad: ${l['expiry']} · ${l['quantity']} ${l['unit']}',
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          VetCard(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: ExpansionTile(
+              shape: const Border(),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+              leading: Icon(
+                Icons.bar_chart,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: const Text('Patrones de venta: comparación de 30 días'),
+              children: [
+                if (data!['sales_allowed'] != true)
+                  const ListTile(
+                    title: Text(
+                      'Se requiere sales.read para consultar ventas.',
+                    ),
+                  )
+                else ...[
+                  ListTile(
+                    title: Text(
+                      'Actual: ${data!['current_from']} a ${data!['current_to']}',
+                    ),
+                    subtitle: Text(
+                      'Anterior: ${data!['previous_from']} a ${data!['previous_to']}\nVentas netas por fecha de movimiento; incluyen devoluciones.',
+                    ),
+                  ),
+                  if (rows('sales').isEmpty)
+                    const ListTile(
+                      title: Text(
+                        'Sin movimientos de productos en estos dos periodos.',
+                      ),
+                    ),
+                  for (final s in rows('sales'))
+                    ListTile(
+                      title: Text('${s['name']}'),
+                      subtitle: Text(
+                        'Cantidad neta (${s['unit']}): ${s['current_quantity']} / anterior ${s['previous_quantity']}\nImporte neto: ${s['current_amount']} / anterior ${s['previous_amount']}',
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
         ],
       ],
     ),

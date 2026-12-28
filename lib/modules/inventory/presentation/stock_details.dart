@@ -16,27 +16,71 @@ class StockSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          "${p['nombre']} · ${p['presentacion']}",
-          style: theme.textTheme.titleMedium,
+        Row(
+          children: [
+            _StockIcon(
+              icon: p['m8_kind'] == 'farmaco'
+                  ? Icons.medication_outlined
+                  : Icons.inventory_2_outlined,
+              accent: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "${p['nombre']}",
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    [
+                      if (p['m8_kind'] == 'farmaco') 'Fármaco',
+                      p['presentacion'],
+                    ].join(' · '),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         GlassSurface(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('Disponible', style: theme.textTheme.labelLarge),
               Text(
-                "${p['available_stock'] ?? p['stock']} $unit",
+                p['available_stock'] == null
+                    ? 'Sin dato'
+                    : "${p['available_stock']} $unit",
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 4),
-              Text("Total: ${p['stock']} $unit"),
               Text(
-                "Mínimo: ${p['stock_minimo']} · Reorden: ${p['reorder_point']}",
-                style: theme.textTheme.bodySmall,
+                p['stock'] == null
+                    ? 'Total: sin dato'
+                    : "Total: ${p['stock']} $unit",
+              ),
+              const Divider(height: 18),
+              Wrap(
+                spacing: 18,
+                runSpacing: 6,
+                children: [
+                  Text(
+                    "Mínimo: ${p['stock_minimo'] ?? '—'}",
+                    style: theme.textTheme.labelMedium,
+                  ),
+                  Text(
+                    "Reorden: ${p['reorder_point'] ?? '—'}",
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ],
               ),
             ],
           ),
@@ -84,25 +128,23 @@ class StockLot extends StatelessWidget {
       ),
       LotExpiry.missing => (Icons.event_busy_outlined, colors.onSurfaceVariant),
       LotExpiry.current => (
-        Icons.calendar_today_outlined,
-        colors.onSurfaceVariant,
+        Icons.event_available_outlined,
+        lot['days'] is int ? colors.primary : colors.onSurfaceVariant,
       ),
     };
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: .08),
+        color: accent.withValues(alpha: dark ? .08 : .045),
+        border: Border(
+          left: BorderSide(color: accent.withValues(alpha: .7), width: 3),
+        ),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
-          AccentGlow(
-            color: accent,
-            enabled:
-                status == LotExpiry.expired || status == LotExpiry.within30,
-            child: Icon(icon, size: 20, color: accent),
-          ),
+          _StockIcon(icon: icon, accent: accent),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -114,7 +156,9 @@ class StockLot extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  expiryLabel(lot),
+                  status == LotExpiry.current && lot['days'] is! int
+                      ? 'Caducidad: ${lot['caducidad']}'
+                      : expiryLabel(lot),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: accent,
                     fontWeight: FontWeight.w600,
@@ -138,4 +182,24 @@ class StockLot extends StatelessWidget {
       ),
     );
   }
+}
+
+class _StockIcon extends StatelessWidget {
+  const _StockIcon({required this.icon, required this.accent});
+  final IconData icon;
+  final Color accent;
+  @override
+  Widget build(BuildContext context) => AccentGlow(
+    color: accent,
+    radius: 12,
+    emphasis: .45,
+    child: Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, size: 20, color: accent),
+    ),
+  );
 }

@@ -14,10 +14,14 @@ class RxField {
   const RxField(
     this.key,
     this.label, {
+    this.panel,
+    this.hint,
     this.type = 'text',
     this.options = const {},
     this.required = false,
   });
+  final (String, IconData)? panel;
+  final String? hint;
   final String key, label, type;
   final Map<String, String> options;
   final bool required;
@@ -231,14 +235,16 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
                 ? 'Tarea hospitalaria'
                 : '${f.label}${f.required ? ' *' : ''}',
             helperMaxLines: 10,
-            helperText: medicationEntry
-                ? switch (f.key) {
-                    'task' => 'Al guardar se confirma la tarea vinculada.',
-                    'vial' || 'product' when (data[f.key] ?? '') != '' =>
-                      f.options[data[f.key]],
-                    _ => null,
-                  }
-                : null,
+            helperText:
+                f.hint ??
+                (medicationEntry
+                    ? switch (f.key) {
+                        'task' => 'Al guardar se confirma la tarea vinculada.',
+                        'vial' || 'product' when (data[f.key] ?? '') != '' =>
+                          f.options[data[f.key]],
+                        _ => null,
+                      }
+                    : null),
           ),
           items: [
             for (final e in f.options.entries)
@@ -365,17 +371,23 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
         maxLines: f.type == 'text' ? null : 1,
         maxLength: f.key.contains('reason') ? 1000 : 4000,
         decoration: InputDecoration(
+          counterText:
+              widget.fields.firstOrNull?.panel != null && f.key != 'notes'
+              ? ''
+              : null,
           labelText: medicationEntry && f.key == 'observed'
               ? 'Fecha y hora (UTC) *'
               : '${f.label}${f.required ? ' *' : ''}',
-          helperMaxLines: medicationEntry ? 3 : null,
-          helperText: f.type == 'instant'
-              ? (medicationEntry && f.key == 'observed'
-                    ? 'Hora observada de aplicación en UTC.\nAAAA-MM-DDTHH:MM:SSZ'
-                    : 'AAAA-MM-DDTHH:MM:SSZ (UTC)')
-              : f.type == 'quantity'
-              ? 'Cantidad real exacta; no una dosis sugerida'
-              : null,
+          helperMaxLines: medicationEntry || f.hint != null ? 4 : null,
+          helperText:
+              f.hint ??
+              (f.type == 'instant'
+                  ? (medicationEntry && f.key == 'observed'
+                        ? 'Hora observada de aplicación en UTC.\nAAAA-MM-DDTHH:MM:SSZ'
+                        : 'AAAA-MM-DDTHH:MM:SSZ (UTC)')
+                  : f.type == 'quantity'
+                  ? 'Cantidad real exacta; no una dosis sugerida'
+                  : null),
         ),
         onChanged: (v) => setState(() => data[f.key] = v),
       ),
@@ -486,7 +498,9 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
       .toSet()
       .containsAll({'product', 'quantity', 'route', 'observed', 'vial', 'lot'});
 
-  Iterable<Widget> medicationPanels() sync* {
+  bool get grouped =>
+      medicationEntry || widget.fields.firstOrNull?.panel != null;
+  Iterable<Widget> entryPanels() sync* {
     const sections = {
       'product': ('Producto y cantidad', Icons.medication_outlined),
       'procedure': ('Aplicación', Icons.assignment_ind_outlined),
@@ -494,10 +508,10 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
       'prescription': ('Receta y tarea', Icons.link),
       'reason': ('Corrección', Icons.edit_note),
     };
-    var heading = sections['product']!;
+    var heading = widget.fields.first.panel ?? sections['product']!;
     var controls = <Widget>[];
     for (final f in widget.fields) {
-      final next = sections[f.key];
+      final next = f.panel ?? (medicationEntry ? sections[f.key] : null);
       if (next != null) {
         if (controls.isNotEmpty) {
           yield ClinicalPanel(heading.$1, heading.$2, children: controls);
@@ -522,10 +536,8 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
       appBar: AppBar(
         title: Text(
           widget.title,
-          maxLines: medicationEntry ? 2 : null,
-          style: medicationEntry
-              ? Theme.of(context).textTheme.titleMedium
-              : null,
+          maxLines: grouped ? 2 : null,
+          style: grouped ? Theme.of(context).textTheme.titleMedium : null,
         ),
         leading: BackButton(onPressed: busy ? null : leave),
       ),
@@ -533,8 +545,8 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           if (widget.reviewText != null) SelectableText(widget.reviewText!),
-          if (medicationEntry)
-            ...medicationPanels()
+          if (grouped)
+            ...entryPanels()
           else
             for (final f in widget.fields) field(f),
           if (error != null)

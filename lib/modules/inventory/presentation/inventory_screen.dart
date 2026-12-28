@@ -25,7 +25,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../auth/domain/clinic_membership.dart';
-import '../../doses/domain/quantity.dart';
 import '../../prescribing/presentation/rx_entry_screen.dart';
 import '../domain/inventory_models.dart';
 import '../domain/inventory_repository.dart';
@@ -58,6 +57,7 @@ class InventoryScreen extends StatefulWidget {
 class _InventoryScreenState extends State<InventoryScreen> {
   late InventoryViewModel model;
   final searchController = TextEditingController();
+  bool medicinesOnly = false;
   String section = 'stock', filter = 'todos', search = '';
   @override
   void initState() {
@@ -80,6 +80,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
       section = widget.initialSection;
       search = widget.initialSearch;
       filter = 'todos';
+      medicinesOnly = false;
       searchController.text = search;
       model.load();
     }
@@ -141,11 +142,17 @@ class _InventoryScreenState extends State<InventoryScreen> {
   Future<void> product([Map<String, dynamic>? p]) => entry(
     p == null ? 'Nuevo producto' : 'Editar producto',
     [
-      const RxField('name', 'Nombre', required: true),
+      const RxField(
+        'name',
+        'Nombre',
+        panel: ('Producto', Icons.inventory_2_outlined),
+        required: true,
+      ),
       const RxField('presentation', 'Presentación', required: true),
       const RxField(
         'kind',
-        'Tipo (no es clasificación regulatoria)',
+        'Tipo',
+        hint: 'No es una clasificación regulatoria.',
         type: 'select',
         options: {
           'producto': 'Producto no farmacológico',
@@ -170,19 +177,30 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ),
       RxField(
         'medication_version_id',
-        'Presentación comercial del catálogo verificado',
+        'Presentación comercial',
+        hint: 'Catálogo verificado',
         type: 'select',
         options: catalog,
       ),
-      const RxField('price', 'Precio final unitario MXN', required: true),
+      const RxField(
+        'price',
+        'Precio final unitario MXN',
+        panel: ('Precios y reposición', Icons.sell_outlined),
+        required: true,
+      ),
       const RxField(
         'cost',
-        'Costo de referencia MXN (el lote conserva su costo)',
+        'Costo de referencia MXN',
+        hint: 'Cada lote conserva su costo.',
         required: true,
       ),
       const RxField('minimum', 'Stock mínimo', required: true),
       const RxField('reorder', 'Punto de reorden', required: true),
-      const RxField('barcode', 'Código de barras'),
+      const RxField(
+        'barcode',
+        'Código de barras',
+        panel: ('Identificación y proveedor', Icons.qr_code),
+      ),
       const RxField('supplier', 'Proveedor'),
       const RxField('notes', 'Notas'),
       if (p != null)
@@ -222,16 +240,30 @@ class _InventoryScreenState extends State<InventoryScreen> {
           },
   );
   Future<void> receive(Map<String, dynamic> p) => entry(
-    'Entrada: ${p['nombre']}',
+    'Entrada de lote',
     [
-      const RxField('lot', 'Lote', required: true),
-      const RxField(
-        'expiry',
-        'Caducidad AAAA-MM-DD (obligatoria para fármacos)',
+      RxField(
+        'lot',
+        'Lote',
+        panel: (
+          '${p['nombre']} · ${p['presentacion']}',
+          p['m8_kind'] == 'farmaco'
+              ? Icons.medication_outlined
+              : Icons.inventory_2_outlined,
+        ),
+        required: true,
       ),
-      const RxField(
+      RxField(
+        'expiry',
+        'Caducidad',
+        required: p['m8_kind'] == 'farmaco',
+        hint: 'AAAA-MM-DD · Obligatoria para fármacos.',
+      ),
+      RxField(
         'quantity',
         'Cantidad de stock',
+        hint: 'Unidad de inventario · ${p['stock_unit']}',
+        panel: ('Cantidad y costo', Icons.add_box_outlined),
         type: 'quantity',
         required: true,
       ),
@@ -336,6 +368,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
         search = code;
         searchController.text = code;
         filter = 'todos';
+        medicinesOnly = false;
       });
     }
   }
@@ -730,7 +763,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
     },
     initial: {
       'message':
-          'Hola. Solicito cotización y disponibilidad de los siguientes productos:\n${model.products.where((p) => p['m8_enabled'] == true && p['active'] == true && p['reorder'] == true).map((p) => '- ${p['nombre']} (${p['presentacion']}), stock disponible ${p['available_stock'] ?? p['stock']}; cantidad a pedir: [por revisar]').join('\n')}\nFavor de confirmar lotes, caducidad, precio y entrega. Gracias.',
+          'Hola. Solicito cotización y disponibilidad de los siguientes productos:\n${model.products.where((p) => p['m8_enabled'] == true && p['active'] == true && p['reorder'] == true).map((p) => '- ${p['nombre']} (${p['presentacion']}), stock disponible ${p['available_stock'] ?? 'sin dato'}; cantidad a pedir: [por revisar]').join('\n')}\nFavor de confirmar lotes, caducidad, precio y entrega. Gracias.',
     },
   );
   Future<void> approve(Map<String, dynamic> d) => entry(
@@ -931,10 +964,28 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ),
     ],
   );
+  bool matchesProduct(Map<String, dynamic> product) {
+    if (medicinesOnly && product['m8_kind'] != 'farmaco') return false;
+    final text =
+        "${product['nombre']} ${product['presentacion']} ${product['codigo_barras'] ?? ''}"
+            .toLowerCase();
+    if (!text.contains(search.trim().toLowerCase())) return false;
+    if (filter == 'low') {
+      return product['low_stock'] == true || product['reorder'] == true;
+    }
+    if (filter == 'todos') return true;
+    return (product['lots'] as List).cast<Map>().any(
+      (row) => matchesLotFilter(Map<String, dynamic>.from(row), filter),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: model,
     builder: (context, _) {
+      final matches = section == 'stock'
+          ? model.products.where(matchesProduct).toList()
+          : const <Map<String, dynamic>>[];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1110,7 +1161,18 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     ),
                 ],
               ),
+              FilterChip(
+                selected: medicinesOnly,
+                avatar: medicinesOnly ? null : const Icon(Icons.medication_outlined, size: 18),
+                label: const Text('Solo fármacos'),
+                onSelected: (value) => setState(() => medicinesOnly = value),
+              ),
+              const SizedBox(height: 12),
               DropdownButtonFormField<String>(
+                key: ValueKey(filter),
+                decoration: const InputDecoration(
+                  labelText: 'Filtrar productos',
+                ),
                 isExpanded: true,
                 initialValue: filter,
                 items: [
@@ -1119,6 +1181,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     'low': 'Stock bajo / reorden',
                     '30': 'Caducidad ≤30 días',
                     '60': 'Caducidad ≤60 días',
+                    'expired': 'Con lotes caducados',
+                    'missing': 'Con lotes sin fecha',
                   }.entries)
                     DropdownMenuItem(
                       value: e.key,
@@ -1133,24 +1197,14 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   if (v != null) setState(() => filter = v);
                 },
               ),
-              for (final p in model.products.where((p) {
-                final text =
-                    '${p['nombre']} ${p['presentacion']} ${p['codigo_barras'] ?? ''}'
-                        .toLowerCase();
-                if (!text.contains(search.trim().toLowerCase())) return false;
-                if (filter == 'low') {
-                  return p['low_stock'] == true || p['reorder'] == true;
-                }
-                if (filter == '30' || filter == '60') {
-                  return (p['lots'] as List).cast<Map>().any(
-                    (l) =>
-                        l['days'] is int &&
-                        (l['days'] as int) <= int.parse(filter) &&
-                        Quantity.parse(l['cantidad']).positive,
-                  );
-                }
-                return true;
-              }))
+              if (model.products.isNotEmpty && matches.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    'Sin coincidencias. Revisa la búsqueda y los filtros.',
+                  ),
+                ),
+              for (final p in matches)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: VetCard(
@@ -1203,6 +1257,13 @@ class _InventoryScreenState extends State<InventoryScreen> {
                             onPressed: () => viewPhoto(p['photo_path']),
                             child: const Text('Ver foto privada'),
                           ),
+                        if ((p['lots'] as List).isNotEmpty) ...[
+                          const Divider(height: 22),
+                          Text(
+                            'Lotes · ${(p['lots'] as List).length}',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                        ],
                         for (final l in (p['lots'] as List).cast<Map>())
                           StockLot(
                             lot: Map<String, dynamic>.from(l),

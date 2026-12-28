@@ -131,6 +131,63 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  test(
+    'Caducidades separan vencidos y lotes sin fecha de las ventanas de 30 y 60 días',
+    () {
+      bool hit(
+        int? days,
+        String filter, {
+        String amount = '1',
+        bool blocked = false,
+      }) => matchesLotFilter({
+        'days': days,
+        'caducidad': days == null ? null : '2026-10-01',
+        'cantidad': amount,
+        'expired': blocked,
+      }, filter);
+      expect(hit(null, 'missing'), isTrue);
+      expect(hit(null, '60'), isFalse);
+      expect(hit(0, '30'), isFalse);
+      expect(hit(-1, '60'), isFalse);
+      expect(hit(0, 'expired'), isTrue);
+      expect(hit(10, '30', blocked: true), isFalse);
+      expect(hit(30, '30'), isTrue);
+      expect(hit(31, '30'), isFalse);
+      expect(hit(31, '60'), isTrue);
+      expect(hit(60, '60'), isTrue);
+      expect(hit(61, '60'), isFalse);
+      expect(hit(25, '30', amount: '0'), isFalse);
+    },
+  );
+  testWidgets(
+    'El saldo total no sustituye al disponible y el filtro de fármacos se puede quitar',
+    (tester) async {
+      final snapshot = data();
+      snapshot['products'].first.remove('available_stock');
+      final repo = Repo()..pending = Completer<dynamic>();
+      repo.pending!.complete(snapshot);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: InventoryScreen(repository: repo, member: member),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sin dato'), findsOneWidget);
+      expect(find.text('Total: 3 unidad'), findsOneWidget);
+      final filter = find.text('Solo fármacos');
+      await tester.ensureVisible(filter);
+      await tester.tap(filter);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sin coincidencias.'), findsOneWidget);
+      await tester.tap(filter);
+      await tester.pumpAndSettle();
+      expect(find.text('Producto ficticio'), findsOneWidget);
+    },
+  );
   testWidgets('Inventory actions scroll horizontally and keep existing permission gates', (tester) async {
     tester.view.physicalSize = const Size(320, 1000);
     tester.view.devicePixelRatio = 1;
