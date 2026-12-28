@@ -297,6 +297,14 @@ class _PatientsScreenState extends State<PatientsScreen>
       final colors = Theme.of(context).colorScheme;
       final neu = Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
           !MediaQuery.highContrastOf(context);
+      final softAlert = neu && colors.brightness == Brightness.dark;
+      final alertInk = softAlert ? colors.error : colors.onErrorContainer;
+      final historyOptions = [
+        if (historyQuery.trim().isNotEmpty) 'Búsqueda activa',
+        if (historyKind != null) historyKind!.label,
+        if (historyOldestFirst) 'Más antiguas primero',
+        if (historyByReason) 'Por motivo',
+      ];
       final selectedActivity =
           snapshot != null &&
               activityFilter != null &&
@@ -663,21 +671,26 @@ class _PatientsScreenState extends State<PatientsScreen>
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: colors.errorContainer,
+                      color: softAlert
+                          ? Color.alphaBlend(colors.error.withValues(alpha: .12), colors.surface)
+                          : colors.errorContainer,
+                      border: softAlert
+                          ? Border.all(color: colors.error.withValues(alpha: .55))
+                          : null,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
                       children: [
                         Icon(
                           Icons.warning_amber_rounded,
-                          color: colors.onErrorContainer,
+                          color: alertInk,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'Alergia registrada: ${allergy.data['substance']} · ${allergy.data['reaction']}',
                             style: TextStyle(
-                              color: colors.onErrorContainer,
+                              color: alertInk,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -728,7 +741,23 @@ class _PatientsScreenState extends State<PatientsScreen>
                     for (final item in tabs)
                       Tab(
                         text: item.title,
-                        icon: Icon(item.icon, size: 20, color: neu && item == tab ? colors.primary : null),
+                        icon: !neu
+                            ? Icon(item.icon, size: 20)
+                            : item == tab
+                            ? VetIconBox(
+                                icon: item.icon,
+                                size: 28,
+                                accent: colors.primary,
+                                softGlyphGlow: true,
+                              )
+                            : Container(
+                                padding: const EdgeInsets.all(5),
+                                decoration: BoxDecoration(
+                                  color: colors.onSurface.withValues(alpha: .06),
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                child: Icon(item.icon, size: 18),
+                              ),
                         iconMargin: const EdgeInsets.only(bottom: 4),
                       ),
                   ],
@@ -966,63 +995,82 @@ class _PatientsScreenState extends State<PatientsScreen>
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 12),
-                      TextField(
-                        key: ValueKey('history-search:${patient.id}'),
-                        controller: historySearch,
-                        decoration: const InputDecoration(
-                          labelText: 'Buscar por motivo de consulta',
-                          prefixIcon: Icon(VetIcons.search),
-                        ),
-                        onChanged: (value) => setState(() => historyQuery = value),
-                      ),
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<EventKind?>(
-                        key: ValueKey(
-                          'history-kind:${patient.id}:${historyKind?.name}',
-                        ),
-                        initialValue: historyKind,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Tipo de entrada',
-                        ),
-                        items: [
-                          const DropdownMenuItem(
-                            value: null,
-                            child: Text('Todas las entradas'),
-                          ),
-                          for (final kind in EventKind.values)
-                            DropdownMenuItem(value: kind, child: Text(kind.label)),
-                        ],
-                        onChanged: (value) => setState(() => historyKind = value),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          glowChip(
-                            FilterChip(
-                              label: const Text('Más antiguas primero'),
-                              selected: historyOldestFirst,
-                              onSelected: (value) =>
-                                  setState(() => historyOldestFirst = value),
+                      VetCard(
+                        padding: EdgeInsets.zero,
+                        child: ExpansionTile(
+                          key: ValueKey('history-filters:${patient.id}'),
+                          maintainState: true,
+                          shape: const Border(),
+                          collapsedShape: const Border(),
+                          leading: Icon(Icons.tune_rounded, color: colors.primary),
+                          title: const Text('Filtros y orden'),
+                          subtitle: historyOptions.isEmpty
+                              ? null
+                              : Text(historyOptions.join(' · ')),
+                          childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
+                          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextField(
+                              key: ValueKey('history-search:${patient.id}'),
+                              controller: historySearch,
+                              decoration: const InputDecoration(
+                                labelText: 'Buscar por motivo de consulta',
+                                prefixIcon: Icon(VetIcons.search),
+                              ),
+                              onChanged: (value) => setState(() => historyQuery = value),
                             ),
-                          ),
-                          glowChip(
-                            FilterChip(
-                              label: const Text('Agrupar por motivo'),
-                              selected: historyByReason,
-                              onSelected: (value) =>
-                                  setState(() => historyByReason = value),
+                            const SizedBox(height: 16),
+                            DropdownButtonFormField<EventKind?>(
+                              key: ValueKey(
+                                'history-kind:${patient.id}:${historyKind?.name}',
+                              ),
+                              initialValue: historyKind,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Tipo de entrada',
+                              ),
+                              items: [
+                                const DropdownMenuItem(
+                                  value: null,
+                                  child: Text('Todas las entradas'),
+                                ),
+                                for (final kind in EventKind.values)
+                                  DropdownMenuItem(value: kind, child: Text(kind.label)),
+                              ],
+                              onChanged: (value) => setState(() => historyKind = value),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Orden por fecha clínica. Fechas preventivas desconocidas: se usa la fecha de registro. El motivo agrupa consultas, sin unir ni modificar documentos.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                glowChip(
+                                  FilterChip(
+                                    label: const Text('Más antiguas primero'),
+                                    selected: historyOldestFirst,
+                                    onSelected: (value) =>
+                                        setState(() => historyOldestFirst = value),
+                                  ),
+                                ),
+                                glowChip(
+                                  FilterChip(
+                                    label: const Text('Agrupar por motivo'),
+                                    selected: historyByReason,
+                                    onSelected: (value) =>
+                                        setState(() => historyByReason = value),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Orden por fecha clínica. Fechas preventivas desconocidas: se usa la fecha de registro. El motivo agrupa consultas, sin unir ni modificar documentos.',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 12),

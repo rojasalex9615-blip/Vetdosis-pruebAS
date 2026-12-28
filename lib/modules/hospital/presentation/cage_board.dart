@@ -1,3 +1,5 @@
+import '../../../core/widgets/workspace_panel.dart';
+import '../../../vet_ui/vet_theme.dart';
 import 'dart:math' as math;
 import '../../../core/widgets/glass_surface.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -50,9 +52,11 @@ class CageBoard extends StatelessWidget {
             GlassSurface(
               child: Row(
                 children: [
-                  Icon(
-                    Icons.grid_view_rounded,
-                    color: Theme.of(context).colorScheme.primary,
+                  const VetIconBox(
+                    icon: Icons.grid_view_rounded,
+                    accent: VetColors.lilac,
+                    size: 38,
+                    softGlyphGlow: true,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -125,11 +129,16 @@ class CageBoard extends StatelessWidget {
         : tasks.isEmpty
         ? colors.tertiary
         : colors.primary;
+    final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
+    final dark = theme.brightness == Brightness.dark;
+    final softAlert = neu && dark;
+    final warningInk = softAlert ? colors.error : colors.onErrorContainer;
     final name = stay.cage.trim().isEmpty
         ? 'Sin asignar'
         : 'Jaula ${stay.cageLabel}';
     Widget line(IconData icon, String text, {bool warning = false, String? label}) {
-      final ink = warning ? colors.onErrorContainer : colors.onSurface;
+      final ink = warning ? warningInk : colors.onSurface;
       return Row(
         children: [
           Icon(icon, size: 18, color: warning ? ink : colors.onSurfaceVariant),
@@ -156,7 +165,18 @@ class CageBoard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: accent.withValues(alpha: .48)),
-            color: alert ? colors.errorContainer.withValues(alpha: .12) : null,
+            gradient: neu
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      accent.withValues(alpha: dark ? .16 : .10),
+                      colors.surface.withValues(alpha: .20),
+                      accent.withValues(alpha: .045),
+                    ],
+                  )
+                : null,
+            color: !neu && alert ? colors.errorContainer.withValues(alpha: .12) : null,
           ),
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -164,18 +184,26 @@ class CageBoard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  VetBareIcon(icon: staySpeciesIcon(stay), accent: accent, size: 32, glow: true),
+                  VetIconBox(
+                    icon: staySpeciesIcon(stay),
+                    accent: accent,
+                    size: 42,
+                    softGlyphGlow: true,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          name,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: colors.onSurfaceVariant,
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            color: accent.withValues(alpha: .12),
                           ),
+                          child: Text(name, style: theme.textTheme.labelLarge),
                         ),
+                        const SizedBox(height: 4),
                         Text(
                           stay.patientName,
                           style: theme.textTheme.titleLarge,
@@ -202,7 +230,9 @@ class CageBoard extends StatelessWidget {
                     return Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: colors.errorContainer,
+                        color: softAlert
+                            ? Color.alphaBlend(colors.error.withValues(alpha: .12), colors.surface)
+                            : colors.errorContainer,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: colors.error.withValues(
@@ -250,7 +280,8 @@ class CageBoard extends StatelessWidget {
               const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
-                  color: colors.surface.withValues(alpha: .36),
+                  color: colors.surface.withValues(alpha: dark ? .78 : .62),
+                  border: Border.all(color: colors.onSurface.withValues(alpha: .10)),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 padding: const EdgeInsets.all(12),

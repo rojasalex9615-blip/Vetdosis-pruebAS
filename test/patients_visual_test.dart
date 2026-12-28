@@ -91,6 +91,31 @@ Future<void> host(
 }
 
 void main() {
+  testWidgets('Collapsed history shows active filters and preserves search', (t) async {
+    await host(t, CatalogPatients());
+    Future<void> tapLabel(String label) async {
+      final target = find.text(label);
+      await t.ensureVisible(target);
+      await t.tap(target);
+      await t.pumpAndSettle();
+    }
+
+    await tapLabel('Lúna DEMO');
+    await tapLabel('Historial');
+    final search = find.byKey(const ValueKey('history-search:dog'));
+    expect(search, findsNothing);
+    await tapLabel('Filtros y orden');
+    await t.enterText(search, 'control');
+    await t.pumpAndSettle();
+    await tapLabel('Filtros y orden');
+    expect(search, findsNothing);
+    expect(find.text('Búsqueda activa'), findsOneWidget);
+    await tapLabel('Filtros y orden');
+    expect(t.widget<TextField>(search).controller!.text, 'control');
+    await t.pumpWidget(const SizedBox());
+  });
+
+
   testWidgets(
     'Search ignores accents and combines with actual species filters',
     (tester) async {

@@ -1,3 +1,4 @@
+import '../../../core/widgets/neu_depth_action.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/action_pastels.dart';
@@ -874,13 +875,13 @@ class _HospitalScreenState extends State<HospitalScreen> {
               final stacked =
                   constraints.maxWidth < 420 ||
                   MediaQuery.textScalerOf(context).scale(16) > 20;
-              final admission = FilledButton.icon(
+              final admission = NeuDepthAction(
                 onPressed: model.busy ? null : admit,
                 icon: const Icon(VetIcons.add),
                 label: const Text('Ingresar paciente'),
               );
-              final refresh = OutlinedButton.icon(
-                style: ActionPastel.sky.inTheme(context),
+              final refresh = NeuDepthAction(
+                secondary: true,
                 onPressed: model.busy ? null : () => model.refresh(),
                 icon: const Icon(VetIcons.refresh),
                 label: const Text('Actualizar hoja'),
@@ -1071,6 +1072,14 @@ class _HospitalScreenState extends State<HospitalScreen> {
               ])
                 glowChip(
                   ChoiceChip(
+                    avatar: view == option.$1 ? null : Icon(
+                      switch (option.$1) {
+                        _HospitalView.board => Icons.grid_view_rounded,
+                        _HospitalView.cards => Icons.badge_outlined,
+                        _HospitalView.hours => Icons.schedule_rounded,
+                      },
+                      size: 16,
+                    ),
                     label: Text(option.$2),
                     selected: view == option.$1,
                     onSelected: (_) => changeView(option.$1),
