@@ -1,3 +1,5 @@
+import '../../../vet_ui/vet_format.dart';
+import 'stay_indicators.dart';
 import '../../../core/widgets/neu_depth_action.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/brand_progress.dart';
@@ -85,6 +87,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
   DateTime day = DateTime.now();
   _HospitalView view = _HospitalView.cards;
   String? boardStay;
+  final _expandedVitals = <(String, String, String, String, DateTime), bool>{};
   final viewStart = GlobalKey();
 
   void changeView(_HospitalView next, {String? stayId}) {
@@ -795,7 +798,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: model,
+    listenable: Listenable.merge([model, widget.sessionChanges]),
     builder: (context, _) {
       final waiting = model.snapshot.tasks
           .where(
@@ -812,6 +815,43 @@ class _HospitalScreenState extends State<HospitalScreen> {
           (pending[task.stayId] ??= []).add(task);
         }
       }
+      final sheet = model.snapshot;
+      final member = widget.member;
+      final clinical = widget.clinical;
+      Widget indicators(HospitalStay stay) {
+        bool current() => mounted && identical(model.snapshot, sheet) &&
+            !model.busy && model.error == null &&
+            member.clinicId == stay.clinicId &&
+            widget.member.userId == member.userId &&
+            widget.member.clinicId == member.clinicId &&
+            widget.member.role == member.role &&
+            widget.clinical == clinical &&
+            (widget.contextIsCurrent?.call(member) ?? true);
+        if (!current()) return const SizedBox.shrink();
+        final allowed = sheet.permissions?['hospital.read'] == true;
+        final canRead = allowed && model.access.clinical &&
+            clinical is ClinicalPermissionRepository;
+        final scope = (member.userId, stay.clinicId, stay.patientId, stay.id, stay.admittedAt);
+        return StayIndicators(
+          key: ValueKey((sheet, stay.id, member.userId, canRead)),
+          day: day,
+          tasks: tasks.where((t) => t.stayId == stay.id).toList(),
+          expanded: _expandedVitals[scope] ??
+              (boardStay == stay.id || widget.initialStayId == stay.id),
+          onExpansion: (open) => _expandedVitals[scope] = open,
+          load: canRead ? () => readStayVitals(
+            repository: clinical!,
+            stay: stay,
+            current: current,
+            now: model.now(),
+          ) : null,
+          monitor: allowed && widget.monitoringEnabled &&
+                  widget.repository is SupabaseHospitalRepository
+              ? () => openMonitoring(stay)
+              : null,
+        );
+      }
+
       final hours = tasks.map((t) => t.dueAt.toLocal().hour).toSet().toList()
         ..sort();
       return Column(
@@ -1056,7 +1096,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                   if (date != null && mounted) setState(() => day = date);
                 },
                 icon: const Icon(VetIcons.calendar, size: 18),
-                label: Text('Fecha: ${day.toIso8601String().substring(0, 10)}'),
+                label: Text('Fecha: ${VetFormat.date(day)}'),
               ),
             ],
           ),
@@ -1115,6 +1155,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                 stays: visibleStays.toList(),
                 snapshot: model.snapshot,
                 pending: pending,
+                indicators: indicators,
                 now: model.now(),
                 onOpen: (stay) =>
                     changeView(_HospitalView.cards, stayId: stay.id),
@@ -1194,9 +1235,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                             _stayDetail(context, staySpeciesIcon(stay), 'Especie',
                                 stay.species),
                             _stayDetail(context, VetIcons.calendarClock, 'Ingreso',
-                                '${MaterialLocalizations.of(context).formatMediumDate(stay.admittedAt.toLocal())} · ${TimeOfDay.fromDateTime(stay.admittedAt.toLocal()).format(context)}'),
-                            _stayDetail(context, VetIcons.homePaw, 'Jaula',
-                                stay.cageLabel),
+                                VetFormat.dateTimeFromIso(stay.admittedAt.toIso8601String())),
                           ],
                         ),
                       ),
@@ -1248,6 +1287,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                         const Text(
                           'Área expuesta: al desocupar quedará pendiente su desinfección, aunque se retire la bandera.',
                         ),
+                      indicators(stay),
                       if (model.isolationPermission(
                         'hospital.isolation.manage',
                       ))
@@ -1293,16 +1333,6 @@ class _HospitalScreenState extends State<HospitalScreen> {
                                     ),
                                   ),
                                 ),
-                        ),
-                      if (widget.monitoringEnabled &&
-                          widget.repository is SupabaseHospitalRepository &&
-                          model.snapshot.permissions?['hospital.read'] == true)
-                        TextButton.icon(
-                          icon: const Icon(VetIcons.heartPulse),
-                          label: const Text('Monitorización y balance'),
-                          onPressed: model.busy
-                              ? null
-                              : () => openMonitoring(stay),
                         ),
                       if (model.snapshot.automationEnabled &&
                           widget.repository is HospitalAutomationRepository)

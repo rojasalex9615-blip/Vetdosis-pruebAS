@@ -20,12 +20,14 @@ class CageBoard extends StatelessWidget {
     required this.pending,
     required this.now,
     required this.onOpen,
+    this.indicators,
   });
   final List<HospitalStay> stays;
   final HospitalSnapshot snapshot;
   final Map<String, List<HospitalTask>> pending;
   final DateTime now;
   final ValueChanged<HospitalStay> onOpen;
+  final Widget Function(HospitalStay)? indicators;
 
   @override
   Widget build(BuildContext context) {
@@ -307,6 +309,7 @@ class CageBoard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (indicators != null) indicators!(stay),
             ],
           ),
         ),
