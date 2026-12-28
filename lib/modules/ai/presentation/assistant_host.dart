@@ -384,15 +384,18 @@ class AssistantPreferences extends StatelessWidget {
     final host = AssistantHost.of(context);
     if (host == null || !host.ready) return const SizedBox.shrink();
     return VetCard(
-      accent: VetColors.lilac,
-      glassPanel: true,
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const ListTile(
-            leading: Icon(VetIcons.sparkles),
-            title: Text('Asistente IA'),
+          ListTile(
+            leading: const VetIconBox(
+              icon: VetIcons.sparkles,
+              accent: VetColors.violet,
+              size: 36,
+              softGlyphGlow: true,
+            ),
+            title: Text('Asistente IA', style: Theme.of(context).textTheme.titleMedium),
           ),
           RadioGroup<bool>(
             groupValue: host.integrated,

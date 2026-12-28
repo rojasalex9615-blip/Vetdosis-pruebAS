@@ -3397,39 +3397,10 @@ class CoreShell extends StatelessWidget {
     final theme = Theme.of(context);
     final usage = ProductUsageScope.maybeOf(context);
     return [
-      VetCard(
-        accent: VetColors.brandAqua,
-        glassPanel: true,
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            const AccentIcon(VetIcons.sliders, size: 28),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(context.ui('Ajustes'), style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: 4),
-                  Text(
-                    context.ui('Personaliza la interfaz visual, gestiona tu cuenta y configura tus herramientas.'),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 16),
       const AssistantPreferences(),
       if (usage != null) ...[
         const SizedBox(height: 16),
         VetCard(
-          accent: VetColors.brandSky,
-          glassPanel: true,
           child: ProductUsageConsentPanel(
             key: ObjectKey(usage),
             service: usage,
@@ -3437,32 +3408,43 @@ class CoreShell extends StatelessWidget {
         ),
       ],
       if (canCustomizeDashboard) ...[
+        const SizedBox(height: 16),
         VetCard(
           accent: VetColors.brandAqua,
           glassPanel: true,
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: ListTile(
-            leading: const Icon(Icons.dashboard_customize_outlined),
-            title: const Text('Mi dashboard'),
+            leading: const VetIconBox(
+              icon: Icons.dashboard_customize_outlined,
+              accent: VetColors.brandAqua,
+              size: 36,
+              softGlyphGlow: true,
+            ),
+            title: Text('Mi dashboard', style: theme.textTheme.titleMedium),
             subtitle: const Text('Ordena tus accesos de Inicio y favoritos.'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => openDashboardPreferences(context),
           ),
         ),
-        const SizedBox(height: 16),
       ],
+      const SizedBox(height: 16),
       VetCard(
-        accent: VetColors.lilac,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                const AccentIcon(VetIcons.palette, size: 22),
+                const VetIconBox(
+                  icon: VetIcons.palette,
+                  accent: VetColors.lilac,
+                  size: 36,
+                  softGlyphGlow: true,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Estilo visual',
-                    style: theme.textTheme.titleLarge,
+                    style: theme.textTheme.titleMedium,
                   ),
                 ),
               ],
@@ -3560,18 +3542,22 @@ class CoreShell extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       VetCard(
-        accent: VetColors.mint,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                const AccentIcon(VetIcons.paw, size: 22),
+                const VetIconBox(
+                  icon: VetIcons.paw,
+                  accent: VetColors.brandAqua,
+                  size: 36,
+                  softGlyphGlow: true,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Áreas de trabajo',
-                    style: theme.textTheme.titleLarge,
+                    style: theme.textTheme.titleMedium,
                   ),
                 ),
               ],
@@ -3650,16 +3636,17 @@ class CoreShell extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
-                  VetIcons.userCircle,
-                  size: 20,
-                  color: VetColors.turquoise,
+                const VetIconBox(
+                  icon: VetIcons.userCircle,
+                  accent: VetColors.brandSky,
+                  size: 36,
+                  softGlyphGlow: true,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Cuenta y espacio',
-                    style: theme.textTheme.titleLarge,
+                    style: theme.textTheme.titleMedium,
                   ),
                 ),
               ],
@@ -3746,12 +3733,17 @@ class CoreShell extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(VetIcons.grid, size: 20, color: VetColors.purple),
+                const VetIconBox(
+                  icon: VetIcons.grid,
+                  accent: VetColors.violet,
+                  size: 36,
+                  softGlyphGlow: true,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Configura tus herramientas',
-                    style: theme.textTheme.titleLarge,
+                    style: theme.textTheme.titleMedium,
                   ),
                 ),
               ],
@@ -3901,19 +3893,22 @@ class CoreShell extends StatelessWidget {
       if (serverAllowed('Hospitalización')) ...[
         const SizedBox(height: 16),
         VetCard(
-          accent: VetColors.pink,
-          glassPanel: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  const Icon(VetIcons.bell, size: 20, color: VetColors.mint),
+                  const VetIconBox(
+                    icon: VetIcons.bell,
+                    accent: VetColors.pink,
+                    size: 36,
+                    softGlyphGlow: true,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Alertas y recordatorios',
-                      style: theme.textTheme.titleLarge,
+                      style: theme.textTheme.titleMedium,
                     ),
                   ),
                 ],

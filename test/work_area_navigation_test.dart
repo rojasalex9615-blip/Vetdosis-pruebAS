@@ -1,3 +1,4 @@
+import 'package:vetdosis_pro/vet_ui/vet_components.dart';
 import 'package:vetdosis_pro/modules/core/presentation/section_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,6 +127,9 @@ void main() {
         VetDosisApp(model: core, auth: auth, experienceRepository: config),
       );
       await t.pumpAndSettle();
+      // La barra inferior también puede llevar la etiqueta Ajustes.
+      expect(find.widgetWithText(AppBar, 'Ajustes'), findsOneWidget);
+      expect(find.widgetWithText(VetCard, 'Ajustes'), findsNothing);
       final button = find.text('Configurar líneas y apartados');
       await t.scrollUntilVisible(
         button,
