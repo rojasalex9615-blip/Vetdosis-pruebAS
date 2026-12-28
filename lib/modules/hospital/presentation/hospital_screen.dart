@@ -1,3 +1,4 @@
+import 'treatment_summary.dart';
 import '../../../vet_ui/vet_format.dart';
 import 'stay_indicators.dart';
 import '../../../core/widgets/neu_depth_action.dart';
@@ -401,51 +402,88 @@ class _HospitalScreenState extends State<HospitalScreen> {
     );
   }
 
-  Future<String?> reason(String title) async {
-    final controller = TextEditingController();
+  Future<String?> reason(
+    String title, {
+    HospitalStay? stay,
+    HospitalTask? task,
+    int? delay,
+  }) async {
+    var input = '';
     String? error;
     final result = await showGlassDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: controller,
-                maxLength: 500,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Motivo obligatorio',
+        builder: (context, setState) {
+          void confirm() {
+            try {
+              Navigator.pop(context, hospitalText(input, max: 500));
+            } on FormatException {
+              setState(() => error = 'Escribe el motivo.');
+            }
+          }
+
+          return AlertDialog(
+            scrollable: true,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 24,
+            ),
+            title: Text(title),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (stay != null && task != null) TreatmentSummary(stay, task),
+                if (delay != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Text('Posponer solo el aviso · $delay min'),
+                  ),
+                TextField(
+                  onChanged: (value) => input = value,
+                  maxLength: 500,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Motivo obligatorio',
+                  ),
                 ),
+                if (error != null)
+                  Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Volver'),
               ),
-              if (error != null) Text(error!),
+              if (task != null && delay == null)
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                    iconColor: Theme.of(context).colorScheme.error,
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  icon: const Icon(Icons.block),
+                  onPressed: confirm,
+                  label: const Text('Cancelar indicación'),
+                )
+              else
+                FilledButton.icon(
+                  icon: Icon(task == null ? Icons.check : Icons.snooze),
+                  onPressed: confirm,
+                  label: Text(task == null ? 'Confirmar' : 'Posponer aviso'),
+                ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Volver'),
-            ),
-            FilledButton(
-              onPressed: () {
-                try {
-                  Navigator.pop(
-                    context,
-                    hospitalText(controller.text, max: 500),
-                  );
-                } on FormatException {
-                  setState(() => error = 'Escribe el motivo.');
-                }
-              },
-              child: const Text('Confirmar'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
-    controller.dispose();
     return result;
   }
 
@@ -509,6 +547,11 @@ class _HospitalScreenState extends State<HospitalScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
+          scrollable: true,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 24,
+          ),
           title: Text(
             task.kind == 'medicacion'
                 ? 'Confirmar administración'
@@ -518,17 +561,20 @@ class _HospitalScreenState extends State<HospitalScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '${stay.patientName} · Jaula ${stay.cageLabel}\n${task.label}\n${task.instructions}\nHorario original: ${task.dueAt.toLocal()}',
-              ),
+              TreatmentSummary(stay, task),
               CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
                 title: const Text(
                   'Confirmo que ya se realizó para este paciente.',
                 ),
                 value: checked,
                 onChanged: (v) => setState(() => checked = v ?? false),
               ),
-              const Text('El servidor registrará tu usuario y la hora actual.'),
+              Text(
+                'El servidor registrará tu usuario y la hora actual.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
           ),
           actions: [
@@ -536,9 +582,14 @@ class _HospitalScreenState extends State<HospitalScreen> {
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Volver'),
             ),
-            FilledButton(
+            FilledButton.icon(
+              icon: const Icon(Icons.check_circle_outline),
               onPressed: checked ? () => Navigator.pop(context, true) : null,
-              child: const Text('Registrar realizado'),
+              label: Text(
+                task.kind == 'medicacion'
+                    ? 'Registrar dosis'
+                    : 'Registrar cuidado',
+              ),
             ),
           ],
         ),
@@ -616,22 +667,45 @@ class _HospitalScreenState extends State<HospitalScreen> {
     }
   }
 
-  Future<void> snooze(HospitalTask task) async {
+  Future<void> snooze(HospitalStay stay, HospitalTask task) async {
     int? minutes;
     final amount = await showGlassDialog<int>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
+          scrollable: true,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 24,
+          ),
           title: const Text('Posponer el aviso'),
-          content: DropdownButton<int>(
-            value: minutes,
-            hint: const Text('Elige el tiempo'),
-            items: [5, 10, 15, 30]
-                .map(
-                  (m) => DropdownMenuItem(value: m, child: Text('$m minutos')),
-                )
-                .toList(),
-            onChanged: (m) => setState(() => minutes = m ?? minutes),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              TreatmentSummary(stay, task),
+              const Text(
+                'Solo cambia el aviso. Se conserva el horario original.',
+              ),
+              for (final row in const [
+                [5, 10],
+                [15, 30],
+              ])
+                Row(
+                  spacing: 8,
+                  children: [
+                    for (final m in row)
+                      Expanded(
+                        child: ChoiceChip(
+                          label: Text('$m min'),
+                          selected: minutes == m,
+                          onSelected: (_) => setState(() => minutes = m),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
           ),
           actions: [
             TextButton(
@@ -649,7 +723,12 @@ class _HospitalScreenState extends State<HospitalScreen> {
       ),
     );
     if (amount == null || !mounted) return;
-    final why = await reason('Motivo de posposición');
+    final why = await reason(
+      'Motivo de posposición',
+      stay: stay,
+      task: task,
+      delay: amount,
+    );
     if (why != null && mounted) await model.snooze(task, amount, why);
   }
 
@@ -781,7 +860,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                                   task,
                                   HospitalResolutionAction.snooze,
                                 )
-                              : snooze(task),
+                              : snooze(stay, task),
                     child: const Text('Posponer aviso'),
                   ),
                   if (task.kind == 'medicacion' &&
@@ -805,6 +884,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                           : () async {
                               final why = await reason(
                                 'Cancelar esta indicación',
+                                stay: stay, task: task,
                               );
                               if (why != null && mounted) {
                                 await model.cancel(task, why);

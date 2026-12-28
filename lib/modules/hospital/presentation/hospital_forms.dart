@@ -1,3 +1,4 @@
+import 'treatment_summary.dart';
 import '../../core/presentation/unsaved_form_scope.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -599,17 +600,13 @@ class _HospitalResolutionFormState extends State<HospitalResolutionForm> {
     child: Scaffold(
       appBar: AppBar(title: Text(title)),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          Text(
-            widget.stay.patientName,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          Text('Jaula: ${widget.stay.cageLabel}'),
-          if (widget.task != null) ...[
-            Text(widget.task!.label),
-            Text(widget.task!.instructions),
-            Text('Programada: ${widget.task!.dueAt.toLocal()}'),
+          if (widget.task != null)
+            TreatmentSummary(widget.stay, widget.task!)
+          else ...[
+            Text(widget.stay.patientName, style: Theme.of(context).textTheme.titleLarge),
+            Text('Jaula: ${widget.stay.cageLabel}'),
           ],
           if (discharge) ...[
             if (widget.isolationCleaning)
@@ -631,6 +628,7 @@ class _HospitalResolutionFormState extends State<HospitalResolutionForm> {
             const Text(
               'Solo cambia el aviso; la hora de la indicación se conserva.',
             ),
+            const SizedBox(height: 8),
             DropdownButtonFormField<int>(
               initialValue: minutes,
               decoration: const InputDecoration(labelText: 'Posponer aviso'),
@@ -679,9 +677,10 @@ class _HospitalResolutionFormState extends State<HospitalResolutionForm> {
               error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
-          FilledButton(
+          FilledButton.icon(
+            icon: Icon(discharge ? Icons.logout : snooze ? Icons.snooze : Icons.block),
             onPressed: busy ? null : save,
-            child: Text(
+            label: Text(
               discharge
                   ? 'Confirmar alta'
                   : snooze

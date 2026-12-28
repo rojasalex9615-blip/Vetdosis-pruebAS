@@ -166,6 +166,58 @@ Future<HospitalAlerts> alerts(
 }
 
 void main() {
+  testWidgets(
+    'La revisión de dosis, aviso y cancelación permite volver sin escribir',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final alarm = await alerts(FakeAlarms(supported: false));
+      final repo = FakeHospital()
+        ..snapshot = HospitalSnapshot([stay()], [task(due: DateTime.now())]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: HospitalScreen(
+                repository: repo,
+                patients: FakePatients(),
+                member: member(ClinicRole.mvz),
+                alerts: alarm,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(String label) async {
+        final target = find.text(label).first;
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Registrar administración');
+      expect(find.text('Jaula: Box 1'), findsOneWidget);
+      await tap('Registrar dosis');
+      expect(find.text('Confirmar administración'), findsOneWidget);
+      await tap('Volver');
+      await tap('Posponer aviso');
+      await tap('10 min');
+      await tap('Continuar');
+      expect(find.text('Posponer solo el aviso · 10 min'), findsOneWidget);
+      await tap('Volver');
+      await tap('Cancelar');
+      await tap('Cancelar indicación');
+      expect(find.text('Escribe el motivo.'), findsOneWidget);
+      await tap('Volver');
+      expect(repo.writes, 0);
+      await tester.pumpWidget(const SizedBox());
+      alarm.dispose();
+    },
+  );
   test(
     'Horario original, límite exacto de retraso y posposición no equivalen a administración',
     () {
