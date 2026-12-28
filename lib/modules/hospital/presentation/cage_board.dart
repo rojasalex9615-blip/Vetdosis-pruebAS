@@ -133,6 +133,9 @@ class CageBoard extends StatelessWidget {
         !MediaQuery.highContrastOf(context);
     final dark = theme.brightness == Brightness.dark;
     final softAlert = neu && dark;
+    final taskSurface = colors.surface.withValues(alpha: dark ? .78 : .62);
+    // Keep the task summary quieter than the clinical alert above it.
+    final taskTint = alert ? .025 : (dark ? .065 : .045);
     final warningInk = softAlert ? colors.error : colors.onErrorContainer;
     final name = stay.cage.trim().isEmpty
         ? 'Sin asignar'
@@ -280,7 +283,9 @@ class CageBoard extends StatelessWidget {
               const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
-                  color: colors.surface.withValues(alpha: dark ? .78 : .62),
+                  color: neu
+                      ? Color.alphaBlend(accent.withValues(alpha: taskTint), taskSurface)
+                      : taskSurface,
                   border: Border.all(color: colors.onSurface.withValues(alpha: .10)),
                   borderRadius: BorderRadius.circular(16),
                 ),
