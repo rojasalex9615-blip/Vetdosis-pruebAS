@@ -1,3 +1,4 @@
+import '../../../vet_ui/clinical_panel.dart';
 import 'cash_summary.dart';
 import '../../../core/widgets/neu_pos.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -1027,8 +1028,14 @@ class _SaleScreenState extends State<SaleScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Venta interna en MXN. Los precios capturados son finales; no se genera factura fiscal. El servidor confirma lote, caducidad, stock, precio y permisos al registrar.',
+          const ClinicalPanel(
+            'Venta interna · MXN',
+            Icons.point_of_sale,
+            children: [
+              Text(
+                'Precios finales. No se genera factura fiscal. Al registrar, el servidor verifica lote, caducidad, existencias, precio y permisos.',
+              ),
+            ],
           ),
           if (widget.catalogUnavailable)
             const Padding(
@@ -1054,8 +1061,9 @@ class _SaleScreenState extends State<SaleScreen> {
               title: Text(
                 '${p['nombre']} · ${Money.parse(p['precio_venta']).display}',
               ),
-              subtitle: Text('${p['stock_unit']} · stock ${p['stock']}'),
+              subtitle: Text('Disponible: ${p['available_stock'] ?? 'sin dato'} ${p['stock_unit']} · Total: ${p['stock']} ${p['stock_unit']}'),
               trailing: IconButton(
+                tooltip: 'Agregar al carrito',
                 onPressed: busy ? null : () => addProduct(p),
                 icon: const Icon(VetIcons.cart),
               ),
@@ -1082,8 +1090,8 @@ class _SaleScreenState extends State<SaleScreen> {
               onPressed: busy ? null : addService,
               child: const Text('Agregar servicio manual sin comisión'),
             ),
-          const Divider(),
-          const Text(
+          if ([...widget.charges, ...widget.acts, ...widget.deliveries].any((e) => e['paid'] != true))
+            const Text(
             'Cobrar aplicaciones y entregas ya registradas (sin descontar stock de nuevo)',
           ),
           for (final entry in [
@@ -1123,30 +1131,52 @@ class _SaleScreenState extends State<SaleScreen> {
               ),
             ),
 
-          for (var index = 0; index < lines.length; index++)
-            ListTile(
-              title: Text(
-                '${lines[index]['display']} · ${lines[index]['quantity']} ${lines[index]['unit'] ?? 'servicio'}',
-              ),
-              subtitle: Text(
-                '${lines[index]['lot_display'] ?? ''} · ${Money.parse(lines[index]['price']).times(Quantity.parse(lines[index]['quantity'])).display}',
-              ),
-              trailing: IconButton(
-                onPressed: busy
-                    ? null
-                    : () {
-                        setState(() {
-                          lines.removeAt(index);
-                          changed();
-                        });
-                      },
-                icon: const Icon(VetIcons.trash),
-              ),
-            ),
           const SizedBox(height: 12),
+          ClinicalPanel(
+            'Carrito · ${lines.length}',
+            Icons.shopping_cart_outlined,
+            children: [
+              if (lines.isEmpty)
+                const Text(
+                  'Agrega un producto o servicio para iniciar la venta.',
+                ),
+              for (var index = 0; index < lines.length; index++) ...[
+                if (index > 0) const Divider(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        lines[index]['display'].toString(),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Quitar del carrito',
+                      onPressed: busy
+                          ? null
+                          : () => setState(() {
+                              lines.removeAt(index);
+                              changed();
+                            }),
+                      icon: const Icon(VetIcons.trash),
+                    ),
+                  ],
+                ),
+                if (lines[index]['lot_display'] != null)
+                  Text("Lote · ${lines[index]['lot_display']}"),
+                CashAmount(
+                  "${lines[index]['quantity']} ${lines[index]['unit'] ?? 'servicio'} × ${Money.parse(lines[index]['price']).display}",
+                  Money.parse(
+                    lines[index]['price'],
+                  ).times(Quantity.parse(lines[index]['quantity'])).display,
+                ),
+              ],
+            ],
+          ),
           CashSummary(
             icon: VetIcons.receipt,
-            title: 'Total a pagar: ${total.display}',
+            title: 'Total a pagar',
+            amount: total.display,
             details: const [
               'Las comisiones son internas y no se suman al total del cliente.',
             ],
@@ -1295,6 +1325,7 @@ class _SaleScreenState extends State<SaleScreen> {
           ],
           const SizedBox(height: 8),
           CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
             value: reviewed,
             title: const Text(
               'Revisé cantidades de venta, lotes, receta y total a cobrar.',

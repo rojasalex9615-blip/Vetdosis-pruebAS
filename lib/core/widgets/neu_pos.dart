@@ -1,3 +1,4 @@
+import 'accent_glow.dart';
 import 'package:flutter/material.dart';
 
 import 'contrast.dart';
@@ -64,14 +65,38 @@ class NeuStatTile extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: plate,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(icon, color: readableOn(color, plate)),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      AccentGlow(
+                        color: color,
+                        radius: 14,
+                        emphasis: selected ? .65 : .35,
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: plate,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(icon, color: readableOn(color, plate)),
+                        ),
+                      ),
+                      if (selected)
+                        Positioned(
+                          right: -5,
+                          top: -5,
+                          child: CircleAvatar(
+                            radius: 9,
+                            backgroundColor: theme.colorScheme.primary,
+                            child: Icon(
+                              Icons.check,
+                              color: theme.colorScheme.onPrimary,
+                              size: 14,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   if (value != null)
@@ -261,25 +286,49 @@ class NeuKeypad extends StatelessWidget {
                     _ => key,
                   },
                   child: ExcludeSemantics(
-                    child: InkWell(
-                      key: ValueKey('keypad-$key'),
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: enabled ? () => _press(key) : null,
-                      child: Center(
-                        child: key == '<'
-                            ? Icon(
-                                VetIcons.backspace,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              )
-                            : Text(
-                                key,
-                                style: theme.textTheme.headlineMedium?.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                  color: enabled
-                                      ? theme.colorScheme.onSurface
-                                      : theme.disabledColor,
-                                ),
-                              ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(5),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow:
+                              enabled &&
+                                  _neu(context) &&
+                                  !MediaQuery.highContrastOf(context)
+                              ? neuShadows(
+                                  theme.brightness == Brightness.dark,
+                                  depth: .6,
+                                )
+                              : null,
+                        ),
+                        child: Material(
+                          borderRadius: BorderRadius.circular(16),
+                          color: key == '<'
+                              ? theme.colorScheme.secondaryContainer
+                              : theme.colorScheme.surface,
+                          child: InkWell(
+                            key: ValueKey('keypad-$key'),
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: enabled ? () => _press(key) : null,
+                            child: Center(
+                              child: key == '<'
+                                  ? Icon(
+                                      VetIcons.backspace,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    )
+                                  : Text(
+                                      key,
+                                      style: theme.textTheme.headlineMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w500,
+                                            color: enabled
+                                                ? theme.colorScheme.onSurface
+                                                : theme.disabledColor,
+                                          ),
+                                    ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

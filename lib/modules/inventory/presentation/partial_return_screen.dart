@@ -1,3 +1,5 @@
+import '../../../vet_ui/clinical_panel.dart';
+import 'cash_summary.dart';
 import '../../doses/domain/quantity.dart';
 
 import 'package:flutter/material.dart';
@@ -90,9 +92,10 @@ class _PartialReturnScreenState extends State<PartialReturnScreen> {
     try {
       final raw = Map<String, dynamic>.from(
         await widget.repository.read('inv_sale_return_workspace', {
-          'p_sale': widget.sale,
-          'p_shift': widget.shift,
-        }) as Map,
+              'p_sale': widget.sale,
+              'p_shift': widget.shift,
+            })
+            as Map,
       );
       if (!current(revision)) return;
       if (raw['clinic_id'] != widget.member.clinicId ||
@@ -143,9 +146,9 @@ class _PartialReturnScreenState extends State<PartialReturnScreen> {
       if (reason.text.trim().isEmpty) {
         throw const FormatException('Indica el motivo de la devolución.');
       }
-      final canonical = Quantity.parse(quantity.text)
-          .display(places: 9)
-          .replaceAll(',', '.');
+      final canonical = Quantity.parse(
+        quantity.text,
+      ).display(places: 9).replaceAll(',', '.');
       final key =
           '${selected!['id']}|$canonical|$method|$restock|${reason.text.trim()}|${amount.decimal}|${advanced?.refund.decimal}|${advanced?.commission.decimal}|${selected!['returned_quantity']}';
       if (retryKey != key) {
@@ -184,12 +187,14 @@ class _PartialReturnScreenState extends State<PartialReturnScreen> {
             e.toString().contains('return_amount_changed')) {
           setState(() {
             confirmed = false;
-            error = 'La venta o el saldo cambiaron. Actualiza venta y saldo antes de registrar otra devolución.';
+            error =
+                'La venta o el saldo cambiaron. Actualiza venta y saldo antes de registrar otra devolución.';
           });
           return;
         }
         setState(
-          () => error = 'No se confirmó el registro. Revisa el historial antes de cambiar datos o iniciar otra devolución; reintentar los mismos datos conserva la operación.',
+          () => error =
+              'No se confirmó el registro. Revisa el historial antes de cambiar datos o iniciar otra devolución; reintentar los mismos datos conserva la operación.',
         );
       }
     } finally {
@@ -217,7 +222,7 @@ class _PartialReturnScreenState extends State<PartialReturnScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           const Text(
-            'Productos no farmacológicos y servicios; admite ventas mixtas. No cambia el registro clínico. Primero reduce el saldo pendiente y solo reembolsa lo cobrado de más. Los servicios requieren administración y ajustan su comisión proporcionalmente.',
+            'Solo productos no farmacológicos y servicios, incluso en ventas mixtas. Primero se reduce el saldo pendiente y se reembolsa el excedente. El registro clínico se conserva. Los servicios requieren administración y ajustan su comisión proporcionalmente.',
           ),
           TextButton(
             onPressed: busy ? null : load,
@@ -226,74 +231,91 @@ class _PartialReturnScreenState extends State<PartialReturnScreen> {
           if (busy || lines == null && error == null)
             const LinearProgressIndicator(),
           if (lines != null) ...[
-            DropdownButtonFormField<Map<String, dynamic>>(
-              key: ValueKey(generation),
-              initialValue: selected,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Línea de la venta'),
-              items: [
-                for (final line in lines!)
-                  DropdownMenuItem(
-                    value: line,
-                    child: Text(
-                      '${line['name']} · lote ${line['lot']}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
+            ClinicalPanel(
+              'Detalle de la devolución',
+              Icons.assignment_return_outlined,
+              children: [
+                DropdownButtonFormField<Map<String, dynamic>>(
+                  key: ValueKey(generation),
+                  initialValue: selected,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Línea de la venta',
                   ),
-              ],
-              onChanged: busy
-                  ? null
-                  : (value) => setState(() {
-                      selected = value;
-                      restock = false;
-                      quantity.clear();
-                      confirmed = false;
-                      error = null;
-                    }),
-            ),
-            if (selected != null)
-              Text(
-                'Vendida: ${selected!['quantity']} ${selected!['unit']} · Ya devuelta: ${selected!['returned_quantity']}',
-              ),
-            TextField(
-              controller: quantity,
-              enabled: !busy,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Cantidad a devolver',
-              ),
-              onChanged: (_) => changed(),
-            ),
-            TextField(
-              controller: reason,
-              enabled: !busy,
-              maxLength: 1000,
-              decoration: const InputDecoration(labelText: 'Motivo'),
-              onChanged: (_) => changed(),
-            ),
-            DropdownButtonFormField<String>(
-              initialValue: method,
-              decoration: const InputDecoration(
-                labelText: 'Medio del importe devuelto',
-              ),
-              items: const [
-                DropdownMenuItem(value: 'efectivo', child: Text('Efectivo')),
-                DropdownMenuItem(value: 'tarjeta', child: Text('Tarjeta')),
-                DropdownMenuItem(
-                  value: 'transferencia',
-                  child: Text('Transferencia'),
+                  items: [
+                    for (final line in lines!)
+                      DropdownMenuItem(
+                        value: line,
+                        child: Text(
+                          line['lot'] == null
+                              ? '${line['name']}'
+                              : '${line['name']} · lote ${line['lot']}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: busy
+                      ? null
+                      : (value) => setState(() {
+                          selected = value;
+                          restock = false;
+                          quantity.clear();
+                          confirmed = false;
+                          error = null;
+                        }),
+                ),
+                const SizedBox(height: 12),
+                if (selected != null)
+                  Text(
+                    'Vendida: ${selected!['quantity']} ${selected!['unit']} · Ya devuelta: ${selected!['returned_quantity']}',
+                  ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: quantity,
+                  enabled: !busy,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Cantidad a devolver',
+                  ),
+                  onChanged: (_) => changed(),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: reason,
+                  enabled: !busy,
+                  maxLength: 1000,
+                  decoration: const InputDecoration(labelText: 'Motivo'),
+                  onChanged: (_) => changed(),
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: method,
+                  decoration: const InputDecoration(
+                    labelText: 'Medio del importe devuelto',
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'efectivo',
+                      child: Text('Efectivo'),
+                    ),
+                    DropdownMenuItem(value: 'tarjeta', child: Text('Tarjeta')),
+                    DropdownMenuItem(
+                      value: 'transferencia',
+                      child: Text('Transferencia'),
+                    ),
+                  ],
+                  onChanged: busy
+                      ? null
+                      : (value) => setState(() {
+                          method = value ?? method;
+                          confirmed = false;
+                        }),
                 ),
               ],
-              onChanged: busy
-                  ? null
-                  : (value) => setState(() {
-                      method = value ?? method;
-                      confirmed = false;
-                    }),
             ),
             CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
               value: restock,
               title: const Text(
                 'Mercancía físicamente devuelta y apta para reingresar al mismo lote',
@@ -305,21 +327,37 @@ class _PartialReturnScreenState extends State<PartialReturnScreen> {
                       confirmed = false;
                     }),
             ),
-            if (advanced != null) ...[
-              Text('Importe cancelado: ${advanced.credit.display}'),
-              Text(
-                'Reducción del saldo pendiente: ${advanced.balanceReduction.display}',
+            if (advanced != null)
+              ClinicalPanel(
+                'Ajuste de la venta',
+                Icons.payments_outlined,
+                children: [
+                  Text('Importe cancelado: ${advanced.credit.display}'),
+                  Text(
+                    'Reducción del saldo pendiente: ${advanced.balanceReduction.display}',
+                  ),
+                  CashAmount(
+                    'Dinero a devolver al cliente',
+                    advanced.refund.display,
+                    emphasis: true,
+                  ),
+                  Text(
+                    'Ajuste proporcional de comisión: ${advanced.commission.display}',
+                  ),
+                  const Text(
+                    'Los costos del servicio y su registro clínico se conservan. Un reintegro del colaborador se registra por separado.',
+                  ),
+                ],
+              )
+            else if (quote != null)
+              CashSummary(
+                title: 'Importe a registrar',
+                amount: quote.display,
+                icon: Icons.payments_outlined,
+                details: const [],
               ),
-              Text('Dinero a devolver al cliente: ${advanced.refund.display}'),
-              Text(
-                'Ajuste proporcional de comisión: ${advanced.commission.display}',
-              ),
-              const Text(
-                'Los costos del servicio y su registro clínico se conservan. Un reintegro del colaborador se registra por separado.',
-              ),
-            ] else if (quote != null)
-              Text('Importe a registrar: ${quote.display}'),
             CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
               value: confirmed,
               title: Text(
                 advancedContract

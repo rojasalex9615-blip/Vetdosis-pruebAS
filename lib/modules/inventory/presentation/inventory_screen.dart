@@ -1,3 +1,4 @@
+import '../../../vet_ui/clinical_panel.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/action_pastels.dart';
@@ -600,7 +601,14 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   Future<void> openShift() => entry(
     'Abrir turno de caja',
-    [const RxField('opening', 'Fondo inicial de efectivo MXN', required: true)],
+    [
+      const RxField(
+        'opening',
+        'Fondo inicial MXN',
+        panel: ('Efectivo de apertura', Icons.payments_outlined),
+        required: true,
+      ),
+    ],
     (d, op) async {
       await widget.repository.write('inv_shift_open', {
         'p_clinic': widget.member.clinicId,
@@ -615,6 +623,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
       const RxField(
         'kind',
         'Tipo',
+        panel: ('Movimiento de caja', Icons.swap_vert),
         type: 'select',
         options: {
           'ingreso': 'Ingreso adicional (no venta)',
@@ -649,9 +658,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Future<void> closeShift() => entry(
-    'Cerrar turno: se congela el corte',
+    'Cerrar turno',
     [
-      const RxField('counted', 'Efectivo contado MXN', required: true),
+      const RxField(
+        'counted',
+        'Efectivo contado MXN',
+        panel: ('Arqueo de caja', Icons.point_of_sale),
+        hint: 'Al cerrar el turno se congela el corte.',
+        required: true,
+      ),
       const RxField('reason', 'Motivo de diferencia (si existe)'),
     ],
     (d, op) async {
@@ -940,7 +955,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Widget totals(Map<String, dynamic> t) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (final e in {
         'gross': 'Ventas netas (incluye saldos por cobrar)',
@@ -956,9 +971,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
         'withdrawal': 'Retiros de efectivo',
       }.entries)
         if (t[e.key] != null)
-          Text(
-            '${e.value}: ${Money.parse(t[e.key] as String, signed: true).display}',
+          CashAmount(
+            e.value,
+            displayMoney(t[e.key], signed: true),
+            emphasis: e.key == 'recorded_net' || e.key == 'gross',
           ),
+      const Divider(height: 20),
       const Text(
         'Las ventas incluyen saldos por cobrar. Los medios muestran pagos recibidos menos reembolsos. El resultado no acredita que todos los gastos ni costos pendientes estén incluidos. Ingresos y retiros no se cuentan como ventas/utilidad.',
       ),
@@ -1295,7 +1313,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 ),
                 CashSummary(
                   icon: VetIcons.coins,
-                  title: "Ventas netas: ${dayAmount('gross')}",
+                  title: 'Ventas netas',
+                  amount: dayAmount('gross'),
                   details: [
                     "Gastos en efectivo: ${dayAmount('expense')}",
                     "Resultado capturado: ${dayAmount('recorded_net')}",
@@ -1420,13 +1439,32 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   onTap: () => cut(sh['id']),
                 ),
               if (model.cut != null) ...[
-                const Divider(),
-                Text(
-                  'Corte ${model.cut!['closed_at'] == null ? 'EN CURSO' : 'CONGELADO'}',
+                ClinicalPanel(
+                  "Corte ${model.cut!['closed_at'] == null ? 'EN CURSO' : 'CONGELADO'}",
+                  Icons.receipt_long_outlined,
+                  children: [
+                    for (final pair in const {
+                      'expected_cash': 'Efectivo esperado',
+                      'counted_cash': 'Efectivo contado',
+                      'difference': 'Diferencia',
+                    }.entries)
+                      CashAmount(
+                        pair.value,
+                        model.cut![pair.key] == null
+                            ? 'Pendiente'
+                            : displayMoney(model.cut![pair.key], signed: true),
+                        emphasis:
+                            pair.key == 'difference' &&
+                            model.cut![pair.key] != null,
+                      ),
+                  ],
                 ),
-                totals(Map<String, dynamic>.from(model.cut!['totals'])),
-                Text(
-                  'Esperado: ${Money.parse(model.cut!['expected_cash'], signed: true).display} · Contado: ${model.cut!['counted_cash'] ?? 'pendiente'} · Diferencia: ${model.cut!['difference'] ?? 'pendiente'}',
+                ClinicalPanel(
+                  'Desglose del turno',
+                  Icons.account_balance_wallet_outlined,
+                  children: [
+                    totals(Map<String, dynamic>.from(model.cut!['totals'])),
+                  ],
                 ),
                 TextButton(
                   onPressed: exportCut,

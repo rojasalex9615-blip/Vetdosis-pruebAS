@@ -1,3 +1,4 @@
+import 'package:vetdosis_pro/modules/inventory/presentation/cash_summary.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -356,7 +357,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Total a pagar: \$0.00 MXN'), findsOneWidget);
+    expect(find.text('Total a pagar'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CashSummary),
+        matching: find.text('\$0.00 MXN'),
+      ),
+      findsOneWidget,
+    );
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
     expect(repo.writes, isEmpty);
@@ -389,7 +397,14 @@ void main() {
     await tester.ensureVisible(find.text('Guardar'));
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
-    expect(find.text('Total a pagar: \$0.20 MXN'), findsOneWidget);
+    expect(find.text('Total a pagar'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CashSummary),
+        matching: find.text('\$0.20 MXN'),
+      ),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.byType(CheckboxListTile));
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
@@ -441,7 +456,14 @@ void main() {
       await tester.pump();
       await tester.tap(find.byIcon(VetIcons.add).first);
       await tester.pump();
-      expect(find.text('Total a pagar: \$30.00 MXN'), findsOneWidget);
+      expect(find.text('Total a pagar'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(CashSummary),
+          matching: find.text('\$30.00 MXN'),
+        ),
+        findsOneWidget,
+      );
       await tester.ensureVisible(find.byType(CheckboxListTile));
       await tester.tap(find.byType(CheckboxListTile));
       await tester.pump();

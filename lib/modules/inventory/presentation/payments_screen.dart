@@ -1,3 +1,5 @@
+import '../../../vet_ui/clinical_panel.dart';
+import '../../../vet_ui/vet_components.dart';
 import '../../identity/domain/identity_repository.dart';
 import '../../exports/domain/branded_export.dart';
 import '../../exports/presentation/branded_export_action.dart';
@@ -73,6 +75,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             const RxField(
               'direction',
               'Movimiento',
+              panel: ('Importe y medio', Icons.payments_outlined),
               type: 'select',
               options: {
                 'ingreso': 'Cobro recibido',
@@ -94,16 +97,20 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             const RxField('amount', 'Importe bruto MXN', required: true),
             const RxField(
               'provider',
-              'Banco, terminal o plataforma (efectivo: caja)',
+              'Banco, terminal o plataforma',
+              panel: ('Referencia externa', Icons.receipt_long_outlined),
+              hint: 'Para efectivo, escribe caja.',
               required: true,
             ),
             const RxField(
               'external_reference',
-              'Referencia / ID de transacción (obligatoria salvo efectivo)',
+              'Referencia o ID',
+              hint: 'Obligatoria salvo en efectivo.',
             ),
             RxField(
               'sale_id',
-              'Venta existente opcional (solo cobros)',
+              'Venta vinculada',
+              hint: 'Opcional, solo para cobros.',
               type: 'select',
               options: {
                 for (final s in rows(
@@ -121,9 +128,14 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             ),
             const RxField(
               'card_last_four',
-              'Últimos 4 dígitos de tarjeta, opcional. Nunca número completo ni CVV',
+              'Últimos 4 dígitos (opcional)',
+              hint: 'Nunca ingreses el número completo ni el CVV.',
             ),
-            const RxField('notes', 'Nota sin datos bancarios sensibles'),
+            const RxField(
+              'notes',
+              'Nota',
+              hint: 'Sin datos bancarios sensibles.',
+            ),
           ],
           submit: (d, op) async {
             try {
@@ -222,6 +234,103 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          const ClinicalPanel(
+            'Referencias externas',
+            Icons.receipt_long_outlined,
+            children: [
+              Text(
+                'Registrar una referencia no duplica la venta ni mueve caja o inventario. Queda pendiente de revisión y por sí sola no confirma el pago.',
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Los cobros en línea requieren una pasarela y confirmación del servidor. La conexión sigue pendiente.',
+              ),
+            ],
+          ),
+          if (busy) const LinearProgressIndicator(),
+          if (error != null) Text(error!),
+          FilledButton.icon(
+            icon: const Icon(Icons.add),
+            onPressed: model.canReport ? report : null,
+            label: const Text('Registrar transacción'),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButton<String>(
+                  isExpanded: true,
+                  value: filter,
+                  items: [
+                    for (final m in [
+                      'todos',
+                      'efectivo',
+                      'transferencia',
+                      'tarjeta',
+                    ])
+                      DropdownMenuItem(
+                        value: m,
+                        child: Text(
+                          m == 'todos'
+                              ? 'Todos los medios'
+                              : '${m[0].toUpperCase()}${m.substring(1)}',
+                        ),
+                      ),
+                  ],
+                  onChanged: (m) => setState(() => filter = m!),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Actualizar referencias',
+                onPressed: busy ? null : load,
+                icon: const Icon(VetIcons.refresh),
+              ),
+            ],
+          ),
+          if (!busy &&
+              error == null &&
+              !rows(
+                'transactions',
+              ).any((t) => filter == 'todos' || t['method'] == filter))
+            const Text('Sin referencias para este filtro.'),
+          for (final t in rows(
+            'transactions',
+          ).where((t) => filter == 'todos' || t['method'] == filter))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: VetCard(
+                padding: const EdgeInsets.all(8),
+                child: ListTile(
+                  title: Text(
+                    '${t['direction']} · ${t['method']} · \$${t['amount']} MXN',
+                  ),
+                  subtitle: Text(
+                    '${t['provider']} · ${t['external_reference'] ?? 'sin referencia externa'}\n${t['state']} · ${t['occurred_at']}\n${t['net'] == null ? '' : 'Comisión \$${t['fee']} · neto \$${t['net']}'}${t['review_reason'] == null ? '' : '\n${t['review_reason']}'}',
+                  ),
+                  trailing: model.canReconcile(admin)
+                      ? IconButton(
+                          tooltip: 'Revisar referencia',
+                          icon: const Icon(VetIcons.clipboardChecks),
+                          onPressed: busy ? null : () => reconcile(t),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          const Divider(),
+          const VetSectionHeader(title: 'Ventas registradas en caja'),
+          for (final s in rows('sales'))
+            ListTile(
+              title: Text('${s['method']} · \$${s['total']} MXN'),
+              subtitle: Text(
+                '${s['created_at']} · ${s['id']}${s['reversed'] == true ? ' · con reverso' : ''}',
+              ),
+            ),
+          if (!busy && error == null && rows('sales').isEmpty)
+            const Text('Sin ventas en esta consulta.'),
+          const SizedBox(height: 20),
+          const VetSectionHeader(title: 'Exportar transacciones'),
+          TextButton(onPressed: busy ? null : export, child: const Text('CSV')),
           BrandedExportAction(
             repository: widget.identity,
             clinicId: widget.member.clinicId,
@@ -231,67 +340,6 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             rows: () async =>
                 csvRows(BackupArchive.tableCsv(await freshTransactions())),
           ),
-          const Text(
-            'Las ventas ya registran efectivo, tarjeta o transferencia. Aquí se añaden referencias externas sin duplicar venta, caja o inventario. Las referencias nuevas quedan pendientes de revisión; no confirman el pago por sí mismas.',
-          ),
-          const Text(
-            'Cobrar desde esta app requiere una pasarela configurada y confirmación de servidor. Esa conexión sigue pendiente.',
-          ),
-          if (busy) const LinearProgressIndicator(),
-          if (error != null) Text(error!),
-          Wrap(
-            spacing: 8,
-            children: [
-              FilledButton(
-                onPressed: model.canReport ? report : null,
-                child: const Text('Registrar transacción'),
-              ),
-              TextButton(
-                onPressed: busy ? null : export,
-                child: const Text('CSV'),
-              ),
-              IconButton(
-                onPressed: busy ? null : load,
-                icon: const Icon(VetIcons.refresh),
-              ),
-            ],
-          ),
-          DropdownButton<String>(
-            value: filter,
-            items: [
-              for (final m in ['todos', 'efectivo', 'transferencia', 'tarjeta'])
-                DropdownMenuItem(value: m, child: Text(m)),
-            ],
-            onChanged: (m) => setState(() => filter = m!),
-          ),
-          for (final t in rows(
-            'transactions',
-          ).where((t) => filter == 'todos' || t['method'] == filter))
-            Card(
-              child: ListTile(
-                title: Text(
-                  '${t['direction']} · ${t['method']} · \$${t['amount']} MXN',
-                ),
-                subtitle: Text(
-                  '${t['provider']} · ${t['external_reference'] ?? 'sin referencia externa'}\n${t['state']} · ${t['occurred_at']}\n${t['net'] == null ? '' : 'Comisión \$${t['fee']} · neto \$${t['net']}'}${t['review_reason'] == null ? '' : '\n${t['review_reason']}'}',
-                ),
-                trailing: model.canReconcile(admin)
-                    ? IconButton(
-                        icon: const Icon(VetIcons.clipboardChecks),
-                        onPressed: busy ? null : () => reconcile(t),
-                      )
-                    : null,
-              ),
-            ),
-          const Divider(),
-          const Text('Ventas registradas en caja'),
-          for (final s in rows('sales'))
-            ListTile(
-              title: Text('${s['method']} · \$${s['total']} MXN'),
-              subtitle: Text(
-                '${s['created_at']} · ${s['id']}${s['reversed'] == true ? ' · con reverso' : ''}',
-              ),
-            ),
         ],
       ),
     ),

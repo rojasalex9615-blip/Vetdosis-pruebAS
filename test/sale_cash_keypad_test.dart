@@ -1,3 +1,4 @@
+import 'package:vetdosis_pro/modules/inventory/presentation/cash_summary.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -66,8 +67,23 @@ void main() {
       expect(find.byType(NeuKeypad), findsNothing);
 
       await _addTwoUnits(tester);
-      expect(find.text('Total a pagar: \$0.20 MXN'), findsOneWidget);
+      expect(find.text('Total a pagar'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(CashSummary),
+          matching: find.text('\$0.20 MXN'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byType(NeuKeypad), findsOneWidget);
+      expect(find.text('Carrito · 1'), findsOneWidget);
+      expect(find.byTooltip('Quitar del carrito'), findsOneWidget);
+      expect(find.text('2 unidad × \$0.10 MXN'), findsOneWidget);
+      Finder checkFor(String method) => find.descendant(
+        of: find.byKey(ValueKey('metodo-$method')),
+        matching: find.byIcon(Icons.check),
+      );
+      expect(checkFor('efectivo'), findsOneWidget);
       expect(_text(tester, 'cambio'), 'Teclea lo que entrega el cliente.');
 
       // 0.1 no alcanza para 0.20.
@@ -107,6 +123,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('metodo-tarjeta')));
       await tester.pump();
       expect(find.byType(NeuKeypad), findsNothing);
+      expect(checkFor('tarjeta'), findsOneWidget);
+      expect(checkFor('efectivo'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('metodo-efectivo')));
       await tester.pump();
 

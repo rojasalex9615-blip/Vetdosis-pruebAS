@@ -6,11 +6,13 @@ class CashSummary extends StatelessWidget {
   const CashSummary({
     super.key,
     required this.title,
+    this.amount,
     required this.icon,
     required this.details,
     this.warning = false,
   });
   final String title;
+  final String? amount;
   final IconData icon;
   final List<String> details;
   final bool warning;
@@ -38,22 +40,71 @@ class CashSummary extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: amount == null
+                          ? theme.textTheme.titleMedium
+                          : theme.textTheme.labelLarge,
+                    ),
+                    if (amount != null)
+                      Text(
+                        amount!,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],
           ),
-          const Divider(height: 20),
+          if (details.isNotEmpty) const Divider(height: 20),
           for (final detail in details)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Text(detail, style: theme.textTheme.bodyMedium),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Keeps the amount together and moves it below its label on narrow screens.
+class CashAmount extends StatelessWidget {
+  const CashAmount(this.label, this.amount, {super.key, this.emphasis = false});
+  final String label, amount;
+  final bool emphasis;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Semantics(
+        container: true,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 2,
+          children: [
+            Text(label, style: theme.textTheme.bodyMedium),
+            Text(
+              amount,
+              style:
+                  (emphasis
+                          ? theme.textTheme.titleLarge
+                          : theme.textTheme.titleSmall)
+                      ?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: emphasis ? theme.colorScheme.primary : null,
+                      ),
+            ),
+          ],
+        ),
       ),
     );
   }
