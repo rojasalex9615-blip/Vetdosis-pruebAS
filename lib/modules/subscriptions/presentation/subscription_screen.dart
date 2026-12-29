@@ -194,7 +194,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Confirma el precio recurrente'),
         content: Text(
-          '${interestLabel(plan)}\n${price(amount)} MXN, IVA incluido, $frequency.\n'
+          '${interestLabel(plan)}\n${price(amount)}, IVA incluido, $frequency.\n'
           '${offerType == 'launch' ? 'Precio de lanzamiento mientras la suscripción permanezca activa, sujeto a cupo confirmado por el servidor.' : 'Precio regular, sin promoción de lanzamiento.'}\n'
           'No se cobrará al confirmar esta pantalla; se abrirá Stripe para decidir si deseas pagar. No hay suscripción automática desde una prueba gratis.',
         ),

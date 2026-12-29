@@ -4,6 +4,8 @@ import huella from "../brand/huella.png";
 const favicon = await getImage({src:huella,width:96,format:"png"});
 import "../styles/global.css";
 import "../styles/liquid-portal.css";
+import "../styles/launch-design.css";
+import launchSections from "../launch-sections.json";
 import { marketingPath } from "../marketing-routes.mjs";
 import LiquidIntro from "./LiquidIntro.astro";
 import PortalDemo from "./PortalDemo.astro";
@@ -17,6 +19,7 @@ import Commercial from "./Commercial.astro";
 
 const { lang = "es", campaign = false, view = "home" } = Astro.props;
 const home = view === "home";
+const launch = launchSections[lang === "en" ? "en" : "es"];
 const labels = {
   home: {es:"Tu espacio veterinario",en:"Your veterinary workspace"},
   features: {es:"Explora las herramientas",en:"Explore the tools"},
@@ -96,7 +99,8 @@ const comingSoon = [
     </script>
     <main id="main-content">
       {!home && <div class="subpage-intro"><p class="eyebrow">VETDOSIS PRO · BETA</p><h1>{pageTitle}.</h1><p>{t("Consulta los módulos, accede a la beta y revisa la información según tus permisos. Usa solo datos ficticios.","Explore modules, access the beta and review information according to your permissions. Use fictional data only.")}</p><a class="quiet-link" href={marketingPath('home',lang)}>{t("← Volver al inicio","← Back to home")}</a></div>}
-      {home && <section class="hero">
+      {home && !campaign && <Fragment set:html={launch.hero} />}
+      {home && campaign && <section class="hero">
         <div class="hero-copy">
           <p class="eyebrow">{t("TECNOLOGÍA PENSADA PARA MEDICINA VETERINARIA", "TECHNOLOGY DESIGNED FOR VETERINARY MEDICINE")}</p>
           <h1>{t("Tu espacio veterinario.", "Your veterinary workspace.")}<br /><em>{t("Web y Android.", "Web and Android.")}</em></h1>
@@ -119,17 +123,8 @@ const comingSoon = [
       {(home || view === "help") && <Platforms lang={lang} />}
       {(home || view === "help") && <Tour lang={lang} />}
 
-      {(home || view === "features") && <section class="section" id="herramientas">
-        <div class="section-heading"><div><p class="eyebrow">{t("UN MISMO ESPACIO, DISTINTAS TAREAS", "ONE WORKSPACE, DIFFERENT TASKS")}</p><h2>{t("Todo empieza con", "It all starts with")}<br /><em>{t("una mejor organización.", "better organization.")}</em></h2></div><p>{t("VetDosis Pro reúne herramientas que ayudan a dar estructura a distintos momentos de la práctica veterinaria.", "VetDosis Pro brings together tools that help structure different aspects of veterinary practice.")}</p></div>
-        <div class="filter-list" data-filter-tools hidden role="group" aria-label={t("Filtrar herramientas","Filter tools")}>
-          {[["all",t("Todas","All")],["clinical",t("Clínicas","Clinical")],["management",t("Gestión","Management")],["review",t("En revisión","Under review")]].map(([key,label])=><button data-category={key} type="button" aria-pressed={key==="all"?"true":"false"}>{label}</button>)}
-        </div>
-        <div class="grid">{modules.map(([n, title, text, sym]) => {
-          const group = ["10","12"].includes(n) ? "review" : ["05","06","08","09","11"].includes(n) ? "management" : "clinical";
-          return <article class="module" data-tool-group={group}><div class="module-top"><span>{n}</span><span>VETDOSIS PRO</span></div><div class="symbol">{sym}</div><h3>{title}</h3>{group==="review" && <span class="status">{t("En revisión técnica","Under technical review")}</span>}<p>{text}</p></article>;
-        })}</div>
-        <p class="footnote">{t("Algunas herramientas dependen del plan que elijas.", "Some tools depend on the plan you choose.")}</p>
-      </section>}
+      {home && <Fragment set:html={launch.practice} />}
+      {(home || view === "features") && <Fragment set:html={home ? launch.homeTools : launch.tools} />}
       <script>
         const filters=document.querySelector<HTMLElement>("[data-filter-tools]");
         if(filters){filters.hidden=false;for(const button of filters.querySelectorAll<HTMLButtonElement>("button[data-category]")) button.addEventListener("click",()=>{
@@ -138,83 +133,9 @@ const comingSoon = [
         });}
       </script>
 
-      {home && <section class="statement"><span>“</span><p>{t("La tecnología debe hacer más claro el trabajo, ", "Technology should make work clearer, ")}<em>{t("no complicarlo.", "not more complicated.")}</em></p><small>{t("VETDOSIS PRO · PROPÓSITO", "VETDOSIS PRO · PURPOSE")}</small></section>}
+      {home && <Fragment set:html={launch.paw} />}
 
-      {(home || view === "plans") && <section class="section plans" id="planes">
-        <div class="plans-head">
-          <p class="eyebrow">{t("PRECIOS DE REFERENCIA EN PESOS MEXICANOS", "REFERENCE PRICES IN MEXICAN PESOS")}</p>
-          <h2>{t("Planes claros,", "Clear plans,")}<br /><em>{t("sin sorpresas.", "no surprises.")}</em></h2>
-          <p class="muted">{t("Precios de referencia del esquema de lanzamiento para los primeros 100 suscritos. No hay contratación ni cobros activos en esta web de prueba.", "Reference launch pricing for the first 100 subscribers. No active subscription purchase or charges on this test website.")}</p>
-        </div>
-        <div class="plan-cards">
-          <article class="plan-card">
-            <h3>{t("Individual", "Individual")}</h3>
-            <p class="price"><b>$50</b><span>{t(" MXN/mes", " MXN/month")}</span> <s>$99</s></p>
-            <p class="promo-note">{t("Anual: ", "Annual: ")}<strong>$500</strong>{t(" lanzamiento · $990 regular. Ahorra dos meses.", " launch · $990 regular. Save two months.")}</p>
-            <p class="promo-note">{t("Precio de lanzamiento · primeros 100", "Launch price · first 100")}</p>
-            <p class="plan-desc">{t("Para el veterinario que trabaja solo, en un área.", "For a veterinarian working independently in one practice area.")}</p>
-            <ul>
-              <li>{t("Calculadoras de dosis", "Dose calculators")}</li>
-              <li>{t("Agenda y citas", "Scheduling and appointments")}</li>
-              <li>{t("Pacientes y expediente (hasta 500)", "Patients and clinical records (up to 500)")}</li>
-              <li>{t("Vademécum", "Drug formulary")}</li>
-              <li>{t("Escáner de producto y etiqueta para dosis", "Product and dose-label scanner")}</li>
-              <li>{t("Panel de clínica básico", "Basic clinic dashboard")}</li>
-              <li>{t("1 área a elegir · 1 GB de archivos", "1 practice area of your choice · 1 GB file storage")}</li>
-            </ul>
-            <p class="extensions">{t("Extensiones: +500 pacientes $30 · +1 GB $30 · área extra $50", "Add-ons: +500 patients $30 · +1 GB $30 · extra area $50")}</p>
-            <a class="button" href={lang === "en" ? "/app/?acceso=registro&lang=en" : "/app/?acceso=registro"}>{t("Crear cuenta de prueba →", "Create trial account →")}</a>
-          </article>
-          <article class="plan-card featured">
-            <span class="badge">{t("EL MÁS COMPLETO PARA UNO SOLO", "MOST COMPLETE FOR SOLO PRACTICE")}</span>
-            <h3>{t("Individual Completo", "Individual Plus")}</h3>
-            <p class="price"><b>$100</b><span>{t(" MXN/mes", " MXN/month")}</span> <s>$199</s></p>
-            <p class="promo-note">{t("Anual: ", "Annual: ")}<strong>$1,000</strong>{t(" lanzamiento · $1,990 regular. Ahorra dos meses.", " launch · $1,990 regular. Save two months.")}</p>
-            <p class="promo-note">{t("Precio de lanzamiento · primeros 100", "Launch price · first 100")}</p>
-            <p class="plan-desc">{t("Todo lo de un veterinario solo, sin equipo.", "Everything for a solo veterinarian without a team.")}</p>
-            <ul>
-              <li>{t("Todo lo del Individual", "Everything in Individual")}</li>
-              <li>{t("Las 3 áreas: Pequeñas especies, Exóticos y Producción", "All 3 areas: Small animals, Exotics and Production")}</li>
-              <li>{t("Hospitalización", "Hospitalization")}</li>
-              <li>{t("Estadísticas y comparación mes a mes", "Statistics and month-to-month comparison")}</li>
-              <li>{t("Respaldo de tu clínica", "Clinic backup")}</li>
-              <li>{t("Hasta 5,000 pacientes · 2 GB de archivos", "Up to 5,000 patients · 2 GB file storage")}</li>
-            </ul>
-            <a class="button" href={lang === "en" ? "/app/?acceso=registro&lang=en" : "/app/?acceso=registro"}>{t("Crear cuenta de prueba →", "Create trial account →")}</a>
-          </article>
-          <article class="plan-card">
-            <h3>{t("Clínica", "Clinic")}</h3>
-            <p class="price"><b>$300</b><span>{t(" MXN/mes", " MXN/month")}</span> <s>$499</s></p>
-            <p class="promo-note">{t("Anual: ", "Annual: ")}<strong>$3,000</strong>{t(" lanzamiento · $4,990 regular. Ahorra dos meses.", " launch · $4,990 regular. Save two months.")}</p>
-            <p class="promo-note">{t("Precio de lanzamiento · primeros 100", "Launch price · first 100")}</p>
-            <p class="plan-desc">{t("Para clínicas con equipo.", "For clinics with a team.")}</p>
-            <ul>
-              <li>{t("Todo lo del Individual Completo", "Everything in Individual Plus")}</li>
-              <li>{t("Equipo con roles e invitaciones", "Team roles and invitations")}</li>
-              <li>{t("Panel de clínica completo", "Full clinic dashboard")}</li>
-              <li>{t("Estadísticas avanzadas", "Advanced statistics")}</li>
-              <li>{t("Asistente de IA · en revisión técnica", "AI assistant · under technical review")}</li>
-            </ul>
-            <a class="button" href={lang === "en" ? "/app/?acceso=registro&lang=en" : "/app/?acceso=registro"}>{t("Crear cuenta de prueba →", "Create trial account →")}</a>
-          </article>
-          <article class="plan-card wide">
-            <span class="soon">{t("PRÓXIMAMENTE", "COMING SOON")}</span>
-            <div class="wide-copy">
-              <h3>{t("Hospital", "Hospital")}</h3>
-              <p class="plan-desc">{t("Para hospitales y grupos con varias sucursales.", "For hospitals and groups with multiple branches.")}</p>
-            </div>
-            <ul>
-              <li>{t("Todo lo del plan Clínica", "Everything in Clinic")}</li>
-              <li>{t("Administración de varias sucursales", "Multi-branch management")}</li>
-              <li>{t("Más usuarios y roles", "More users and roles")}</li>
-              <li>{t("Límites ampliados", "Higher limits")}</li>
-            </ul>
-            <a class="button" href="mailto:provetdosis@gmail.com?subject=Av%C3%ADsame%20cuando%20est%C3%A9%20listo%20VetDosis%20Pro%20-%20Plan%20Hospital">{t("Quiero que me avisen →", "Notify me →")}</a>
-          </article>
-        </div>
-        {view === "plans" && <div class="compare-wrap"><h3>{t("Compara los límites de referencia","Compare reference limits")}</h3><div class="compare-grid">{[[t("Individual","Individual"),t("1 a elegir","1 of your choice"),"500","1 GB"],[t("Individual Completo","Individual Plus"),"3","5,000","2 GB"],[t("Clínica","Clinic"),t("Equipo y roles","Team and roles"),t("Conforme a permisos y plan","According to plan and permissions"),t("Conforme a plan","According to plan")]].map(([title,areas,patients,storage])=><article><h4>{title}</h4><dl><dt>{t("Áreas o equipo","Areas or team")}</dt><dd>{areas}</dd><dt>{t("Pacientes","Patients")}</dt><dd>{patients}</dd><dt>{t("Archivos","Files")}</dt><dd>{storage}</dd></dl></article>)}</div></div>}
-        <p class="footnote">{t("Precios en pesos mexicanos. El anual equivale a diez mensualidades: dos meses de ahorro (16.7% frente a doce pagos mensuales). El esquema de lanzamiento y la prueba anunciada de 30 días son de referencia; confirma condiciones y disponibilidad antes de contratar. Crear tu cuenta no contrata un plan ni genera cargos.", "Prices in Mexican pesos. The annual plan costs the equivalent of ten monthly payments, saving two months (16.7% compared with twelve monthly payments). The launch scheme and advertised 30-day trial are for reference; confirm conditions and availability before subscribing. Creating an account does not subscribe you to a plan or incur charges.")}</p>
-      </section>}
+      {(home || view === "plans") && <Fragment set:html={home ? launch.homePlans : launch.plans} />}
 
       {(home || view === "features") && <section class="section" id="proximamente">
         <div class="section-heading"><div><p class="eyebrow">{t("PRÓXIMAMENTE", "COMING SOON")}</p><h2>{t("Lo que viene", "What's next")}<br /><em>{t("en VetDosis Pro.", "for VetDosis Pro.")}</em></h2></div><p>{t("Esto es lo que estamos preparando para las próximas versiones.", "Here is what we are preparing for future versions.")}</p></div>
@@ -231,6 +152,7 @@ const comingSoon = [
         <small><a href="mailto:provetdosis@gmail.com">provetdosis@gmail.com</a></small>
       </section>
     </main>
+    <script src="../scripts/launch-design.js"></script>
     <SiteFooter lang={lang} />
     <PublicAnalytics />
   </body>

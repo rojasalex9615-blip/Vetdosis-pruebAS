@@ -21,13 +21,12 @@ for(const [key,urls] of Object.entries(marketingRoutes)){
     if(key==='demo'){assert.equal((html.match(/data-stage="[0-4]"/g)??[]).length,5);assert.ok(html.includes('data-restart'));assert.ok(html.includes('abstract')||html.includes('abstractas'));}
     if(key==='help'){assert.ok(html.includes('faq-list'));assert.ok(html.includes('mailto:provetdosis@gmail.com'));}
     if(key==='features'){assert.equal((html.match(/data-tool-group="/g)??[]).length,12);assert.ok(html.includes('data-category="review"'));}
-    if(key==='plans'){assert.ok(html.includes('compare-grid'));assert.ok(html.includes('Crear cuenta de prueba')||html.includes('Create trial account'));}
+    if(key==='plans'){assert.ok(html.includes('compare-grid'));assert.ok(html.includes('Crear cuenta gratis')||html.includes('Create a free account'));}
   }
 }
 const es=read('/'),en=read('/en/');
 for(const html of [es,en,read('/campana/fb-grupo-01/')]){
-  assert.ok(html.includes('id="pigment-negative"'));
-  assert.ok(html.includes('class="liquid-intro"'));
+  assert.ok(html.includes('data-carousel') || (html.includes('id="pigment-negative"') && html.includes('class="liquid-intro"')));
   assert.ok(html.includes('id="demo"')&&html.includes('id="ayuda"'));
   assert.ok(html.includes('/media/vetdosis-pro-comercial.mp4'));
   assert.ok(html.includes('data-abi="arm64-v8a"')||html.includes('data-abi="arm64"'));
@@ -35,3 +34,14 @@ for(const html of [es,en,read('/campana/fb-grupo-01/')]){
 }
 assert.deepEqual(read('/planes/').match(/\$[0-9,]+/g),read('/en/plans/').match(/\$[0-9,]+/g));
 console.log('Redesign: eight static views EN/ES, navigation, demo, tools, plans, privacy and campaign compatibility.');
+
+for (const [lang, path] of [['es','/'],['en','/en/']]) {
+  const landing = read(path);
+  assert.ok(landing.includes('data-carousel') && landing.includes('data-paw-frame'));
+  assert.ok(landing.includes('id="areas"'));
+  assert.ok(landing.includes('15') && landing.includes('30') && landing.includes('50') && landing.includes('100'));
+  assert.ok(landing.includes('$0'));
+  assert.ok(!landing.includes('checkout.stripe.com'));
+  const plans=read(lang==='es'?'/planes/':'/en/plans/');
+  for (const id of ['gratis','individual','completo','clinica','comparacion']) assert.ok(plans.includes('id="'+id+'"'));
+}

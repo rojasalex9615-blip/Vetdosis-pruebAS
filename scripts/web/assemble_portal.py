@@ -52,7 +52,9 @@ def assemble(promo, app, out, android):
     (confirm_dir / 'index.html').write_text(confirmation_index)
     add_android(android, out)
     pages = {}
-    marketing = ['/', '/mapa/', '/en/', '/en/mapa/']
+    marketing = ['/', '/mapa/', '/en/', '/en/mapa/', '/herramientas/',
+                 '/planes/', '/en/features/', '/en/plans/', '/ayuda/',
+                 '/en/help/', '/demo/', '/en/demo/']
     continuation = [
         '/bienvenida/registro/', '/bienvenida/solicitud/',
         '/bienvenida/suscripcion/', '/bienvenida/cancelada/',
