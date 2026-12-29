@@ -250,14 +250,24 @@ class _FormsScreenState extends State<FormsScreen> {
       if (!mounted) return;
       await showModalBottomSheet<void>(
         context: context,
+        showDragHandle: true,
         builder: (_) => SafeArea(
           child: ListView(
             children: [
               const ListTile(
+                leading: Icon(VetIcons.history),
                 title: Text('Historial de versiones (solo lectura)'),
               ),
+              if (items.isEmpty)
+                const VetNotice(text: 'Aún no hay versiones para mostrar.'),
               for (final v in items)
                 ListTile(
+                  leading: Icon(
+                    v.approved ? VetIcons.checkCircle : VetIcons.clock,
+                    color: v.approved
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.tertiary,
+                  ),
                   title: Text(
                     'Versión ${v.version} · ${v.approved ? 'aprobada por clínica' : 'pendiente de revisión'}',
                   ),

@@ -1,3 +1,4 @@
+import '../../../vet_ui/vet_components.dart';
 import '../../core/presentation/unsaved_form_scope.dart';
 import '../../ai/domain/ai_repository.dart';
 import '../../ai/presentation/request_ai_draft.dart';
@@ -289,7 +290,22 @@ class _DocumentEditorState extends State<DocumentEditor> {
     });
     try {
       await saveDraft();
-      if (mounted) setState(() {});
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              behavior: SnackBarBehavior.floating,
+              content: Row(
+                children: [
+                  Icon(VetIcons.checkCircle),
+                  SizedBox(width: 10),
+                  Expanded(child: Text('Borrador guardado')),
+                ],
+              ),
+            ),
+          );
+      }
     } catch (e) {
       if (mounted) {
         setState(
@@ -1029,13 +1045,15 @@ class _DocumentEditorState extends State<DocumentEditor> {
               ),
             ],
             if (error != null)
-              Text(
-                error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              VetNotice(
+                text: error!,
+                kind: VetBadgeKind.danger,
+                icon: VetIcons.warningTriangle,
               ),
-            OutlinedButton(
+            OutlinedButton.icon(
+              icon: const Icon(VetIcons.save),
               onPressed: busy ? null : save,
-              child: const Text('Guardar borrador'),
+              label: const Text('Guardar borrador'),
             ),
             if (!widget.draftOnly &&
                 responsible &&

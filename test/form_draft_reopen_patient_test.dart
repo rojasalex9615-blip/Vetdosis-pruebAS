@@ -171,6 +171,7 @@ void main() {
       await tester.tap(find.text('Guardar borrador'));
       await tester.pumpAndSettle();
       expect(repo.createdPatients, ['patient-b']);
+      expect(find.text('Borrador guardado'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -201,6 +202,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.createdPatients, isEmpty);
       expect(find.text('Selecciona paciente.'), findsOneWidget);
+      expect(find.text('Borrador guardado'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

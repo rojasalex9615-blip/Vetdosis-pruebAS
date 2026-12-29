@@ -141,6 +141,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
   }
 
   Future<void> addField() async {
+    final form = GlobalKey<FormState>();
     final label = TextEditingController();
     final choices = TextEditingController();
     String type = 'text';
@@ -148,48 +149,78 @@ class _TemplateEditorState extends State<TemplateEditor> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          icon: Icon(
+            VetIcons.plusCircle,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           title: const Text('Nueva pregunta'),
           content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: label,
-                  maxLength: 200,
-                  decoration: const InputDecoration(labelText: 'Pregunta'),
-                ),
-                DropdownButtonFormField<String>(
-                  initialValue: type,
-                  items: const [
-                    DropdownMenuItem(value: 'text', child: Text('Texto')),
-                    DropdownMenuItem(value: 'date', child: Text('Fecha')),
-                    DropdownMenuItem(value: 'number', child: Text('Número')),
-                    DropdownMenuItem(value: 'checkbox', child: Text('Casilla')),
-                    DropdownMenuItem(
-                      value: 'single',
-                      child: Text('Selección única'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'multiple',
-                      child: Text('Selección múltiple'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'table',
-                      child: Text('Tabla repetible'),
-                    ),
-                  ],
-                  onChanged: (v) => update(() => type = v!),
-                ),
-                if (['single', 'multiple', 'table'].contains(type))
-                  TextField(
-                    controller: choices,
-                    decoration: InputDecoration(
-                      labelText: type == 'table'
-                          ? 'Columnas separadas por coma'
-                          : 'Opciones separadas por coma',
-                    ),
+            child: Form(
+              key: form,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    validator: (v) =>
+                        (v ?? '').trim().isEmpty ? 'Escribe la pregunta' : null,
+                    controller: label,
+                    maxLength: 200,
+                    decoration: const InputDecoration(labelText: 'Pregunta'),
                   ),
-              ],
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Tipo de respuesta',
+                    ),
+                    initialValue: type,
+                    items: const [
+                      DropdownMenuItem(value: 'text', child: Text('Texto')),
+                      DropdownMenuItem(value: 'date', child: Text('Fecha')),
+                      DropdownMenuItem(value: 'number', child: Text('Número')),
+                      DropdownMenuItem(
+                        value: 'checkbox',
+                        child: Text('Casilla'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'single',
+                        child: Text('Selección única'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'multiple',
+                        child: Text('Selección múltiple'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'table',
+                        child: Text('Tabla repetible'),
+                      ),
+                    ],
+                    onChanged: (v) => update(() => type = v!),
+                  ),
+                  if (['single', 'multiple', 'table'].contains(type))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: TextFormField(
+                        validator: (v) =>
+                            (v ?? '').split(',').every((s) => s.trim().isEmpty)
+                            ? (type == 'table'
+                                  ? 'Indica una columna'
+                                  : 'Indica una opción')
+                            : null,
+                        controller: choices,
+                        decoration: InputDecoration(
+                          labelText: type == 'table'
+                              ? 'Columnas separadas por coma'
+                              : 'Opciones separadas por coma',
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           actions: [
@@ -199,7 +230,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
             ),
             FilledButton(
               onPressed: () {
-                if (label.text.trim().isEmpty) return;
+                if (!form.currentState!.validate()) return;
                 final options = choices.text
                     .split(',')
                     .map((s) => s.trim())

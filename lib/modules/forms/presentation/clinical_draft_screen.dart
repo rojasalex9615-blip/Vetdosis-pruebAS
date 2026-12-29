@@ -1,3 +1,4 @@
+import '../../../vet_ui/vet_components.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../ai/domain/ai_repository.dart';
@@ -142,12 +143,24 @@ class _ClinicalDraftScreenState extends State<ClinicalDraftScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Preparar notas, indicaciones o alta')),
+    appBar: AppBar(title: const Text('Borrador clínico')),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Formato: ${widget.documentTitle}'),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(
+            VetIcons.noteEdit,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          title: Text('Formato: ${widget.documentTitle}'),
+        ),
+        const SizedBox(height: 8),
         DropdownButtonFormField<String>(
+          isExpanded: true,
+          isDense: false,
+          itemHeight: null,
+          decoration: const InputDecoration(labelText: 'Tarea'),
           initialValue: mode,
           items: const [
             DropdownMenuItem(
@@ -170,30 +183,49 @@ class _ClinicalDraftScreenState extends State<ClinicalDraftScreen> {
                   reviewed = false;
                 }),
         ),
-        const Text(
-          'Campos a preparar. Solo se enviará a la IA el contenido de los campos seleccionados y las notas de abajo.',
+        const SizedBox(height: 16),
+        const VetNotice(
+          text:
+              'Campos a preparar. Solo se enviará a la IA el contenido de los campos seleccionados y las notas de abajo.',
         ),
         for (final field in widget.fields.entries)
-          CheckboxListTile(
-            title: Text(field.value),
-            value: selected.contains(field.key),
-            onChanged: listening
-                ? null
-                : (v) => setState(() {
-                    if (v == true) {
-                      selected.add(field.key);
-                    } else {
-                      selected.remove(field.key);
-                    }
-                    reviewed = false;
-                  }),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Material(
+              clipBehavior: Clip.antiAlias,
+              animationDuration: Duration(
+                milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 180,
+              ),
+              borderRadius: BorderRadius.circular(18),
+              color: selected.contains(field.key)
+                  ? Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: 0.11)
+                  : Theme.of(context).colorScheme.surface,
+              child: CheckboxListTile(
+                title: Text(field.value),
+                value: selected.contains(field.key),
+                onChanged: listening
+                    ? null
+                    : (v) => setState(() {
+                        if (v == true) {
+                          selected.add(field.key);
+                        } else {
+                          selected.remove(field.key);
+                        }
+                        reviewed = false;
+                      }),
+              ),
+            ),
           ),
+        const SizedBox(height: 16),
         DictationField(
           controller: notes,
           label: 'Hechos e indicaciones del profesional',
           onChanged: invalidate,
           onListening: (v) => setState(() => listening = v),
         ),
+        const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: listening ? null : prepare,
           icon: const Icon(VetIcons.sparkles),
@@ -219,8 +251,10 @@ class _ClinicalDraftScreenState extends State<ClinicalDraftScreen> {
           ),
         if (output.isNotEmpty) ...[
           if (!draftMatches)
-            const Text(
-              'Cambió el contexto o la selección de campos. Genera otro borrador antes de incorporarlo.',
+            const VetNotice(
+              kind: VetBadgeKind.warning,
+              text:
+                  'Cambió el contexto o la selección de campos. Genera otro borrador antes de incorporarlo.',
             ),
           CheckboxListTile(
             title: const Text(
