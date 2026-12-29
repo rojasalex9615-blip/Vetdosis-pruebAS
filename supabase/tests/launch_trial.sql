@@ -68,9 +68,9 @@ insert into public.subscription_grants(clinic_id,plan_code,source,starts_at,ends
 values (:'expired_personal','individual_complete','trial',now()-interval '31 days',now()-interval '1 day','test:expired-personal'),
        (:'expired_clinic','clinic','trial',now()-interval '31 days',now()-interval '1 day','test:expired-clinic');
 insert into private.launch_trial_claims(account_id,clinic_id,grant_id,days)
-select '00000000-0000-0000-0000-000000000295',clinic_id,id,30 from public.subscription_grants where reference='test:expired-personal'
+select '00000000-0000-0000-0000-000000000295'::uuid,clinic_id,id,30 from public.subscription_grants where reference='test:expired-personal'
 union all
-select '00000000-0000-0000-0000-000000000290',clinic_id,id,30 from public.subscription_grants where reference='test:expired-clinic';
+select '00000000-0000-0000-0000-000000000290'::uuid,clinic_id,id,30 from public.subscription_grants where reference='test:expired-clinic';
 select pg_temp.assert_true(not private.team_plan(:'expired_clinic'),'team plan expires');
 select pg_temp.assert_true((select count(*)=1 from public.clinic_members where clinic_id=:'expired_clinic'),'clinic members preserved');
 select pg_temp.assert_true((private.plan_for(:'expired_personal')).code='free','expiry falls back to free');
