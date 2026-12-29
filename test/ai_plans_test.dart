@@ -572,6 +572,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Confirma el precio recurrente'), findsOneWidget);
     expect(find.textContaining('IVA incluido, cada mes'), findsOneWidget);
+    expect(find.textContaining('MXN MXN'), findsNothing);
     expect(repo.confirmedCheckoutAttempts, 0);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
