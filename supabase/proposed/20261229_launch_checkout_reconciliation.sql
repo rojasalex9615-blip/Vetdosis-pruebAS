@@ -21,9 +21,14 @@ end$$;
 -- Generalized contract ledger: launch_amount keeps the historical #313 column
 -- name but represents the exact contracted amount for either offer. No remote
 -- rows exist by preflight. Only offer_type='launch' consumes the cap.
+do $$begin
+ if not exists(select 1 from pg_constraint where conrelid='private.paid_launch_reservations'::regclass
+  and conname='paid_launch_reservations_check' and pg_get_constraintdef(oid)='CHECK ((regular_amount > launch_amount))')
+ then raise exception 'launch_reconciliation_amount_constraint_drift';end if;
+end$$;
 alter table private.paid_launch_reservations
  add column offer_type text not null default 'launch' check(offer_type in ('launch','regular')),
- drop constraint paid_launch_reservations_regular_amount_check,
+ drop constraint paid_launch_reservations_check,
  add constraint paid_launch_offer_amount_check check(
   (offer_type='launch' and regular_amount>launch_amount) or
   (offer_type='regular' and regular_amount=launch_amount));

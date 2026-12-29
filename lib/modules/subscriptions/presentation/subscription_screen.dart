@@ -166,7 +166,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final repo = widget.repository;
     final eligibility = model.data['launch_checkout'] as Map?;
     if (repo is! PaidCheckoutRepository || model.data['billing_enabled'] != true ||
-        eligibility?['eligible'] != true || model.busy || saving || !canManageWorkspace) return;
+        eligibility?['eligible'] != true || model.busy || saving || !canManageWorkspace) { return; }
     final plan = request['plan_code'];
     final billingPeriod = request['period'];
     final offerType = eligibility?['offer_type'];
@@ -174,7 +174,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     if (plan is! String || billingPeriod is! String || requestId is! String ||
         (billingPeriod != 'monthly' && billingPeriod != 'annual') ||
         (offerType != 'launch' && offerType != 'regular') ||
-        request['requested_by'] != widget.member.userId) return;
+        request['requested_by'] != widget.member.userId) { return; }
     dynamic rawAmount;
     if (offerType == 'regular') {
       rawAmount = request['price_cents'];
