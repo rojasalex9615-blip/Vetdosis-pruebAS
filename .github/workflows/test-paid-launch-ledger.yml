@@ -1,0 +1,20 @@
+name: Paid launch private ledger QA
+on:
+  pull_request:
+    paths:
+      - 'supabase/proposed/20261228_paid_launch_ledger.sql'
+      - 'supabase/tests/paid_launch_ledger.sql'
+      - 'supabase/tests/run_paid_launch_ledger.sh'
+      - '.github/workflows/test-paid-launch-ledger.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated_ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash supabase/tests/run_paid_launch_ledger.sh
