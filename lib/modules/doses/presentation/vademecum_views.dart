@@ -1,3 +1,5 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../core/widgets/neu_depth_action.dart';
 import '../../../core/widgets/glass_surface.dart';
 import 'medication_identity.dart';
 import 'package:flutter/material.dart';
@@ -120,6 +122,8 @@ class _VademecumDrugViewState extends State<VademecumDrugView> {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: VetCard(
+              accent: useDarkNeuGlass(context) ? VetColors.turquoise : null,
+              glassPanel: true,
               padding: EdgeInsets.zero,
               child: ListTile(
                 leading: const MedicationIcon(),
@@ -328,6 +332,8 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: VetCard(
+              accent: useDarkNeuGlass(context) ? VetColors.lilac : null,
+              glassPanel: true,
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
@@ -350,7 +356,8 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
                     child: Wrap(
                       spacing: 8,
                       children: [
-                        TextButton.icon(
+                        NeuDepthAction(
+                          secondary: true,
                           icon: const Icon(VetIcons.book),
                           label: const Text('Ver ficha completa'),
                           onPressed: () => _openGroup(group),

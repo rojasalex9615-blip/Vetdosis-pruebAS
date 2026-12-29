@@ -1,3 +1,5 @@
+import '../../../core/widgets/neu_depth_action.dart';
+import '../../../vet_ui/vet_theme.dart';
 import '../../../vet_ui/clinical_panel.dart';
 import '../../../core/widgets/brand_progress.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -1549,7 +1551,8 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
             const Text(
               'No hay productos con clasificación publicada. Se pueden completar perfiles; faltan los datos de productos para preparar recetas.',
             ),
-          FilledButton(
+          NeuDepthAction(
+            icon: const Icon(Icons.post_add_rounded),
             onPressed:
                 model.busy ||
                     model.caseId == null ||
@@ -1557,7 +1560,7 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
                     !model.canPreparePrescription
                 ? null
                 : createRx,
-            child: const Text('Nueva receta del caso'),
+            label: const Text('Nueva receta del caso'),
           ),
           const SizedBox(height: 16),
           for (final r in model.prescriptions.where(
@@ -1566,6 +1569,14 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
             ClinicalPanel(
               r['patient_name']?.toString() ?? 'Paciente sin nombre',
               Icons.pets,
+              accent: useDarkNeuGlass(context)
+                  ? switch (r['state']) {
+                      'issued' => VetColors.mint,
+                      'draft' => VetColors.lilac,
+                      'awaiting_authorization' => const Color(0xffffc276),
+                      _ => null,
+                    }
+                  : null,
               children: [
                 Wrap(
                   spacing: 8,
@@ -1592,7 +1603,11 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
                   spacing: 8,
                   children: [
                     if (r['state'] != 'awaiting_authorization')
-                      TextButton(
+                      NeuDepthAction(
+                        secondary: true,
+                        icon: Icon(r['state'] == 'draft'
+                            ? Icons.edit_note_rounded
+                            : Icons.picture_as_pdf_outlined),
                         onPressed:
                             model.busy ||
                                 (r['state'] == 'draft' &&
@@ -1600,7 +1615,7 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
                                     !model.prescriptionAction(r, 'edit'))
                             ? null
                             : () => openRx(r),
-                        child: Text(
+                        label: Text(
                           r['state'] == 'draft'
                               ? 'Editar borrador'
                               : 'Ver PDF / confirmar',

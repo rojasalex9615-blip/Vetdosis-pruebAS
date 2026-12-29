@@ -1,3 +1,4 @@
+import '../../vet_ui/vet_components.dart' show VetIconBox;
 import 'accent_glow.dart';
 import 'contrast.dart';
 
@@ -105,6 +106,14 @@ class CalculatorIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final identity = calculatorIdentity(id);
+    if (Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context)) {
+      return VetIconBox(
+        icon: identity.icon,
+        accent: identity.color,
+        softGlyphGlow: true,
+      );
+    }
     // El glifo no se pinta sobre el lienzo sino sobre una placa tenida con su
     // propio color, que aclara el fondo. Se compone primero esa placa y el
     // contraste se mide contra ella.

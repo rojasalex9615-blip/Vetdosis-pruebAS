@@ -77,6 +77,14 @@ VetAccentSurfaceStyle? vetAccentSurfaceStyle(
   );
 }
 
+/// Pearl in light mode, tinted glass only on the dark Neu surface.
+bool useDarkNeuGlass(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.brightness == Brightness.dark &&
+      theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+      !MediaQuery.highContrastOf(context);
+}
+
 class VetCard extends StatelessWidget {
   const VetCard({
     super.key,

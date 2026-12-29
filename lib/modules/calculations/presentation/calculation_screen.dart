@@ -1,3 +1,4 @@
+import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/clinical_panel.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/neu_header_card.dart';
@@ -768,6 +769,9 @@ class _CalculationScreenState extends State<CalculationScreen> {
               ClinicalPanel(
                 'Resultado matemático · sin redondeo para administración',
                 Icons.calculate_outlined,
+                accent: useDarkNeuGlass(context)
+                    ? calculatorIdentity(selected).color
+                    : null,
                 children: [
                   for (final entry in model.result!.values.entries)
                     Padding(

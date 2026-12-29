@@ -239,6 +239,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
               ),
             ])
               NeuStatTile(
+                glowingIcon: true,
                 label: item.$2,
                 icon: item.$3,
                 color: item.$4,
@@ -487,9 +488,16 @@ class _VademecumScreenState extends State<VademecumScreen> {
   }
 
   Widget _fichaCard(BuildContext context, (DrugDose, String) entry) {
+    final tone = switch (entry.$2) {
+      'Clínica' => VetColors.lilac,
+      'Personal' => VetColors.mint,
+      _ => VetColors.brandSky,
+    };
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: VetCard(
+        accent: useDarkNeuGlass(context) ? tone : null,
+        glassPanel: true,
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -499,11 +507,8 @@ class _VademecumScreenState extends State<VademecumScreen> {
                 VetIconBox(
                   icon: VetIcons.medicineBottle,
                   size: 40,
-                  accent: switch (entry.$2) {
-                    'Clínica' => VetColors.lilac,
-                    'Personal' => VetColors.mint,
-                    _ => VetColors.brandSky,
-                  },
+                  accent: tone,
+                  softGlyphGlow: true,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

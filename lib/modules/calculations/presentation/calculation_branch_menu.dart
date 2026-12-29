@@ -1,3 +1,4 @@
+import '../../../vet_ui/vet_components.dart';
 import '../../../core/widgets/neu_depth_action.dart';
 import 'package:flutter/material.dart';
 import '../../anesthesia/presentation/anesthesia_screen.dart';
@@ -138,6 +139,8 @@ class _CalculationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final identity = calculatorIdentity(entry.id);
     return HomeSurface(
+      accent: useDarkNeuGlass(context) ? identity.color : null,
+      glassPanel: true,
       padding: EdgeInsets.zero,
       child: InkWell(
         onTap: onTap,

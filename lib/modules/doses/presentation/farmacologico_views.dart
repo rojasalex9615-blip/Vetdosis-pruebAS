@@ -1,3 +1,5 @@
+import '../../../core/widgets/contrast.dart' show readableOn;
+import '../../../vet_ui/vet_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
 import 'medication_identity.dart';
 import '../../../core/widgets/species_icons.dart';
@@ -257,6 +259,8 @@ class _PrincipioCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: VetCard(
+        accent: useDarkNeuGlass(context) ? VetColors.turquoise : null,
+        glassPanel: true,
         padding: EdgeInsets.zero,
         child: ListTile(
           leading: const MedicationIcon(),
@@ -407,6 +411,8 @@ class _PautaCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: VetCard(
+        accent: useDarkNeuGlass(context) ? VetColors.mint : null,
+        glassPanel: true,
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,22 +496,25 @@ class GrupoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     final color = switch (grupo) {
-      'I' => const Color(0xFFB3261E),
-      'II' => const Color(0xFFB26A00),
-      _ => const Color(0xFF3F6212),
+      'I' => dark ? const Color(0xffffafa7) : const Color(0xFFB3261E),
+      'II' => dark ? const Color(0xffffcf84) : const Color(0xff864900),
+      _ => dark ? const Color(0xffc4e595) : const Color(0xFF3F6212),
     };
+    final plate = Color.alphaBlend(color.withValues(alpha: .12), scheme.surface);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: plate,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Text(
         'Grupo $grupo',
         style: TextStyle(
-          color: color,
+          color: readableOn(color, plate, objetivo: 4.5),
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),

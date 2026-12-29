@@ -1,3 +1,6 @@
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../core/widgets/workspace_panel.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../vet_ui/vet_icons.dart';
@@ -9,6 +12,15 @@ class MedicationIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final accent = commercial ? colors.tertiary : colors.primary;
+    if (Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context)) {
+      return VetIconBox(
+        icon: commercial ? VetIcons.medicineBottle : VetIcons.pills,
+        accent: commercial ? VetColors.lilac : VetColors.turquoise,
+        size: 42,
+        softGlyphGlow: true,
+      );
+    }
     return AccentGlow(
       color: accent,
       emphasis: .45,
