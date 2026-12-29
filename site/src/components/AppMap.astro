@@ -3,11 +3,14 @@ import { getImage } from "astro:assets";
 import huella from "../brand/huella.png";
 const favicon = await getImage({src:huella,width:96,format:"png"});
 import "../styles/global.css";
+import "../styles/launch-design.css";
+import launchSections from "../launch-sections.json";
 import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
 import PublicAnalytics from "./PublicAnalytics.astro";
 
 const { lang = "es" } = Astro.props;
+const launch = launchSections[lang === "en" ? "en" : "es"];
 const t = (es: string, en: string) => lang === "en" ? en : es;
 const areas = [
   [t("Pequeñas especies", "Small animals"), t("Perros, gatos y mascotas de compañía: consultas, vacunas y expediente clínico.", "Dogs, cats and companion animals: consultations, vaccines and clinical records.")],
@@ -47,17 +50,7 @@ const count = groups.reduce((total, [, pages]) => total + pages.length, 0);
     <SiteHeader lang={lang} page="map" />
 
     <main>
-      <section class="section">
-        <div class="section-heading"><div><p class="eyebrow">{t("MAPA DE LA APP", "APP MAP")}</p><h2>{t("Todo VetDosis Pro,", "All of VetDosis Pro,")}<br /><em>{t("en un mapa.", "in one map.")}</em></h2></div><p>{lang === "en" ? `${count} sections in ${groups.length} groups. Choose between small animals, exotics and production. Start at Home with your daily calendar and shortcuts.` : `${count} secciones en ${groups.length} grupos. Elige entre pequeñas especies, exóticos y producción. Todo empieza en Inicio, con tu agenda del día y tus accesos.`}</p></div>
-        <div class="areas">{areas.map(([title, text]) => <article class="area-card"><h3>{title}</h3><p>{text}</p></article>)}</div>
-      </section>
-
-      <section class="section">
-        <div class="section-heading"><div><p class="eyebrow">{t("LAS SECCIONES, GRUPO POR GRUPO", "SECTIONS BY GROUP")}</p><h2>{t("Cada rincón", "Every part")}<br /><em>{t("de tu clínica.", "of your clinic.")}</em></h2></div><p>{t("Busca Pacientes y Hospitalización en Medicina clínica. Los accesos visibles dependen de tus áreas y permisos.", "Find Patients and Hospitalization under Clinical medicine. Visible modules depend on your practice areas and permissions.")}</p></div>
-        <div class="grid">{groups.map(([title, pages], i) => <article class="module"><div class="module-top"><span>{String(i + 1).padStart(2, "0")}</span><span>VETDOSIS PRO</span></div><h3>{title}</h3><ul class="map-list">{pages.map((p) => <li>{p}</li>)}</ul></article>)}</div>
-        <p class="footnote">{t("La pantalla de escáneres reúne el escáner de producto y la etiqueta para dosis. Algunas secciones muestran contenido en preparación dentro de la app.", "The scanners screen combines the product and dose-label scanners. Some sections show content that is still being developed.")}</p>
-      </section>
-
+      <Fragment set:html={launch.mapSections} />
       <section class="closing" id="acceso">
         <p class="eyebrow">VETDOSIS PRO · BETA</p>
         <h2>{t("Explora VetDosis ", "Explore VetDosis ")}<em>{t("desde tu navegador.", "in your browser.")}</em></h2>
