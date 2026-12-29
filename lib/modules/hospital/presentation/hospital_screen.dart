@@ -743,6 +743,8 @@ class _HospitalScreenState extends State<HospitalScreen> {
         task.state == HospitalTaskState.pending && !now.isBefore(task.dueAt);
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
     final (icon, tone) = switch (urgency) {
       TaskUrgency.done => (Icons.check_circle_outline, dark ? const Color(0xff64e4cc) : const Color(0xff00695c)),
       TaskUrgency.scheduled => (Icons.schedule, dark ? const Color(0xff92caff) : const Color(0xff235d96)),
@@ -768,6 +770,8 @@ class _HospitalScreenState extends State<HospitalScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: VetCard(
+        accent: neu ? tone : null,
+        glassPanel: dark && actionable,
         padding: EdgeInsets.all(compact ? 10 : 16),
         radius: compact ? 16 : 22,
         child: Column(
@@ -776,19 +780,27 @@ class _HospitalScreenState extends State<HospitalScreen> {
           children: [
             Row(
               children: [
-                AccentGlow(
-                  color: tone,
-                  radius: 12,
-                  emphasis: .45,
-                  child: Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: tone.withValues(alpha: dark ? .15 : .09),
-                      borderRadius: BorderRadius.circular(12),
+                if (neu)
+                  VetIconBox(
+                    icon: icon,
+                    accent: tone,
+                    size: compact ? 34 : 42,
+                    softGlyphGlow: true,
+                  )
+                else
+                  AccentGlow(
+                    color: tone,
+                    radius: 12,
+                    emphasis: .45,
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: tone.withValues(alpha: dark ? .15 : .09),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(icon, color: tone, size: 20),
                     ),
-                    child: Icon(icon, color: tone, size: 20),
                   ),
-                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -830,22 +842,26 @@ class _HospitalScreenState extends State<HospitalScreen> {
               ),
             if (task.state == HospitalTaskState.pending)
               Wrap(
-                spacing: 4,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  TextButton(
+                  NeuDepthAction(
+                    icon: const Icon(Icons.edit_note_rounded),
                     onPressed:
                         model.busy ||
                             !actionable ||
                             !model.canTask(task, 'perform')
                         ? null
                         : () => perform(stay, task),
-                    child: Text(
+                    label: Text(
                       task.kind == 'medicacion'
                           ? 'Registrar administración'
                           : 'Registrar cuidado / revisión',
                     ),
                   ),
-                  TextButton(
+                  NeuDepthAction(
+                    secondary: true,
+                    icon: const Icon(Icons.snooze_rounded),
                     onPressed:
                         model.busy ||
                             !actionable ||
@@ -861,7 +877,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                                   HospitalResolutionAction.snooze,
                                 )
                               : snooze(stay, task),
-                    child: const Text('Posponer aviso'),
+                    label: const Text('Posponer aviso'),
                   ),
                   if (task.kind == 'medicacion' &&
                       model.snapshot.medicationFollowup &&

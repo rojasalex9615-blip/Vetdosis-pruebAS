@@ -1,3 +1,5 @@
+import '../../../core/widgets/neu_depth_action.dart';
+import '../../../core/widgets/workspace_panel.dart';
 import '../../../vet_ui/clinical_panel.dart';
 import '../../../vet_ui/vet_format.dart';
 import 'dart:convert';
@@ -345,6 +347,13 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
         .where((r) => r.type == MonitoringReferenceType.collectionMethod)
         .toList();
     final absent = status == HospitalDatumStatus.absent;
+    final theme = Theme.of(context);
+    final neu =
+        theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
+    final lilac = theme.brightness == Brightness.dark
+        ? const Color(0xffc6afff)
+        : const Color(0xff6541a1);
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -361,6 +370,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
           ClinicalPanel(
             '${widget.stay.patientName} · ${widget.stay.species}',
             Icons.pets,
+            accent: neu ? theme.colorScheme.primary : null,
             children: [
               Text('Jaula: ${widget.stay.cageLabel}'),
               const SizedBox(height: 8),
@@ -378,6 +388,22 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
               for (final option in _EntryKind.values)
                 ChoiceChip(
                   selected: kind == option,
+                  avatar: neu && kind != option
+                      ? Icon(
+                          switch (option) {
+                            _EntryKind.observation =>
+                              Icons.monitor_heart_outlined,
+                            _EntryKind.fluid => Icons.water_drop_outlined,
+                            _EntryKind.device =>
+                              Icons.medical_services_outlined,
+                          },
+                          size: 18,
+                          color: option == _EntryKind.fluid
+                              ? theme.colorScheme.primary
+                              : lilac,
+                        )
+                      : null,
+
                   label: Text(switch (option) {
                     _EntryKind.observation => 'Observación',
                     _EntryKind.fluid => 'Líquidos',
@@ -463,6 +489,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
               field(unit, 'Unidad, si consta en la medición', enabled: !absent),
             ] else
               field(volume, 'Volumen (mL)', enabled: !absent),
+            const SizedBox(height: 16),
             DropdownButtonFormField<String?>(
               isExpanded: true,
               initialValue: methodId,
@@ -499,7 +526,9 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
             field(vtbi, 'VTBI (mL)', hint: 'Volumen por infundir'),
           ],
           field(notes, 'Observaciones (opcional)'),
-          TextButton.icon(
+          const SizedBox(height: 12),
+          NeuDepthAction(
+            secondary: true,
             onPressed: busy || uncertain || !widget.canWrite || !current
                 ? null
                 : chooseTime,
@@ -522,9 +551,10 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
               error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
-          FilledButton(
+          NeuDepthAction(
+            icon: const Icon(Icons.save_outlined),
             onPressed: busy || !current || !widget.canWrite ? null : save,
-            child: Text(
+            label: Text(
               busy
                   ? 'Guardando…'
                   : uncertain
@@ -536,6 +566,7 @@ class _HospitalMonitoringScreenState extends State<HospitalMonitoringScreen> {
           ClinicalPanel(
             'Historial de la estancia',
             Icons.history,
+            accent: neu ? lilac : null,
             children: [
               Row(
                 children: [
