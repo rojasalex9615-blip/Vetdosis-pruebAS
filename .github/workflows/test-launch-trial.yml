@@ -1,0 +1,20 @@
+name: Launch trial isolated SQL
+on:
+  pull_request:
+    paths:
+      - 'supabase/proposed/20261228_launch_trial.sql'
+      - 'supabase/tests/launch_trial.sql'
+      - 'supabase/tests/run_launch_trial.sh'
+      - '.github/workflows/test-launch-trial.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated_trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash supabase/tests/run_launch_trial.sh
