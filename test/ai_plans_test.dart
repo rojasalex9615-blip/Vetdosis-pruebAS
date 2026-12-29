@@ -301,7 +301,7 @@ class TrialPlanFake extends PlanFake implements LaunchTrialRepository {
       'plan_code': 'individual_complete',
       'claim': claim,
     };
-    if (claim != null) {
+    if (claim?['active'] == true) {
       data['effective'] = {
         'name': 'Individual Completo',
         'code': 'individual_complete',
@@ -324,6 +324,60 @@ class TrialPlanFake extends PlanFake implements LaunchTrialRepository {
       'active': true,
     };
     return claim!;
+  }
+}
+
+class SubscriptionLifecycleFake extends TrialPlanFake
+    implements PaidCheckoutRepository {
+  bool billing = false;
+  bool rejectTrial = false;
+  bool rejectCheckout = false;
+  int confirmedCheckoutAttempts = 0;
+  Map<String, dynamic>? acceptedQuote;
+
+  @override
+  Future<Map<String, dynamic>> dashboard(String clinic) async {
+    final data = await super.dashboard(clinic);
+    data['billing_enabled'] = billing;
+    data['launch_checkout'] = {
+      'eligible': billing,
+      'offer_type': 'launch',
+      'status': claim?['active'] == true ? 'trial_active' : 'eligible',
+    };
+    data['launch_offers'] = [
+      {'plan_code': 'individual', 'launch_monthly_cents': 5000,
+       'launch_annual_cents': 50000},
+    ];
+    // Prices used by this fixture match the published launch matrix.
+    for (final plan in data['plans'] as List) {
+      if (plan['code'] == 'individual') {
+        plan['monthly_cents'] = 9900;
+        plan['annual_cents'] = 99000;
+      }
+    }
+    return data;
+  }
+
+  @override
+  Future<Map<String, dynamic>> startTrial(String clinic, String plan) async {
+    if (rejectTrial) {
+      activations++;
+      throw StateError('not eligible');
+    }
+    return super.startTrial(clinic, plan);
+  }
+
+  @override
+  Future<String> checkoutConfirmed({
+    required String request, required String plan, required String period,
+    required int amountCents, required String offerType,
+  }) async {
+    confirmedCheckoutAttempts++;
+    acceptedQuote = {'request': request, 'plan': plan, 'period': period,
+      'amount': amountCents, 'offer': offerType};
+    if (rejectCheckout) throw StateError('payment unavailable');
+    // No test ever opens an external checkout or submits a payment.
+    return 'https://invalid.example/checkout';
   }
 }
 
@@ -437,6 +491,101 @@ void main() {
     expect(button, findsNothing);
     expect(find.textContaining('Tu prueba termina el'), findsOneWidget);
     expect(find.text('Acceso vigente: Individual Completo'), findsOneWidget);
+  });
+
+  testWidgets('Free access, trial, and expiration preserve existing usage and never call checkout', (tester) async {
+    final repo = SubscriptionLifecycleFake()..includeComplete = true;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+      child: SubscriptionScreen(repository: repo, member: personal),
+    ))));
+    await tester.pumpAndSettle();
+    expect(find.text('Acceso vigente: Gratis'), findsOneWidget);
+    expect(find.text('0 de 50'), findsOneWidget);
+    final button = find.text('Activar prueba gratis');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(repo.activations, 1);
+    expect(find.text('Acceso vigente: Individual Completo'), findsOneWidget);
+    expect(find.textContaining('No hay renovación automática'), findsOneWidget);
+    repo.claim = {...repo.claim!, 'active': false};
+    final refresh = find.byTooltip('Actualizar planes y estado');
+    await tester.ensureVisible(refresh);
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+    expect(find.text('Acceso vigente: Gratis'), findsOneWidget);
+    expect(find.text('0 de 50'), findsOneWidget);
+    expect(find.textContaining('Tu prueba terminó'), findsOneWidget);
+    expect(button, findsNothing);
+    expect(repo.checkoutAttempts, 0);
+    expect(repo.confirmedCheckoutAttempts, 0);
+    expect(repo.requests, 0);
+  });
+
+  testWidgets('A rejected trial remains free without a false success or checkout', (tester) async {
+    final repo = SubscriptionLifecycleFake()..rejectTrial = true;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+      child: SubscriptionScreen(repository: repo, member: personal),
+    ))));
+    await tester.pumpAndSettle();
+    final button = find.text('Activar prueba gratis');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(repo.activations, 1);
+    expect(repo.claim, isNull);
+    expect(find.text('Acceso vigente: Gratis'), findsOneWidget);
+    expect(find.textContaining('No se pudo activar la prueba'), findsOneWidget);
+    expect(find.textContaining('días activada'), findsNothing);
+    expect(repo.confirmedCheckoutAttempts, 0);
+  });
+
+  testWidgets('An active trial blocks a paid request even if eligibility is stale', (tester) async {
+    final repo = SubscriptionLifecycleFake()
+      ..billing = true
+      ..claim = {'days': 30, 'active': true, 'ends_at': '2027-01-28T12:00:00Z'};
+    repo.savedRequests.add({'id':'fixture-request', 'plan_code':'individual',
+      'period':'monthly', 'requested_by':'user-a'});
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+      child: SubscriptionScreen(repository: repo, member: personal),
+    ))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tu prueba gratis está activa'), findsOneWidget);
+    expect(find.textContaining('Abrir pago seguro'), findsNothing);
+    expect(repo.confirmedCheckoutAttempts, 0);
+  });
+
+  testWidgets('Paid checkout requires explicit quoted price confirmation and rejects failed checkout', (tester) async {
+    final repo = SubscriptionLifecycleFake()
+      ..billing = true
+      ..trialEligible = false
+      ..rejectCheckout = true;
+    repo.savedRequests.add({'id':'fixture-request', 'plan_code':'individual',
+      'period':'monthly', 'requested_by':'user-a'});
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+      child: SubscriptionScreen(repository: repo, member: personal),
+    ))));
+    await tester.pumpAndSettle();
+    final open = find.text('Abrir pago seguro · individual monthly');
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.text('Confirma el precio recurrente'), findsOneWidget);
+    expect(find.textContaining('IVA incluido, cada mes'), findsOneWidget);
+    expect(repo.confirmedCheckoutAttempts, 0);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(repo.confirmedCheckoutAttempts, 0);
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuar a Stripe'));
+    await tester.pumpAndSettle();
+    expect(repo.confirmedCheckoutAttempts, 1);
+    expect(repo.acceptedQuote, {'request':'fixture-request', 'plan':'individual',
+      'period':'monthly', 'amount':5000, 'offer':'launch'});
+    expect(find.text('Acceso vigente: Gratis'), findsOneWidget);
+    expect(find.textContaining('No se pudo abrir el pago seguro'), findsOneWidget);
   });
 
   testWidgets('Trial CTA remains hidden when server says ineligible', (
