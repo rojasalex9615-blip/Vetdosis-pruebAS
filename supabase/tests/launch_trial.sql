@@ -5,7 +5,9 @@ create function pg_temp.expect_error(stmt text,expected text) returns void langu
 insert into auth.users(id,email,email_confirmed_at) values
  ('00000000-0000-0000-0000-000000000291','trial1@example.test',now()),
  ('00000000-0000-0000-0000-000000000292','trial2@example.test',now()),
- ('00000000-0000-0000-0000-000000000293','trial3@example.test',null);
+ ('00000000-0000-0000-0000-000000000293','trial3@example.test',null),
+ ('00000000-0000-0000-0000-000000000294','trial4@example.test',now());
+select pg_temp.assert_true((select not enabled and launch_cap=50 and launch_used=0 from private.launch_trial_policy),'confirmed disabled 50 activation policy');
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000291',true);
 set local role authenticated;
 select public.personal_workspace_create() as p1 \gset
@@ -35,6 +37,25 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000293'
 set local role authenticated;
 select pg_temp.expect_error(format('select public.launch_trial_start(%L,''individual_complete'')',:'p2'),'verified_account_required');
 reset role;
+-- Clinic plan requires explicit workspace management, not merely role label.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000294',true);
+set local role authenticated;
+select public.create_clinic('Synthetic trial clinic') as c1 \gset
+select pg_temp.expect_error(format('select public.launch_trial_start(%L,''clinic'')',:'c1'),'workspace_manage_required');
+reset role;
+insert into private.member_permission_grants(clinic_id,user_id,member_since,code,granted_by,valid_until,reason)
+select clinic_id,user_id,created_at,'workspace.manage',user_id,now()+interval '60 days','QA explicit management'
+from public.clinic_members where clinic_id=:'c1';
+set local role authenticated;
+select pg_temp.expect_error(format('select public.launch_trial_start(%L,''individual_complete'')',:'c1'),'trial_workspace_mismatch');
+select pg_temp.assert_true((public.launch_trial_start(:'c1','clinic')->>'days')::int=15,'clinic trial claim');
+select public.personal_workspace_create() as p4 \gset
+select pg_temp.expect_error(format('select public.launch_trial_start(%L,''individual_complete'')',:'p4'),'account_trial_used');
+reset role;
+select pg_temp.assert_true(private.team_plan(:'c1'),'clinic team entitlement');
+update public.subscription_grants set starts_at=now()-interval '31 days',ends_at=now()-interval '1 day' where clinic_id=:'c1' and source='trial';
+select pg_temp.assert_true(not private.team_plan(:'c1'),'team plan expires');
+select pg_temp.assert_true((select count(*)=1 from public.clinic_members where clinic_id=:'c1'),'clinic members preserved');
 -- Simulate elapsed time in synthetic fixture only, leave grants and records intact.
 update public.subscription_grants set starts_at=now()-interval '31 days',ends_at=now()-interval '1 day' where clinic_id=:'p1' and source='trial';
 select pg_temp.assert_true((private.plan_for(:'p1')).code='free','expiry falls back to free');
