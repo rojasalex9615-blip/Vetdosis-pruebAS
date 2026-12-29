@@ -295,10 +295,11 @@ test("synthetic app checkout and signed callback drive real PostgreSQL payment/g
     return "'"+v.replaceAll("'","''")+"'";
   };
   const f=fixture();
-  sql("update private.paid_launch_policy set enabled=true; update private.paid_launch_stripe_policy set enabled=true,stripe_account="+literal(account)+"; update public.subscription_plans set published=true where code='individual_complete';");
+  sql("update private.paid_launch_policy set enabled=true; update private.paid_launch_stripe_policy set enabled=true,stripe_account="+literal(account)+";");
   sql("insert into auth.users(id,email,email_confirmed_at) values("+literal(uid)+",'paid-launch-e2e@example.test',now());");
   const w=sql("select set_config('request.jwt.claim.sub',"+literal(uid)+",false); select public.personal_workspace_create();").split("\n").at(-1);
   sql("insert into public.subscription_revocations(grant_id,reason) select id,'synthetic benefit cleared' from public.subscription_grants where clinic_id="+literal(w)+" on conflict(grant_id) do nothing;");
+  sql("insert into private.launch_qa_identity_allowlist(account_id,clinic_id) values("+literal(uid)+","+literal(w)+");");
   const reqId=sql("select set_config('request.jwt.claim.sub',"+literal(uid)+",false); select public.plan_request("+literal(w)+",'individual_complete','monthly',repeat('d',48));").split("\n").at(-1);
   const req=JSON.parse(sql("select to_jsonb(r)::text from public.subscription_requests r where id="+literal(reqId)+";"));
   f.session.client_reference_id=req.id;
@@ -375,6 +376,7 @@ test("trial and paid reserve contend on actual PostgreSQL admission mutex",{skip
   sql("insert into auth.users(id,email,email_confirmed_at) values('"+u+"','race-launch@example.test',now());");
   const w=sql("select set_config('request.jwt.claim.sub','"+u+"',false);select public.personal_workspace_create();").split("\n").at(-1);
   sql("insert into public.subscription_revocations(grant_id,reason) select id,'Synthetic race benefit cleared' from public.subscription_grants where clinic_id='"+w+"' on conflict(grant_id) do nothing;");
+  sql("insert into private.launch_qa_identity_allowlist(account_id,clinic_id) values('"+u+"','"+w+"');");
   const q=sql("select set_config('request.jwt.claim.sub','"+u+"',false);select public.plan_request('"+w+"','individual_complete','monthly',repeat('a',48));").split("\n").at(-1);
   const race=statement=>new Promise(resolve=>{
     const p=spawn("docker",["exec","-i",container,"psql","-U","postgres","-v","ON_ERROR_STOP=1","-qAt"]);
