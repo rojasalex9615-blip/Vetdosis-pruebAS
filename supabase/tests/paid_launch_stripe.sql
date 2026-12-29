@@ -13,7 +13,7 @@ begin
  insert into public.subscription_revocations(grant_id,reason)
  select g.id,'Synthetic test benefit cleared' from public.subscription_grants g where g.clinic_id=workspace
  on conflict(grant_id) do nothing;
- req=public.plan_request(workspace,'individual_complete','monthly',repeat('j',48));
+ req=public.plan_request(workspace,'individual_complete','monthly',repeat('c',48));
  return req;
 end$$;
 select pg_temp.assert_true((select not enabled and stripe_account is null from private.paid_launch_stripe_policy),'adapter off by default');
