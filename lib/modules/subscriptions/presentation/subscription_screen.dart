@@ -132,6 +132,29 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
   }
 
+  Future<void> startTrial(String code) async {
+    final repository = widget.repository;
+    if (repository is! LaunchTrialRepository || saving || model.busy ||
+        (model.data['launch_trial'] as Map?)?['eligible'] != true) return;
+    setState(() => saving = true);
+    try {
+      final claim = await repository.startTrial(widget.member.clinicId, code);
+      await model.load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Prueba gratuita de ${claim['days']} días activada. No se realizó ningún cobro.'),
+        ));
+      }
+    } catch (_) {
+      await model.load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('No se pudo activar la prueba. Consulta el estado y los permisos.'),
+      ));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
   Future<void> checkout(String id) async {
     if (model.data['billing_enabled'] != true || model.busy || saving) return;
     try {
@@ -183,6 +206,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       final grants = model.data['grants'] as List? ?? [];
       final effective = model.data['effective'] as Map?;
       final workspace = model.data['workspace'] as Map?;
+      final trial = model.data['launch_trial'] as Map?;
+      final trialClaim = trial?['claim'] as Map?;
+      final trialCode = trial?['plan_code'];
+      final trialActive = trialClaim?['active'] == true;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -228,6 +255,34 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               text: model.error!,
               kind: VetBadgeKind.danger,
               icon: VetIcons.alertTriangle,
+            ),
+          ],
+          if (trial != null && (trialClaim != null || trial['eligible'] == true)) ...[
+            const SizedBox(height: 12),
+            VetCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Prueba gratuita · ${interestLabel('$trialCode')}',
+                    style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  if (trialClaim != null)
+                    Text(trialActive
+                      ? 'Tu prueba termina el ${VetFormat.dateFromIso(trialClaim['ends_at'])}. No hay renovación automática.'
+                      : 'Tu prueba terminó. El acceso vuelve a Gratis si no tienes otro plan vigente.'),
+                  if (trial['eligible'] == true &&
+                      widget.repository is LaunchTrialRepository &&
+                      trialCode is String) ...[
+                    const Text('15 días gratis; 30 días para los primeros registros elegibles de lanzamiento. Sin tarjeta ni cobro automático. Una prueba por cuenta y espacio. Al terminar, vuelve a Gratis salvo otro plan vigente.'),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: saving || model.busy ? null : () => startTrial(trialCode),
+                      child: const Text('Activar prueba gratis'),
+                    ),
+                  ],
+                  const Text('Los datos existentes no se eliminan al terminar la prueba. Las nuevas altas quedan sujetas a los límites del plan vigente.'),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 16),
@@ -692,6 +747,8 @@ String storagePercent(dynamic used, dynamic limit) {
 String grantTitle(dynamic source, dynamic planCode) {
   final s = '$source'.toLowerCase() == 'beta' || '$source' == 'beta_grant'
       ? 'Acceso anticipado beta'
+      : '$source' == 'trial'
+      ? 'Prueba gratuita'
       : '$source' == 'founder_gift'
       ? 'Cortesía de lanzamiento'
       : '$source';
