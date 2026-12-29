@@ -9,7 +9,6 @@ import 'cage_board.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../data/hospital_draft_store.dart';
 import '../../../vet_ui/vet_components.dart';
-import '../../../vet_ui/vet_theme.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/neu_header_card.dart';
 import '../../../core/widgets/workspace_panel.dart';
@@ -1582,7 +1581,7 @@ Widget _stayDetail(
 ) => Row(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
-    VetBareIcon(icon: icon, accent: icon == VetIcons.calendarClock ? VetColors.violet : icon == VetIcons.homePaw ? VetColors.mint : VetColors.brandSky, size: 24, glow: true),
+    Icon(icon, size: 17, color: Theme.of(context).colorScheme.onSurfaceVariant),
     const SizedBox(width: 8),
     Expanded(
       child: Column(

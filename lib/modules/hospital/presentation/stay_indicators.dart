@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/workspace_panel.dart' show WorkspaceStyle;
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../../vet_ui/vet_icons.dart';
@@ -256,12 +257,8 @@ class _Readings extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          VetBareIcon(
-                            icon: icon,
-                            accent: color,
-                            size: 20,
-                            glow: true,
-                          ),
+                          _VitalIcon(icon, color),
+                          const SizedBox(height: 3),
                           Text(
                             stacked ? observationNames[key]! : label,
                             style: theme.textTheme.labelMedium,
@@ -293,6 +290,50 @@ class _Readings extends StatelessWidget {
         if (data.values.length < 3)
           Text('— Sin dato en esta toma', style: theme.textTheme.bodySmall),
       ],
+    );
+  }
+}
+
+class _VitalIcon extends StatelessWidget {
+  const _VitalIcon(this.icon, this.accent);
+  final IconData icon;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final glyph = VetBareIcon(icon: icon, accent: accent, size: 20, glow: true);
+    if (MediaQuery.highContrastOf(context) ||
+        theme.extension<WorkspaceStyle>()?.neumorphic != true) {
+      return glyph;
+    }
+    final dark = theme.brightness == Brightness.dark;
+    return Container(
+      width: 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: dark ? .28 : .85),
+        ),
+        gradient: RadialGradient(
+          center: const Alignment(.45, .55),
+          radius: .86,
+          colors: [
+            accent.withValues(alpha: dark ? .35 : .23),
+            accent.withValues(alpha: .09),
+            Colors.white.withValues(alpha: dark ? .16 : .8),
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: dark ? .25 : .14),
+            blurRadius: 12,
+          ),
+        ],
+      ),
+      child: glyph,
     );
   }
 }
