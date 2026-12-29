@@ -2,9 +2,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/subscription_repository.dart';
 
 class SupabaseSubscriptionRepository
-    implements SubscriptionRepository, PaymentHistoryRepository {
+    implements SubscriptionRepository, PaymentHistoryRepository, LaunchTrialRepository {
   SupabaseSubscriptionRepository(this.client);
   final SupabaseClient client;
+  @override
+  Future<Map<String, dynamic>> startTrial(String clinic, String plan) async =>
+      Map<String, dynamic>.from(await client.rpc('launch_trial_start',
+          params: {'p_clinic': clinic, 'p_plan': plan}) as Map);
   @override
   Future<List<Map<String, dynamic>>> paymentHistory(String clinic) async =>
       (await client.rpc('plan_payment_history', params: {'p_clinic': clinic})
