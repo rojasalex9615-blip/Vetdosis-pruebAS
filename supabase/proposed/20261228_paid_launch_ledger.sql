@@ -136,34 +136,7 @@ create function private.paid_launch_terminal(p_id uuid,p_provider_ref text,p_eve
 returns private.paid_launch_reservations language plpgsql set search_path='' as $$
 declare claim private.paid_launch_reservations;v_state text;
 begin
- if coalesce(p_event,'') !~ '^evt_[a-zA-Z0-9_]+ is null or p_outcome not in ('expired_unpaid_session','ended_subscription')
- then raise exception 'paid_launch_terminal_invalid';end if;
- select * into claim from private.paid_launch_reservations where id=p_id for update;
- if not found then raise exception 'paid_launch_not_found';end if;
- v_state=case p_outcome when 'expired_unpaid_session' then 'released' else 'ended' end;
- if claim.state=v_state and claim.terminal_event=p_event and
-   (case v_state when 'released' then claim.provider_session else claim.provider_subscription end)=p_provider_ref
- then return claim;end if;
- if not ((claim.state='bound' and v_state='released' and claim.provider_session=p_provider_ref)
-      or (claim.state='paid' and v_state='ended' and claim.provider_subscription=p_provider_ref))
- then raise exception 'paid_launch_invalid_terminal_state';end if;
- update private.paid_launch_reservations set state=v_state,terminal_event=p_event where id=p_id returning * into claim;
- return claim;
-end$$;
-
--- Server-only renewal contract. No autocharge, no payment record, no grant.
--- Binding survives regular price edits; cancellation ends the lock permanently.
-create function private.paid_launch_renewal_matches(p_subscription text,p_customer text,p_price text,p_amount bigint,p_currency text)
-returns boolean language sql stable set search_path='' as $$
- select exists(select 1 from private.paid_launch_reservations r
-   where r.state='paid' and r.provider_subscription=p_subscription and r.provider_customer=p_customer
-    and r.provider_price=p_price and r.launch_amount=p_amount and p_currency='mxn');
-$$;
-revoke all on function private.paid_launch_reserve(uuid,uuid),
- private.paid_launch_bind(uuid,text,text,text),private.paid_launch_confirm(uuid,text,text,text,text,text,text,bigint,text),
- private.paid_launch_terminal(uuid,text,text,text),private.paid_launch_renewal_matches(text,text,text,bigint,text)
- from public,anon,authenticated,service_role;
-commit; or p_provider_ref is null
+ if coalesce(p_event,'') !~ '^evt_[a-zA-Z0-9_]+$' or p_provider_ref is null
  or p_outcome is null or p_outcome not in ('expired_unpaid_session','ended_subscription')
  then raise exception 'paid_launch_terminal_invalid';end if;
  select * into claim from private.paid_launch_reservations where id=p_id for update;
