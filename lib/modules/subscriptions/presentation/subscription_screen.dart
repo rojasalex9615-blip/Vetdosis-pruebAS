@@ -634,8 +634,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         '${VetFormat.dateFromIso(g['starts_at'])} → ${VetFormat.dateFromIso(g['ends_at'])}',
                       ),
                       trailing: VetStatusBadge(
-                        label: g['revoked'] == true ? 'Revocado' : 'Vigente',
-                        kind: g['revoked'] == true
+                        label: g['revoked'] == true ? 'Revocado' :
+                            (DateTime.tryParse('${g['ends_at']}')?.isAfter(DateTime.now()) == true ? 'Vigente' : 'Finalizado'),
+                        kind: g['revoked'] == true || DateTime.tryParse('${g['ends_at']}')?.isAfter(DateTime.now()) != true
                             ? VetBadgeKind.warning
                             : VetBadgeKind.success,
                       ),
