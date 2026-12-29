@@ -2,7 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/subscription_repository.dart';
 
 class SupabaseSubscriptionRepository
-    implements SubscriptionRepository, PaymentHistoryRepository, LaunchTrialRepository {
+    implements SubscriptionRepository, PaymentHistoryRepository, LaunchTrialRepository, PaidCheckoutRepository {
   SupabaseSubscriptionRepository(this.client);
   final SupabaseClient client;
   @override
@@ -30,6 +30,38 @@ class SupabaseSubscriptionRepository
       throw const FormatException(
         'Cobro no configurado o precios todavía en borrador.',
       );
+    }
+    return r.data['url'] as String;
+  }
+
+  @override
+  Future<String> checkoutConfirmed({
+    required String request,
+    required String plan,
+    required String period,
+    required int amountCents,
+    required String offerType,
+  }) async {
+    final r = await client.functions.invoke(
+      'subscriptions-gateway',
+      body: {
+        'request': request,
+        'quote': {
+          'accepted': true,
+          'plan_code': plan,
+          'period': period,
+          'amount_cents': amountCents,
+          'currency': 'mxn',
+          'tax_inclusive': true,
+          'offer_type': offerType,
+        },
+      },
+    );
+    if (r.status != 200 || r.data is! Map || r.data['url'] is! String ||
+        r.data['amount_cents'] != amountCents ||
+        r.data['period'] != period || r.data['currency'] != 'mxn' ||
+        r.data['offer_type'] != offerType) {
+      throw const FormatException('Pago no disponible o precio cambiado. Confirma de nuevo.');
     }
     return r.data['url'] as String;
   }
