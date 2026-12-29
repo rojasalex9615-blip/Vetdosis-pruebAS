@@ -1,3 +1,4 @@
+import '../../../core/widgets/decision_dialog.dart';
 import '../../../core/widgets/glass_surface.dart';
 import 'package:flutter/material.dart';
 import '../../core/presentation/module_page.dart';
@@ -167,21 +168,13 @@ class _ContactDirectoryScreenState extends State<ContactDirectoryScreen> {
   Future<void> saveToPhone(Map<String, dynamic> entry) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => DecisionDialog(
         title: const Text('Guardar en agenda telefónica'),
         content: const Text(
           'Se abrirá la agenda del teléfono con los datos visibles. El teléfono decidirá dónde guardar y sincronizar el contacto.',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Continuar'),
-          ),
-        ],
+        kind: DecisionKind.save,
+        accept: 'Continuar',
       ),
     );
     if (confirmed != true || !mounted) return;

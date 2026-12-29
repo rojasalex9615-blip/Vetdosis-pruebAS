@@ -1,3 +1,4 @@
+import '../../../core/widgets/decision_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/accent_glow.dart';
@@ -121,18 +122,10 @@ class _PersonalSpaceScreenState extends State<PersonalSpaceScreen> {
   Future<bool> confirmDelete(String what) async =>
       await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => DecisionDialog(
           title: Text('Eliminar $what'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Eliminar'),
-            ),
-          ],
+          kind: DecisionKind.delete,
+          accept: 'Eliminar',
         ),
       ) ==
       true;

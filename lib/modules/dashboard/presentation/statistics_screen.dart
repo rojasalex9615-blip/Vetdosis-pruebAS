@@ -1,3 +1,4 @@
+import '../../../core/widgets/decision_dialog.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/accent_glow.dart';
 
@@ -526,21 +527,13 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
       if (!mounted) return;
       final confirmed = await showGlassDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => DecisionDialog(
           title: const Text('Guardar copia en Drive'),
           content: Text(
             'Cuenta: ${account.email}\nClínica: ${member!.clinicName}\n\nSe guardará el informe en PDF con membrete.',
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Guardar en Drive'),
-            ),
-          ],
+          kind: DecisionKind.save,
+          accept: 'Guardar en Drive',
         ),
       );
       if (confirmed != true || !mounted) return;

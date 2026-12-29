@@ -1,3 +1,4 @@
+import '../../../core/widgets/decision_dialog.dart';
 import '../domain/local_action.dart';
 import 'local_tools.dart';
 import 'patient_intake.dart';
@@ -474,21 +475,13 @@ class _AiScreenState extends State<AiScreen> {
   Future<void> delete() async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => DecisionDialog(
         title: const Text('Eliminar este chat'),
         content: const Text(
           'Se borrarán su historial y su uso futuro como contexto en la app. No elimina copias o respuestas anteriores del proveedor.',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Eliminar'),
-          ),
-        ],
+        kind: DecisionKind.delete,
+        accept: 'Eliminar',
       ),
     );
     if (yes == true) {

@@ -1,3 +1,4 @@
+import '../../../core/widgets/decision_dialog.dart';
 import '../../../core/widgets/glass_surface.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -38,21 +39,13 @@ class ContactActions extends StatelessWidget {
     if (insert) {
       final confirmed = await showGlassDialog<bool>(
         context: context,
-        builder: (c) => AlertDialog(
+        builder: (c) => DecisionDialog(
           title: const Text('Guardar contacto en el teléfono'),
           content: const Text(
             'Se abrirá la agenda del dispositivo con nombre y teléfono. Si lo guardas, su copia y posible sincronización dependerán del teléfono.',
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Continuar'),
-            ),
-          ],
+          kind: DecisionKind.save,
+          accept: 'Continuar',
         ),
       );
       if (confirmed != true || !context.mounted) return;

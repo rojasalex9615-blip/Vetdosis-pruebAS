@@ -1,3 +1,4 @@
+import '../../../core/widgets/decision_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
@@ -169,19 +170,11 @@ class _RearingProjectsScreenState extends State<RearingProjectsScreen> {
   Future<void> _remove(RearingProject project) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => DecisionDialog(
         title: const Text('Eliminar proyecto'),
         content: Text('¿Eliminar «${project.plan.name}» de este dispositivo?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Eliminar'),
-          ),
-        ],
+        kind: DecisionKind.delete,
+        accept: 'Eliminar',
       ),
     );
     if (confirmed != true || !mounted) return;

@@ -1,3 +1,4 @@
+import '../../../core/widgets/decision_dialog.dart';
 import 'package:flutter/material.dart';
 
 class FormExitController extends ChangeNotifier {
@@ -39,22 +40,17 @@ class _UnsavedFormScopeState extends State<UnsavedFormScope> {
     asking = true;
     final discard = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => DecisionDialog(
         title: const Text('Cambios sin guardar'),
         content: Text(
           widget.leaveDescription ??
               'Si sales, perderás los cambios de este formulario.',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Seguir editando'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(widget.leaveLabel ?? 'Salir sin guardar'),
-          ),
-        ],
+        kind: widget.beforeLeave == null
+            ? DecisionKind.discard
+            : DecisionKind.save,
+        accept: widget.leaveLabel ?? 'Salir sin guardar',
+        cancel: 'Seguir editando',
       ),
     );
     if (discard != true || !mounted || widget.busy) {

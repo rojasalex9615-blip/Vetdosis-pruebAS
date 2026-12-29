@@ -1,3 +1,4 @@
+import '../../../core/widgets/decision_dialog.dart';
 import '../../../core/widgets/neu_depth_action.dart';
 import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/glass_surface.dart';
@@ -608,21 +609,13 @@ class _OperationsScreenState extends State<OperationsScreen>
   Future<void> archiveSupplier(Map<String, dynamic> supplier) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Eliminar proveedor'),
+      builder: (dialogContext) => DecisionDialog(
+        title: const Text('Archivar proveedor'),
         content: Text(
           'Se archivará ${supplier['name']} y dejará de aparecer en la lista. Sus referencias anteriores se conservarán.',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Archivar'),
-          ),
-        ],
+        kind: DecisionKind.archive,
+        accept: 'Archivar',
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -659,19 +652,12 @@ class _OperationsScreenState extends State<OperationsScreen>
     };
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => DecisionDialog(
         title: const Text('Confirmar actualización'),
         content: Text('¿Quieres $label de ${appointment['patient_name']}?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Volver'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Confirmar'),
-          ),
-        ],
+        kind: DecisionKind.confirm,
+        accept: 'Confirmar',
+        cancel: 'Volver',
       ),
     );
     if (confirmed != true || !mounted) return;
