@@ -14,4 +14,47 @@ if [ "$ready" != true ];then echo 'PostgreSQL startup failed';exit 1;fi
 for sql_file in supabase/tests/bootstrap.sql supabase/tests/existing_fixture.sql supabase/adaptations/existing_clinics_m2.sql supabase/adaptations/existing_doses_m3.sql supabase/adaptations/existing_patients_m4.sql supabase/adaptations/existing_hospital_m5.sql supabase/adaptations/existing_forms_phase1.sql supabase/adaptations/existing_forms_phase2.sql supabase/adaptations/existing_prescribing_m6.sql supabase/adaptations/existing_inventory_m8.sql supabase/adaptations/existing_inventory_workflow_m8.sql supabase/adaptations/existing_operations_m9.sql supabase/adaptations/existing_attendance_m10.sql supabase/adaptations/existing_statistics_m11.sql supabase/adaptations/existing_payment_references.sql supabase/adaptations/existing_subscriptions_m13.sql supabase/adaptations/existing_ai_m12.sql supabase/tests/storage_fixture.sql supabase/adaptations/existing_inventory_photos_m8.sql supabase/adaptations/existing_plan_files_m13.sql supabase/adaptations/existing_ai_plan_export.sql supabase/adaptations/existing_support_m14.sql supabase/adaptations/existing_starter_ai_review.sql supabase/adaptations/existing_team_management.sql supabase/adaptations/existing_appointments_extension.sql supabase/adaptations/existing_membership_history.sql supabase/proposed/09A_beta_foundation.sql supabase/tests/beta_foundation.sql supabase/proposed/09B_beta_gate.sql supabase/proposed/11A_permission_foundation.sql supabase/proposed/13A_permission_patient_registration.sql supabase/proposed/13B_permission_agenda.sql supabase/proposed/13C_permission_clinical.sql supabase/proposed/13D_hospital_flexible_admission.sql supabase/proposed/13E_permission_hospital_reviews.sql supabase/proposed/13F_permission_medication.sql supabase/tests/permission_medication.sql supabase/proposed/13G_permission_hospital_resolution.sql supabase/proposed/13H1_consultation_attestation.sql supabase/tests/consultation_attestation.sql supabase/proposed/13H2_prescription_individual.sql supabase/tests/prescription_individual.sql supabase/proposed/13H3_standing_prescriptions.sql supabase/tests/prescription_standing.sql supabase/proposed/13I1_permission_dispensing.sql supabase/tests/permission_dispensing.sql supabase/proposed/13I2_permission_inventory_cash.sql supabase/tests/permission_inventory_cash.sql supabase/proposed/13J1_permission_reports.sql supabase/tests/permission_reports.sql supabase/proposed/13J2_permission_form_templates.sql supabase/tests/permission_form_templates.sql supabase/proposed/13J3_form_document_drafts.sql supabase/tests/permission_form_document_drafts.sql supabase/proposed/13J4_form_individual_workflow.sql supabase/tests/form_individual_workflow.sql supabase/proposed/13K_clinical_screen_contract.sql supabase/tests/clinical_screen_contract.sql supabase/proposed/13L_independent_clinical_cases.sql supabase/tests/independent_clinical_cases.sql supabase/proposed/13M_death_attestation.sql supabase/tests/death_attestation.sql supabase/proposed/13N_module_navigation_dashboard.sql supabase/tests/module_navigation_dashboard.sql supabase/proposed/13O_permission_backups_exports.sql supabase/adaptations/preventive_booklet_v2.sql supabase/adaptations/appointment_patient_search_v2.sql supabase/tests/permission_backups_exports.sql supabase/proposed/13P_workspace_management_cutover.sql supabase/proposed/20261224_subscription_catalog_v2.sql supabase/tests/subscription_catalog_v2.sql supabase/proposed/20261228_launch_trial.sql supabase/tests/launch_trial.sql;do
  docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 < "$sql_file" > "$work_dir/test.log" 2>&1 || { echo "FAILED: $sql_file";tail -c 8000 "$work_dir/test.log";exit 1; }
 done
-echo 'Launch trial: isolated SQL suite passed.'
+# Separate concurrent sessions against this disposable container only.
+docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+insert into auth.users(id,email,email_confirmed_at) values
+ ('00000000-0000-0000-0000-000000000296','trial-race1@example.test',now()),
+ ('00000000-0000-0000-0000-000000000297','trial-race2@example.test',now());
+update private.launch_trial_policy set enabled=true, launch_cap=1;
+SQL
+for suffix in 296 297; do
+ uid="00000000-0000-0000-0000-000000000$suffix"
+ docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 -v user_id="$uid" <<'SQL'
+begin;
+select set_config('request.jwt.claim.sub',:'user_id',true);
+set local role authenticated;
+select public.personal_workspace_create();
+commit;
+SQL
+done
+claim_trial() {
+ local uid="00000000-0000-0000-0000-000000000$1"
+ local clinic
+ clinic=$(docker exec "$container_name" psql -U postgres -Atc "select clinic_id from public.account_workspaces where owner_id='$uid'")
+ docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 -v user_id="$uid" -v clinic_id="$clinic" <<'SQL'
+begin;
+select set_config('request.jwt.claim.sub',:'user_id',true);
+set local role authenticated;
+select public.launch_trial_start(:'clinic_id','individual_complete');
+-- Hold the policy lock to make the other session contend.
+select pg_sleep(1);
+commit;
+SQL
+}
+claim_trial 296 > "$work_dir/race296.log" 2>&1 & race1=$!
+claim_trial 297 > "$work_dir/race297.log" 2>&1 & race2=$!
+wait "$race1" || { cat "$work_dir/race296.log"; exit 1; }
+wait "$race2" || { cat "$work_dir/race297.log"; exit 1; }
+docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+do $begin
+ if (select count(*) from private.launch_trial_claims where days=30)<>1
+ or (select count(*) from private.launch_trial_claims where days=15)<>1
+ or (select launch_used from private.launch_trial_policy)<>1
+ then raise exception 'Concurrent promotion allocation mismatch';end if;
+end$;
+SQL
+echo 'Launch trial: isolated SQL and concurrent quota suite passed.'
