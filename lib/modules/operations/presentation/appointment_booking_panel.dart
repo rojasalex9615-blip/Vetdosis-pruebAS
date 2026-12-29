@@ -1,3 +1,4 @@
+import 'responsible_picker.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../domain/booking_calendar.dart';
@@ -164,18 +165,10 @@ class _AppointmentBookingPanelState extends State<AppointmentBookingPanel>
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: DropdownButtonFormField<String>(
-            initialValue: professional,
+          child: ResponsiblePicker<String>(
             key: ValueKey(professional),
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Responsable'),
-            items: [
-              for (final p in widget.people.entries)
-                DropdownMenuItem(
-                  value: p.key,
-                  child: Text(p.value, overflow: TextOverflow.ellipsis),
-                ),
-            ],
+            value: professional,
+            options: widget.people,
             onChanged: (value) {
               setState(() => professional = value);
               load();

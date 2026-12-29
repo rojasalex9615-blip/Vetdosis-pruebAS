@@ -1,3 +1,4 @@
+import 'responsible_picker.dart';
 import '../../../core/widgets/decision_dialog.dart';
 import '../../../core/widgets/neu_depth_action.dart';
 import '../../../core/widgets/brand_progress.dart';
@@ -376,20 +377,12 @@ class _OperationsScreenState extends State<OperationsScreen>
     final options = {...ids, ?filterProfessional};
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: DropdownButtonFormField<String?>(
-        initialValue: filterProfessional,
-        decoration: const InputDecoration(labelText: 'Responsable'),
-        items: [
-          const DropdownMenuItem<String?>(
-            value: null,
-            child: Text('Todos los responsables'),
-          ),
-          for (final id in options)
-            DropdownMenuItem<String?>(
-              value: id,
-              child: Text(responsibleName(id)),
-            ),
-        ],
+      child: ResponsiblePicker<String?>(
+        value: filterProfessional,
+        options: {
+          null: 'Todos los responsables',
+          for (final id in options) id: responsibleName(id),
+        },
         onChanged: (value) => setState(() => filterProfessional = value),
       ),
     );

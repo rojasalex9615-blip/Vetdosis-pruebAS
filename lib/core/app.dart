@@ -511,6 +511,15 @@ class VetDosisApp extends StatelessWidget {
           onSurface: neumorphic && !dark ? neuInk : null,
         );
     final primary = scheme.primary;
+    final violet = dark ? const Color(0xffc5afff) : const Color(0xff6144b5);
+    final violetInk = dark ? const Color(0xff241343) : Colors.white;
+    final pickerShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(26),
+      side: BorderSide(color: primary.withValues(alpha: .16)),
+    );
+    Color selectedColor(Color active, Color idle) => WidgetStateColor.resolveWith(
+      (states) => states.contains(WidgetState.selected) ? active : idle,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -766,10 +775,28 @@ class VetDosisApp extends StatelessWidget {
               ),
             )
           : null,
+      timePickerTheme: neumorphic
+          ? TimePickerThemeData(
+              shape: pickerShape,
+              backgroundColor: surface,
+              dialBackgroundColor: Color.alphaBlend(violet.withValues(alpha: .09), surface),
+              dialHandColor: violet,
+              dialTextColor: selectedColor(violetInk, scheme.onSurface),
+              hourMinuteColor: selectedColor(primary, scheme.surfaceContainerHighest),
+              hourMinuteTextColor: selectedColor(scheme.onPrimary, scheme.onSurface),
+              dayPeriodColor: selectedColor(violet, Colors.transparent),
+              dayPeriodTextColor: selectedColor(violetInk, scheme.onSurface),
+              entryModeIconColor: primary,
+            )
+          : null,
       // Calendario: el dia elegido es una pastilla con el color primario
       // y el de hoy lleva solo el trazo, como en la maqueta de Agenda.
       datePickerTheme: neumorphic
           ? DatePickerThemeData(
+              shape: pickerShape,
+              headerBackgroundColor: Color.alphaBlend(primary.withValues(alpha: .15), surface),
+              headerForegroundColor: scheme.onSurface,
+              weekdayStyle: TextStyle(color: violet, fontWeight: FontWeight.w700),
               backgroundColor: surface,
               surfaceTintColor: Colors.transparent,
               dayShape: WidgetStatePropertyAll(
@@ -797,7 +824,7 @@ class VetDosisApp extends StatelessWidget {
                     ? neuActionInk(dark)
                     : primary,
               ),
-              todayBorder: BorderSide(color: primary),
+              todayBorder: BorderSide(color: violet, width: 1.5),
             )
           : null,
       extensions: [
