@@ -1,8 +1,13 @@
-name: Paid launch Stripe adapter QA
+name: Reconciled trial and paid Stripe QA
 on:
   pull_request:
     paths:
       - 'supabase/functions/_shared/paid_launch_stripe.mjs'
+      - 'supabase/functions/_shared/paid_launch_routes.mjs'
+      - 'supabase/functions/subscriptions-gateway/index.ts'
+      - 'supabase/functions/subscriptions-webhook/index.ts'
+      - 'supabase/proposed/20261229_launch_checkout_reconciliation.sql'
+      - 'supabase/tests/launch_checkout_reconciliation.sql'
       - 'supabase/proposed/20261228_paid_launch_stripe_adapter.sql'
       - 'supabase/tests/paid_launch_stripe*'
       - 'supabase/tests/run_paid_launch_stripe.sh'

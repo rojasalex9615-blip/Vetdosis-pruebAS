@@ -6,6 +6,13 @@ const CONTRACT = Object.freeze({
   individual_complete: { monthly: 10000, annual: 100000 },
   clinic: { monthly: 30000, annual: 300000 },
 });
+const REGULAR_CONTRACT = Object.freeze({
+  individual: { monthly: 9900, annual: 99000 },
+  individual_complete: { monthly: 19900, annual: 199000 },
+  clinic: { monthly: 49900, annual: 499000 },
+});
+const offerOf = r => r.offer_type === "regular" ? "regular" : "launch";
+const amountsOf = offer => offer === "regular" ? REGULAR_CONTRACT : CONTRACT;
 const require = (condition, message) => { if (!condition) throw new Error(message); };
 const uuid = x => typeof x === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const ref = (x, prefix) => typeof x === "string" && x.startsWith(prefix) && /^[a-zA-Z0-9_]+$/.test(x);
@@ -26,7 +33,7 @@ function periodOf(r) {
 }
 export function launchLookupKey(r) {
   periodOf(r);
-  return "vetdosis_qa_" + r.plan_code + "_launch_" + r.period + "_v2";
+  return "vetdosis_qa_" + r.plan_code + "_" + offerOf(r) + "_" + r.period + "_v2";
 }
 function checkPrice(price, r, creation = false) {
   testObject(price, "price", "price_");
@@ -36,7 +43,7 @@ function checkPrice(price, r, creation = false) {
     price.recurring?.interval_count === 1 && price.recurring?.usage_type === "licensed",
   "stripe_price_mismatch");
   if (creation) require(price.active === true && price.lookup_key === launchLookupKey(r) &&
-    r.launch_amount === CONTRACT[r.plan_code][r.period], "stripe_price_not_allowlisted");
+    r.launch_amount === amountsOf(offerOf(r))[r.plan_code][r.period], "stripe_price_not_allowlisted");
   else require(r.provider_price === price.id, "stripe_price_binding_conflict");
   return price.id;
 }
@@ -76,18 +83,19 @@ function checkSubscription(subscription, r, priceId, customer) {
   return item;
 }
 export class StripeSandboxClient {
-  constructor({ secret, account, launchPriceIds, fetchImpl = fetch }) {
+  constructor({ secret, account, launchPriceIds, regularPriceIds, fetchImpl = fetch }) {
     require(typeof secret === "string" && /^(?:rk|sk)_test_[A-Za-z0-9]+$/.test(secret), "stripe_test_key_required");
     require(ref(account, "acct_"), "stripe_account_required");
     this.account = account;
     // Server-only configuration of the six verified immutable sandbox IDs.
-    const ids = Object.entries(CONTRACT).flatMap(([plan, periods]) =>
-      Object.keys(periods).map(period => launchPriceIds?.[plan]?.[period]));
-    require(ids.every(x => ref(x, "price_")) && new Set(ids).size === 6,
+    const maps={launch:launchPriceIds,regular:regularPriceIds};
+    const ids = Object.values(maps).flatMap(m=>Object.entries(CONTRACT).flatMap(([plan, periods]) =>
+      Object.keys(periods).map(period => m?.[plan]?.[period])));
+    require(ids.every(x => ref(x, "price_")) && new Set(ids).size === 12,
       "stripe_launch_price_allowlist_required");
-    const verified = Object.fromEntries(Object.entries(CONTRACT).map(([plan, periods]) => [plan,
-      Object.freeze(Object.fromEntries(Object.keys(periods).map(period => [period, launchPriceIds[plan][period]])))]));
-    this.launchPriceIds = Object.freeze(verified);
+    const freezeMap = m => Object.freeze(Object.fromEntries(Object.entries(CONTRACT).map(([plan, periods]) => [plan,
+      Object.freeze(Object.fromEntries(Object.keys(periods).map(period => [period, m[plan][period]])))])));
+    this.priceIds=Object.freeze({launch:freezeMap(launchPriceIds),regular:freezeMap(regularPriceIds)});
     this._fetch = async (path, query, form, idempotency) => {
       require(/^\/v1\/[a-z_]+(?:\/[a-zA-Z0-9_]+)*$/.test(path), "stripe_api_path_invalid");
       const url = new URL(path, "https://api.stripe.com");
@@ -112,7 +120,7 @@ export class StripeSandboxClient {
       "lookup_keys[]": launchLookupKey(r), active: "true", limit: "2",
     }), "stripe_price_lookup_count");
     checkPrice(price, r, true);
-    require(price.id === this.launchPriceIds[r.plan_code][r.period], "stripe_price_id_not_allowlisted");
+    require(price.id === this.priceIds[offerOf(r)][r.plan_code][r.period], "stripe_price_id_not_allowlisted");
     return price;
   }
   async createCustomer(r) {
@@ -173,6 +181,30 @@ export class StripeSandboxClient {
     require(i.id === invoiceId, "stripe_invoice_id_mismatch");
     return {...i, lines: await this._fetch("/v1/invoices/" + invoiceId + "/lines", {limit:"2"})};
   }
+  async riskEvidence(e) {
+    const o=e.data?.object;
+    let chargeId, objectId;
+    if(e.type==="charge.refunded"){
+      require(o?.object==="charge" && ref(o.id,"ch_"),"stripe_risk_object_mismatch");
+      objectId=o.id;chargeId=o.id;
+    }else if(e.type==="charge.dispute.created"){
+      require(o?.object==="dispute" && ref(o.id,"dp_"),"stripe_risk_object_mismatch");
+      const d=testObject(await this._fetch("/v1/disputes/"+o.id),"dispute","dp_");
+      require(d.id===o.id,"stripe_risk_object_mismatch");objectId=d.id;chargeId=id(d.charge);
+    }else if(e.type==="radar.early_fraud_warning.created"){
+      require(o?.object==="radar.early_fraud_warning" && ref(o.id,"issfr_"),"stripe_risk_object_mismatch");
+      const f=testObject(await this._fetch("/v1/radar/early_fraud_warnings/"+o.id),"radar.early_fraud_warning","issfr_");
+      require(f.id===o.id,"stripe_risk_object_mismatch");objectId=f.id;chargeId=id(f.charge);
+    }else throw Error("stripe_risk_object_mismatch");
+    require(ref(chargeId,"ch_"),"stripe_risk_charge_required");
+    const ch=testObject(await this._fetch("/v1/charges/"+chargeId),"charge","ch_");
+    require(ch.id===chargeId && ref(id(ch.payment_intent),"pi_") && ref(id(ch.customer),"cus_") &&
+      ch.currency==="mxn" && integer(ch.amount) && ch.amount>0 && integer(ch.amount_refunded) &&
+      ch.amount_refunded>=0 && ch.amount_refunded<=ch.amount && typeof ch.disputed==="boolean" &&
+      (e.type!=="charge.refunded" || ch.amount_refunded>0),"stripe_risk_charge_invalid");
+    return {object:objectId,charge:ch.id,intent:id(ch.payment_intent),customer:id(ch.customer),
+      amount:ch.amount,refunded:ch.amount_refunded,disputed:ch.disputed};
+  }
   async paidEvidence(i, r) {
     const ip = one(await this._fetch("/v1/invoice_payments",{invoice:i.id,limit:"2"}), "stripe_invoice_payment_count");
     testObject(ip, "invoice_payment", "inpay_");
@@ -202,15 +234,17 @@ export async function createLaunchCheckout({stripe, db, request, actor, quote, o
     ["monthly","annual"].includes(request.period), "invalid_authenticated_request");
   // Explicit consent to exact displayed recurring terms. No silent fallback to regular.
   require(quote?.accepted === true && quote.plan_code === request.plan_code &&
-    quote.period === request.period && quote.amount_cents === CONTRACT[request.plan_code][request.period] &&
+    quote.period === request.period && ["launch","regular"].includes(quote.offer_type) &&
+    quote.amount_cents === amountsOf(quote.offer_type)[request.plan_code][request.period] &&
+    (quote.offer_type!=="regular" || quote.amount_cents===request.price_cents) &&
     quote.currency === "mxn" && quote.tax_inclusive === true, "launch_quote_consent_required");
   require(!request.trial_until || (Number.isFinite(Date.parse(request.trial_until)) && Date.parse(request.trial_until) <= nowMs),
     "free_trial_or_benefit_active");
   await stripe.assertAccount();
-  let r = validReservation(await db.reserve(request.id, actor, stripe.account, false), stripe.account);
+  let r = validReservation(await db.reserve(request.id, actor, stripe.account, false, quote.offer_type), stripe.account);
   require(r.request_id === request.id && r.clinic_id === request.clinic_id && r.account_id === actor &&
     r.plan_code === request.plan_code && r.period === request.period && r.version === request.plan_version &&
-    r.regular_amount === request.price_cents && r.launch_amount === quote.amount_cents,
+    r.regular_amount === request.price_cents && r.launch_amount === quote.amount_cents && offerOf(r)===quote.offer_type,
   "reservation_request_conflict");
   let session;
   if (r.state === "bound") {
@@ -235,7 +269,7 @@ export async function createLaunchCheckout({stripe, db, request, actor, quote, o
   require(url.protocol === "https:" && url.hostname === "checkout.stripe.com" && !url.username && !url.password &&
     url.pathname.includes(session.id), "invalid_checkout_url");
   return {url:url.toString(), reservation_id:r.id, amount_cents:r.launch_amount,
-    period:r.period, currency:"mxn", expires_at:session.expires_at};
+    period:r.period, offer_type:offerOf(r), currency:"mxn", expires_at:session.expires_at};
 }
 async function resolveBySubscription(stripe, db, subId) {
   let r = await db.find(subId, stripe.account, false);
@@ -366,9 +400,16 @@ export async function handleLaunchWebhook({stripe,db,raw,header,secret,nowSecond
     return {status:"payment_pending"};
   }
   if(["charge.refunded","charge.dispute.created","radar.early_fraud_warning.created"].includes(e.type)){
-    // Explicitly fail closed and retain the provider event for operator resolution;
-    // handling disputes, reversals and fraud with actual sandbox events is a release blocker.
-    throw new Error("stripe_risk_event_reconciliation_required");
+    // Canonical risk object -> charge -> existing immutable receipt binding.
+    // Unknown or not-yet-bound risks are retried for operator reconciliation,
+    // not acknowledged as processed. Never infer from event metadata.
+    const risk=await stripe.riskEvidence(e);
+    const binding=await db.lookupCharge(risk.charge,stripe.account,false);
+    require(binding && binding.charge===risk.charge && binding.intent===risk.intent &&
+      binding.customer===risk.customer && binding.amount===risk.amount && binding.currency==="mxn",
+      "stripe_risk_event_reconciliation_required");
+    return {status:"risk_pending_review",result:await db.recordRisk({event:e.id,type:e.type,...risk,
+      account:stripe.account,livemode:false})};
   }
   return {status:"ignored"};
 }
@@ -378,12 +419,18 @@ export async function handleLaunchWebhook({stripe,db,raw,header,secret,nowSecond
 export function paidLaunchRpc(rpc) {
   async function call(name,args) {
     const {data,error}=await rpc(name,args);
-    if(error) throw new Error("paid_launch_database_denied");
+    if(error) {
+      const allowed=["paid_launch_exhausted","paid_launch_capacity_pending","paid_launch_benefit_active",
+        "free_trial_no_automatic_charge","paid_launch_already_reserved_or_consumed","previous_paid_subscription",
+        "paid_launch_stripe_disabled_or_wrong_account","paid_launch_risk_review_pending","paid_launch_offer_available","paid_launch_offer_conflict","paid_launch_workspace_checkout_pending"];
+      const code=allowed.find(v=>error?.message===v);
+      throw new Error(code || "paid_launch_database_denied");
+    }
     return data;
   }
   return {
-    reserve: (request,actor,account,live) => call("paid_launch_stripe_reserve",{
-      p_request:request,p_actor:actor,p_account:account,p_live:live}),
+    reserve: (request,actor,account,live,offer="launch") => call("paid_launch_stripe_reserve_offer",{
+      p_request:request,p_actor:actor,p_account:account,p_live:live,p_offer:offer}),
     find: (reference,account,live) => call("paid_launch_stripe_find",{
       p_ref:reference,p_account:account,p_live:live}),
     bind: (reservation,account,live,session,customer,price) => call("paid_launch_stripe_bind",{
@@ -395,6 +442,12 @@ export function paidLaunchRpc(rpc) {
       p_customer:i.customer,p_price:i.price,p_subscription:i.subscription,p_invoice:i.invoice,
       p_event:i.event,p_amount:i.amount,p_currency:i.currency,p_start:i.start,p_end:i.end,
       p_reason:i.reason,p_intent:i.paymentIntent,p_charge:i.charge}),
+    lookupCharge: (charge,account,live) => call("paid_launch_stripe_charge_lookup",{
+      p_charge:charge,p_account:account,p_live:live}),
+    recordRisk: r => call("paid_launch_stripe_record_risk",{
+      p_event:r.event,p_type:r.type,p_object:r.object,p_charge:r.charge,p_account:r.account,
+      p_live:r.livemode,p_intent:r.intent,p_customer:r.customer,p_amount:r.amount,
+      p_refunded:r.refunded,p_disputed:r.disputed}),
     terminal: (reservation,account,live,reference,event,outcome) => call("paid_launch_stripe_terminal",{
       p_id:reservation,p_account:account,p_live:live,p_ref:reference,p_event:event,p_outcome:outcome}),
   };

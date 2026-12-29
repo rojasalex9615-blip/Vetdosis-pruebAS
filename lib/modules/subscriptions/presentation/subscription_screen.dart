@@ -132,10 +132,87 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
   }
 
-  Future<void> checkout(String id) async {
-    if (model.data['billing_enabled'] != true || model.busy || saving) return;
+  Future<void> startTrial(String code) async {
+    final repository = widget.repository;
+    if (repository is! LaunchTrialRepository || saving || model.busy ||
+        (model.data['launch_trial'] as Map?)?['eligible'] != true) {
+      return;
+    }
+    setState(() => saving = true);
     try {
-      final url = await widget.repository.checkout(id);
+      final claim = await (repository as LaunchTrialRepository).startTrial(
+        widget.member.clinicId,
+        code,
+      );
+      await model.load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Prueba gratuita de ${claim['days']} días activada. No se realizó ningún cobro.'),
+        ));
+      }
+    } catch (_) {
+      await model.load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('No se pudo activar la prueba. Consulta el estado y los permisos.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Future<void> checkout(Map request) async {
+    final repo = widget.repository;
+    final eligibility = model.data['launch_checkout'] as Map?;
+    if (repo is! PaidCheckoutRepository || model.data['billing_enabled'] != true ||
+        eligibility?['eligible'] != true || model.busy || saving || !canManageWorkspace) { return; }
+    final plan = request['plan_code'];
+    final billingPeriod = request['period'];
+    final offerType = eligibility?['offer_type'];
+    final requestId = request['id'];
+    if (plan is! String || billingPeriod is! String || requestId is! String ||
+        (billingPeriod != 'monthly' && billingPeriod != 'annual') ||
+        (offerType != 'launch' && offerType != 'regular') ||
+        request['requested_by'] != widget.member.userId) { return; }
+    dynamic rawAmount;
+    if (offerType == 'regular') {
+      rawAmount = request['price_cents'];
+    } else {
+      for (final o in model.data['launch_offers'] as List? ?? []) {
+        if (o is Map && o['plan_code'] == plan) {
+          rawAmount = o[billingPeriod == 'annual' ? 'launch_annual_cents' : 'launch_monthly_cents'];
+          break;
+        }
+      }
+    }
+    final amount = int.tryParse('$rawAmount');
+    if (amount == null || amount <= 0) return;
+    final frequency = billingPeriod == 'annual' ? 'cada año' : 'cada mes';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirma el precio recurrente'),
+        content: Text(
+          '${interestLabel(plan)}\n${price(amount)} MXN, IVA incluido, $frequency.\n'
+          '${offerType == 'launch' ? 'Precio de lanzamiento mientras la suscripción permanezca activa, sujeto a cupo confirmado por el servidor.' : 'Precio regular, sin promoción de lanzamiento.'}\n'
+          'No se cobrará al confirmar esta pantalla; se abrirá Stripe para decidir si deseas pagar. No hay suscripción automática desde una prueba gratis.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Continuar a Stripe')),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || saving || model.busy) return;
+    setState(() => saving = true);
+    try {
+      final url = await (repo as PaidCheckoutRepository).checkoutConfirmed(
+        request: requestId, plan: plan, period: billingPeriod,
+        amountCents: amount, offerType: offerType as String,
+      );
       final uri = Uri.parse(url);
       if (uri.scheme != 'https' || uri.host != 'checkout.stripe.com') {
         throw const FormatException('Enlace de pago no válido.');
@@ -143,18 +220,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
         throw const FormatException('No se pudo abrir el navegador de pago.');
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              e is FormatException
-                  ? e.message
-                  : 'No se pudo abrir el pago seguro.',
-            ),
-          ),
-        );
+        await model.load();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No se pudo abrir el pago seguro. Revisa la disponibilidad y confirma el precio nuevamente.')),
+          );
+        }
       }
+    } finally {
+      if (mounted) setState(() => saving = false);
     }
   }
 
@@ -183,6 +259,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       final grants = model.data['grants'] as List? ?? [];
       final effective = model.data['effective'] as Map?;
       final workspace = model.data['workspace'] as Map?;
+      final trial = model.data['launch_trial'] as Map?;
+      final trialClaim = trial?['claim'] as Map?;
+      final trialCode = trial?['plan_code'];
+      final trialActive = trialClaim?['active'] == true;
+      final checkoutState = model.data['launch_checkout'] as Map?;
+      final checkoutEligible = checkoutState?['eligible'] == true && !trialActive && widget.repository is PaidCheckoutRepository;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -228,6 +310,34 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               text: model.error!,
               kind: VetBadgeKind.danger,
               icon: VetIcons.alertTriangle,
+            ),
+          ],
+          if (trial != null && (trialClaim != null || trial['eligible'] == true)) ...[
+            const SizedBox(height: 12),
+            VetCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Prueba gratuita · ${interestLabel('$trialCode')}',
+                    style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  if (trialClaim != null)
+                    Text(trialActive
+                      ? 'Tu prueba termina el ${VetFormat.dateFromIso(trialClaim['ends_at'])}. No hay renovación automática.'
+                      : 'Tu prueba terminó. El acceso vuelve a Gratis si no tienes otro plan vigente.'),
+                  if (trial['eligible'] == true &&
+                      widget.repository is LaunchTrialRepository &&
+                      trialCode is String) ...[
+                    const Text('15 días gratis; 30 días para los primeros registros elegibles de lanzamiento. Sin tarjeta ni cobro automático. Una prueba por cuenta y espacio. Al terminar, vuelve a Gratis salvo otro plan vigente.'),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: saving || model.busy ? null : () => startTrial(trialCode),
+                      child: const Text('Activar prueba gratis'),
+                    ),
+                  ],
+                  const Text('Los datos existentes no se eliminan al terminar la prueba. Las nuevas altas quedan sujetas a los límites del plan vigente.'),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 16),
@@ -525,13 +635,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
             ),
           ],
-          if (model.data['billing_enabled'] == true)
+          if (model.data['billing_enabled'] == true && checkoutState?['status'] == 'capacity_pending')
+            const VetNote(text: 'Hay lugares de lanzamiento reservados, pero aún no pagados. Espera la confirmación: no se aplicará un precio regular sin tu consentimiento.', icon: VetIcons.lock),
+          if (model.data['billing_enabled'] == true && (trialActive || checkoutState?['status'] == 'trial_active'))
+            const VetNote(text: 'Tu prueba gratis está activa. No pediremos tarjeta ni iniciaremos cobros; podrás elegir un plan al finalizar.', icon: VetIcons.gift),
+          if (model.data['billing_enabled'] == true && checkoutEligible)
             for (final r in model.data['requests'] as List? ?? [])
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: FilledButton.icon(
                   onPressed: !model.busy && !saving && r['requested_by'] == widget.member.userId
-                      ? () => checkout(r['id'] as String)
+                      ? () => checkout(r as Map)
                       : null,
                   icon: const Icon(VetIcons.lock),
                   label: Text(
@@ -579,8 +693,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         '${VetFormat.dateFromIso(g['starts_at'])} → ${VetFormat.dateFromIso(g['ends_at'])}',
                       ),
                       trailing: VetStatusBadge(
-                        label: g['revoked'] == true ? 'Revocado' : 'Vigente',
-                        kind: g['revoked'] == true
+                        label: g['revoked'] == true ? 'Revocado' :
+                            (DateTime.tryParse('${g['ends_at']}')?.isAfter(DateTime.now()) == true ? 'Vigente' : 'Finalizado'),
+                        kind: g['revoked'] == true || DateTime.tryParse('${g['ends_at']}')?.isAfter(DateTime.now()) != true
                             ? VetBadgeKind.warning
                             : VetBadgeKind.success,
                       ),
@@ -692,6 +807,8 @@ String storagePercent(dynamic used, dynamic limit) {
 String grantTitle(dynamic source, dynamic planCode) {
   final s = '$source'.toLowerCase() == 'beta' || '$source' == 'beta_grant'
       ? 'Acceso anticipado beta'
+      : '$source' == 'trial'
+      ? 'Prueba gratuita'
       : '$source' == 'founder_gift'
       ? 'Cortesía de lanzamiento'
       : '$source';

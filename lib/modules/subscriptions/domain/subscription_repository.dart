@@ -13,3 +13,17 @@ abstract interface class SubscriptionRepository {
 abstract interface class PaymentHistoryRepository {
   Future<List<Map<String, dynamic>>> paymentHistory(String clinic);
 }
+
+abstract interface class LaunchTrialRepository {
+  Future<Map<String, dynamic>> startTrial(String clinic, String plan);
+}
+
+abstract interface class PaidCheckoutRepository {
+  Future<String> checkoutConfirmed({
+    required String request,
+    required String plan,
+    required String period,
+    required int amountCents,
+    required String offerType,
+  });
+}

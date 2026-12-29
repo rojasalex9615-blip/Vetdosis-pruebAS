@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createHmac} from "node:crypto";
-import {spawnSync} from "node:child_process";
+import {spawnSync, spawn} from "node:child_process";
+import {checkoutRoute, webhookRoute, readQaConfig} from "../functions/_shared/paid_launch_routes.mjs";
 import {
   StripeSandboxClient, STRIPE_VERSION, createLaunchCheckout, handleLaunchWebhook, paidLaunchRpc,
 } from "../functions/_shared/paid_launch_stripe.mjs";
@@ -16,13 +17,14 @@ const requestId="10000000-0000-4000-8000-000000000003";
 const reservationId="10000000-0000-4000-8000-000000000004";
 const priceId="price_fixture";
 const launchPriceIds={individual:{monthly:"price_im",annual:"price_ia"},individual_complete:{monthly:priceId,annual:"price_ica"},clinic:{monthly:"price_cm",annual:"price_ca"}};
+const regularPriceIds={individual:{monthly:"price_reg_im",annual:"price_reg_ia"},individual_complete:{monthly:"price_reg_icm",annual:"price_reg_ica"},clinic:{monthly:"price_reg_cm",annual:"price_reg_ca"}};
 const customerId="cus_fixture";
 const sessionId="cs_test_fixture";
 const subId="sub_fixture";
 const itemId="si_fixture";
 const request={id:requestId,requested_by:uid,clinic_id:clinic,plan_code:"individual_complete",
   period:"monthly",plan_version:2,price_cents:19900,trial_until:null};
-const quote={accepted:true,plan_code:request.plan_code,period:"monthly",amount_cents:10000,currency:"mxn",tax_inclusive:true};
+const quote={accepted:true,plan_code:request.plan_code,period:"monthly",amount_cents:10000,currency:"mxn",tax_inclusive:true,offer_type:"launch"};
 const list=(...data)=>({object:"list",has_more:false,data});
 const price={id:priceId,object:"price",livemode:false,lookup_key:"vetdosis_qa_individual_complete_launch_monthly_v2",
   active:true,unit_amount:10000,currency:"mxn",type:"recurring",billing_scheme:"per_unit",tax_behavior:"inclusive",
@@ -56,23 +58,28 @@ function fixture(){
   const f={account:{id:account,object:"account"},price:structuredClone(price),session:structuredClone(session),
     sessionLines:list(structuredClone(line)),sub:structuredClone(sub),invoice:structuredClone(invoice),
     invoiceLines:list(structuredClone(invoiceLine)),payments:list(structuredClone(payment)),
-    intent:structuredClone(intent),charge:structuredClone(charge),calls:[],failCreate:false};
+    intent:structuredClone(intent),charge:structuredClone(charge),calls:[],failCreate:false,
+    dispute:{id:"dp_fixture",object:"dispute",livemode:false,charge:charge.id},
+    warning:{id:"issfr_fixture",object:"radar.early_fraud_warning",livemode:false,charge:charge.id}};
   let claim={id:reservationId,request_id:requestId,clinic_id:clinic,account_id:uid,
     plan_code:request.plan_code,period:request.period,version:2,regular_amount:19900,launch_amount:10000,
-    state:"reserved",provider_account:account,provider_livemode:false,created_at:new Date(timestamp).toISOString(),
+    state:"reserved",offer_type:"launch",provider_account:account,provider_livemode:false,created_at:new Date(timestamp).toISOString(),
     provider_session:null,provider_customer:null,provider_price:null,provider_subscription:null};
-  const invoices=new Map();let reserveCalls=0;
+  const invoices=new Map();const risks=new Map();let reserveCalls=0;
   const db={
-    async reserve(req,actor,a,live){reserveCalls++;assert.equal(req,requestId);assert.equal(actor,uid);assert.equal(a,account);assert.equal(live,false);return structuredClone(claim)},
+    async reserve(req,actor,a,live,offer="launch"){reserveCalls++;assert.equal(offer,claim.offer_type);assert.equal(req,requestId);assert.equal(actor,uid);assert.equal(a,account);assert.equal(live,false);return structuredClone(claim)},
     async bind(r,a,live,s,c,p){assert.equal(r,reservationId);assert.equal(a,account);assert.equal(live,false);
       claim={...claim,state:"bound",provider_session:s,provider_customer:c,provider_price:p};return structuredClone(claim)},
     async find(r,a,live){assert.equal(a,account);assert.equal(live,false);return (r===claim.provider_session || r===claim.provider_subscription) ? structuredClone(claim):null},
     async hasInvoice(i,r,a,live){assert.equal(r,reservationId);assert.equal(a,account);assert.equal(live,false);return invoices.has(i)},
     async applyInvoice(i){assert.equal(i.account,account);assert.equal(i.livemode,false);assert.equal(i.reservation,reservationId);
-      assert.equal(i.session,sessionId);assert.equal(i.customer,customerId);assert.equal(i.price,priceId);assert.equal(i.amount,10000);
+      assert.equal(i.session,sessionId);assert.equal(i.customer,customerId);assert.equal(i.price,claim.provider_price);assert.equal(i.amount,claim.launch_amount);
       assert.equal(i.subscription,subId);if(invoices.has(i.invoice)){return invoices.get(i.invoice)}
-      assert.ok(claim.state==="bound" || claim.state==="paid");claim={...claim,state:"paid",provider_subscription:subId};
+      assert.ok(claim.state==="bound" || claim.state==="paid");if(risks.size)throw Error("paid_launch_risk_review_pending");claim={...claim,state:"paid",provider_subscription:subId};
       invoices.set(i.invoice,i);return i},
+    async lookupCharge(c,a,live){assert.equal(a,account);assert.equal(live,false);
+      const x=[...invoices.values()].find(i=>i.charge===c);return x?{charge:c,intent:x.paymentIntent,customer:x.customer,amount:x.amount,currency:x.currency}:null},
+    async recordRisk(r){assert.equal(r.account,account);if(!risks.has(r.event))risks.set(r.event,r);return {status:"pending_review",event:r.event}},
     async terminal(r,a,live,reference,event,outcome){assert.equal(r,reservationId);assert.equal(a,account);assert.equal(live,false);
       if(outcome==="expired_unpaid_session"){assert.equal(reference,sessionId);assert.ok(["bound","released"].includes(claim.state));claim={...claim,state:"released"}}
       else {assert.equal(reference,subId);assert.ok(["paid","ended"].includes(claim.state));claim={...claim,state:"ended"}}
@@ -88,7 +95,7 @@ function fixture(){
     let val;
     switch(url.pathname){
       case "/v1/account":val=f.account;break;
-      case "/v1/prices":val=list(f.price);assert.equal(url.searchParams.get("lookup_keys[]"),price.lookup_key);break;
+      case "/v1/prices":val=list(f.price);assert.equal(url.searchParams.get("lookup_keys[]"),"vetdosis_qa_individual_complete_"+claim.offer_type+"_monthly_v2");break;
       case "/v1/customers":val={id:customerId,object:"customer",livemode:false,metadata:{vetdosis_reservation:body["metadata[vetdosis_reservation]"],vetdosis_request:body["metadata[vetdosis_request]"]}};break;
       case "/v1/checkout/sessions":if(options.method==="POST"){
         if(f.failCreate) return {ok:false};
@@ -102,12 +109,14 @@ function fixture(){
       case "/v1/invoice_payments":assert.equal(url.searchParams.get("invoice"),f.invoice.id);val=f.payments;break;
       case "/v1/payment_intents/"+f.intent.id:val=f.intent;break;
       case "/v1/charges/"+f.charge.id:val=f.charge;break;
+      case "/v1/disputes/"+f.dispute.id:val=f.dispute;break;
+      case "/v1/radar/early_fraud_warnings/"+f.warning.id:val=f.warning;break;
       default:throw Error("Unexpected provider call: "+url.pathname);
     }
     return {ok:true,json:async()=>structuredClone(val)};
   };
-  f.stripe=new StripeSandboxClient({secret:testKey,account,launchPriceIds,fetchImpl:f.fetchImpl});
-  f.db=db; f.claim=()=>claim;f.invoices=invoices;f.reserveCalls=()=>reserveCalls;
+  f.stripe=new StripeSandboxClient({secret:testKey,account,launchPriceIds,regularPriceIds,fetchImpl:f.fetchImpl});
+  f.db=db; f.claim=()=>claim;f.invoices=invoices;f.risks=risks;f.setRegular=()=>{claim={...claim,offer_type:"regular",launch_amount:19900};f.price={...f.price,id:regularPriceIds.individual_complete.monthly,lookup_key:"vetdosis_qa_individual_complete_regular_monthly_v2",unit_amount:19900};f.session.amount_total=19900;f.session.amount_subtotal=19900;Object.assign(f.sessionLines.data[0],{amount_total:19900,amount_subtotal:19900,price:f.price});};f.reserveCalls=()=>reserveCalls;
   f.paid=()=>{f.session.status="complete";f.session.payment_status="paid";f.session.subscription=subId;
     f.session.invoice=invoice.id;f.session.url=null};
   f.checkout=(changes={})=>createLaunchCheckout({stripe:f.stripe,db:f.db,request,actor:uid,quote,
@@ -244,12 +253,28 @@ test("RPC maps only verified values, no hidden client or runtime role grants",as
   assert.equal(calls[2].args.p_intent,intent.id);assert.equal(calls[2].args.p_live,false);
 });
 
-test("risk signals fail closed and explicitly require reconciliation",async()=>{
-  const f=fixture();await f.checkout();
-  for(const type of ["charge.refunded","charge.dispute.created","radar.early_fraud_warning.created"]){
-    await assert.rejects(f.webhook(type,{object:"charge",id:charge.id},"evt_risk"),/risk_event_reconciliation_required/);
-  }
-  assert.equal(f.invoices.size,0);assert.equal(f.claim().state,"bound");
+test("risk signals resolve canonical charge and immutable receipt, unmatched signals retry",async()=>{
+  const f=fixture();await f.checkout();f.paid();
+  f.charge.amount_refunded=500;
+  await assert.rejects(f.webhook("charge.refunded",{object:"charge",id:charge.id},"evt_unmatched"),/risk_event_reconciliation_required/);
+  f.charge.amount_refunded=0;
+  await f.webhook("invoice.paid",{object:"invoice",id:invoice.id},"evt_initial");
+  f.charge.amount_refunded=500;
+  assert.equal((await f.webhook("charge.refunded",{object:"charge",id:charge.id},"evt_refund")).status,"risk_pending_review");
+  f.charge.disputed=true;
+  assert.equal((await f.webhook("charge.dispute.created",{object:"dispute",id:f.dispute.id},"evt_dispute")).status,"risk_pending_review");
+  assert.equal((await f.webhook("radar.early_fraud_warning.created",{object:"radar.early_fraud_warning",id:f.warning.id},"evt_warning")).status,"risk_pending_review");
+  assert.equal((await f.webhook("charge.dispute.created",{object:"dispute",id:f.dispute.id},"evt_dispute")).status,"risk_pending_review");
+  assert.equal(f.risks.size,3);assert.equal(f.invoices.size,1);assert.equal(f.claim().state,"paid");
+});
+test("regular checkout uses only confirmed regular offer and separate Price ID",async()=>{
+  const f=fixture();f.setRegular();
+  const regular={...quote,offer_type:"regular",amount_cents:19900};
+  const r=await f.checkout({quote:regular});
+  assert.equal(r.amount_cents,19900);assert.equal(r.offer_type,"regular");
+  const post=f.calls.find(c=>c.path==="/v1/checkout/sessions"&&c.method==="POST");
+  assert.equal(post.body["line_items[0][price]"],regularPriceIds.individual_complete.monthly);
+  const g=fixture();await assert.rejects(g.checkout({quote:{...quote,offer_type:"regular"}}),/consent_required/);
 });
 // Full signed adapter + real, disposable PostgreSQL RPC transaction. The
 // provider is still a deterministic in-memory Stripe REST fake, not the
@@ -278,7 +303,7 @@ test("synthetic app checkout and signed callback drive real PostgreSQL payment/g
   const req=JSON.parse(sql("select to_jsonb(r)::text from public.subscription_requests r where id="+literal(reqId)+";"));
   f.session.client_reference_id=req.id;
   const trustedRpc=async(name,args)=>{
-    assert.match(name,/^paid_launch_stripe_(?:reserve|find|bind|has_invoice|invoice|terminal)$/);
+    assert.match(name,/^paid_launch_stripe_(?:reserve_offer|find|bind|has_invoice|invoice|terminal|charge_lookup|record_risk)$/);
     const parameters=Object.entries(args).map(([key,value])=>{assert.match(key,/^p_[a-z_]+$/);return key+"=>"+literal(value)}).join(",");
     try{return {data:JSON.parse(sql("select coalesce(to_jsonb(public."+name+"("+parameters+")),'null'::jsonb)::text;")),error:null}}
     catch(error){return {data:null,error:String(error)}}
@@ -311,4 +336,56 @@ test("synthetic app checkout and signed callback drive real PostgreSQL payment/g
   assert.equal((await f.webhook("customer.subscription.deleted",{object:"subscription",id:subId},"evt_ended_e2e")).status,"ended");
   assert.equal(sql("select state from private.paid_launch_reservations where id="+literal(result.reservation_id)+";"),"ended");
   assert.equal(sql("select count(*) from public.subscription_revocations v join private.paid_launch_stripe_receipts r on r.grant_id=v.grant_id where r.reservation_id="+literal(result.reservation_id)+";"),"2");
+});
+
+test("QA route refuses disabled and production project before reading credentials",async()=>{
+  assert.equal(readQaConfig(()=>undefined),null);
+  assert.throws(()=>readQaConfig(k=>({VETDOSIS_STRIPE_QA_ROUTES_ENABLED:"true",SUPABASE_URL:"https://production.supabase.co"})[k]),/qa_project_only/);
+  const req=new Request("https://edge.test", {method:"POST",body:"{}"});
+  assert.equal((await checkoutRoute(req,{config:null,authenticate:async()=>{throw Error("must not authenticate")}})).status,503);
+});
+test("authenticated route exact quote and raw webhook operate through mocked canonical provider",async()=>{
+  const f=fixture(),config={stripe:f.stripe,signingSecret,origin:"https://vetdosis.test"};
+  const make=body=>new Request("https://edge.test",{
+    method:"POST",headers:{"content-type":"application/json",authorization:"Bearer fixture",origin:config.origin},
+    body:JSON.stringify(body)});
+  const authenticate=async(auth,build,id)=>{assert.equal(auth,"Bearer fixture");assert.equal(id,requestId);return {actor:uid,request}};
+  const dependencies={config,db:f.db,authenticate};
+  const bad=await checkoutRoute(make({request:requestId,quote:{...quote,amount_cents:19900}}),dependencies);
+  assert.equal(bad.status,400);assert.equal(f.reserveCalls(),0);
+  const denied=await checkoutRoute(make({request:requestId,quote}),{...dependencies,authenticate:async()=>null});
+  assert.equal(denied.status,403);assert.equal(f.reserveCalls(),0);
+  const result=await checkoutRoute(make({request:requestId,quote}),dependencies);
+  assert.equal(result.status,200);assert.equal((await result.json()).offer_type,"launch");
+  f.paid();
+  const event={id:"evt_route",object:"event",livemode:false,api_version:STRIPE_VERSION,type:"invoice.paid",data:{object:{object:"invoice",id:invoice.id}}};
+  const raw=new TextEncoder().encode(JSON.stringify(event));
+  const h=createHmac("sha256",signingSecret).update(String(now)+".").update(raw).digest("hex");
+  const wr=await webhookRoute(new Request("https://edge.test",{method:"POST",headers:{"stripe-signature":"t="+now+",v1="+h},body:raw}),{config,db:f.db});
+  assert.equal(wr.status,200);assert.equal((await wr.json()).status,"paid");
+  assert.equal(f.invoices.size,1);
+});
+test("trial and paid reserve contend on actual PostgreSQL admission mutex",{skip:!container},async()=>{
+  const sql=statement=>{
+    const r=spawnSync("docker",["exec","-i",container,"psql","-U","postgres","-v","ON_ERROR_STOP=1","-qAt"],{input:statement,encoding:"utf8"});
+    if(r.status!==0)throw Error(r.stderr);return r.stdout.trim();
+  };
+  sql("update public.subscription_plans set monthly_cents=19900 where code='individual_complete';update private.launch_trial_policy set enabled=true;");
+  const u="90000000-0000-4000-8000-000000000001";
+  sql("insert into auth.users(id,email,email_confirmed_at) values('"+u+"','race-launch@example.test',now());");
+  const w=sql("select set_config('request.jwt.claim.sub','"+u+"',false);select public.personal_workspace_create();").split("\n").at(-1);
+  sql("insert into public.subscription_revocations(grant_id,reason) select id,'Synthetic race benefit cleared' from public.subscription_grants where clinic_id='"+w+"' on conflict(grant_id) do nothing;");
+  const q=sql("select set_config('request.jwt.claim.sub','"+u+"',false);select public.plan_request('"+w+"','individual_complete','monthly',repeat('a',48));").split("\n").at(-1);
+  const race=statement=>new Promise(resolve=>{
+    const p=spawn("docker",["exec","-i",container,"psql","-U","postgres","-v","ON_ERROR_STOP=1","-qAt"]);
+    let error="";p.stderr.on("data",x=>error+=x.toString());p.on("close",status=>resolve({status,error}));
+    p.stdin.end(statement);
+  });
+  const results=await Promise.all([
+    race("begin;select set_config('request.jwt.claim.sub','"+u+"',true);select public.launch_trial_start('"+w+"','individual_complete');select pg_sleep(1);commit;"),
+    race("begin;select public.paid_launch_stripe_reserve_offer('"+q+"','"+u+"','acct_synthetic',false,'launch');select pg_sleep(1);commit;"),
+  ]);
+  assert.equal(results.filter(r=>r.status===0).length,1,JSON.stringify(results));
+  assert.match(results.find(r=>r.status!==0).error,/free_trial_no_automatic_charge|trial_paid_checkout_or_history|paid_launch_benefit_active/);
+  assert.equal(sql("select (select count(*) from private.launch_trial_claims where account_id='"+u+"')+(select count(*) from private.paid_launch_reservations where account_id='"+u+"' and state<>'released');"),"1");
 });
