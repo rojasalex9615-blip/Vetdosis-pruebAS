@@ -10,11 +10,13 @@ import '../core/widgets/workspace_panel.dart';
 class VetNeuChoiceStrip<T> extends StatelessWidget {
   const VetNeuChoiceStrip({
     super.key,
+    this.controller,
     required this.options,
     required this.selected,
     required this.onChanged,
   });
 
+  final ScrollController? controller;
   final List<(T, String, IconData, Color)> options;
   final T selected;
   final ValueChanged<T> onChanged;
@@ -29,6 +31,7 @@ class VetNeuChoiceStrip<T> extends StatelessWidget {
       label: 'Opciones desplazables horizontalmente',
       container: true,
       child: SingleChildScrollView(
+        controller: controller,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         child: Row(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/app_heading_scope.dart';
+import '../../../vet_ui/vet_neu_choice_strip.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../../vet_ui/vet_theme.dart';
@@ -144,12 +146,16 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const VetSectionHeader(
-          title: 'Dashboard Independiente: Fauna Exótica',
-          subtitle:
-              'Individuos, microclimas, comportamiento y trazabilidad legal',
-          large: true,
-        ),
+        if (AppHeadingScope.owns(context, const {'Dashboard Exóticos', 'Exóticos'}))
+          Text('Individuos, microclimas, comportamiento y trazabilidad legal',
+              style: Theme.of(context).textTheme.bodySmall)
+        else
+          const VetSectionHeader(
+            title: 'Dashboard Independiente: Fauna Exótica',
+            subtitle:
+                'Individuos, microclimas, comportamiento y trazabilidad legal',
+            large: true,
+          ),
         const SizedBox(height: 12),
         _selectorDeGrupo(),
         const SizedBox(height: 20),
@@ -405,91 +411,40 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
   }
 
   Widget _selectorDeGrupo() {
-    final oscuro = Theme.of(context).brightness == Brightness.dark;
-    // Las pestañas de especies se deslizan horizontalmente; sin un indicio
-    // visual no se descubren en pantallas estrechas. El indicio aparece solo
-    // mientras quedan pestañas fuera de vista a la derecha y desaparece al
-    // llegar al extremo. No cambia la interacción ni captura toques.
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: (_) {
         _actualizarIndicio();
         return false;
       },
-      child: Stack(
+      child: Row(
         children: [
-          ClipRect(
-            child: SingleChildScrollView(
+          Expanded(
+            child: VetNeuChoiceStrip<ExoticTaxon?>(
               controller: _selectorScroll,
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      selected: _taxon == null,
-                      onSelected: (s) {
-                        if (s) setState(() => _taxon = null);
-                      },
-                      label: Text('Todos'),
-                    ),
-                  ),
-                  for (final t in ExoticTaxon.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        selected: _taxon == t,
-                        onSelected: (s) {
-                          if (s) setState(() => _taxon = t);
-                        },
-                        label: Text(t.label),
-                      ),
-                    ),
-                ],
-              ),
+              selected: _taxon,
+              onChanged: (group) => setState(() => _taxon = group),
+              options: [
+                (null, 'Todos', VetIcons.grid, VetColors.violet),
+                for (final group in ExoticTaxon.values)
+                  switch (group) {
+                    ExoticTaxon.aves => (group, group.label, VetIcons.bird, VetColors.brandSky),
+                    ExoticTaxon.reptiles => (group, group.label, VetIcons.lizard, VetColors.mint),
+                    ExoticTaxon.anfibios => (group, group.label, VetIcons.drop, VetColors.lilac),
+                    ExoticTaxon.mamiferosPequenos => (group, group.label, VetIcons.rabbit, VetColors.pink),
+                    ExoticTaxon.pecesOrnamentales => (group, group.label, VetIcons.fish, VetColors.cyan),
+                    ExoticTaxon.faunaSilvestre => (group, group.label, VetIcons.leaf, VetColors.brandLilac),
+                  },
+              ],
             ),
           ),
-          // Indicio de deslizamiento: velo en el borde derecho + chevron,
-          // visible solo si quedan pestañas fuera de vista.
-          Positioned(
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: 36,
-            child: IgnorePointer(
-              child: ValueListenableBuilder<bool>(
-                valueListenable: _quedanPestanasDerecha,
-                builder: (context, quedan, _) => AnimatedOpacity(
-                  opacity: quedan ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 150),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                              colors: [
-                                Theme.of(
-                                  context,
-                                ).colorScheme.surface.withValues(alpha: 0),
-                                Theme.of(context).colorScheme.surface
-                                    .withValues(alpha: oscuro ? 0.9 : 0.85),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        VetIcons.chevronRight,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+          // Mantener el ancho evita cambios de extensión al llegar al final.
+          ValueListenableBuilder<bool>(
+            valueListenable: _quedanPestanasDerecha,
+            builder: (context, quedan, _) => AnimatedOpacity(
+              duration: const Duration(milliseconds: 150),
+              opacity: quedan ? 1 : 0,
+              child: Icon(VetIcons.chevronRight, size: 18,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ),
         ],
@@ -519,7 +474,7 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
             controller: _buscador,
             onChanged: (v) => setState(() => _busqueda = v),
             decoration: const InputDecoration(
-              hintText: 'Nombre, especie o identificador',
+              hintText: 'Buscar ejemplar',
               prefixIcon: Icon(VetIcons.search, size: 18),
               isDense: true,
               border: OutlineInputBorder(),

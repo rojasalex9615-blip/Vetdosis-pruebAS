@@ -1,3 +1,4 @@
+import '../../core/widgets/app_heading_scope.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -383,6 +384,13 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
     return null;
   }
 
+  String _statusLabel(Object? value) => switch (value) {
+    'draft' => 'Borrador',
+    'approved' => 'Aprobado',
+    'retired' => 'Retirado',
+    _ => value.toString(),
+  };
+
   @override
   Widget build(BuildContext context) {
     if (!widget.isCurrent()) {
@@ -398,7 +406,13 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
           accent: VetColors.brandAqua,
           glassPanel: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            VetSectionHeader(title: widget.kind.title, icon: rpbi ? VetIcons.clipboardList : VetIcons.documentCheck, bareIcon: !rpbi, accent: rpbi ? null : VetColors.violet),
+            if (!AppHeadingScope.owns(context, {widget.kind.title}))
+              VetSectionHeader(
+                title: widget.kind.title,
+                icon: rpbi ? VetIcons.clipboardList : VetIcons.documentCheck,
+                bareIcon: !rpbi,
+                accent: rpbi ? null : VetColors.violet,
+              ),
             Text(rpbi
                 ? 'Registra criterios y movimientos propios de la clínica, con sus comprobantes.'
                 : 'Cada versión conserva su fuente y responsable de revisión.'),
@@ -411,15 +425,17 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
         Wrap(
           spacing: 8,
           children: [
-            TextButton(
+            TextButton.icon(
+              icon: const Icon(VetIcons.refresh, size: 17),
               onPressed: loading || saving ? null : () => load(),
-              child: const Text('Actualizar'),
+              label: const Text('Actualizar'),
             ),
-            TextButton(
+            TextButton.icon(
+              icon: const Icon(Icons.file_download_outlined, size: 18),
               onPressed: loading || saving || !readAllowed || records.isEmpty
                   ? null
                   : export,
-              child: const Text('Exportar historial CSV'),
+              label: const Text('Exportar historial CSV'),
             ),
           ],
         ),
@@ -540,13 +556,13 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
               child: ExpansionTile(
             title: Text((row['data'] as Map)['title'].toString()),
             subtitle: Text(
-              '${(row['data'] as Map)['status'] ?? (row['data'] as Map)['stage']} · ${row['recorded_at']}${row['superseded'] == true ? ' · Historial' : ''}',
+              '${_statusLabel((row['data'] as Map)['status'] ?? (row['data'] as Map)['stage'])} · ${row['recorded_at']}${row['superseded'] == true ? ' · Historial' : ''}',
             ),
             children: [
               for (final entry in (row['data'] as Map).entries)
                 ListTile(
                   title: Text(labels[entry.key] ?? entry.key.toString()),
-                  subtitle: Text(entry.value.toString()),
+                  subtitle: Text(entry.key == 'status' ? _statusLabel(entry.value) : entry.value.toString()),
                 ),
               Text('Responsable · ${row['actor_id']}'),
               if (canWrite && row['superseded'] != true)

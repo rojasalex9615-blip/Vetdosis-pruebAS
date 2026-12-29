@@ -1,6 +1,30 @@
-# VetDosis Pro — Design System v1 (propuesta de consolidación)
+# VetDosis Pro · Sistema de diseño 1.0
 
-**Objetivo:** conservar las referencias de Stitch y transformar sus componentes a Flutter sin sustituir la funcionalidad existente. Este documento **no** afirma que las pantallas estén implementadas ni autoriza modificar Supabase o desplegar una beta.
+## Criterios de la beta
+
+La ficha de hospitalización guía la lectura de datos clínicos. Ajustes sirve de referencia para listas largas y Producción para elegir categorías. Las propuestas experimentales se evalúan por separado. Conserva el componente actual cuando ya cumpla el objetivo.
+
+| Función | Acabado y comportamiento |
+|---|---|
+| Lectura y módulos | Perla en claro, grafito en oscuro, relieve Neu suave y texto Plus Jakarta Sans. Una sola sombra por nivel de agrupación. |
+| Categorías | Combina azul cielo, menta, violeta, lila y rosa. Asocia cada tono a un significado estable. Acompaña el color de icono y etiqueta. |
+| Acciones | Degradado de marca y halo corto en la acción principal. Para las secundarias, perla, borde fino o pastel. Al pulsar, reduce la luz exterior. |
+| Datos clínicos | Círculo de cristal con color difuminado y borde luminoso en constantes. Iconos pequeños y neutros para especie y fecha. Valores y unidades quedan fuera del brillo. |
+| Alertas | Coral translúcido y halo exterior para avisos activos. Ámbar para precauciones. Expresa la urgencia con texto e icono. Los pendientes ordinarios toman el acento del tema. |
+| Movimiento | Las huellas reflejan avance real, con conteo legible. Respeta la reducción de movimiento. En alto contraste prioriza contornos y lectura. |
+| Navegación | Rayo central elevado y selecciones laterales dentro de la barra. Deja espacio para el último elemento y la zona segura del dispositivo. |
+
+## Aplicación en Flutter
+
+- Reutiliza la paleta de `lib/vet_ui/vet_theme.dart` y los símbolos de `VetIcons`. Usa iconos sueltos para datos auxiliares y cuadros pastel para accesos. Evita que una sola tonalidad domine toda la pantalla.
+- Consulta `AppHeadingScope` antes de duplicar el título de la barra. Conserva el encabezado cuando la pantalla se abre por separado.
+- Utiliza `VetNeuChoiceStrip` en filtros horizontales. Reserva una zona para el indicio de desplazamiento y comprueba el último filtro.
+- Reutiliza `neuButtonStyle`, `AccentGlow` y `BrandProgressBar`. En listas densas limita la iluminación a los estados relevantes.
+- En cada revisión comprueba temas claro y oscuro, texto ampliado, ancho de 320 y 360 dp, selección, estados vacíos y contenido largo. Registra por separado las pruebas en Flutter y en teléfono.
+
+## Antecedentes de la propuesta inicial
+
+Las siguientes referencias, nombres tentativos y tareas históricas documentan el punto de partida. Para la beta prevalecen los criterios anteriores y los componentes actuales del repositorio.
 
 ## Jerarquía de fuentes
 1. `ui_kit_neum_rfico_flat_botones_round_full.html`: componente base para tarjetas, controles, chips, botones y navegación.
