@@ -135,10 +135,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Future<void> startTrial(String code) async {
     final repository = widget.repository;
     if (repository is! LaunchTrialRepository || saving || model.busy ||
-        (model.data['launch_trial'] as Map?)?['eligible'] != true) return;
+        (model.data['launch_trial'] as Map?)?['eligible'] != true) {
+      return;
+    }
     setState(() => saving = true);
     try {
-      final claim = await repository.startTrial(widget.member.clinicId, code);
+      final claim = await (repository as LaunchTrialRepository).startTrial(
+        widget.member.clinicId,
+        code,
+      );
       await model.load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -147,9 +152,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       }
     } catch (_) {
       await model.load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('No se pudo activar la prueba. Consulta el estado y los permisos.'),
-      ));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('No se pudo activar la prueba. Consulta el estado y los permisos.'),
+        ));
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
