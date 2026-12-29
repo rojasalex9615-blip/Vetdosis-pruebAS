@@ -287,6 +287,46 @@ class PlanFake implements SubscriptionRepository {
   Future<void> redeem(String clinic, String operation) async {}
 }
 
+class TrialPlanFake extends PlanFake implements LaunchTrialRepository {
+  bool trialEligible = true;
+  int activations = 0;
+  String? chosenPlan;
+  Map<String, dynamic>? claim;
+
+  @override
+  Future<Map<String, dynamic>> dashboard(String clinic) async {
+    final data = await super.dashboard(clinic);
+    data['launch_trial'] = {
+      'eligible': trialEligible && canManage && claim == null,
+      'plan_code': 'individual_complete',
+      'claim': claim,
+    };
+    if (claim != null) {
+      data['effective'] = {
+        'name': 'Individual Completo',
+        'code': 'individual_complete',
+        'patient_limit': 5000,
+        'storage_bytes': 2147483648,
+        'ai_daily': 200,
+      };
+    }
+    return data;
+  }
+
+  @override
+  Future<Map<String, dynamic>> startTrial(String clinic, String plan) async {
+    activations++;
+    chosenPlan = plan;
+    claim = {
+      'days': 30,
+      'plan_code': plan,
+      'ends_at': '2027-01-28T12:00:00Z',
+      'active': true,
+    };
+    return claim!;
+  }
+}
+
 class PersonalAuthFake extends FakeAuth implements PersonalWorkspaceRepository {
   bool created = false;
   @override
@@ -371,6 +411,53 @@ void main() {
       expect(repo.checkoutAttempts, 0);
     },
   );
+  testWidgets('Authenticated trial activation uses no checkout and shows the returned term', (
+    tester,
+  ) async {
+    final repo = TrialPlanFake()..includeComplete = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SubscriptionScreen(repository: repo, member: personal),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = find.text('Activar prueba gratis');
+    expect(button, findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(repo.activations, 1);
+    expect(repo.chosenPlan, 'individual_complete');
+    expect(repo.checkoutAttempts, 0);
+    expect(repo.requests, 0);
+    expect(button, findsNothing);
+    expect(find.textContaining('Tu prueba termina el'), findsOneWidget);
+    expect(find.text('Acceso vigente: Individual Completo'), findsOneWidget);
+  });
+
+  testWidgets('Trial CTA remains hidden when server says ineligible', (
+    tester,
+  ) async {
+    final repo = TrialPlanFake()..trialEligible = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SubscriptionScreen(repository: repo, member: personal),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Activar prueba gratis'), findsNothing);
+    expect(repo.activations, 0);
+    expect(repo.checkoutAttempts, 0);
+  });
+
   testWidgets('Interest persists without checkout when billing is disabled', (
     tester,
   ) async {
