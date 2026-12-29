@@ -1,3 +1,6 @@
+import '../../../core/widgets/workspace_panel.dart';
+import '../../../vet_ui/vet_components.dart' show VetIconBox;
+import '../../../vet_ui/vet_theme.dart' show VetColors;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -169,6 +172,9 @@ class _NotificationBellMenuState extends State<NotificationBellMenu> {
   Widget _tile(BuildContext context, InboxItem item, double width) {
     final fresh = isInboxUnread(item, shownSeen);
     final scheme = Theme.of(context).colorScheme;
+    final neu =
+        Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
     final accent = switch (item.kind) {
       InboxKind.task ||
       InboxKind.duty ||
@@ -178,29 +184,55 @@ class _NotificationBellMenuState extends State<NotificationBellMenu> {
     return MenuItemButton(
       onPressed: () => widget.onOpenItem(item),
       style: MenuItemButton.styleFrom(
-        backgroundColor: fresh ? scheme.primary.withValues(alpha: .065) : null,
+        backgroundColor: fresh
+            ? scheme.primary.withValues(alpha: neu ? .10 : .065)
+            : null,
+        shape: neu
+            ? RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(
+                  color: fresh
+                      ? scheme.primary.withValues(alpha: .25)
+                      : Colors.transparent,
+                ),
+              )
+            : null,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
       child: SizedBox(
         width: width - 24,
         child: Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                gradient: RadialGradient(
-                  radius: .8,
-                  colors: [
-                    accent.withValues(alpha: .24),
-                    accent.withValues(alpha: .06),
-                  ],
+            if (neu)
+              VetIconBox(
+                icon: item.kind.icon,
+                accent: switch (item.kind) {
+                  InboxKind.task => VetColors.lilac,
+                  InboxKind.duty ||
+                  InboxKind.dutyCancelled => VetColors.brandSky,
+                  InboxKind.privateMessage => VetColors.mint,
+                  _ => accent,
+                },
+                size: 40,
+                softGlyphGlow: true,
+              )
+            else
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: RadialGradient(
+                    radius: .8,
+                    colors: [
+                      accent.withValues(alpha: .24),
+                      accent.withValues(alpha: .06),
+                    ],
+                  ),
+                  border: Border.all(color: accent.withValues(alpha: .18)),
                 ),
-                border: Border.all(color: accent.withValues(alpha: .18)),
+                child: Icon(item.kind.icon, size: 20, color: accent),
               ),
-              child: Icon(item.kind.icon, size: 20, color: accent),
-            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -368,7 +400,11 @@ class _NotificationBellMenuState extends State<NotificationBellMenu> {
               ),
             ),
           ),
-        for (final item in items) _tile(context, item, width),
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            child: _tile(context, item, width - 12),
+          ),
         if (widget.onOpenAll != null) ...[
           const Divider(height: 1),
           MenuItemButton(

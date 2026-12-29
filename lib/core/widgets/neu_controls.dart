@@ -252,3 +252,65 @@ class NeuRadioTile<T> extends StatelessWidget {
     );
   }
 }
+
+/// Edge lighting follows the actual bounds of a Material control.
+class NeuRim extends RoundedRectangleBorder {
+  const NeuRim(
+    this.dark, {
+    required super.borderRadius,
+    super.side,
+    this.inset = false,
+  });
+  final bool dark;
+  final bool inset;
+
+  @override
+  NeuRim copyWith({BorderSide? side, BorderRadiusGeometry? borderRadius}) =>
+      NeuRim(
+        dark,
+        borderRadius: borderRadius ?? this.borderRadius,
+        side: side ?? this.side,
+        inset: inset,
+      );
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    super.paint(canvas, rect, textDirection: textDirection);
+    if (rect.shortestSide < 8) return;
+    final box = borderRadius.resolve(textDirection).toRRect(rect);
+    final light = dark ? Colors.white24 : Colors.white70;
+    final shade = dark ? Colors.black54 : const Color(0x55485477);
+    final edge = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: inset ? [shade, light] : [light, shade],
+    ).createShader(rect);
+    canvas.save();
+    canvas.clipRRect(box);
+    canvas.drawRRect(
+      box,
+      Paint()
+        ..shader = edge
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+    canvas.drawRRect(
+      box.deflate(.8),
+      Paint()
+        ..shader = edge
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is NeuRim &&
+      super == other &&
+      dark == other.dark &&
+      inset == other.inset;
+  @override
+  int get hashCode => Object.hash(super.hashCode, dark, inset);
+}

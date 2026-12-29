@@ -513,7 +513,15 @@ class VetDosisApp extends StatelessWidget {
     final primary = scheme.primary;
     final violet = dark ? const Color(0xffc5afff) : const Color(0xff6144b5);
     final violetInk = dark ? const Color(0xff241343) : Colors.white;
-    final pickerShape = RoundedRectangleBorder(
+    final pickerAction = neuButtonStyle(
+      dark,
+      base: primary,
+      gradient: neuActionGradient(dark),
+      ink: neuActionInk(dark),
+      glow: neuGlow(dark),
+    );
+    final pickerShape = NeuRim(
+      dark,
       borderRadius: BorderRadius.circular(26),
       side: BorderSide(color: primary.withValues(alpha: .16)),
     );
@@ -778,9 +786,23 @@ class VetDosisApp extends StatelessWidget {
       timePickerTheme: neumorphic
           ? TimePickerThemeData(
               shape: pickerShape,
+              confirmButtonStyle: pickerAction,
               backgroundColor: surface,
               dialBackgroundColor: Color.alphaBlend(violet.withValues(alpha: .09), surface),
               dialHandColor: violet,
+              hourMinuteShape: NeuRim(
+                dark,
+                inset: true,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              dialTextStyle: TextStyle(
+                fontFamily: VetTheme.fontFamily,
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+                shadows: [
+                  Shadow(color: violet.withValues(alpha: .32), blurRadius: 5),
+                ],
+              ),
               dialTextColor: selectedColor(violetInk, scheme.onSurface),
               hourMinuteColor: selectedColor(primary, scheme.surfaceContainerHighest),
               hourMinuteTextColor: selectedColor(scheme.onPrimary, scheme.onSurface),
@@ -794,13 +816,16 @@ class VetDosisApp extends StatelessWidget {
       datePickerTheme: neumorphic
           ? DatePickerThemeData(
               shape: pickerShape,
+              confirmButtonStyle: pickerAction,
               headerBackgroundColor: Color.alphaBlend(primary.withValues(alpha: .15), surface),
               headerForegroundColor: scheme.onSurface,
               weekdayStyle: TextStyle(color: violet, fontWeight: FontWeight.w700),
               backgroundColor: surface,
               surfaceTintColor: Colors.transparent,
-              dayShape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              dayShape: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected)
+                    ? NeuRim(dark, borderRadius: BorderRadius.circular(14))
+                    : RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               dayBackgroundColor: WidgetStateProperty.resolveWith(
                 (states) => states.contains(WidgetState.selected)

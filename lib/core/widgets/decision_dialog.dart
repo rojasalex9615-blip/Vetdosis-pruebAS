@@ -1,3 +1,6 @@
+import 'neu_controls.dart';
+import 'workspace_panel.dart';
+import '../../vet_ui/vet_components.dart' show VetIconBox;
 import 'package:flutter/material.dart';
 import '../../vet_ui/vet_icons.dart';
 
@@ -21,6 +24,9 @@ class DecisionDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final neu =
+        Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
     final destructive =
         kind == DecisionKind.delete || kind == DecisionKind.discard;
     final accent = destructive ? scheme.error : scheme.primary;
@@ -38,31 +44,49 @@ class DecisionDialog extends StatelessWidget {
     return AlertDialog(
       scrollable: true,
       insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(26),
-        side: BorderSide(color: accent.withValues(alpha: .18)),
-      ),
-      backgroundColor: scheme.surface.withValues(alpha: .98),
-      icon: Center(
-        child: Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: RadialGradient(
-              radius: .8,
-              colors: [
-                accent.withValues(alpha: .22),
-                accent.withValues(alpha: .06),
-              ],
+      shape: neu
+          ? NeuRim(
+              scheme.brightness == Brightness.dark,
+              borderRadius: BorderRadius.circular(26),
+              side: BorderSide(color: accent.withValues(alpha: .35)),
+            )
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(26),
+              side: BorderSide(color: accent.withValues(alpha: .18)),
             ),
-            border: Border.all(color: accent.withValues(alpha: .16)),
-            boxShadow: [
-              BoxShadow(color: accent.withValues(alpha: .09), blurRadius: 16),
-            ],
-          ),
-          child: Icon(icon, color: accent, size: 26),
-        ),
-      ),
+      backgroundColor: scheme.surface.withValues(alpha: .98),
+      icon: neu
+          ? Center(
+              child: VetIconBox(
+                icon: icon,
+                accent: accent,
+                size: 54,
+                softGlyphGlow: true,
+              ),
+            )
+          : Center(
+              child: Container(
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: RadialGradient(
+                    radius: .8,
+                    colors: [
+                      accent.withValues(alpha: .22),
+                      accent.withValues(alpha: .06),
+                    ],
+                  ),
+                  border: Border.all(color: accent.withValues(alpha: .16)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withValues(alpha: .09),
+                      blurRadius: 16,
+                    ),
+                  ],
+                ),
+                child: Icon(icon, color: accent, size: 26),
+              ),
+            ),
       title: title,
       content: content,
       actionsOverflowButtonSpacing: 8,

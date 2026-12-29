@@ -1,3 +1,7 @@
+import '../../../core/widgets/neu_controls.dart';
+import '../../../core/widgets/neu_identity.dart';
+import '../../../core/widgets/neu_depth_action.dart';
+import '../../../core/widgets/workspace_panel.dart';
 import '../../../vet_ui/vet_components.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -142,143 +146,179 @@ class _ClinicalDraftScreenState extends State<ClinicalDraftScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Borrador clínico')),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(
-            VetIcons.noteEdit,
-            color: Theme.of(context).colorScheme.primary,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final neu =
+        theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
+    final dark = theme.brightness == Brightness.dark;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Borrador clínico')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: neu
+                ? VetIconBox(
+                    icon: VetIcons.noteEdit,
+                    accent: theme.colorScheme.primary,
+                    softGlyphGlow: true,
+                  )
+                : Icon(
+                    VetIcons.noteEdit,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+            title: Text('Formato: ${widget.documentTitle}'),
           ),
-          title: Text('Formato: ${widget.documentTitle}'),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          isExpanded: true,
-          isDense: false,
-          itemHeight: null,
-          decoration: const InputDecoration(labelText: 'Tarea'),
-          initialValue: mode,
-          items: const [
-            DropdownMenuItem(
-              value: 'notas',
-              child: Text('Ordenar notas clínicas'),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            isDense: false,
+            itemHeight: null,
+            decoration: const InputDecoration(labelText: 'Tarea'),
+            initialValue: mode,
+            items: const [
+              DropdownMenuItem(
+                value: 'notas',
+                child: Text('Ordenar notas clínicas'),
+              ),
+              DropdownMenuItem(
+                value: 'indicaciones',
+                child: Text('Redactar indicaciones'),
+              ),
+              DropdownMenuItem(
+                value: 'alta',
+                child: Text('Preparar borrador de alta médica'),
+              ),
+            ],
+            onChanged: listening
+                ? null
+                : (v) => setState(() {
+                    mode = v!;
+                    reviewed = false;
+                  }),
+          ),
+          const SizedBox(height: 16),
+          const VetNotice(
+            text:
+                'Campos a preparar. Solo se enviará a la IA el contenido de los campos seleccionados y las notas de abajo.',
+          ),
+          for (final field in widget.fields.entries)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: neu && !selected.contains(field.key)
+                      ? neuShadows(dark, depth: .7)
+                      : null,
+                ),
+                child: Material(
+                  clipBehavior: Clip.antiAlias,
+                  animationDuration: Duration(
+                    milliseconds: MediaQuery.disableAnimationsOf(context)
+                        ? 0
+                        : 180,
+                  ),
+                  shape: neu
+                      ? NeuRim(
+                          dark,
+                          inset: selected.contains(field.key),
+                          borderRadius: BorderRadius.circular(18),
+                          side: BorderSide(
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: selected.contains(field.key) ? .42 : 0,
+                            ),
+                          ),
+                        )
+                      : RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                  color: selected.contains(field.key)
+                      ? Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.11)
+                      : Theme.of(context).colorScheme.surface,
+                  child: CheckboxListTile(
+                    title: Text(field.value),
+                    value: selected.contains(field.key),
+                    onChanged: listening
+                        ? null
+                        : (v) => setState(() {
+                            if (v == true) {
+                              selected.add(field.key);
+                            } else {
+                              selected.remove(field.key);
+                            }
+                            reviewed = false;
+                          }),
+                  ),
+                ),
+              ),
             ),
-            DropdownMenuItem(
-              value: 'indicaciones',
-              child: Text('Redactar indicaciones'),
+          const SizedBox(height: 16),
+          DictationField(
+            controller: notes,
+            label: 'Hechos e indicaciones del profesional',
+            onChanged: invalidate,
+            onListening: (v) => setState(() => listening = v),
+          ),
+          const SizedBox(height: 12),
+          NeuDepthAction(
+            onPressed: listening ? null : prepare,
+            icon: const Icon(VetIcons.sparkles),
+            label: const Text('Preparar borrador con IA'),
+          ),
+          if (error != null)
+            Text(
+              error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
-            DropdownMenuItem(
-              value: 'alta',
-              child: Text('Preparar borrador de alta médica'),
+          for (final item in missing)
+            ListTile(
+              leading: const Icon(VetIcons.noteEdit),
+              title: Text('Por completar: $item'),
+            ),
+          for (final field in output.entries)
+            TextField(
+              controller: field.value,
+              maxLines: null,
+              maxLength: 4000,
+              decoration: InputDecoration(labelText: widget.fields[field.key]),
+              onChanged: (_) => setState(() => reviewed = false),
+            ),
+          if (output.isNotEmpty) ...[
+            if (!draftMatches)
+              const VetNotice(
+                kind: VetBadgeKind.warning,
+                text:
+                    'Cambió el contexto o la selección de campos. Genera otro borrador antes de incorporarlo.',
+              ),
+            CheckboxListTile(
+              title: const Text(
+                'Revisé y corregí el borrador; está listo para incorporarse al formato y continuar su revisión profesional',
+              ),
+              value: reviewed,
+              onChanged: listening || !draftMatches
+                  ? null
+                  : (v) => setState(() => reviewed = v == true),
+            ),
+            FilledButton(
+              onPressed: !reviewed || listening || !draftMatches
+                  ? null
+                  : () => Navigator.pop(context, <String, String>{
+                      for (final item in output.entries)
+                        item.key: item.value.text.trim(),
+                    }),
+              child: const Text('Incorporar al documento'),
+            ),
+            const Text(
+              'Después podrás guardar el borrador y continuar con la revisión del PDF y las firmas. Incorporar el texto no firma ni autoriza el documento.',
             ),
           ],
-          onChanged: listening
-              ? null
-              : (v) => setState(() {
-                  mode = v!;
-                  reviewed = false;
-                }),
-        ),
-        const SizedBox(height: 16),
-        const VetNotice(
-          text:
-              'Campos a preparar. Solo se enviará a la IA el contenido de los campos seleccionados y las notas de abajo.',
-        ),
-        for (final field in widget.fields.entries)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Material(
-              clipBehavior: Clip.antiAlias,
-              animationDuration: Duration(
-                milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 180,
-              ),
-              borderRadius: BorderRadius.circular(18),
-              color: selected.contains(field.key)
-                  ? Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: 0.11)
-                  : Theme.of(context).colorScheme.surface,
-              child: CheckboxListTile(
-                title: Text(field.value),
-                value: selected.contains(field.key),
-                onChanged: listening
-                    ? null
-                    : (v) => setState(() {
-                        if (v == true) {
-                          selected.add(field.key);
-                        } else {
-                          selected.remove(field.key);
-                        }
-                        reviewed = false;
-                      }),
-              ),
-            ),
-          ),
-        const SizedBox(height: 16),
-        DictationField(
-          controller: notes,
-          label: 'Hechos e indicaciones del profesional',
-          onChanged: invalidate,
-          onListening: (v) => setState(() => listening = v),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: listening ? null : prepare,
-          icon: const Icon(VetIcons.sparkles),
-          label: const Text('Preparar borrador con IA'),
-        ),
-        if (error != null)
-          Text(
-            error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        for (final item in missing)
-          ListTile(
-            leading: const Icon(VetIcons.noteEdit),
-            title: Text('Por completar: $item'),
-          ),
-        for (final field in output.entries)
-          TextField(
-            controller: field.value,
-            maxLines: null,
-            maxLength: 4000,
-            decoration: InputDecoration(labelText: widget.fields[field.key]),
-            onChanged: (_) => setState(() => reviewed = false),
-          ),
-        if (output.isNotEmpty) ...[
-          if (!draftMatches)
-            const VetNotice(
-              kind: VetBadgeKind.warning,
-              text:
-                  'Cambió el contexto o la selección de campos. Genera otro borrador antes de incorporarlo.',
-            ),
-          CheckboxListTile(
-            title: const Text(
-              'Revisé y corregí el borrador; está listo para incorporarse al formato y continuar su revisión profesional',
-            ),
-            value: reviewed,
-            onChanged: listening || !draftMatches
-                ? null
-                : (v) => setState(() => reviewed = v == true),
-          ),
-          FilledButton(
-            onPressed: !reviewed || listening || !draftMatches
-                ? null
-                : () => Navigator.pop(context, <String, String>{
-                    for (final item in output.entries)
-                      item.key: item.value.text.trim(),
-                  }),
-            child: const Text('Incorporar al documento'),
-          ),
-          const Text(
-            'Después podrás guardar el borrador y continuar con la revisión del PDF y las firmas. Incorporar el texto no firma ni autoriza el documento.',
-          ),
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
