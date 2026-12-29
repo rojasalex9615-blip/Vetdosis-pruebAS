@@ -15,6 +15,7 @@ const clinic="10000000-0000-4000-8000-000000000002";
 const requestId="10000000-0000-4000-8000-000000000003";
 const reservationId="10000000-0000-4000-8000-000000000004";
 const priceId="price_fixture";
+const launchPriceIds={individual:{monthly:"price_im",annual:"price_ia"},individual_complete:{monthly:priceId,annual:"price_ica"},clinic:{monthly:"price_cm",annual:"price_ca"}};
 const customerId="cus_fixture";
 const sessionId="cs_test_fixture";
 const subId="sub_fixture";
@@ -88,7 +89,7 @@ function fixture(){
     switch(url.pathname){
       case "/v1/account":val=f.account;break;
       case "/v1/prices":val=list(f.price);assert.equal(url.searchParams.get("lookup_keys[]"),price.lookup_key);break;
-      case "/v1/customers":val={id:customerId,object:"customer",livemode:false};break;
+      case "/v1/customers":val={id:customerId,object:"customer",livemode:false,metadata:{vetdosis_reservation:body["metadata[vetdosis_reservation]"],vetdosis_request:body["metadata[vetdosis_request]"]}};break;
       case "/v1/checkout/sessions":if(options.method==="POST"){
         if(f.failCreate) return {ok:false};
         val=f.session;
@@ -105,7 +106,7 @@ function fixture(){
     }
     return {ok:true,json:async()=>structuredClone(val)};
   };
-  f.stripe=new StripeSandboxClient({secret:testKey,account,fetchImpl:f.fetchImpl});
+  f.stripe=new StripeSandboxClient({secret:testKey,account,launchPriceIds,fetchImpl:f.fetchImpl});
   f.db=db; f.claim=()=>claim;f.invoices=invoices;f.reserveCalls=()=>reserveCalls;
   f.paid=()=>{f.session.status="complete";f.session.payment_status="paid";f.session.subscription=subId;
     f.session.invoice=invoice.id;f.session.url=null};
@@ -121,6 +122,7 @@ function fixture(){
 }
 test("live key rejected and wrong account does not reserve",async()=>{
   assert.throws(()=>new StripeSandboxClient({secret:["rk","live","fixture"].join("_"),account}),/test_key/);
+  assert.throws(()=>new StripeSandboxClient({secret:testKey,account}),/allowlist_required/);
   const f=fixture();f.account.id="acct_other";await assert.rejects(f.checkout(),/account_mismatch/);assert.equal(f.reserveCalls(),0);
 });
 test("no silent paid checkout during benefit, wrong actor or without accepted exact tax-inclusive terms",async()=>{
@@ -143,7 +145,7 @@ test("provider checkout binds ID before returning URL, with stable Price and ide
 });
 test("wrong lookup amount/price, currency, period, tax, mode and extra line rejected",async()=>{
   for(const changes of [{unit_amount:19900},{currency:"usd"},{tax_behavior:"exclusive"},
-    {livemode:true},{recurring:{...price.recurring,interval:"year"}},{lookup_key:"unrelated"}]){
+    {livemode:true},{recurring:{...price.recurring,interval:"year"}},{lookup_key:"unrelated"},{id:"price_unapproved"}]){
     const f=fixture();Object.assign(f.price,changes);
     await assert.rejects(f.checkout(),/stripe_(price|test_object)/);
     assert.equal(f.calls.some(c=>c.path==="/v1/customers"),false);

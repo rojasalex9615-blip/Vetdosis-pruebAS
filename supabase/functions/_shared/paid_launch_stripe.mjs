@@ -76,10 +76,18 @@ function checkSubscription(subscription, r, priceId, customer) {
   return item;
 }
 export class StripeSandboxClient {
-  constructor({ secret, account, fetchImpl = fetch }) {
+  constructor({ secret, account, launchPriceIds, fetchImpl = fetch }) {
     require(typeof secret === "string" && /^(?:rk|sk)_test_[A-Za-z0-9]+$/.test(secret), "stripe_test_key_required");
     require(ref(account, "acct_"), "stripe_account_required");
     this.account = account;
+    // Server-only configuration of the six verified immutable sandbox IDs.
+    const ids = Object.entries(CONTRACT).flatMap(([plan, periods]) =>
+      Object.keys(periods).map(period => launchPriceIds?.[plan]?.[period]));
+    require(ids.every(x => ref(x, "price_")) && new Set(ids).size === 6,
+      "stripe_launch_price_allowlist_required");
+    const verified = Object.fromEntries(Object.entries(CONTRACT).map(([plan, periods]) => [plan,
+      Object.freeze(Object.fromEntries(Object.keys(periods).map(period => [period, launchPriceIds[plan][period]])))]));
+    this.launchPriceIds = Object.freeze(verified);
     this._fetch = async (path, query, form, idempotency) => {
       require(/^\/v1\/[a-z_]+(?:\/[a-zA-Z0-9_]+)*$/.test(path), "stripe_api_path_invalid");
       const url = new URL(path, "https://api.stripe.com");
@@ -104,13 +112,17 @@ export class StripeSandboxClient {
       "lookup_keys[]": launchLookupKey(r), active: "true", limit: "2",
     }), "stripe_price_lookup_count");
     checkPrice(price, r, true);
+    require(price.id === this.launchPriceIds[r.plan_code][r.period], "stripe_price_id_not_allowlisted");
     return price;
   }
   async createCustomer(r) {
     const c = await this._fetch("/v1/customers", null, {
       "metadata[vetdosis_reservation]": r.id, "metadata[vetdosis_request]": r.request_id,
     }, "vetdosis:launch:customer:" + r.id);
-    return testObject(c, "customer", "cus_");
+    testObject(c, "customer", "cus_");
+    require(c.metadata?.vetdosis_reservation === r.id && c.metadata?.vetdosis_request === r.request_id,
+      "stripe_customer_binding_conflict");
+    return c;
   }
   async createCheckout(r, priceId, customer, origin) {
     const u = new URL(origin);
