@@ -45,6 +45,7 @@ jobs:
           Path('supabase/config.web.qa.local.json').write_text(json.dumps({'SUPABASE_URL':'https://wtrelwtztkddfktrfdpb.supabase.co','SUPABASE_PUBLISHABLE_KEY':key,'SUPABASE_EXISTING_SCHEMA':True,'SUPABASE_GOOGLE_ENABLED':False}))
           PY
           flutter pub get
+          flutter test test/registration_confirmation_test.dart
           flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run --dart-define=APP_CHANNEL=beta --dart-define-from-file=supabase/config.web.qa.local.json
           rm -f supabase/config.web.qa.local.json
       - name: Assemble candidate (no APK redistribution)
@@ -69,6 +70,7 @@ jobs:
               text=re.sub(r'(<body[^>]*>)', r'\1<div style="background:#3d2864;color:white;text-align:center;padding:10px;font-weight:700">VetDosis QA · Datos ficticios / Fictional data · Sin cobros reales / No real charges</div>', text, count=1)
               # Link to the existing instructions rather than distributing an APK in QA.
               text=re.sub(r'href="/android/[^"]*"', 'href="/#instalar" aria-disabled="true"', text)
+              text=re.sub(r'<button(?=[^>]*data-abi=)(?![^>]*\bdisabled\b)', '<button disabled', text)
               f.write_text(text)
           (out/'robots.txt').write_text('User-agent: *\nDisallow: /\n')
           headers=out/'_headers'

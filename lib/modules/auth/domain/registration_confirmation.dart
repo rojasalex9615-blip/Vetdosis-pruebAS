@@ -3,6 +3,21 @@
 const registrationQaHost = 'vetdosis-registro-qa.pages.dev';
 const registrationConfirmationPath = '/app/confirmar-registro/';
 
+/// The signup email for the isolated QA site uses this exact destination.
+/// Recovery and OAuth must continue to use their existing redirect.
+/// Do not send the user through a production fallback or carry query data.
+String? qaRegistrationRedirect(Uri current, String channel) {
+  if (channel != 'beta' ||
+      current.scheme != 'https' ||
+      current.host != registrationQaHost ||
+      current.hasPort ||
+      current.userInfo.isNotEmpty ||
+      (current.path != '/app/' && current.path != '/app')) {
+    return null;
+  }
+  return 'https://$registrationQaHost$registrationConfirmationPath';
+}
+
 bool isRegistrationConfirmationUri(Uri uri) =>
     uri.scheme == 'https' &&
     uri.host == registrationQaHost &&

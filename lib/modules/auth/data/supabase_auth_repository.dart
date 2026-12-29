@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../offline/domain/offline_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/auth_repository.dart';
+import '../domain/registration_confirmation.dart';
 import '../domain/clinic_membership.dart';
 import '../domain/personal_profile.dart';
 import '../domain/personal_profile_repository.dart';
@@ -114,7 +115,13 @@ class SupabaseAuthRepository
     await client.auth.signUp(
       email: email.trim(),
       password: password,
-      emailRedirectTo: redirect,
+      emailRedirectTo: kIsWeb
+          ? (qaRegistrationRedirect(
+                Uri.base,
+                const String.fromEnvironment('APP_CHANNEL'),
+              ) ??
+              redirect)
+          : redirect,
       data: {if (source.isNotEmpty) 'referral': source},
     );
   }

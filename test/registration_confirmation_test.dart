@@ -11,6 +11,27 @@ const token = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 final qa = Uri.parse('https://$registrationQaHost$registrationConfirmationPath#token_hash=$token');
 
 void main() {
+  test('signup redirect is isolated to the exact QA beta web origin', () {
+    const target = 'https://$registrationQaHost$registrationConfirmationPath';
+    expect(qaRegistrationRedirect(
+      Uri.parse('https://$registrationQaHost/app/?acceso=registro&lang=en'),
+      'beta',
+    ), target);
+    for (final uri in [
+      Uri.parse('https://vetdosis-pro.pages.dev/app/?acceso=registro'),
+      Uri.parse('https://f1d0663f.$registrationQaHost/app/'),
+      Uri.parse('http://$registrationQaHost/app/'),
+      Uri.parse('https://$registrationQaHost:8443/app/'),
+      Uri.parse('https://user@$registrationQaHost/app/'),
+      Uri.parse('https://$registrationQaHost/planes/'),
+    ]) {
+      expect(qaRegistrationRedirect(uri, 'beta'), isNull);
+    }
+    expect(qaRegistrationRedirect(
+      Uri.parse('https://$registrationQaHost/app/'), 'integration',
+    ), isNull);
+  });
+
   test('cold-start link is consumed once', () {
     final initial = RegistrationInitialLink(qa);
     expect(initial.take(), qa);
