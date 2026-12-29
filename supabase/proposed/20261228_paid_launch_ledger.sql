@@ -65,7 +65,8 @@ begin
  if not coalesce(policy.enabled,false) then raise exception 'paid_launch_disabled';end if;
  if exists(select 1 from private.paid_launch_reservations c where c.state<>'released'
     and (c.account_id=p_actor or c.clinic_id=r.clinic_id)) then raise exception 'paid_launch_already_reserved_or_consumed';end if;
- if exists(select 1 from public.subscription_payments p where p.clinic_id=r.clinic_id)
+ if exists(select 1 from public.subscription_payments p join public.subscription_requests req on req.id=p.request_id
+   where p.clinic_id=r.clinic_id or req.requested_by=p_actor)
  then raise exception 'previous_paid_subscription';end if;
  select * into plan from public.subscription_plans where code=r.plan_code and published and version=r.plan_version;
  if not found or r.price_cents<>case r.period when 'annual' then plan.annual_cents else plan.monthly_cents end
@@ -84,7 +85,7 @@ begin
 end$$;
 
 -- Future gateway must use provider idempotency key paid-launch:<reservation_id>
--- and preconfigured recurring recurring price ID verified against the frozen quote.
+-- and preconfigured recurring price ID verified against the frozen quote.
 create function private.paid_launch_bind(p_id uuid,p_session text,p_customer text,p_price text)
 returns private.paid_launch_reservations language plpgsql set search_path='' as $$
 declare claim private.paid_launch_reservations;
@@ -135,7 +136,34 @@ create function private.paid_launch_terminal(p_id uuid,p_provider_ref text,p_eve
 returns private.paid_launch_reservations language plpgsql set search_path='' as $$
 declare claim private.paid_launch_reservations;v_state text;
 begin
- if coalesce(p_event,'') !~ '^evt_[a-zA-Z0-9_]+$'
+ if coalesce(p_event,'') !~ '^evt_[a-zA-Z0-9_]+ is null or p_outcome not in ('expired_unpaid_session','ended_subscription')
+ then raise exception 'paid_launch_terminal_invalid';end if;
+ select * into claim from private.paid_launch_reservations where id=p_id for update;
+ if not found then raise exception 'paid_launch_not_found';end if;
+ v_state=case p_outcome when 'expired_unpaid_session' then 'released' else 'ended' end;
+ if claim.state=v_state and claim.terminal_event=p_event and
+   (case v_state when 'released' then claim.provider_session else claim.provider_subscription end)=p_provider_ref
+ then return claim;end if;
+ if not ((claim.state='bound' and v_state='released' and claim.provider_session=p_provider_ref)
+      or (claim.state='paid' and v_state='ended' and claim.provider_subscription=p_provider_ref))
+ then raise exception 'paid_launch_invalid_terminal_state';end if;
+ update private.paid_launch_reservations set state=v_state,terminal_event=p_event where id=p_id returning * into claim;
+ return claim;
+end$$;
+
+-- Server-only renewal contract. No autocharge, no payment record, no grant.
+-- Binding survives regular price edits; cancellation ends the lock permanently.
+create function private.paid_launch_renewal_matches(p_subscription text,p_customer text,p_price text,p_amount bigint,p_currency text)
+returns boolean language sql stable set search_path='' as $$
+ select exists(select 1 from private.paid_launch_reservations r
+   where r.state='paid' and r.provider_subscription=p_subscription and r.provider_customer=p_customer
+    and r.provider_price=p_price and r.launch_amount=p_amount and p_currency='mxn');
+$$;
+revoke all on function private.paid_launch_reserve(uuid,uuid),
+ private.paid_launch_bind(uuid,text,text,text),private.paid_launch_confirm(uuid,text,text,text,text,text,text,bigint,text),
+ private.paid_launch_terminal(uuid,text,text,text),private.paid_launch_renewal_matches(text,text,text,bigint,text)
+ from public,anon,authenticated,service_role;
+commit; or p_provider_ref is null
  or p_outcome is null or p_outcome not in ('expired_unpaid_session','ended_subscription')
  then raise exception 'paid_launch_terminal_invalid';end if;
  select * into claim from private.paid_launch_reservations where id=p_id for update;
