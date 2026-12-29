@@ -69,7 +69,7 @@ begin
    where p.clinic_id=r.clinic_id or req.requested_by=p_actor)
  then raise exception 'previous_paid_subscription';end if;
  select * into plan from public.subscription_plans where code=r.plan_code and published and version=r.plan_version;
- if not found or r.price_cents<>case r.period when 'annual' then plan.annual_cents else plan.monthly_cents end
+ if not found or r.price_cents<>(case r.period when 'annual' then plan.annual_cents else plan.monthly_cents end)
  then raise exception 'paid_launch_stale_quote';end if;
  select * into offer from private.subscription_offers_v2 where plan_code=r.plan_code;
  if not found or offer.launch_customer_cap<>policy.cap then raise exception 'paid_launch_missing_offer';end if;
