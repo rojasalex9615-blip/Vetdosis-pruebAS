@@ -6,7 +6,9 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('00000000-0000-0000-0000-000000000291','trial1@example.test',now()),
  ('00000000-0000-0000-0000-000000000292','trial2@example.test',now()),
  ('00000000-0000-0000-0000-000000000293','trial3@example.test',null),
- ('00000000-0000-0000-0000-000000000294','trial4@example.test',now());
+ ('00000000-0000-0000-0000-000000000294','trial4@example.test',now()),
+ ('00000000-0000-0000-0000-000000000295','expired-personal@example.test',now()),
+ ('00000000-0000-0000-0000-000000000290','expired-clinic@example.test',now());
 select pg_temp.assert_true((select not enabled and launch_cap=50 and launch_used=0 from private.launch_trial_policy),'confirmed disabled 50 activation policy');
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000291',true);
 set local role authenticated;
@@ -53,14 +55,27 @@ select public.personal_workspace_create() as p4 \gset
 select pg_temp.expect_error(format('select public.launch_trial_start(%L,''individual_complete'')',:'p4'),'account_trial_used');
 reset role;
 select pg_temp.assert_true(private.team_plan(:'c1'),'clinic team entitlement');
-update public.subscription_grants set starts_at=now()-interval '31 days',ends_at=now()-interval '1 day' where clinic_id=:'c1' and source='trial';
-select pg_temp.assert_true(not private.team_plan(:'c1'),'team plan expires');
-select pg_temp.assert_true((select count(*)=1 from public.clinic_members where clinic_id=:'c1'),'clinic members preserved');
--- Simulate elapsed time in synthetic fixture only, leave grants and records intact.
-update public.subscription_grants set starts_at=now()-interval '31 days',ends_at=now()-interval '1 day' where clinic_id=:'p1' and source='trial';
-select pg_temp.assert_true((private.plan_for(:'p1')).code='free','expiry falls back to free');
-select pg_temp.assert_true((select count(*)=1 from private.launch_trial_claims where clinic_id=:'p1'),'claim history retained');
-select pg_temp.assert_true((select count(*)=1 from public.subscription_grants where clinic_id=:'p1' and source='trial'),'expired grant retained');
+-- Historical fixtures simulate expiry without mutating the immutable grant history.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000295',true);
+set local role authenticated;
+select public.personal_workspace_create() as expired_personal \gset
+reset role;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000290',true);
+set local role authenticated;
+select public.create_clinic('Synthetic expired clinic') as expired_clinic \gset
+reset role;
+insert into public.subscription_grants(clinic_id,plan_code,source,starts_at,ends_at,reference)
+values (:'expired_personal','individual_complete','trial',now()-interval '31 days',now()-interval '1 day','test:expired-personal'),
+       (:'expired_clinic','clinic','trial',now()-interval '31 days',now()-interval '1 day','test:expired-clinic');
+insert into private.launch_trial_claims(account_id,clinic_id,grant_id,days)
+select '00000000-0000-0000-0000-000000000295',clinic_id,id,30 from public.subscription_grants where reference='test:expired-personal'
+union all
+select '00000000-0000-0000-0000-000000000290',clinic_id,id,30 from public.subscription_grants where reference='test:expired-clinic';
+select pg_temp.assert_true(not private.team_plan(:'expired_clinic'),'team plan expires');
+select pg_temp.assert_true((select count(*)=1 from public.clinic_members where clinic_id=:'expired_clinic'),'clinic members preserved');
+select pg_temp.assert_true((private.plan_for(:'expired_personal')).code='free','expiry falls back to free');
+select pg_temp.assert_true((select count(*)=1 from private.launch_trial_claims where clinic_id=:'expired_personal'),'claim history retained');
+select pg_temp.assert_true((select count(*)=1 from public.subscription_grants where clinic_id=:'expired_personal' and source='trial'),'expired grant retained');
 set local role anon;
 select pg_temp.expect_error(format('select public.launch_trial_start(%L,''individual_complete'')',:'p1'),'permission denied');
 reset role;
