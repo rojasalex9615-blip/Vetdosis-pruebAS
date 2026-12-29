@@ -1,0 +1,24 @@
+name: Paid launch Stripe adapter QA
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/_shared/paid_launch_stripe.mjs'
+      - 'supabase/proposed/20261228_paid_launch_stripe_adapter.sql'
+      - 'supabase/tests/paid_launch_stripe*'
+      - 'supabase/tests/run_paid_launch_stripe.sh'
+      - '.github/workflows/test-paid-launch-stripe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signed_adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash supabase/tests/run_paid_launch_stripe.sh
