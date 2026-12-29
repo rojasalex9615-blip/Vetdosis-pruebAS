@@ -1,3 +1,4 @@
+import '../../../core/widgets/neu_pos.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import 'manufacturer_catalog_screen.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -221,28 +222,39 @@ class _VademecumScreenState extends State<VademecumScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const AppPageHeading(title: 'Vademécum', screens: {'Vademécum'}),
-        const Text(
-          'Dos vademécums distintos. Por principio activo: qué pautas '
-          'mencionan el agente y en qué especie. Por nombre comercial: qué '
-          'contiene la marca y qué indica el fabricante.',
-        ),
-        const SizedBox(height: 12),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(
-              value: 'farmaco',
-              label: Text('Por principio activo'),
-              icon: Icon(VetIcons.pills),
-            ),
-            ButtonSegment(
-              value: 'comercial',
-              label: Text('Por nombre comercial'),
-              icon: Icon(VetIcons.medicineBottle),
-            ),
+        NeuStatRow(
+          children: [
+            for (final item in const [
+              (
+                'farmaco',
+                'Por principio activo',
+                VetIcons.pills,
+                VetColors.turquoise,
+              ),
+              (
+                'comercial',
+                'Por nombre comercial',
+                VetIcons.medicineBottle,
+                VetColors.lilac,
+              ),
+            ])
+              NeuStatTile(
+                label: item.$2,
+                icon: item.$3,
+                color: item.$4,
+                selected: mode == item.$1,
+                onTap: () => setState(() => mode = item.$1),
+              ),
           ],
-          selected: {mode},
-          onSelectionChanged: (value) => setState(() => mode = value.first),
         ),
+        const SizedBox(height: 14),
+        Text(
+          mode == 'farmaco'
+              ? 'Consulta las pautas por sustancia y especie.'
+              : 'Consulta la composición de cada marca y las indicaciones del fabricante.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 8),
         if (busy) const LinearProgressIndicator(),
         if (error != null)
           Text(
@@ -290,6 +302,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
               ),
             ),
           ),
+        const SizedBox(height: 12),
         if (mode == 'farmaco') ...[
           if (widget.personal != null &&
               widget.clinicId != null &&
@@ -363,6 +376,7 @@ class _VademecumScreenState extends State<VademecumScreen> {
             const Text(
               'Las fichas verificadas y personales se muestran aquí cuando están disponibles. El catálogo bibliográfico por principio activo se consulta abajo.',
             ),
+          const SizedBox(height: 12),
           Text(
             'Referencias por principio activo',
             style: Theme.of(context).textTheme.titleMedium,
@@ -419,15 +433,21 @@ class _VademecumScreenState extends State<VademecumScreen> {
               ),
             if (pautaList.isNotEmpty) ...[
               const SizedBox(height: 8),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'todas', label: Text('Todas')),
-                  ButtonSegment(value: 'validadas', label: Text('Validadas')),
-                  ButtonSegment(value: 'pendientes', label: Text('Pendientes')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final option in const [
+                    ('todas', 'Todas'),
+                    ('validadas', 'Validadas'),
+                    ('pendientes', 'Pendientes'),
+                  ])
+                    ChoiceChip(
+                      label: Text(option.$2),
+                      selected: reviewFilter == option.$1,
+                      onSelected: (_) => setState(() => reviewFilter = option.$1),
+                    ),
                 ],
-                selected: {reviewFilter},
-                onSelectionChanged: (value) =>
-                    setState(() => reviewFilter = value.first),
               ),
             ],
             const SizedBox(height: 8),
@@ -495,10 +515,23 @@ class _VademecumScreenState extends State<VademecumScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-              '${entry.$1.species} · ${entry.$2} · '
-              '${entry.$1.evidence.verified ? 'Verificada' : 'Sin verificar'}',
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('${entry.$1.species} · ${entry.$2}'),
+                VetStatusBadge(
+                  label: entry.$1.evidence.verified
+                      ? 'Verificada'
+                      : 'Sin verificar',
+                  kind: entry.$1.evidence.verified
+                      ? VetBadgeKind.success
+                      : VetBadgeKind.unverified,
+                ),
+              ],
             ),
+            const SizedBox(height: 8),
             Text(
               'Dosis registrada: '
               '${entry.$1.prescribedDose?.display() ?? 'sin valor único'} '

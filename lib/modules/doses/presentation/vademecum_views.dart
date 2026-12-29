@@ -280,7 +280,9 @@ class _VademecumCommercialViewState extends State<VademecumCommercialView> {
           key: ValueKey(widget.query),
           initialValue: _query,
           decoration: const InputDecoration(
-            labelText: 'Buscar marca, laboratorio o principio activo',
+            labelText: 'Buscar marca',
+            helperMaxLines: 3,
+            helperText: 'También por laboratorio o principio activo.',
             prefixIcon: Icon(VetIcons.search),
           ),
           onChanged: (value) => setState(() {

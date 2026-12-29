@@ -1,3 +1,4 @@
+import '../../../core/widgets/neu_depth_action.dart';
 import '../../../vet_ui/clinical_panel.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/brand_progress.dart';
@@ -1301,8 +1302,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
             ],
             if (section == 'cash') ...[
               // Caja segun la maqueta: el resumen del dia y los
-              // medios de pago como mosaicos, la venta nueva en el boton
-              // redondo y lo demas en acciones secundarias. Los importes son
+              // medios de pago como mosaicos, la venta nueva en el botón
+              // principal y lo demas en acciones secundarias. Los importes son
               // los mismos que ya entregaba el servidor en day_totals; solo
               // cambia como se presentan.
               if (model.canReadFinance &&
@@ -1366,13 +1367,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
               ],
               if (model.ownShift != null) ...[
                 const SizedBox(height: 8),
-                Center(
-                  child: NeuRoundAction(
-                    label: 'Nueva venta',
-                    onPressed: model.canCollect ? sale : null,
-                  ),
+                NeuDepthAction(
+                  icon: const Icon(Icons.add_shopping_cart_rounded),
+                  label: const Text('Nueva venta'),
+                  onPressed: model.canCollect ? sale : null,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 VetCard(
                   accent: VetColors.brandSky,
                   glassPanel: true,

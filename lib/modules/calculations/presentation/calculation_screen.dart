@@ -1,3 +1,4 @@
+import '../../../vet_ui/clinical_panel.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/neu_header_card.dart';
 import '../../../core/widgets/neu_identity.dart';
@@ -232,7 +233,7 @@ class _CalculationScreenState extends State<CalculationScreen> {
         context,
         MaterialPageRoute(
           builder: (_) => Scaffold(
-            appBar: AppBar(title: Text(entry.title)),
+            appBar: AppBar(title: const Text('Cálculos clínicos')),
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: CalculationScreen(
@@ -764,20 +765,29 @@ class _CalculationScreenState extends State<CalculationScreen> {
             ),
             if (model.result != null) ...[
               const SizedBox(height: 16),
-              const Text(
+              ClinicalPanel(
                 'Resultado matemático · sin redondeo para administración',
-              ),
-              for (final entry in model.result!.values.entries)
-                Text(
-                  '${def.outputs[entry.key] ?? entry.key}: ${displayCalculation(entry.value)}',
-                ),
-              for (final note in model.result!.notes)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(note),
-                ),
-              const Text(
-                'Visualización aproximada a 9 decimales. No redondear a gotas ni graduación de jeringa sin revisar el equipo y la dosis entregada.',
+                Icons.calculate_outlined,
+                children: [
+                  for (final entry in model.result!.values.entries)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Text(
+                        '${def.outputs[entry.key] ?? entry.key}: ${displayCalculation(entry.value)}',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  const Divider(height: 20),
+                  for (final note in model.result!.notes)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(note),
+                    ),
+                  const Text(
+                    'Visualización aproximada a 9 decimales. No redondear a gotas ni graduación de jeringa sin revisar el equipo y la dosis entregada.',
+                  ),
+                ],
               ),
             ],
           ],

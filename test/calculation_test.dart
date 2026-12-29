@@ -390,6 +390,53 @@ void main() {
 }
 
 void menuTests() {
+  testWidgets(
+    'El resultado conserva las unidades y se retira al editar los datos',
+    (tester) async {
+      tester.view.physicalSize = const Size(340, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: CalculationScreen(
+                repository: CalcRepo(),
+                doses: DoseRepo(),
+                tools: const ['cri'],
+                initialTool: 'cri',
+                startWithMenu: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      const inputs = ['10', '1', '10', '100', '10', '60'];
+      final fields = find.byType(TextFormField);
+      expect(fields, findsNWidgets(inputs.length));
+      for (var i = 0; i < inputs.length; i++) {
+        await tester.enterText(fields.at(i), inputs[i]);
+      }
+      final action = find.text('Calcular con parámetros capturados');
+      await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      final result = find.textContaining('Resultado matemático');
+      expect(result, findsOneWidget);
+      final unit = catalog().calculations
+          .singleWhere((d) => d.id == 'cri')
+          .outputs['mass_hour']!;
+      expect(find.textContaining('$unit: '), findsOneWidget);
+      expect(find.textContaining('Visualización aproximada'), findsOneWidget);
+      await tester.enterText(fields.first, '11');
+      await tester.pumpAndSettle();
+      expect(result, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
   Future<void> open(WidgetTester tester, {bool aviculture = false}) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -449,7 +496,10 @@ void menuTests() {
   ) async {
     await open(tester, aviculture: true);
     final production = find.text('Prod./Grand.');
-    expect(tester.widget<Text>(production).semanticsLabel, 'Producción y grandes especies');
+    expect(
+      tester.widget<Text>(production).semanticsLabel,
+      'Producción y grandes especies',
+    );
     await tester.tap(production);
     await tester.pumpAndSettle();
     expect(find.text('Agua de bebida'), findsOneWidget);

@@ -1,3 +1,4 @@
+import '../../../core/widgets/neu_depth_action.dart';
 import 'package:flutter/material.dart';
 import '../../anesthesia/presentation/anesthesia_screen.dart';
 import '../../../core/widgets/calculator_surface.dart';
@@ -75,14 +76,17 @@ class CalculationBranchMenu extends StatelessWidget {
     children: [
       HomePracticeSelector(selected: branch, onChanged: onBranchChanged),
       const SizedBox(height: 12),
-      OutlinedButton.icon(
+      NeuDepthAction(
+        secondary: true,
         icon: const Icon(Icons.monitor_heart_outlined),
         label: const Text('Anestesia y analgesia'),
-        onPressed: onOpenAnesthesia ?? () => Navigator.of(context).push<void>(
-          MaterialPageRoute(builder: (_) => const AnesthesiaScreen()),
-        ),
+        onPressed:
+            onOpenAnesthesia ??
+            () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const AnesthesiaScreen()),
+            ),
       ),
-      const SizedBox(height: 24),
+      const SizedBox(height: 16),
       Text(
         'Calculadoras de ${calculationBranchLabel(branch).toLowerCase()}',
         style: Theme.of(context).textTheme.titleMedium,
@@ -95,7 +99,24 @@ class CalculationBranchMenu extends StatelessWidget {
       const SizedBox(height: 16),
       if (branch == ClinicalBranch.small)
         for (final (title, ids) in smallGroups) ...[
-          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          Row(
+            children: [
+              Icon(
+                ids.contains('fluids')
+                    ? Icons.water_drop_outlined
+                    : Icons.menu_book_outlined,
+                size: 20,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           cards(
             context,

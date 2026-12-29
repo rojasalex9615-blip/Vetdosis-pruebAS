@@ -1,3 +1,4 @@
+import '../../../vet_ui/clinical_panel.dart';
 import '../../../core/widgets/brand_progress.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../core/widgets/app_heading_scope.dart';
@@ -1408,11 +1409,10 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
           title: 'Recetas y control de medicamentos',
           screens: const {'Receta'},
         ),
-        VetCard(
-          child: Text(
-            'Aplicar, reportar, autorizar y emitir son actos separados. El puesto no sustituye la habilitación profesional ni los permisos necesarios.',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
+        const VetNotice(
+          icon: Icons.verified_user_outlined,
+          text:
+              'Aplicar, reportar, autorizar y emitir son actos separados. El puesto no sustituye la habilitación profesional ni los permisos necesarios.',
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
@@ -1425,7 +1425,10 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
           isExpanded: true,
           key: ValueKey('prescribing-section-$section'),
           initialValue: section,
-          decoration: const InputDecoration(labelText: 'Apartado'),
+          decoration: const InputDecoration(
+            labelText: 'Apartado',
+            prefixIcon: Icon(Icons.dashboard_outlined),
+          ),
           items: [
             for (final s in [
               'Perfil',
@@ -1450,25 +1453,28 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
           ),
         if (model.busy) const BrandProgressBar(),
         if (model.error != null) Text(model.error!),
-        if (['Recetas', 'Medicación'].contains(section))
+        if (['Recetas', 'Medicación'].contains(section)) ...[
           DropdownButtonFormField<String>(
             key: ValueKey('case-${model.caseId}-${model.cases.length}'),
             initialValue: model.caseId,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Caso del paciente'),
+            isDense: false,
+            itemHeight: null,
+            decoration: const InputDecoration(
+              labelText: 'Caso del paciente',
+              prefixIcon: Icon(Icons.pets),
+            ),
             items: [
               for (final c in model.cases)
                 DropdownMenuItem(
                   value: c.id,
-                  child: Text(
-                    '${c.patientName} · ${c.title}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: Text('${c.patientName} · ${c.title}'),
                 ),
             ],
             onChanged: model.busy ? null : (id) => model.load(selectedCase: id),
           ),
+          const SizedBox(height: 16),
+        ],
         if (section == 'Perfil') ...[
           VetCard(
             child: Column(
@@ -1553,93 +1559,99 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
                 : createRx,
             child: const Text('Nueva receta del caso'),
           ),
+          const SizedBox(height: 16),
           for (final r in model.prescriptions.where(
             (r) => model.caseId == null || r['case_id'] == model.caseId,
           ))
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ClinicalPanel(
+              r['patient_name']?.toString() ?? 'Paciente sin nombre',
+              Icons.pets,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      '${r['patient_name']} · ${r['controlled'] == true ? 'Restringida' : 'Ordinaria'} · ${rxState(r['state'])}',
-                    ),
-                    Text(
-                      'Folio capturado: ${r['official_folio'] == '' ? 'pendiente / no aplica' : r['official_folio']}',
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        if (r['state'] != 'awaiting_authorization')
-                          TextButton(
-                            onPressed:
-                                model.busy ||
-                                    (r['state'] == 'draft' &&
-                                        model.prescriptionKnown &&
-                                        !model.prescriptionAction(r, 'edit'))
-                                ? null
-                                : () => openRx(r),
-                            child: Text(
-                              r['state'] == 'draft'
-                                  ? 'Editar borrador'
-                                  : 'Ver PDF / confirmar',
-                            ),
-                          ),
-                        if (model.prescriptionAction(r, 'sign'))
-                          TextButton(
-                            onPressed: () => signConsultation(r),
-                            child: const Text('Firmar consulta realizada'),
-                          ),
-                        if (model.prescriptionAction(r, 'prepare_standing'))
-                          OutlinedButton(
-                            onPressed: () => prepare(r, standing: true),
-                            child: const Text(
-                              'Preparar con autorización temporal',
-                            ),
-                          ),
-                        if (model.prescriptionAction(r, 'authorize'))
-                          TextButton(
-                            onPressed: () => authorizePrescription(r),
-                            child: const Text(
-                              'Revisar y autorizar indicaciones',
-                            ),
-                          ),
-                        if (model.prescriptionAction(r, 'correct'))
-                          TextButton(
-                            onPressed: () => returnPrescription(r),
-                            child: const Text('Devolver a borrador'),
-                          ),
-                        if (r['state'] == 'draft' &&
-                            (!model.prescriptionKnown ||
-                                model.prescriptionAction(r, 'prepare')))
-                          TextButton(
-                            onPressed: model.busy ? null : () => prepare(r),
-                            child: Text(
-                              model.prescriptionKnown
-                                  ? 'Preparar para autorización'
-                                  : 'Preparar PDF con identidad y firma',
-                            ),
-                          ),
-                        if (r['state'] == 'issued' &&
-                            r['responsible_id'] == widget.member.userId &&
-                            model.canScheduleMedication)
-                          TextButton(
-                            onPressed: model.busy ? null : () => schedule(r),
-                            child: const Text('Programar en hospitalización'),
-                          ),
-                        if (r['state'] == 'issued')
-                          TextButton(
-                            onPressed: model.busy ? null : () => whatsapp(r),
-                            child: const Text(
-                              'Abrir WhatsApp con indicaciones',
-                            ),
-                          ),
-                      ],
+                    Text(r['controlled'] == true ? 'Restringida' : 'Ordinaria'),
+                    VetStatusBadge(
+                      label: rxState(r['state']),
+                      kind: switch (r['state']) {
+                        'issued' => VetBadgeKind.success,
+                        'draft' => VetBadgeKind.information,
+                        _ => VetBadgeKind.warning,
+                      },
                     ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 8),
+                Text(
+                  "Folio capturado: ${(r['official_folio']?.toString().trim() ?? '').isEmpty ? 'pendiente / no aplica' : r['official_folio']}",
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    if (r['state'] != 'awaiting_authorization')
+                      TextButton(
+                        onPressed:
+                            model.busy ||
+                                (r['state'] == 'draft' &&
+                                    model.prescriptionKnown &&
+                                    !model.prescriptionAction(r, 'edit'))
+                            ? null
+                            : () => openRx(r),
+                        child: Text(
+                          r['state'] == 'draft'
+                              ? 'Editar borrador'
+                              : 'Ver PDF / confirmar',
+                        ),
+                      ),
+                    if (model.prescriptionAction(r, 'sign'))
+                      TextButton(
+                        onPressed: () => signConsultation(r),
+                        child: const Text('Firmar consulta realizada'),
+                      ),
+                    if (model.prescriptionAction(r, 'prepare_standing'))
+                      OutlinedButton(
+                        onPressed: () => prepare(r, standing: true),
+                        child: const Text('Preparar con autorización temporal'),
+                      ),
+                    if (model.prescriptionAction(r, 'authorize'))
+                      TextButton(
+                        onPressed: () => authorizePrescription(r),
+                        child: const Text('Revisar y autorizar indicaciones'),
+                      ),
+                    if (model.prescriptionAction(r, 'correct'))
+                      TextButton(
+                        onPressed: () => returnPrescription(r),
+                        child: const Text('Devolver a borrador'),
+                      ),
+                    if (r['state'] == 'draft' &&
+                        (!model.prescriptionKnown ||
+                            model.prescriptionAction(r, 'prepare')))
+                      TextButton(
+                        onPressed: model.busy ? null : () => prepare(r),
+                        child: Text(
+                          model.prescriptionKnown
+                              ? 'Preparar para autorización'
+                              : 'Preparar PDF con identidad y firma',
+                        ),
+                      ),
+                    if (r['state'] == 'issued' &&
+                        r['responsible_id'] == widget.member.userId &&
+                        model.canScheduleMedication)
+                      TextButton(
+                        onPressed: model.busy ? null : () => schedule(r),
+                        child: const Text('Programar en hospitalización'),
+                      ),
+                    if (r['state'] == 'issued')
+                      TextButton(
+                        onPressed: model.busy ? null : () => whatsapp(r),
+                        child: const Text('Abrir WhatsApp con indicaciones'),
+                      ),
+                  ],
+                ),
+              ],
             ),
         ],
         if (section == 'Medicación') ...[
