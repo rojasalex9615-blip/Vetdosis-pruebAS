@@ -1,3 +1,4 @@
+import '../../../core/widgets/workspace_panel.dart';
 import '../../../core/widgets/neu_depth_action.dart';
 import '../../../vet_ui/clinical_panel.dart';
 import '../../../core/widgets/glass_surface.dart';
@@ -1002,6 +1003,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: model,
     builder: (context, _) {
+      final theme = Theme.of(context);
+      final darkNeu = theme.brightness == Brightness.dark &&
+          theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+          !MediaQuery.highContrastOf(context);
       final matches = section == 'stock'
           ? model.products.where(matchesProduct).toList()
           : const <Map<String, dynamic>>[];
@@ -1227,6 +1232,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: VetCard(
+                    accent: darkNeu
+                        ? (p['m8_kind'] == 'farmaco' ? VetColors.lilac : VetColors.turquoise)
+                        : null,
+                    glassPanel: darkNeu,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1240,31 +1249,43 @@ class _InventoryScreenState extends State<InventoryScreen> {
                           ),
                         if (p['m8_enabled'] == true &&
                             (model.canManage || model.canReceive))
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              if (model.canManage)
-                                TextButton(
-                                  onPressed: () => product(p),
-                                  child: const Text('Editar datos/precios'),
-                                ),
-                              if (model.canReceive)
-                                TextButton(
-                                  onPressed: () => receive(p),
-                                  child: const Text('Entrada de lote'),
-                                ),
-                              if (model.canManage)
-                                TextButton(
-                                  onPressed: () => photo(p, ImageSource.camera),
-                                  child: const Text('Foto con cámara'),
-                                ),
-                              if (model.canManage)
-                                TextButton(
-                                  onPressed: () =>
-                                      photo(p, ImageSource.gallery),
-                                  child: const Text('Elegir foto'),
-                                ),
-                            ],
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 10,
+                              children: [
+                                if (model.canReceive)
+                                  NeuDepthAction(
+                                    icon: const Icon(Icons.inventory_2_outlined),
+                                    label: const Text('Entrada de lote'),
+                                    onPressed: () => receive(p),
+                                  ),
+                                if (model.canManage) ...[
+                                  NeuDepthAction(
+                                    secondary: true,
+                                    tint: ActionPastel.lilac,
+                                    icon: const Icon(VetIcons.noteEdit),
+                                    label: const Text('Editar datos/precios'),
+                                    onPressed: () => product(p),
+                                  ),
+                                  Wrap(
+                                    children: [
+                                      TextButton.icon(
+                                        onPressed: () => photo(p, ImageSource.camera),
+                                        icon: const Icon(Icons.photo_camera_outlined),
+                                        label: const Text('Foto con cámara'),
+                                      ),
+                                      TextButton.icon(
+                                        onPressed: () => photo(p, ImageSource.gallery),
+                                        icon: const Icon(Icons.photo_library_outlined),
+                                        label: const Text('Elegir foto'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         if (p['m8_enabled'] != true && model.canManage)
                           TextButton(
@@ -1329,18 +1350,21 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 NeuStatRow(
                   children: [
                     NeuStatTile(
+                      glowingIcon: true,
                       icon: VetIcons.banknote,
                       color: VetColors.turquoise,
                       label: 'Efectivo',
                       value: dayAmount('cash'),
                     ),
                     NeuStatTile(
+                      glowingIcon: true,
                       icon: VetIcons.creditCard,
                       color: VetColors.brandSky,
                       label: 'Tarjeta',
                       value: dayAmount('card'),
                     ),
                     NeuStatTile(
+                      glowingIcon: true,
                       icon: VetIcons.swapHoriz,
                       color: VetColors.lilac,
                       label: 'Transferencia',
@@ -1360,9 +1384,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (model.canCollect)
-                  FilledButton(
+                  NeuDepthAction(
+                    icon: const Icon(Icons.lock_open_rounded),
                     onPressed: openShift,
-                    child: const Text('Abrir mi turno'),
+                    label: const Text('Abrir mi turno'),
                   ),
               ],
               if (model.ownShift != null) ...[
@@ -1374,37 +1399,48 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 ),
                 const SizedBox(height: 16),
                 VetCard(
-                  accent: VetColors.brandSky,
-                  glassPanel: true,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const VetSectionHeader(title: 'Movimientos y corte', icon: VetIcons.cashRegister),
-                    const SizedBox(height: 8),
-                    VetActionGrid(children: [
-                    OutlinedButton(
-                      style: ActionPastel.mint.inTheme(context),
-                      onPressed: model.canMoveCash ? cashMove : null,
-                      child: const Text('Ingreso / retiro / gasto'),
-                    ),
-                    OutlinedButton(
-                      style: ActionPastel.sky.inTheme(context),
-                      onPressed: () => cut(model.ownShift!['id']),
-                      child: const Text('Revisar corte actual'),
-                    ),
-                    OutlinedButton(
-                      style: ActionPastel.lilac.inTheme(context),
-                      onPressed: model.canCollect ? closeShift : null,
-                      child: const Text('Contar y cerrar turno'),
-                    ),
-                    if (model.dashboard?['credit_supported'] == true &&
-                        model.canCollect &&
-                        model.canReadFinance)
-                      OutlinedButton(
-                        style: ActionPastel.peach.inTheme(context),
-                        onPressed: creditAccounts,
-                        child: const Text('Cuentas y abonos'),
+                  accent: darkNeu ? VetColors.brandSky : null,
+                  glassPanel: darkNeu,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      const VetSectionHeader(
+                        title: 'Movimientos y corte',
+                        icon: VetIcons.cashRegister,
                       ),
-                    ]),
-                  ]),
+                      NeuDepthAction(
+                        secondary: true,
+                        tint: ActionPastel.mint,
+                        icon: const Icon(VetIcons.swapHoriz),
+                        onPressed: model.canMoveCash ? cashMove : null,
+                        label: const Text('Ingreso / retiro / gasto'),
+                      ),
+                      NeuDepthAction(
+                        secondary: true,
+                        icon: const Icon(VetIcons.receipt),
+                        onPressed: () => cut(model.ownShift!['id']),
+                        label: const Text('Revisar corte actual'),
+                      ),
+                      NeuDepthAction(
+                        secondary: true,
+                        tint: ActionPastel.lilac,
+                        icon: const Icon(Icons.lock_outline_rounded),
+                        onPressed: model.canCollect ? closeShift : null,
+                        label: const Text('Contar y cerrar turno'),
+                      ),
+                      if (model.dashboard?['credit_supported'] == true &&
+                          model.canCollect &&
+                          model.canReadFinance)
+                        NeuDepthAction(
+                          secondary: true,
+                          tint: ActionPastel.peach,
+                          icon: const Icon(VetIcons.coins),
+                          onPressed: creditAccounts,
+                          label: const Text('Cuentas y abonos'),
+                        ),
+                    ],
+                  ),
                 ),
               ],
               if (model.canReadFinance)

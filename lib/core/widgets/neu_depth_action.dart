@@ -12,10 +12,12 @@ class NeuDepthAction extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.secondary = false,
+    this.tint = ActionPastel.sky,
   });
   final Widget icon, label;
   final VoidCallback? onPressed;
   final bool secondary;
+  final ActionPastel tint;
   @override
   State<NeuDepthAction> createState() => _NeuDepthActionState();
 }
@@ -49,7 +51,7 @@ class _NeuDepthActionState extends State<NeuDepthAction> {
         theme.extension<WorkspaceStyle>()?.neumorphic == true &&
         !MediaQuery.highContrastOf(context) &&
         widget.onPressed != null;
-    final base = widget.secondary ? ActionPastel.sky.inTheme(context) : null;
+    final base = widget.secondary ? widget.tint.inTheme(context) : null;
     final style = lift
         ? (base ?? const ButtonStyle()).copyWith(
             elevation: const WidgetStatePropertyAll(0),

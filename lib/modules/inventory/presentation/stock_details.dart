@@ -1,3 +1,4 @@
+import '../../../core/widgets/workspace_panel.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/accent_glow.dart';
@@ -22,7 +23,9 @@ class StockSummary extends StatelessWidget {
               icon: p['m8_kind'] == 'farmaco'
                   ? Icons.medication_outlined
                   : Icons.inventory_2_outlined,
-              accent: theme.colorScheme.primary,
+              accent: p['m8_kind'] == 'farmaco'
+                  ? theme.colorScheme.tertiary
+                  : theme.colorScheme.primary,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -189,17 +192,21 @@ class _StockIcon extends StatelessWidget {
   final IconData icon;
   final Color accent;
   @override
-  Widget build(BuildContext context) => AccentGlow(
-    color: accent,
-    radius: 12,
-    emphasis: .45,
-    child: Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(icon, size: 20, color: accent),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
+          !MediaQuery.highContrastOf(context)
+      ? VetIconBox(icon: icon, accent: accent, size: 40, softGlyphGlow: true)
+      : AccentGlow(
+          color: accent,
+          radius: 12,
+          emphasis: .45,
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: accent),
+          ),
+        );
 }

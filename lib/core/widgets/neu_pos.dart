@@ -1,3 +1,4 @@
+import '../../vet_ui/vet_components.dart' show VetIconBox;
 import 'accent_glow.dart';
 import 'package:flutter/material.dart';
 
@@ -22,6 +23,7 @@ class NeuStatTile extends StatelessWidget {
     required this.label,
     this.value,
     this.selected = false,
+    this.glowingIcon = false,
     this.onTap,
   });
   final IconData icon;
@@ -30,7 +32,7 @@ class NeuStatTile extends StatelessWidget {
 
   /// El importe o dato. Sin el, el mosaico es solo un acceso con su nombre.
   final String? value;
-  final bool selected;
+  final bool selected, glowingIcon;
   final VoidCallback? onTap;
 
   @override
@@ -68,20 +70,29 @@ class NeuStatTile extends StatelessWidget {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      AccentGlow(
-                        color: color,
-                        radius: 14,
-                        emphasis: selected ? .65 : .35,
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: plate,
-                            borderRadius: BorderRadius.circular(14),
+                      if (glowingIcon &&
+                          _neu(context) &&
+                          !MediaQuery.highContrastOf(context))
+                        VetIconBox(
+                          icon: icon,
+                          accent: color,
+                          softGlyphGlow: true,
+                        )
+                      else
+                        AccentGlow(
+                          color: color,
+                          radius: 14,
+                          emphasis: selected ? .65 : .35,
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: plate,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(icon, color: readableOn(color, plate)),
                           ),
-                          child: Icon(icon, color: readableOn(color, plate)),
                         ),
-                      ),
                       if (selected)
                         Positioned(
                           right: -5,

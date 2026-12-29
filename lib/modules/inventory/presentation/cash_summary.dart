@@ -1,3 +1,5 @@
+import '../../../vet_ui/vet_components.dart' show VetIconBox;
+import '../../../core/widgets/workspace_panel.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/glass_surface.dart';
@@ -30,14 +32,23 @@ class CashSummary extends StatelessWidget {
         children: [
           Row(
             children: [
-              AccentGlow(
-                color: accent,
-                child: CircleAvatar(
-                  radius: 19,
-                  backgroundColor: accent.withValues(alpha: .1),
-                  child: Icon(icon, color: accent, size: 21),
+              if (theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+                  !MediaQuery.highContrastOf(context))
+                VetIconBox(
+                  icon: icon,
+                  accent: accent,
+                  size: 44,
+                  softGlyphGlow: true,
+                )
+              else
+                AccentGlow(
+                  color: accent,
+                  child: CircleAvatar(
+                    radius: 19,
+                    backgroundColor: accent.withValues(alpha: .1),
+                    child: Icon(icon, color: accent, size: 21),
+                  ),
                 ),
-              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
