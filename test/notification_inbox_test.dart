@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:vetdosis_pro/core/widgets/brand_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/notifications/data/inbox_source.dart';
@@ -186,51 +188,53 @@ void main() {
     expect(inboxUnread(items, null), items.length);
   });
 
-  testWidgets('La campana marca las nuevas y abre un menú que las da por vistas', (
-    tester,
-  ) async {
-    final source = FakeSource(buildInbox(userId: me, now: now, ops: ops()));
-    final seen = MemorySeen()..value = now.subtract(const Duration(minutes: 90));
-    InboxItem? opened;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          appBar: AppBar(
-            actions: [
-              NotificationBellMenu(
-                source: source,
-                seenStore: seen,
-                clinicId: 'clinic',
-                userId: me,
-                now: () => now,
-                onOpenItem: (item) => opened = item,
-                onOpenAll: () {},
-              ),
-            ],
+  testWidgets(
+    'La campana marca las nuevas y abre un menú que las da por vistas',
+    (tester) async {
+      final source = FakeSource(buildInbox(userId: me, now: now, ops: ops()));
+      final seen = MemorySeen()
+        ..value = now.subtract(const Duration(minutes: 90));
+      InboxItem? opened;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(
+              actions: [
+                NotificationBellMenu(
+                  source: source,
+                  seenStore: seen,
+                  clinicId: 'clinic',
+                  userId: me,
+                  now: () => now,
+                  onOpenItem: (item) => opened = item,
+                  onOpenAll: () {},
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('2'), findsOneWidget);
-    expect(find.byTooltip('Notificaciones, 2 nuevas'), findsOneWidget);
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2'), findsOneWidget);
+      expect(find.byTooltip('Notificaciones, 2 nuevas'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Notificaciones, 2 nuevas'));
-    await tester.pumpAndSettle();
-    expect(find.text('Notificaciones'), findsOneWidget);
-    expect(find.textContaining('Junta de equipo'), findsOneWidget);
-    expect(find.textContaining('te asignó: Limpieza'), findsOneWidget);
-    expect(find.text('Ver todos los anuncios y avisos'), findsOneWidget);
-    // Abrirlo guarda como visto lo más reciente.
-    expect(seen.value, source.items.first.createdAt);
+      await tester.tap(find.byTooltip('Notificaciones, 2 nuevas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notificaciones'), findsOneWidget);
+      expect(find.textContaining('Junta de equipo'), findsOneWidget);
+      expect(find.textContaining('te asignó: Limpieza'), findsOneWidget);
+      expect(find.text('Ver todos los anuncios y avisos'), findsOneWidget);
+      // Abrirlo guarda como visto lo más reciente.
+      expect(seen.value, source.items.first.createdAt);
 
-    await tester.tap(find.textContaining('te asignó: Limpieza'));
-    await tester.pumpAndSettle();
-    expect(opened?.id, 'task:t1');
-    expect(find.byTooltip('Notificaciones, ninguna nueva'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-  });
+      await tester.tap(find.textContaining('te asignó: Limpieza'));
+      await tester.pumpAndSettle();
+      expect(opened?.id, 'task:t1');
+      expect(find.byTooltip('Notificaciones, ninguna nueva'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('Sin notificaciones no se pinta marcador', (tester) async {
     await tester.pumpWidget(
@@ -255,7 +259,62 @@ void main() {
     expect(find.byTooltip('Notificaciones, ninguna nueva'), findsOneWidget);
     await tester.tap(find.byType(IconButton));
     await tester.pumpAndSettle();
-    expect(find.textContaining('No tienes notificaciones recientes'), findsOneWidget);
+    expect(
+      find.textContaining('No tienes notificaciones recientes'),
+      findsOneWidget,
+    );
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('La campana permite reintentar sin cerrar ni revelar el error', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(320, 640);
+    addTearDown(t.view.reset);
+    final source = DelayedInbox();
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(
+            actions: [
+              NotificationBellMenu(
+                source: source,
+                seenStore: MemorySeen(),
+                clinicId: 'clinic',
+                userId: me,
+                onOpenItem: (_) {},
+                onOpenAll: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.tap(find.byType(IconButton));
+    await t.pump();
+    expect(find.byType(BrandProgressBar), findsOneWidget);
+    source.response.completeError(Exception('privado'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('privado'), findsNothing);
+    source.response = Completer();
+    await t.tap(find.text('Reintentar'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump();
+    expect(find.byType(BrandProgressBar), findsOneWidget);
+    source.response.complete([]);
+    await t.pumpAndSettle();
+    expect(find.textContaining('No tienes notificaciones'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+}
+
+class DelayedInbox implements InboxSource {
+  var response = Completer<List<InboxItem>>();
+  @override
+  Future<List<InboxItem>> load(String clinicId, String userId) =>
+      response.future;
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../vet_ui/vet_icons.dart';
+import '../../../core/widgets/brand_progress.dart';
 import '../data/inbox_source.dart';
 import '../domain/inbox.dart';
 
@@ -68,11 +69,20 @@ class _NotificationBellMenuState extends State<NotificationBellMenu> {
     _start();
   }
 
+  void _refresh() {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    load();
+  }
+
   void _start() {
     _poll?.cancel();
     load();
     _poll = Timer.periodic(widget.pollEvery, (_) {
-      if (!busy) load();
+      _refresh();
     });
   }
 
@@ -153,62 +163,95 @@ class _NotificationBellMenuState extends State<NotificationBellMenu> {
     shownSeen = seen;
     _menu.open();
     _markSeen();
-    if (!busy) load();
+    _refresh();
   }
 
-  Widget _tile(BuildContext context, InboxItem item) {
+  Widget _tile(BuildContext context, InboxItem item, double width) {
     final fresh = isInboxUnread(item, shownSeen);
     final scheme = Theme.of(context).colorScheme;
+    final accent = switch (item.kind) {
+      InboxKind.task ||
+      InboxKind.duty ||
+      InboxKind.dutyCancelled => scheme.tertiary,
+      _ => scheme.primary,
+    };
     return MenuItemButton(
       onPressed: () => widget.onOpenItem(item),
       style: MenuItemButton.styleFrom(
+        backgroundColor: fresh ? scheme.primary.withValues(alpha: .065) : null,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
-      leadingIcon: CircleAvatar(
-        radius: 18,
-        backgroundColor: scheme.primaryContainer,
-        child: Icon(item.kind.icon, size: 18, color: scheme.onPrimaryContainer),
-      ),
-      trailingIcon: fresh
-          ? Semantics(
-              label: 'Nueva',
-              child: Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  shape: BoxShape.circle,
+      child: SizedBox(
+        width: width - 24,
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                gradient: RadialGradient(
+                  radius: .8,
+                  colors: [
+                    accent.withValues(alpha: .24),
+                    accent.withValues(alpha: .06),
+                  ],
+                ),
+                border: Border.all(color: accent.withValues(alpha: .18)),
+              ),
+              child: Icon(item.kind.icon, size: 20, color: accent),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: fresh ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                  if (item.body.isNotEmpty)
+                    Text(
+                      item.body,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  Text(
+                    '${item.kind.label} · ${inboxAge(item.createdAt, widget.now().toUtc())}',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (fresh)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Semantics(
+                  label: 'Nueva',
+                  child: Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: scheme.primary,
+                      boxShadow: [
+                        BoxShadow(
+                          color: scheme.primary.withValues(alpha: .28),
+                          blurRadius: 6,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            )
-          : null,
-      child: SizedBox(
-        width: 230,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              item.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: fresh ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-            if (item.body.isNotEmpty)
-              Text(
-                item.body,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            Text(
-              '${item.kind.label} · ${inboxAge(item.createdAt, widget.now().toUtc())}',
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
-            ),
           ],
         ),
       ),
@@ -220,6 +263,7 @@ class _NotificationBellMenuState extends State<NotificationBellMenu> {
     final count = unread;
     final label = count > 99 ? '99+' : '$count';
     final scheme = Theme.of(context).colorScheme;
+    final width = (MediaQuery.sizeOf(context).width - 32).clamp(160.0, 332.0);
     return MenuAnchor(
       controller: _menu,
       // El menu se recoloca solo para no salirse de la pantalla.
@@ -228,62 +272,112 @@ class _NotificationBellMenuState extends State<NotificationBellMenu> {
       // del panel y se veia montado encima de la cabecera.
       clipBehavior: Clip.antiAlias,
       style: MenuStyle(
-        maximumSize: const WidgetStatePropertyAll(Size(340, 520)),
-        backgroundColor: WidgetStatePropertyAll(scheme.surface),
+        maximumSize: WidgetStatePropertyAll(Size(width, 520)),
+        backgroundColor: WidgetStatePropertyAll(
+          scheme.surface.withValues(alpha: .98),
+        ),
+        side: WidgetStatePropertyAll(
+          BorderSide(color: scheme.primary.withValues(alpha: .16)),
+        ),
         elevation: const WidgetStatePropertyAll(8),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         ),
       ),
       menuChildren: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: SizedBox(
-            width: 290,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Notificaciones',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                if (busy)
-                  const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
+        Container(
+          width: width,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                scheme.primary.withValues(alpha: .13),
+                scheme.tertiary.withValues(alpha: .08),
               ],
             ),
           ),
+          child: Row(
+            children: [
+              Icon(VetIcons.bell, color: scheme.primary, size: 21),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Notificaciones',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        if (error != null)
-          MenuItemButton(
-            leadingIcon: const Icon(VetIcons.refresh),
-            onPressed: () {
-              setState(() {});
-              load();
-            },
-            closeOnActivate: false,
-            child: SizedBox(width: 230, child: Text('$error Reintentar')),
-          )
-        else if (items.isEmpty && !busy)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+        if (busy)
+          SizedBox(
+            width: width,
+            height: 42,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: BrandProgressBar(),
+            ),
+          ),
+        if (error != null) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: SizedBox(
-              width: 290,
-              child: Text(
-                'No tienes notificaciones recientes. Aquí aparecen anuncios, mensajes, tareas y cambios en tu horario.',
+              width: width - 32,
+              child: Row(
+                children: [
+                  Icon(VetIcons.warningTriangle, color: scheme.error),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(error!)),
+                ],
               ),
             ),
           ),
-        for (final item in items) _tile(context, item),
+          MenuItemButton(
+            closeOnActivate: false,
+            onPressed: _refresh,
+            style: MenuItemButton.styleFrom(foregroundColor: scheme.primary),
+            leadingIcon: const Icon(VetIcons.refresh),
+            child: const Text('Reintentar'),
+          ),
+        ] else if (items.isEmpty && !busy)
+          SizedBox(
+            width: width,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(VetIcons.checkCircle, size: 34, color: scheme.primary),
+                  const SizedBox(height: 10),
+                  Text(
+                    'No tienes notificaciones recientes.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Aquí aparecen anuncios, mensajes, tareas y cambios en tu horario.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        for (final item in items) _tile(context, item, width),
         if (widget.onOpenAll != null) ...[
           const Divider(height: 1),
           MenuItemButton(
             leadingIcon: const Icon(VetIcons.megaphone),
             onPressed: widget.onOpenAll,
-            child: const Text('Ver todos los anuncios y avisos'),
+            child: SizedBox(
+              width: width - 90,
+              child: const Text('Ver todos los anuncios y avisos'),
+            ),
           ),
         ],
       ],
