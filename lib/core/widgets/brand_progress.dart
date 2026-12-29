@@ -121,9 +121,10 @@ class _Fill extends CustomClipper<Rect> {
 /// With known progress the trail stays lit. For an open-ended wait only
 /// the last few footsteps are visible, so a loop never implies completion.
 class BrandProgressBar extends StatefulWidget {
-  const BrandProgressBar({super.key, this.value})
+  const BrandProgressBar({super.key, this.value, this.compact = false})
     : assert(value == null || value >= 0 && value <= 1);
   final double? value;
+  final bool compact;
   @override
   State<BrandProgressBar> createState() => _TrailState();
 }
@@ -179,7 +180,10 @@ class _TrailState extends State<BrandProgressBar>
         builder: (context, bounds) {
           final width = bounds.hasBoundedWidth ? bounds.maxWidth : 160.0;
           final count = (width / 23).floor().clamp(1, 16);
-          final size = (width / count - 3).clamp(0.0, 17.0);
+          final size = (width / count - 3).clamp(
+            0.0,
+            widget.compact ? 14.0 : 17.0,
+          );
           final muted = scheme.onSurface.withValues(alpha: dark ? .19 : .14);
           return RepaintBoundary(
             child: SizedBox(

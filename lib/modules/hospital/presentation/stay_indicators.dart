@@ -137,7 +137,7 @@ class _StayIndicatorsState extends State<StayIndicators> {
             'Tareas realizadas · ${VetFormat.date(widget.day)}',
             style: theme.textTheme.labelMedium,
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
@@ -155,7 +155,7 @@ class _StayIndicatorsState extends State<StayIndicators> {
                               : const Duration(milliseconds: 420),
                           curve: Curves.easeOut,
                           builder: (_, fraction, _) =>
-                              BrandProgressBar(value: fraction),
+                              BrandProgressBar(value: fraction, compact: true),
                         ),
                       )
                     : LinearProgressIndicator(

@@ -112,42 +112,70 @@ class _HospitalScreenState extends State<HospitalScreen> {
         )
         .length;
     final colors = Theme.of(context).colorScheme;
+    final glass =
+        Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
+    final dark = colors.brightness == Brightness.dark;
+    final alert = urgent > 0;
+    final tint = alert ? const Color(0xffff466d) : vividAccent(colors.primary);
+    final ink = glass
+        ? (alert
+              ? (dark ? const Color(0xffffced8) : const Color(0xff861735))
+              : colors.onSurface)
+        : (alert ? colors.onErrorContainer : colors.onSecondaryContainer);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: AccentGlow(
-        color: colors.error,
-        enabled: urgent > 0,
-        radius: 14,
-        child: Material(
-          color: urgent > 0 ? colors.errorContainer : colors.secondaryContainer,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: glass
+              ? null
+              : (alert ? colors.errorContainer : colors.secondaryContainer),
           borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Icon(
-                  urgent > 0 ? Icons.alarm_on_rounded : Icons.schedule_rounded,
-                  color: urgent > 0
-                      ? colors.onErrorContainer
-                      : colors.onSecondaryContainer,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    [
-                      'Pendientes del día: ${pending.length}',
-                      if (urgent > 0) 'Con aviso activo: $urgent',
-                    ].join(' · '),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: urgent > 0
-                          ? colors.onErrorContainer
-                          : colors.onSecondaryContainer,
-                    ),
+          border: glass ? Border.all(color: tint.withValues(alpha: .32)) : null,
+          boxShadow:
+              glass &&
+                  alert &&
+                  Theme.of(context).extension<AccentGlowStyle>()?.enabled ==
+                      true
+              ? [
+                  BoxShadow(
+                    color: tint.withValues(alpha: dark ? .34 : .24),
+                    blurRadius: 14,
+                    spreadRadius: 1,
+                    blurStyle: BlurStyle.outer,
                   ),
+                ]
+              : null,
+          gradient: glass
+              ? RadialGradient(
+                  center: Alignment.centerLeft,
+                  radius: 1,
+                  colors: [
+                    tint.withValues(alpha: dark ? .24 : .18),
+                    tint.withValues(alpha: dark ? .12 : .07),
+                  ],
+                )
+              : null,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Icon(
+                urgent > 0 ? Icons.alarm_on_rounded : Icons.schedule_rounded,
+                color: ink,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  [
+                    'Pendientes del día: ${pending.length}',
+                    if (urgent > 0) 'Con aviso activo: $urgent',
+                  ].join(' · '),
+                  style: TextStyle(fontWeight: FontWeight.w600, color: ink),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
