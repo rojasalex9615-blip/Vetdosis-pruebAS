@@ -12,10 +12,10 @@ alter table public.subscription_grants add constraint subscription_grants_source
 create table private.launch_trial_policy(
  singleton boolean primary key default true check(singleton),
  enabled boolean not null default false,
- launch_cap integer not null default 0 check(launch_cap>=0),
+ launch_cap integer not null default 50 check(launch_cap>=0),
  launch_used integer not null default 0 check(launch_used>=0 and launch_used<=launch_cap)
 );
--- Default disabled: 100 proposed, not yet confirmed. Deployment decision required.
+-- Ale confirmed first 50 trial activations (30 days); distinct from 100 paid launch prices. Disabled until reviewed deployment.
 insert into private.launch_trial_policy(singleton) values(true);
 create table private.launch_trial_claims(
  account_id uuid primary key,
