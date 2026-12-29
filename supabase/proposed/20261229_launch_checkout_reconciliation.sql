@@ -117,7 +117,7 @@ create trigger launch_admission_guard_new_grant before insert on public.subscrip
 -- again in the serialized reserve transaction. No public regular-price fallback.
 create function private.launch_checkout_status(p_clinic uuid,p_uid uuid)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
-declare p integer; pending integer; cap integer; state text; existing_offer text; prior boolean;
+declare v_paid integer; v_held integer; v_cap integer; v_state text; existing_offer text; prior boolean;
 begin
  if not private.workspace_management_authorized(p_clinic,p_uid)
   or not exists(select 1 from auth.users where id=p_uid and email_confirmed_at is not null)
@@ -142,12 +142,12 @@ begin
    (r.offer_type='launch' and r.account_id=p_uid and r.state in ('reserved','bound')))
  then return jsonb_build_object('eligible',false,'status','reservation_exists');end if;
  if prior then return jsonb_build_object('eligible',true,'status','regular_ready','offer_type','regular');end if;
- select paid_launch_policy.cap into cap from private.paid_launch_policy where singleton;
+ select paid_launch_policy.cap into v_cap from private.paid_launch_policy where singleton;
  select count(*) filter(where r.state in ('paid','ended')), count(*) filter(where r.state<>'released')
- into p,pending from private.paid_launch_reservations r where r.offer_type='launch';
- state=case when p>=cap then 'regular_ready' when pending>=cap then 'capacity_pending' else 'ready' end;
- return jsonb_build_object('eligible',state in ('ready','regular_ready'),'status',state,'offer_type',
-    case state when 'ready' then 'launch' when 'regular_ready' then 'regular' else null end);
+ into v_paid,v_held from private.paid_launch_reservations r where r.offer_type='launch';
+ v_state=case when v_paid>=v_cap then 'regular_ready' when v_held>=v_cap then 'capacity_pending' else 'ready' end;
+ return jsonb_build_object('eligible',v_state in ('ready','regular_ready'),'status',v_state,'offer_type',
+    case v_state when 'ready' then 'launch' when 'regular_ready' then 'regular' else null end);
 end$$;
 revoke all on function private.launch_checkout_status(uuid,uuid) from public,anon,authenticated,service_role;
 
@@ -310,9 +310,9 @@ declare c private.paid_launch_reservations;
 begin
  perform private.paid_launch_stripe_guard(p_account,p_live);
  perform private.launch_admission_lock();
- if exists(select 1 from private.launch_trial_claims c join public.subscription_grants g on g.id=c.grant_id
+ if exists(select 1 from private.launch_trial_claims tc join public.subscription_grants g on g.id=tc.grant_id
    join public.subscription_requests q on q.id=p_request
-   where (c.account_id=p_actor or c.clinic_id=q.clinic_id) and g.ends_at>clock_timestamp()
+   where (tc.account_id=p_actor or tc.clinic_id=q.clinic_id) and g.ends_at>clock_timestamp()
    and not exists(select 1 from public.subscription_revocations v where v.grant_id=g.id))
  then raise exception 'free_trial_no_automatic_charge';end if;
  -- Double-check active benefits in the transaction, not only in gateway. All
@@ -454,9 +454,9 @@ begin
  if p_offer is distinct from 'regular' then raise exception 'paid_launch_offer_conflict';end if;
  perform private.paid_launch_stripe_guard(p_account,p_live);
  perform private.launch_admission_lock();
- if exists(select 1 from private.launch_trial_claims c join public.subscription_grants g on g.id=c.grant_id
+ if exists(select 1 from private.launch_trial_claims tc join public.subscription_grants g on g.id=tc.grant_id
    join public.subscription_requests q on q.id=p_request
-   where (c.account_id=p_actor or c.clinic_id=q.clinic_id) and g.ends_at>clock_timestamp()
+   where (tc.account_id=p_actor or tc.clinic_id=q.clinic_id) and g.ends_at>clock_timestamp()
    and not exists(select 1 from public.subscription_revocations v where v.grant_id=g.id))
  then raise exception 'free_trial_no_automatic_charge';end if;
  if exists(select 1 from public.subscription_requests q join public.subscription_grants g on g.clinic_id=q.clinic_id
