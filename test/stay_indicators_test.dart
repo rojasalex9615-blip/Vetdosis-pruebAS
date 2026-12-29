@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vetdosis_pro/core/widgets/brand_progress.dart';
+import 'package:vetdosis_pro/core/widgets/workspace_panel.dart';
 import 'package:vetdosis_pro/modules/forms/clinical/clinical_models.dart';
 import 'package:vetdosis_pro/modules/hospital/domain/hospital_models.dart';
 import 'package:vetdosis_pro/modules/hospital/presentation/stay_indicators.dart';
@@ -24,6 +26,35 @@ Map<String, dynamic> sample(DateTime at) => {
 };
 
 void main() {
+  testWidgets(
+    'Neu paw trail follows completed tasks and excludes cancellations',
+    (t) async {
+      Widget render(HospitalTaskState state) => MaterialApp(
+        theme: ThemeData(extensions: const [WorkspaceStyle(neumorphic: true)]),
+        home: Scaffold(
+          body: StayIndicators(
+            day: noon,
+            tasks: [
+              task(),
+              task(id: '2', state: state),
+              task(id: '3', state: HospitalTaskState.cancelled),
+            ],
+          ),
+        ),
+      );
+      double? progress() =>
+          t.widget<BrandProgressBar>(find.byType(BrandProgressBar)).value;
+      await t.pumpWidget(render(HospitalTaskState.cancelled));
+      expect(progress(), 0);
+      await t.pumpWidget(render(HospitalTaskState.done));
+      await t.pump(const Duration(milliseconds: 150));
+      expect(progress(), allOf(greaterThan(0), lessThan(.5)));
+      await t.pumpAndSettle();
+      expect(progress(), .5);
+      expect(find.text('1 de 2'), findsOneWidget);
+    },
+  );
+
   final now = noon.add(const Duration(hours: 2));
   Future<StayVitals?> read(ClinicalDemo repo, {bool Function()? current}) =>
       readStayVitals(

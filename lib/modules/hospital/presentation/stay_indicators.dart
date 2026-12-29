@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/workspace_panel.dart' show WorkspaceStyle;
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_format.dart';
@@ -140,22 +141,29 @@ class _StayIndicatorsState extends State<StayIndicators> {
           Row(
             children: [
               Expanded(
-                child: ShaderMask(
-                  blendMode: BlendMode.srcIn,
-                  shaderCallback: (bounds) => LinearGradient(
-                    colors: theme.brightness == Brightness.dark
-                        ? const [Color(0xff52e4cf), Color(0xffbba0ff)]
-                        : const [Color(0xff007f82), Color(0xff6655ca)],
-                  ).createShader(bounds),
-                  child: LinearProgressIndicator(
-                    value: done / total,
-                    minHeight: 7,
-                    borderRadius: BorderRadius.circular(8),
-                    color: Colors.white,
-                    backgroundColor: Colors.white.withValues(alpha: .14),
-                    semanticsLabel: 'Tareas realizadas, sin canceladas',
-                  ),
-                ),
+                child:
+                    theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+                        !MediaQuery.highContrastOf(context)
+                    ? Semantics(
+                        label: 'Tareas realizadas, sin canceladas',
+                        value: '$done de $total',
+                        excludeSemantics: true,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(end: done / total),
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 420),
+                          curve: Curves.easeOut,
+                          builder: (_, fraction, _) =>
+                              BrandProgressBar(value: fraction),
+                        ),
+                      )
+                    : LinearProgressIndicator(
+                        value: done / total,
+                        minHeight: 7,
+                        borderRadius: BorderRadius.circular(8),
+                        semanticsLabel: 'Tareas realizadas, sin canceladas',
+                      ),
               ),
               const SizedBox(width: 10),
               Text('$done de $total', style: theme.textTheme.labelLarge),
@@ -328,8 +336,10 @@ class _VitalIcon extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: accent.withValues(alpha: dark ? .25 : .14),
-            blurRadius: 12,
+            color: accent.withValues(alpha: dark ? .38 : .23),
+            blurRadius: 14,
+            spreadRadius: 1,
+            blurStyle: BlurStyle.outer,
           ),
         ],
       ),

@@ -491,6 +491,19 @@ ButtonStyle neuButtonStyle(
         // en rectangulo y le tapaba las esquinas. Medir la forma no es medir
         // lo que se pinta.
         borderRadius: BorderRadius.circular(24),
+        boxShadow: gradient != null && glow != null && !pressed &&
+                !MediaQuery.highContrastOf(context)
+            ? [
+                for (final left in [true, false])
+                  BoxShadow(
+                    color: (left ? gradient.first : gradient.last)
+                        .withValues(alpha: dark ? .28 : .19),
+                    offset: Offset(left ? -4 : 4, 2),
+                    blurRadius: 13,
+                    blurStyle: BlurStyle.outer,
+                  ),
+              ]
+            : null,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
