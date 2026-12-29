@@ -1,0 +1,83 @@
+name: Candidata web QA de lanzamiento (artefacto aislado)
+on:
+  push:
+    branches: ['dot/web-lanzamiento-qa-20261229']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa-artifact:
+    name: Build QA portal artifact, no deployment or APK
+    if: github.ref == 'refs/heads/dot/web-lanzamiento-qa-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Build static portal
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+        run: |
+          npm ci
+          npm run check:portal
+      - name: Build Flutter web using only the approved test project
+        env:
+          SUPABASE_TEST_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, os
+          key = os.environ.get('SUPABASE_TEST_PUBLISHABLE_KEY', '').strip()
+          if not key.startswith('sb_publishable_'):
+              raise SystemExit('Missing public test client key; no artifact produced.')
+          Path('supabase/config.web.qa.local.json').write_text(json.dumps({'SUPABASE_URL':'https://wtrelwtztkddfktrfdpb.supabase.co','SUPABASE_PUBLISHABLE_KEY':key,'SUPABASE_EXISTING_SCHEMA':True,'SUPABASE_GOOGLE_ENABLED':False}))
+          PY
+          flutter pub get
+          flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run --dart-define=APP_CHANNEL=beta --dart-define-from-file=supabase/config.web.qa.local.json
+          rm -f supabase/config.web.qa.local.json
+      - name: Assemble candidate (no APK redistribution)
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from unittest.mock import patch
+          from scripts.web.assemble_portal import assemble
+          out = Path('build/portal-qa')
+          with patch('scripts.web.assemble_portal.add_android') as android:
+              assemble(Path('site/dist'), Path('build/web'), out, Path('build'))
+              android.assert_called_once()
+          assert not (out/'android').exists()
+          for route in ('index.html','en/index.html','planes/index.html','app/index.html','app/confirmar-registro/index.html'):
+              assert (out/route).is_file(), route
+          for f in out.rglob('*.html'):
+              rel=f.relative_to(out).as_posix()
+              if rel.startswith('app/'):
+                  continue
+              text=f.read_text()
+              import re
+              text=re.sub(r'(<body[^>]*>)', r'\1<div style="background:#3d2864;color:white;text-align:center;padding:10px;font-weight:700">VetDosis QA · Datos ficticios / Fictional data · Sin cobros reales / No real charges</div>', text, count=1)
+              # Link to the existing instructions rather than distributing an APK in QA.
+              text=re.sub(r'href="/android/[^"]*"', 'href="/#instalar" aria-disabled="true"', text)
+              f.write_text(text)
+          (out/'robots.txt').write_text('User-agent: *\nDisallow: /\n')
+          headers=out/'_headers'
+          headers.write_text((headers.read_text() if headers.exists() else '')+'\n/*\n  X-Robots-Tag: noindex, nofollow\n/app/confirmar-registro/*\n  Cache-Control: no-store\n  Referrer-Policy: no-referrer\n')
+          print('QA artifact built from exact commit, no payments, deploy, or APK distribution.')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vetdosis-web-qa-portal
+          path: build/portal-qa/
+          retention-days: 2
+          if-no-files-found: error
