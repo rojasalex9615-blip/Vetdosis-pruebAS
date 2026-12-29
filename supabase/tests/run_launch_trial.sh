@@ -50,11 +50,11 @@ claim_trial 297 > "$work_dir/race297.log" 2>&1 & race2=$!
 wait "$race1" || { cat "$work_dir/race296.log"; exit 1; }
 wait "$race2" || { cat "$work_dir/race297.log"; exit 1; }
 docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
-do $begin
+do $race$begin
  if (select count(*) from private.launch_trial_claims where days=30)<>1
  or (select count(*) from private.launch_trial_claims where days=15)<>1
  or (select launch_used from private.launch_trial_policy)<>1
  then raise exception 'Concurrent promotion allocation mismatch';end if;
-end$;
+end$race$;
 SQL
 echo 'Launch trial: isolated SQL and concurrent quota suite passed.'
