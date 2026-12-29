@@ -21,7 +21,7 @@ select public.launch_trial_start(:'p1','individual_complete') as claim1 \gset
 select pg_temp.assert_true((:'claim1'::jsonb->>'days')::int=30,'first claim thirty days');
 select pg_temp.assert_true(public.launch_trial_start(:'p1','individual_complete')=:'claim1'::jsonb,'retry exactly same claim');
 select pg_temp.assert_true(public.plan_dashboard(:'p1')->'effective'->>'code'='individual_complete','grant effective');
-select public.plan_request(:'p1','individual_complete','monthly',repeat('r',48)) as request1 \gset
+select public.plan_request(:'p1','individual_complete','monthly',repeat('d',48)) as request1 \gset
 select pg_temp.expect_error(format('select public.billing_request_read(%L)',:'request1'),'free_trial_no_automatic_charge');
 reset role;
 select pg_temp.assert_true(not private.team_plan(:'p1'),'personal grant cannot grant team');
