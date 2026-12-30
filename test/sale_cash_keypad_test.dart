@@ -1,3 +1,4 @@
+import 'package:vetdosis_pro/core/widgets/workspace_panel.dart';
 import 'package:vetdosis_pro/modules/inventory/presentation/cash_summary.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -37,6 +38,46 @@ String _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(ValueKey(key))).data!;
 
 void main() {
+  testWidgets('Solo el método elegido lleva degradado y contorno', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: const [WorkspaceStyle(neumorphic: true)]),
+        home: SaleScreen(
+          repository: Repo(),
+          shift: 'test',
+          products: data()['products'],
+          prescriptions: const [],
+          staff: const [],
+          admin: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _addTwoUnits(tester);
+    for (final method in ['tarjeta', 'transferencia', 'efectivo']) {
+      final tile = find.byKey(ValueKey('metodo-$method'));
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      final finish = find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).gradient is LinearGradient &&
+            (w.decoration as BoxDecoration).border != null,
+      );
+      expect(
+        find.descendant(of: find.byType(NeuStatTile), matching: finish),
+        findsOneWidget,
+      );
+      expect(find.descendant(of: tile, matching: finish), findsOneWidget);
+    }
+  });
+
   testWidgets(
     'El teclado calcula el cambio y no altera lo que se envia al servidor',
     (tester) async {

@@ -1004,9 +1004,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
     animation: model,
     builder: (context, _) {
       final theme = Theme.of(context);
-      final darkNeu = theme.brightness == Brightness.dark &&
-          theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+      final decorate = theme.extension<WorkspaceStyle>()?.neumorphic == true &&
           !MediaQuery.highContrastOf(context);
+      final darkNeu = decorate && theme.brightness == Brightness.dark;
+      final stockChips = decorate && section == 'stock';
       final matches = section == 'stock'
           ? model.products.where(matchesProduct).toList()
           : const <Map<String, dynamic>>[];
@@ -1041,9 +1042,13 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 const SizedBox(width: 8),
                 if (model.canPrepareOrder || model.canReadFinance)
                   ActionChip(
+                    backgroundColor: stockChips
+                        ? VetColors.lilac.withValues(alpha: .21) : null,
+                    side: stockChips ? BorderSide.none : null,
                     tooltip: 'Analizar existencias, caducidades y ventas',
                     onPressed: inventoryIdeas,
-                    avatar: const Icon(VetIcons.sparkles, size: 18),
+                    avatar: Icon(VetIcons.sparkles, size: 18,
+                        color: stockChips ? theme.colorScheme.tertiary : null),
                     label: const Text(
                       'Ver análisis',
                     ),
@@ -1051,7 +1056,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 if (model.canManage) const SizedBox(width: 8),
                 if (model.canManage)
                   ActionChip(
-                    avatar: const Icon(VetIcons.clock, size: 18),
+                    side: stockChips
+                        ? BorderSide(color: VetColors.brandSky.withValues(alpha: .66)) : null,
+                    avatar: Icon(VetIcons.clock, size: 18,
+                        color: stockChips ? theme.colorScheme.secondary : null),
                     onPressed: model.busy
                         ? null
                         : () => entry(
@@ -1246,10 +1254,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: VetCard(
-                    accent: darkNeu
+                    accent: decorate
                         ? (p['m8_kind'] == 'farmaco' ? VetColors.lilac : VetColors.turquoise)
                         : null,
-                    glassPanel: darkNeu,
+                    glassPanel: decorate,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

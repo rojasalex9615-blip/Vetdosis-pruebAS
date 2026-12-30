@@ -1,3 +1,5 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -139,6 +141,8 @@ class _AvicultureRecordsScreenState extends State<AvicultureRecordsScreen> {
             ),
           if (model.busy) const LinearProgressIndicator(),
           const VetSectionHeader(
+            icon: VetIcons.chicken,
+            accent: VetColors.lilac,
             title: 'Parvadas y producción',
             subtitle:
                 'Indicadores calculados con los registros del servidor. '
@@ -146,11 +150,13 @@ class _AvicultureRecordsScreenState extends State<AvicultureRecordsScreen> {
             large: true,
           ),
           if (data.flocks.isEmpty)
-            const VetNotice(
-              text:
-                  'Aún no hay parvadas en este espacio. Crea la primera para '
-                  'empezar a registrar producción.',
-              icon: Icons.egg_outlined,
+            VetEmptyGradient(
+              child: VetEmptyState(
+                text: data.canWrite
+                    ? 'Aún no hay parvadas en este espacio. Crea la primera para empezar a registrar producción.'
+                    : 'Aún no hay parvadas en este espacio.',
+                icon: VetIcons.chick,
+              ),
             )
           else
             for (final flock in data.flocks)
@@ -160,6 +166,8 @@ class _AvicultureRecordsScreenState extends State<AvicultureRecordsScreen> {
               ),
           const SizedBox(height: 8),
           VetSectionHeader(
+            icon: VetIcons.clipboardChecks,
+            accent: VetColors.brandSky,
             title: 'Registros recientes',
             subtitle: data.canWrite
                 ? 'Toca un registro para corregirlo. Cada edición conserva '
@@ -176,6 +184,8 @@ class _AvicultureRecordsScreenState extends State<AvicultureRecordsScreen> {
               _recordTile(model, data, record),
           const SizedBox(height: 8),
           const VetSectionHeader(
+            icon: VetIcons.heartPulse,
+            accent: VetColors.pink,
             title: 'Eventos sanitarios',
             subtitle:
                 'Vacunación, tratamiento, desparasitación y manejo. '
@@ -268,6 +278,8 @@ class _AvicultureRecordsScreenState extends State<AvicultureRecordsScreen> {
     AviWorkspace data,
     AviFlock flock,
   ) => VetCard(
+    accent: flock.active ? VetColors.mint : VetColors.lilac,
+    glassPanel: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

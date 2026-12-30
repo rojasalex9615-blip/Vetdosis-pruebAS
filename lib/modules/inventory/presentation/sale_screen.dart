@@ -1032,6 +1032,7 @@ class _SaleScreenState extends State<SaleScreen> {
           const ClinicalPanel(
             'Venta interna · MXN',
             Icons.point_of_sale,
+            accent: VetColors.brandSky,
             children: [
               Text(
                 'Precios finales. No se genera factura fiscal. Al registrar, el servidor verifica lote, caducidad, existencias, precio y permisos.',
@@ -1142,6 +1143,7 @@ class _SaleScreenState extends State<SaleScreen> {
           ClinicalPanel(
             'Carrito · ${lines.length}',
             Icons.shopping_cart_outlined,
+            accent: VetColors.mint,
             children: [
               if (lines.isEmpty)
                 const Text(
@@ -1255,6 +1257,7 @@ class _SaleScreenState extends State<SaleScreen> {
                   color: option.$4,
                   label: option.$2,
                   selected: method == option.$1,
+                  tintedSelection: true,
                   onTap: busy
                       ? null
                       : () => setState(() {

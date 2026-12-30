@@ -427,8 +427,9 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
         if (canCalculate && widget.onOpenTools != null) ...[
           const SizedBox(height: 12),
           ProductionShortcut(
+            panel: true,
             icon: VetIcons.calculator,
-            accent: VetColors.turquoise,
+            accent: VetColors.violet,
             label: 'Calculadoras de $_selectedSpecies',
             onPressed: () => widget.onOpenTools!(_selectedSpecies),
           ),
@@ -669,7 +670,19 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
         children: [
           Text(label, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 6),
-          Text('$count', style: theme.textTheme.headlineSmall),
+          Text(
+            '$count',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              shadows: MediaQuery.highContrastOf(context)
+                  ? null
+                  : [
+                      Shadow(
+                        color: accent.withValues(alpha: .45),
+                        blurRadius: 9,
+                      ),
+                    ],
+            ),
+          ),
         ],
       ),
     );
@@ -705,31 +718,24 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
 
   /// Los lotes tal como estan en `lotes_produccion`.
   Widget _buildRealBatches(FarmSnapshot granja, DateTime ahora) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const VetSectionHeader(
-          title: 'Mis lotes',
-          subtitle: 'Lotes dados de alta en este espacio de trabajo',
-        ),
-        const SizedBox(height: 10),
-        if (granja.batches.isEmpty)
-          const VetCard(
-            child: VetEmptyState(
+    return VetCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const VetSectionHeader(
+            title: 'Mis lotes',
+            subtitle: 'Lotes dados de alta en este espacio de trabajo',
+          ),
+          const SizedBox(height: 10),
+          if (granja.batches.isEmpty)
+            const VetEmptyState(
               text: 'Aún no hay lotes dados de alta para esta especie.',
               icon: VetIcons.barn,
-            ),
-          )
-        else
-          for (final b in granja.batches)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: VetCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                radius: 16,
+            )
+          else
+            for (final b in granja.batches)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -766,42 +772,33 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                   ],
                 ),
               ),
-            ),
-      ],
+        ],
+      ),
     );
   }
 
   /// Alertas reales: eventos de `produccion_eventos` que aun no han pasado.
   Widget _buildRealAlerts(FarmSnapshot granja, DateTime ahora) {
     final proximos = granja.proximos(ahora);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const VetSectionHeader(
-          title: 'Alertas y Tareas Críticas',
-          subtitle:
-              'Vacunas por vencer, resguardos farmacológicos y partos o servicios',
-        ),
-        const SizedBox(height: 10),
-        if (proximos.isEmpty)
-          const VetCard(
-            child: VetEmptyState(
+    return VetCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const VetSectionHeader(
+            title: 'Alertas y Tareas Críticas',
+            subtitle:
+                'Vacunas por vencer, resguardos farmacológicos y partos o servicios',
+          ),
+          const SizedBox(height: 10),
+          if (proximos.isEmpty)
+            const VetEmptyState(
               text: 'No hay eventos próximos registrados.',
               icon: VetIcons.calendarCheck,
-            ),
-          )
-        else
-          for (final e in proximos)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: VetCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                radius: 16,
-                // Mismo anclaje arriba que el resto de tarjetas de alerta:
-                // asi el icono y los dias no bailan segun cuanto texto haya.
+            )
+          else
+            for (final e in proximos)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -812,8 +809,8 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                                 ? VetIcons.heart
                                 : VetIcons.bell),
                       color: e.tipo == 'resguardo'
-                          ? VetColors.danger
-                          : VetColors.warning,
+                          ? VetColors.dangerOn(context)
+                          : VetColors.warningOn(context),
                       size: 24,
                     ),
                     const SizedBox(width: 12),
@@ -843,8 +840,8 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
                   ],
                 ),
               ),
-            ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1206,6 +1203,7 @@ class ProductionToolTile extends StatelessWidget {
                 accent: accent,
                 size: 40,
                 softGlyphGlow: true,
+                softPastel: true,
               ),
               const SizedBox(height: 12),
               Text(

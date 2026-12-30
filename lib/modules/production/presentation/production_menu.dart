@@ -253,19 +253,19 @@ class _ProductionMenuState extends State<ProductionMenu> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              VetIconBox(
+              const VetIconBox(
                 icon: VetIcons.dashboard,
                 accent: VetColors.turquoise,
                 size: 44,
               ),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Dashboard Independiente: Producción Pecuaria',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
@@ -274,7 +274,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
                     ),
                     Text(
                       'Pulso financiero, curvas teóricas vs reales, mapa de naves y dosificación.',
-                      style: TextStyle(fontSize: 12, color: VetColors.muted),
+                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -963,7 +963,7 @@ class _SpeciesCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            VetIconBox(key: ValueKey('production-species-plate-$name'), icon: icon, accent: accent, size: 52, softGlyphGlow: true),
+            VetIconBox(key: ValueKey('production-species-plate-$name'), icon: icon, accent: accent, size: 52, softGlyphGlow: true, softPastel: true),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -985,7 +985,7 @@ class _SpeciesCard extends StatelessWidget {
                     summary,
                     style: Theme.of(
                       context,
-                    ).textTheme.bodySmall?.copyWith(color: VetColors.muted),
+                    ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                   if (badges.isNotEmpty) ...[
                     const SizedBox(height: 10),

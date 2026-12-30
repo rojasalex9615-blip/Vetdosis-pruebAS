@@ -82,6 +82,13 @@ Las siguientes referencias, nombres tentativos y tareas históricas documentan e
 - Agrupa cantidades y unidades en el resultado. Deja espacio antes de las advertencias y conserva su icono y su texto.
 - En Recetas, usa ámbar para autorización pendiente, lila para borrador y menta para emitida. Mantén el nombre del estado visible.
 
+## Producción, inventario y venta
+
+- En Producción, usa una tarjeta por acción con el icono sobre una placa de color. Con texto grande, coloca el icono arriba si falta espacio para el título.
+- Agrupa los lotes en una tarjeta y las alertas en otra. Cada fila pertenece a la superficie de su sección. Reserva el halo de las cifras para los indicadores de resumen.
+- En Inventario, distingue las acciones por relieve, fondo o contorno. Mantén el aviso de caducidad por escrito sobre el fondo translúcido del lote.
+- En el punto de venta, usa `NeuStatTile.tintedSelection` para el método elegido. Conserva el contorno y la marca de selección al desactivar el degradado en alto contraste.
+
 ## Reglas de funcionamiento
 - **Ámbito:** el selector de práctica cambia opciones especializadas; el espacio de trabajo determina de quién son los datos; los permisos autorizan acciones. No son el mismo filtro.
 - **RLS y servidor:** ocultar botones no sustituye autorización en Supabase.

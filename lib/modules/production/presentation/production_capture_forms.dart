@@ -15,7 +15,6 @@
 library;
 
 import '../../../core/widgets/brand_progress.dart';
-import '../../../core/widgets/accent_glow.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/capture_sheet.dart';
@@ -851,21 +850,22 @@ class ProductionCaptureBar extends StatelessWidget {
         children: [
           if (puedeGestionarLotes(member))
             ProductionShortcut(
+              panel: true,
               label: 'Nuevo lote',
               icon: VetIcons.layers,
               accent: const Color(0xff8860de),
               onPressed: onNuevoLote,
             ),
           ProductionShortcut(
-            tinted: true,
+            panel: true,
             accent: VetColors.turquoise,
             label: 'Registro productivo',
             icon: VetIcons.gauge,
             onPressed: onRegistro,
           ),
           ProductionShortcut(
-            tinted: true,
-            accent: VetColors.violet,
+            panel: true,
+            accent: VetColors.brandSky,
             label: 'Evento de manejo',
             icon: VetIcons.calendar,
             onPressed: onEvento,
@@ -949,39 +949,38 @@ class ProductionShortcut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (panel) {
-      final theme = Theme.of(context);
-      final dark = theme.brightness == Brightness.dark;
-      final tightText = MediaQuery.textScalerOf(context).scale(14) >= 25;
-      final radius = BorderRadius.circular(22);
-      return AccentGlow(
-        color: accent, radius: 22, emphasis: .42,
-        child: VetCard(
-          radius: 22,
-          padding: EdgeInsets.zero,
-          child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              color: Color.alphaBlend(accent.withValues(alpha: dark ? .12 : .14), theme.colorScheme.surface),
-              border: Border.all(color: accent.withValues(alpha: .42)),
-            ),
-            child: InkWell(
-              borderRadius: radius,
-              onTap: onPressed,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: tightText ? 1 : 13, vertical: 13),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Center(child: VetBareIcon(icon: icon, accent: accent, size: 30, glow: true)),
-                    const SizedBox(height: 8),
-                    Text(label, key: ValueKey('production-panel-title-$label'),
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleSmall),
-                  ],
-                ),
-              ),
-            ),
+      final large = MediaQuery.textScalerOf(context).scale(14) >= 25;
+      return VetCard(
+        radius: 20,
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          onTap: onPressed,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: large ? 1 : 12, vertical: 10),
+            child: LayoutBuilder(builder: (context, bounds) {
+              final plate = VetIconBox(
+                icon: icon, accent: accent, size: 38, softGlyphGlow: true,
+              );
+              final stacked = bounds.maxWidth < MediaQuery.textScalerOf(context).scale(202);
+              final title = Text(
+                label,
+                textAlign: stacked ? TextAlign.center : TextAlign.start,
+                key: ValueKey('production-panel-title-$label'),
+                style: Theme.of(context).textTheme.titleSmall,
+              );
+              if (stacked) {
+                return Column(spacing: 8, children: [plate, title]);
+              }
+              return Row(
+                spacing: 12,
+                children: [
+                  plate,
+                  Expanded(child: title),
+                  Icon(VetIcons.chevronRight, size: 18,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ],
+              );
+            }),
           ),
         ),
       );

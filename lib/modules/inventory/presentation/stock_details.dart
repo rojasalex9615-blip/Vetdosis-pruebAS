@@ -135,11 +135,28 @@ class StockLot extends StatelessWidget {
         lot['days'] is int ? colors.primary : colors.onSurfaceVariant,
       ),
     };
+    final glow =
+        theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
+    final light = dark ? accent : Color.lerp(accent, Colors.white, .42)!;
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: dark ? .08 : .045),
+        color: glow ? null : accent.withValues(alpha: dark ? .08 : .045),
+        gradient: glow
+            ? RadialGradient(
+                center: Alignment.centerLeft,
+                radius: 2.2,
+                colors: [
+                  light.withValues(alpha: .23),
+                  light.withValues(alpha: .04),
+                ],
+              )
+            : null,
+        boxShadow: glow
+            ? [BoxShadow(color: light.withValues(alpha: .13), blurRadius: 12)]
+            : null,
         border: Border(
           left: BorderSide(color: accent.withValues(alpha: .7), width: 3),
         ),

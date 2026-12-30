@@ -147,6 +147,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       final actions = ['Nuevo lote', 'Registro productivo', 'Evento de manejo'];
+      for (final action in actions) {
+        final card = find.widgetWithText(VetCard, action);
+        expect(card, findsOneWidget);
+        expect(
+          find.descendant(of: card, matching: find.byType(VetIconBox)),
+          findsOneWidget,
+        );
+      }
       for (var i = 1; i < actions.length; i++) {
         expect(
           tester.getRect(find.text(actions[i])).top,
@@ -248,6 +256,18 @@ void main() {
       expect(find.text('42'), findsWidgets);
       expect(find.text('Revacunación brucelosis'), findsOneWidget);
       expect(find.text('En 3 d'), findsOneWidget);
+      for (final heading in ['Mis lotes', 'Alertas y Tareas Críticas']) {
+        final card = find.widgetWithText(VetCard, heading);
+        expect(card, findsOneWidget);
+        expect(
+          find.descendant(of: card, matching: find.byType(VetCard)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: card, matching: find.text('Hato Lechero Norte')),
+          findsOneWidget,
+        );
+      }
       expect(find.text('Aún no hay datos de producción'), findsNothing);
     });
 

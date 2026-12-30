@@ -619,6 +619,8 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
     final speciesGlyph = ExoticSpeciesGlyphKind.forName(f.especie);
     final accent = speciesGlyph?.accent ?? taxonAccent;
     return VetCard(
+      accent: abierta ? accent : null,
+      glassPanel: abierta,
       padding: EdgeInsets.zero,
       radius: 18,
       child: InkWell(
@@ -634,16 +636,17 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                   if (speciesGlyph != null)
                     ExoticSpeciesGlyph(kind: speciesGlyph, size: 34, glyphInset: .21)
                   else
-                    VetIconBox(icon: speciesIcon, accent: accent, size: 34),
+                    VetIconBox(icon: speciesIcon, accent: accent, size: 34, softGlyphGlow: true, softPastel: true),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(f.especie, style: textTheme.titleSmall),
                   ),
                   const SizedBox(width: 8),
-                  Icon(
-                    abierta ? VetIcons.arrowUp : VetIcons.arrowDown,
+                  VetBareIcon(
+                    icon: abierta ? VetIcons.arrowUp : VetIcons.arrowDown,
                     size: 18,
-                    color: accent,
+                    glow: abierta,
+                    accent: accent,
                   ),
                 ],
               ),

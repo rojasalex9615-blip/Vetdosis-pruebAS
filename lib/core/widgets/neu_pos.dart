@@ -24,6 +24,7 @@ class NeuStatTile extends StatelessWidget {
     this.value,
     this.selected = false,
     this.selectionGradient,
+    this.tintedSelection = false,
     this.glowingIcon = false,
     this.onTap,
   });
@@ -33,7 +34,7 @@ class NeuStatTile extends StatelessWidget {
 
   /// El importe o dato. Sin el, el mosaico es solo un acceso con su nombre.
   final String? value;
-  final bool selected, glowingIcon;
+  final bool selected, glowingIcon, tintedSelection;
 
   /// Para selectores de modo con texto oscuro sobre colores luminosos.
   final LinearGradient? selectionGradient;
@@ -48,6 +49,12 @@ class NeuStatTile extends StatelessWidget {
         _neu(context) &&
         !MediaQuery.highContrastOf(context);
     final active = vivid && selected;
+    final tinted =
+        selected &&
+        !vivid &&
+        tintedSelection &&
+        _neu(context) &&
+        !MediaQuery.highContrastOf(context);
     final surface = selected
         ? composite(color, dark ? .2 : .14, theme.colorScheme.surface)
         : theme.colorScheme.surface;
@@ -59,7 +66,22 @@ class NeuStatTile extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           color: vivid && !active ? surface : null,
-          gradient: active ? selectionGradient : null,
+          gradient: active
+              ? selectionGradient
+              : tinted
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    composite(
+                      color,
+                      dark ? .27 : .23,
+                      theme.colorScheme.surface,
+                    ),
+                    composite(color, .055, theme.colorScheme.surface),
+                  ],
+                )
+              : null,
           boxShadow: active
               ? [
                   BoxShadow(
@@ -78,7 +100,7 @@ class NeuStatTile extends StatelessWidget {
               : null,
         ),
         child: Material(
-          color: vivid ? Colors.transparent : surface,
+          color: vivid || tinted ? Colors.transparent : surface,
           borderRadius: BorderRadius.circular(22),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
