@@ -45,3 +45,17 @@ for (const [lang, path] of [['es','/'],['en','/en/']]) {
   const plans=read(lang==='es'?'/planes/':'/en/plans/');
   for (const id of ['gratis','individual','completo','clinica','comparacion']) assert.ok(plans.includes('id="'+id+'"'));
 }
+
+for (const [lang,path,plan] of [['es','/','/planes/'],['en','/en/','/en/plans/']]) {
+  const hero=read(path).match(/<section class="hero vd-hero"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(hero,lang+' has revised launch hero');
+  assert.ok(hero.includes('class="vd-offer"') && hero.includes('class="vd-free"') && hero.includes('$0'),lang+' free offer shown in first section');
+  assert.ok(hero.includes('class="vd-trial-preview"') && hero.includes(plan+'#completo'),lang+' trial information links to localized plan');
+  assert.ok(hero.includes(lang==='es'?'PRÓXIMAMENTE':'COMING SOON') && hero.includes('15') && hero.includes('30') && hero.includes('50'),lang+' upcoming trial accurately labeled');
+  assert.ok(hero.includes('class="vd-offer-status"') && hero.includes(lang==='es'?'todavía no están activos':'are not active yet'),lang+' no claim of active paid plans');
+  assert.ok(hero.includes('class="button vd-reg"') && hero.includes('/app/?acceso=registro'),lang+' no-card signup CTA');
+  assert.equal((hero.match(/data-slide="/g)??[]).length,3,lang+' three visible manual slide choices');
+  assert.ok(hero.includes('data-carousel-prev') && hero.includes('data-carousel-next') && hero.includes('data-toggle'),lang+' accessible carousel controls');
+  assert.ok(!hero.includes('checkout.stripe.com'),lang+' no checkout from hero');
+}
+console.log('Launch hero: bilingual free offer, marked preview, accessible carousel controls and unchanged auth routes.');
