@@ -141,7 +141,9 @@ void main() {
       await tester.enterText(find.byType(TextFormField).first, '30000');
       await tester.pump();
       expect(find.text('Resultado del escenario'), findsNothing);
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Limpiar simulación'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Limpiar simulación'));
       await tester.pump();
       expect(
@@ -212,6 +214,9 @@ void main() {
       final access = ModuleAccess.read(contract(enabled: 'sales'));
       await tester.pumpWidget(app(access));
       await tester.pumpAndSettle();
+      expect(find.text('Planeación financiera'), findsOneWidget);
+      expect(find.text('Operación mensual'), findsOneWidget);
+      expect(find.text('Capital y reserva'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).first, '123');
       repo.rows = [
         const ClinicMembership(

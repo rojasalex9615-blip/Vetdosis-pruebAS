@@ -1023,9 +1023,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Acciones del inventario',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                Text(
+                  section == 'cash' ? 'Acciones de caja' : 'Acciones del inventario',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
                 SingleChildScrollView(
@@ -1041,10 +1041,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 const SizedBox(width: 8),
                 if (model.canPrepareOrder || model.canReadFinance)
                   ActionChip(
+                    tooltip: 'Analizar existencias, caducidades y ventas',
                     onPressed: inventoryIdeas,
                     avatar: const Icon(VetIcons.sparkles, size: 18),
                     label: const Text(
-                      'Analizar existencias, caducidades y ventas',
+                      'Ver análisis',
                     ),
                   ),
                 if (model.canManage) const SizedBox(width: 8),
@@ -1105,6 +1106,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 model.canCollect ||
                 model.canReadFinance)
               OutlinedButton.icon(
+                style: ActionPastel.lilac.inTheme(context),
                 onPressed: model.busy
                     ? null
                     : () => Navigator.push(
@@ -1158,33 +1160,45 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 controller: searchController,
                 decoration: const InputDecoration(
                   labelText: 'Buscar nombre, presentación o código',
+                  prefixIcon: Icon(VetIcons.search, size: 18),
                 ),
                 onChanged: (v) => setState(() => search = v),
               ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: scan,
-                    child: const Text('Escanear código'),
-                  ),
-                  if (model.canManage)
-                    TextButton(
-                      onPressed: () => product(),
-                      child: const Text('Nuevo producto'),
-                    ),
-                  if (model.canLinkVial)
-                    TextButton(
-                      onPressed: linkVial,
-                      child: const Text('Vincular frasco abierto'),
-                    ),
-                  if (model.canAuthorizeDispensing)
-                    TextButton(
-                      onPressed: authorizeDispensing,
-                      child: const Text('Autorizar cantidad de receta'),
-                    ),
-                ],
+              const SizedBox(height: 12),
+              NeuDepthAction(
+                secondary: true,
+                tint: ActionPastel.sky,
+                icon: const Icon(VetIcons.qrScan, size: 18),
+                onPressed: scan,
+                label: const Text('Escanear código'),
               ),
+              if (model.canManage) ...[
+                const SizedBox(height: 10),
+                NeuDepthAction(
+                  icon: const Icon(VetIcons.plusCircle, size: 18),
+                  onPressed: () => product(),
+                  label: const Text('Nuevo producto'),
+                ),
+              ],
+              if (model.canLinkVial || model.canAuthorizeDispensing)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    if (model.canLinkVial)
+                      TextButton.icon(
+                        icon: const VetBareIcon(icon: VetIcons.medicineBottle, accent: VetColors.violet, size: 18),
+                        onPressed: linkVial,
+                        label: const Text('Vincular frasco abierto'),
+                      ),
+                    if (model.canAuthorizeDispensing)
+                      TextButton.icon(
+                        icon: const VetBareIcon(icon: VetIcons.documentCheck, accent: VetColors.brandSky, size: 18),
+                        onPressed: authorizeDispensing,
+                        label: const Text('Autorizar cantidad de receta'),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: 8),
               FilterChip(
                 selected: medicinesOnly,
                 avatar: medicinesOnly ? null : const Icon(Icons.medication_outlined, size: 18),
@@ -1331,6 +1345,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   model.dashboard!['day_totals'] != null) ...[
                 const VetSectionHeader(
                   title: 'Resumen del día',
+                  icon: VetIcons.chartGrowth, bareIcon: true, accent: VetColors.violet,
                   subtitle: 'Todas las cajas de la clínica',
                 ),
                 CashSummary(
@@ -1345,6 +1360,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 const SizedBox(height: 20),
                 const VetSectionHeader(
                   title: 'Métodos de pago',
+                  icon: VetIcons.wallet, bareIcon: true, accent: VetColors.brandSky,
                   subtitle: 'Pagos recibidos menos reembolsos',
                 ),
                 NeuStatRow(
@@ -1407,6 +1423,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     children: [
                       const VetSectionHeader(
                         title: 'Movimientos y corte',
+                        accent: VetColors.violet,
                         icon: VetIcons.cashRegister,
                       ),
                       NeuDepthAction(
@@ -1455,9 +1472,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 // estan las cifras que se consultan a diario.
                 ExpansionTile(
                   title: const Text('Desglose del día'),
-                  subtitle: const Text(
-                    'Resumen del día · todas las cajas de la clínica',
-                  ),
+                  leading: const VetBareIcon(icon: VetIcons.receipt, accent: VetColors.violet, size: 20),
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
                   children: [

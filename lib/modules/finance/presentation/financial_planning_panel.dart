@@ -1,3 +1,7 @@
+import '../../../core/widgets/app_heading_scope.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import '../../../vet_ui/vet_format.dart';
@@ -54,25 +58,56 @@ class _FinancialPlanningPanelState extends State<FinancialPlanningPanel> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Planeación financiera',
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const Text('Simulador mensual · MXN'),
-        const SizedBox(height: 8),
-        const Text(
-          'Para una clínica o unidad productiva. Esta simulación no se guarda: '
-          'al salir del apartado se borran los datos. No modifica Caja ni consulta sus movimientos.',
+        if (!AppHeadingScope.owns(context, const {'Planeación financiera'}))
+          Text(
+            'Planeación financiera',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        const VetCard(
+          glassPanel: true,
+          accent: VetColors.brandSky,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              VetSectionHeader(
+                title: 'Simulador mensual · MXN',
+                icon: VetIcons.trendingUp,
+                accent: VetColors.violet,
+              ),
+              Text(
+                'Los datos se borran al salir. La simulación no consulta ni modifica los movimientos de Caja.',
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         const Text(
-          'Captura todos los importes para el mismo mes, sin separadores de miles. '
-          'Usa 0 cuando no corresponda. Los costos se capturan sin depreciación; '
-          'esta se introduce por separado. La inversión incluye activos como equipo e instalaciones, '
-          'sin fondo operativo ni reserva.',
+          'Escribe los importes sin separadores de miles. Usa 0 cuando no corresponda.',
         ),
-        const SizedBox(height: 12),
-        for (var i = 0; i < fields.length; i++)
+        for (var i = 0; i < fields.length; i++) ...[
+          if (i == 0 || i == 4) ...[
+            const SizedBox(height: 16),
+            i == 0
+                ? const VetSectionHeader(
+                    title: 'Operación mensual',
+                    icon: VetIcons.coins,
+                    accent: VetColors.turquoise,
+                    bareIcon: true,
+                  )
+                : const VetSectionHeader(
+                    title: 'Capital y reserva',
+                    icon: VetIcons.wallet,
+                    accent: VetColors.violet,
+                    bareIcon: true,
+                  ),
+            Text(
+              i == 0
+                  ? 'Usa el mismo mes para todos los datos. Separa la depreciación de los costos.'
+                  : 'Incluye en la inversión solo activos como equipo e instalaciones. Excluye el fondo operativo y la reserva.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+          ],
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: TextFormField(
@@ -82,6 +117,9 @@ class _FinancialPlanningPanelState extends State<FinancialPlanningPanel> {
               ),
               decoration: InputDecoration(
                 labelText: labels[i],
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                hintText: 'Ej. 0.00',
+                errorMaxLines: 4,
                 suffixText: 'MXN',
               ),
               validator: (value) => parsePlanAmount(value ?? '') == null
@@ -92,11 +130,14 @@ class _FinancialPlanningPanelState extends State<FinancialPlanningPanel> {
               },
             ),
           ),
-        FilledButton(
+        ],
+        FilledButton.icon(
           onPressed: calculate,
-          child: const Text('Calcular escenario'),
+          icon: const Icon(VetIcons.calculator, size: 18),
+          label: const Text('Calcular escenario'),
         ),
-        TextButton(
+        TextButton.icon(
+          icon: const Icon(VetIcons.refresh, size: 17),
           onPressed: () {
             for (final field in fields) {
               field.clear();
@@ -104,7 +145,7 @@ class _FinancialPlanningPanelState extends State<FinancialPlanningPanel> {
             form.currentState!.reset();
             setState(() => result = null);
           },
-          child: const Text('Limpiar simulación'),
+          label: const Text('Limpiar simulación'),
         ),
         if (result case final plan?) ...[
           WorkspacePanel(

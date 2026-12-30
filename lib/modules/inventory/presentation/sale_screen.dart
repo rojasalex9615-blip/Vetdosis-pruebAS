@@ -1,5 +1,6 @@
 import '../../../vet_ui/clinical_panel.dart';
 import 'cash_summary.dart';
+import '../../../core/widgets/action_pastels.dart';
 import '../../../core/widgets/neu_pos.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_theme.dart';
@@ -1045,6 +1046,7 @@ class _SaleScreenState extends State<SaleScreen> {
               ),
             ),
           OutlinedButton.icon(
+            style: ActionPastel.sky.inTheme(context),
             onPressed: busy ? null : scanProduct,
             icon: const Icon(VetIcons.qrScan),
             label: const Text('Escanear producto para la nota de venta'),
@@ -1058,8 +1060,13 @@ class _SaleScreenState extends State<SaleScreen> {
             (p) => p['m8_enabled'] == true && p['active'] == true,
           ))
             ListTile(
-              title: Text(
-                '${p['nombre']} · ${Money.parse(p['precio_venta']).display}',
+              title: Wrap(
+                spacing: 8,
+                children: [
+                  Text('${p['nombre']}'),
+                  Text(Money.parse(p['precio_venta']).display,
+                      style: Theme.of(context).textTheme.titleSmall),
+                ],
               ),
               subtitle: Text('Disponible: ${p['available_stock'] ?? 'sin dato'} ${p['stock_unit']} · Total: ${p['stock']} ${p['stock_unit']}'),
               trailing: IconButton(
@@ -1211,7 +1218,10 @@ class _SaleScreenState extends State<SaleScreen> {
                 controller: initialAmount,
                 enabled: !busy,
                 decoration: const InputDecoration(
-                  labelText: 'Abono recibido ahora MXN (0 si no hay pago)',
+                  labelText: 'Abono recibido ahora',
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  suffixText: 'MXN',
+                  hintText: '0 si no hay pago',
                 ),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -1226,7 +1236,7 @@ class _SaleScreenState extends State<SaleScreen> {
           // El metodo de pago pasa de lista desplegable a tres mosaicos,
           // como en la maqueta de Caja: se ve cual esta elegido sin abrir
           // nada. Los valores que viajan al servidor son los mismos.
-          const VetSectionHeader(title: 'Método de pago'),
+          const VetSectionHeader(title: 'Método de pago', icon: VetIcons.wallet, bareIcon: true, accent: VetColors.violet),
           NeuStatRow(
             children: [
               for (final option in const [
@@ -1264,9 +1274,11 @@ class _SaleScreenState extends State<SaleScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Efectivo recibido',
-                    style: Theme.of(context).textTheme.titleMedium,
+                  const VetSectionHeader(
+                    title: 'Efectivo recibido',
+                    icon: VetIcons.banknote,
+                    bareIcon: true,
+                    accent: VetColors.mint,
                   ),
                   Text(
                     received.text.isEmpty ? 'MXN 0' : 'MXN ${received.text}',
@@ -1354,7 +1366,8 @@ class _SaleScreenState extends State<SaleScreen> {
               icon: const Icon(VetIcons.clipboardChecks),
               label: const Text('Verificar resultado de la venta'),
             ),
-          FilledButton(
+          FilledButton.icon(
+            icon: const Icon(VetIcons.receipt, size: 18),
             onPressed: busy ||
                     !reviewed ||
                     lines.isEmpty ||
@@ -1363,7 +1376,7 @@ class _SaleScreenState extends State<SaleScreen> {
                     (creditOutcomeUncertain && !credit)
                 ? null
                 : post,
-            child: Text(
+            label: Text(
               busy
                   ? 'Registrando…'
                   : credit
