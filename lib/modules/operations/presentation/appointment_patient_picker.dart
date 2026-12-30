@@ -76,6 +76,7 @@ class _AppointmentPatientPickerState extends State<AppointmentPatientPicker> {
           maxLength: 120,
           decoration: const InputDecoration(
             labelText: 'Paciente, tutor, teléfono o nota clínica',
+            hintText: 'Ej. Luna o García',
           ),
           onChanged: (_) => setState(() {
             revision++;

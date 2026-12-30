@@ -1015,6 +1015,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                               controller: historySearch,
                               decoration: const InputDecoration(
                                 labelText: 'Buscar por motivo de consulta',
+                                hintText: 'Ej. Vacunación',
                                 prefixIcon: Icon(VetIcons.search),
                               ),
                               onChanged: (value) => setState(() => historyQuery = value),

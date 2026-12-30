@@ -125,6 +125,7 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
     String label,
     IconData icon, {
     int maxLines = 1,
+    String? hint,
     TextInputType? keyboard,
   }) => TextFormField(
     controller: controller,
@@ -134,7 +135,7 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
     enabled: !busy,
     maxLines: maxLines,
     keyboardType: keyboard,
-    decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
+    decoration: InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon)),
   );
 
   Widget _visibility(String label, bool value, ValueChanged<bool> onChanged) =>
@@ -218,6 +219,7 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
                   _phone,
                   'Teléfono',
                   VetIcons.phone,
+                  hint: 'Incluye la clave de país',
                   keyboard: TextInputType.phone,
                 ),
                 _visibility(
@@ -230,6 +232,7 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
                   _email,
                   'Correo',
                   VetIcons.mail,
+                  hint: 'nombre@correo.com',
                   keyboard: TextInputType.emailAddress,
                 ),
                 _visibility(
@@ -259,7 +262,7 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
                       setState(() => profile = profile.copy(showBloodType: v)),
                 ),
                 const SizedBox(height: 8),
-                _field(_photo, 'Foto (enlace)', VetIcons.camera),
+                _field(_photo, 'Foto (enlace)', VetIcons.camera, hint: 'https://…'),
                 _visibility(
                   'la foto',
                   profile.showPhoto,

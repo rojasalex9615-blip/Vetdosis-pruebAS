@@ -517,6 +517,21 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
                             : 1,
                         decoration: InputDecoration(
                           labelText: labels[entry.key],
+                          floatingLabelBehavior: const {'quantity', 'unit', 'observed_at'}.contains(entry.key)
+                              ? FloatingLabelBehavior.always
+                              : FloatingLabelBehavior.auto,
+                          hintText: switch (entry.key) {
+                            'title' => rpbi ? 'Ej. Lote 01' : 'Ej. Limpieza de consultorios',
+                            'document_reference' => 'Título o enlace del documento',
+                            'version' => 'Ej. 1.0',
+                            'applicability' => 'Indica a quién y cuándo aplica',
+                            'steps' => 'Describe los pasos en orden',
+                            'reason' => 'Explica el motivo del cambio',
+                            'area' => 'Ej. Sala de procedimientos',
+                            'proof_reference' => 'Folio o referencia',
+                            'quantity' => 'Usa punto para los decimales',
+                            _ => null,
+                          },
                         ),
                         validator: (value) => validate(entry.key, value),
                       ),

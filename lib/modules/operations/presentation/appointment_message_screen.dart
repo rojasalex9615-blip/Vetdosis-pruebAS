@@ -318,6 +318,7 @@ class _AppointmentMessageScreenState extends State<AppointmentMessageScreen> {
               maxLength: 300,
               decoration: const InputDecoration(
                 labelText: 'Cómo y cuándo autorizó el cliente',
+                hintText: 'Indica el medio y la fecha',
               ),
               onChanged: (_) => setState(() => dirty = true),
             ),

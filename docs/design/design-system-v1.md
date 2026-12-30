@@ -14,6 +14,12 @@ La ficha de hospitalización guía la lectura de datos clínicos. Ajustes sirve 
 | Movimiento | Las huellas reflejan avance real, con conteo legible. Respeta la reducción de movimiento. En alto contraste prioriza contornos y lectura. |
 | Navegación | Rayo central elevado y selecciones laterales dentro de la barra. Deja espacio para el último elemento y la zona segura del dispositivo. |
 
+## Etiquetas y ejemplos de entrada
+
+- En acceso y campos donde importa la unidad o el formato, deja la etiqueta flotante visible. Conserva el tamaño del dato que escribe la persona.
+- En búsquedas, perfil y formularios largos, usa una etiqueta interior que suba al enfocar. Muestra un ejemplo breve en letra pequeña solo si el campo está vacío y tiene el foco. Al escribir, conserva la etiqueta y retira el ejemplo.
+- Los ejemplos son pistas visuales. Mantén fuera de esas pistas los avisos de seguridad, los errores y cualquier instrucción que deba seguir visible al escribir.
+
 ## Aplicación en Flutter
 
 - Reutiliza la paleta de `lib/vet_ui/vet_theme.dart` y los símbolos de `VetIcons`. Usa iconos sueltos para datos auxiliares y cuadros pastel para accesos. Evita que una sola tonalidad domine toda la pantalla.
