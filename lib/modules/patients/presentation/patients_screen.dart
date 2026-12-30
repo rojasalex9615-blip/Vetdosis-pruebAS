@@ -297,6 +297,13 @@ class _PatientsScreenState extends State<PatientsScreen>
       final colors = Theme.of(context).colorScheme;
       final neu = Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
           !MediaQuery.highContrastOf(context);
+      Color activityColor(PatientActivityKind kind) => switch (kind) {
+        PatientActivityKind.hospitalized => colors.tertiary,
+        PatientActivityKind.service when neu => colors.brightness == Brightness.dark
+            ? VetColors.brandSky : const Color(0xff345e92),
+        PatientActivityKind.ready when neu => VetColors.successOn(context),
+        _ => colors.primary,
+      };
       final softAlert = neu && colors.brightness == Brightness.dark;
       final alertInk = softAlert ? colors.error : colors.onErrorContainer;
       final historyOptions = [
@@ -556,15 +563,10 @@ class _PatientsScreenState extends State<PatientsScreen>
                             border: BorderDirectional(
                               start: BorderSide(
                                 width: 3,
-                                color: item.kind == PatientActivityKind.hospitalized
-                                    ? colors.tertiary : colors.primary,
+                                color: activityColor(item.kind),
                               ),
                             ),
-                            color:
-                                (item.kind == PatientActivityKind.hospitalized
-                                        ? colors.tertiary
-                                        : colors.primary)
-                                    .withValues(alpha: .09),
+                            color: activityColor(item.kind).withValues(alpha: .09),
                           ),
                           child: ListTile(
                             dense: true,
@@ -578,8 +580,7 @@ class _PatientsScreenState extends State<PatientsScreen>
                             title: Row(
                               children: [
                                 Icon(_activityIcon(item.kind), size: 18,
-                                  color: item.kind == PatientActivityKind.hospitalized
-                                      ? colors.tertiary : colors.primary),
+                                  color: activityColor(item.kind)),
                                 const SizedBox(width: 6),
                                 Expanded(child: Text('${item.kind.label} · ${item.detail}')),
                               ],

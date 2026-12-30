@@ -42,9 +42,10 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
       ('laboratorio', 'Referencias de laboratorio'),
     ],
   };
+  static const identityFields = ['Paciente / identificación', 'Especie'];
   static const sections = <String, List<String>>{
     'Evaluación preanestésica': [
-      'Paciente / identificación', 'Especie', 'Peso (kg)',
+      ...identityFields, 'Peso (kg)',
       'Antecedentes y exploración', 'Ayuno', 'Clasificación ASA (criterio MVZ)',
       'Fragilidad (escala y resultado registrado por MVZ)',
       'Comorbilidades y función basal',
@@ -187,11 +188,21 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
     super.dispose();
   }
 
+  (IconData, Color) _sectionStyle(String name) => switch (name) {
+    'Evaluación preanestésica' => (VetIcons.stethoscope, VetColors.mint),
+    'Plan anestésico y analgesia' => (VetIcons.syringe, VetColors.lilac),
+    'Equipamiento y vía aérea' => (VetIcons.settings, VetColors.brandSky),
+    'Monitorización' => (VetIcons.heartPulse, VetColors.pink),
+    'Complicaciones' => (VetIcons.alertTriangle, VetColors.warning),
+    'Recuperación' => (VetIcons.heartPaw, VetColors.turquoise),
+    _ => (VetIcons.book, VetColors.violet),
+  };
+
   Widget _sectionField(String title, String field) {
     final controller = controllers[field]!;
     final readOnly = widget.readOnly || saving ||
         widget.patientName != null &&
-        (field == 'Paciente / identificación' || field == 'Especie');
+        identityFields.contains(field);
     final asa = field == 'Clasificación ASA (criterio MVZ)';
     final asaValue = controller.text.trim();
     // Free-form criteria belong to the clinician. Quick class chips must not erase them.
@@ -208,21 +219,26 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
       'Reversión y contingencias' => (VetIcons.alertTriangle, VetColors.warning),
       _ => (VetIcons.clipboardList, VetColors.brandSky),
     };
+    final identity = identityFields.contains(field);
     final input = TextField(
+      key: ValueKey(field),
       controller: controller,
       readOnly: readOnly,
       onChanged: asa ? (_) => setState(() {}) : null,
       decoration: InputDecoration(
         labelText: field,
+        prefixIcon: identity
+            ? VetBareIcon(icon: icon, accent: accent, size: 21, glow: true)
+            : null,
         helperText: fieldGuidance[field],
         helperMaxLines: 5,
         border: const OutlineInputBorder(),
       ),
+      minLines: identity ? 1 : 2,
       maxLines: 2,
     );
     if (asa || title == 'Plan anestésico y analgesia' ||
-        (title == 'Evaluación preanestésica' &&
-         const {'Paciente / identificación', 'Especie', 'Peso (kg)'}.contains(field))) {
+        field == 'Peso (kg)') {
       return VetCard(
         accent: accent,
         padding: const EdgeInsets.all(12),
@@ -270,20 +286,17 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
             FilledButton(onPressed: saving ? null : save,
               child: const Text('Guardar en expediente')),
           const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
+          VetNeuChoiceStrip<int>(
+            key: const ValueKey('anesthesia-sections'),
+            selected: selected,
+            revealSelection: true,
+            options: [
               for (final (index, name) in sections.keys.indexed)
-                ChoiceChip(
-                  label: Text(name),
-                  selected: selected == index,
-                  onSelected: (_) => setState(() => selected = index),
-                ),
+                (index, name, selected == index ? VetIcons.check : _sectionStyle(name).$1,
+                 _sectionStyle(name).$2),
             ],
+            onChanged: (index) => setState(() => selected = index),
           ),
-          const SizedBox(height: 16),
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
           if (widget.openTool != null && (supportTools[title]?.isNotEmpty ?? false))
             Wrap(
               spacing: 8,
@@ -304,12 +317,26 @@ class _AnesthesiaScreenState extends State<AnesthesiaScreen> {
             ),
           if (title == 'Revisión geriátrica (solo referencia)')
             GeriatricAnesthesiaReview(catalog: widget.geriatricCatalog)
-          else
-            for (final field in sections[title]!)
+          else ...[
+            if (title == 'Evaluación preanestésica')
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: VetCard(
+                  key: const ValueKey('anesthesia-identity'),
+                  child: Column(
+                    spacing: 16,
+                    children: [
+                      for (final field in identityFields) _sectionField(title, field),
+                    ],
+                  ),
+                ),
+              ),
+            for (final field in sections[title]!.where((f) => !identityFields.contains(f)))
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: _sectionField(title, field),
               ),
+          ],
           if (title == 'Monitorización') ...[
             DropdownButton<String>(value: chartField, isExpanded: true,
               items: [for (final field in sections['Monitorización']!.where((field) => field != 'Observaciones y hora de medición'))

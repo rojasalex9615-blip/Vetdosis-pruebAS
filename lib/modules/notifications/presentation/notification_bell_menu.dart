@@ -181,18 +181,26 @@ class _NotificationBellMenuState extends State<NotificationBellMenu> {
       InboxKind.dutyCancelled => scheme.tertiary,
       _ => scheme.primary,
     };
+    final tone = neu ? switch (item.kind) {
+      InboxKind.task => VetColors.lilac,
+      InboxKind.duty || InboxKind.dutyCancelled => VetColors.brandSky,
+      InboxKind.privateMessage => VetColors.mint,
+      InboxKind.mention => VetColors.brandLilac,
+      InboxKind.announcement => VetColors.cyan,
+      InboxKind.groupMessage => VetColors.turquoise,
+    } : scheme.primary;
     return MenuItemButton(
       onPressed: () => widget.onOpenItem(item),
       style: MenuItemButton.styleFrom(
         backgroundColor: fresh
-            ? scheme.primary.withValues(alpha: neu ? .10 : .065)
+            ? tone.withValues(alpha: neu ? .10 : .065)
             : null,
         shape: neu
             ? RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
                 side: BorderSide(
                   color: fresh
-                      ? scheme.primary.withValues(alpha: .25)
+                      ? tone.withValues(alpha: .25)
                       : Colors.transparent,
                 ),
               )
@@ -206,13 +214,8 @@ class _NotificationBellMenuState extends State<NotificationBellMenu> {
             if (neu)
               VetIconBox(
                 icon: item.kind.icon,
-                accent: switch (item.kind) {
-                  InboxKind.task => VetColors.lilac,
-                  InboxKind.duty ||
-                  InboxKind.dutyCancelled => VetColors.brandSky,
-                  InboxKind.privateMessage => VetColors.mint,
-                  _ => accent,
-                },
+                accent: tone,
+                softPastel: true,
                 size: 40,
                 softGlyphGlow: true,
               )
@@ -276,7 +279,7 @@ class _NotificationBellMenuState extends State<NotificationBellMenu> {
                       color: scheme.primary,
                       boxShadow: [
                         BoxShadow(
-                          color: scheme.primary.withValues(alpha: .28),
+                          color: tone.withValues(alpha: .45),
                           blurRadius: 6,
                         ),
                       ],

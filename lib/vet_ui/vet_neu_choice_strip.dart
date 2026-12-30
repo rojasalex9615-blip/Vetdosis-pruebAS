@@ -11,12 +11,14 @@ class VetNeuChoiceStrip<T> extends StatelessWidget {
   const VetNeuChoiceStrip({
     super.key,
     this.controller,
+    this.revealSelection = false,
     required this.options,
     required this.selected,
     required this.onChanged,
   });
 
   final ScrollController? controller;
+  final bool revealSelection;
   final List<(T, String, IconData, Color)> options;
   final T selected;
   final ValueChanged<T> onChanged;
@@ -66,7 +68,19 @@ class VetNeuChoiceStrip<T> extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: shape),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   onSelected: (chosen) {
-                    if (chosen) onChanged(value);
+                    if (!chosen) return;
+                    if (revealSelection) {
+                      // Slide the chip into view without scrolling the form.
+                      Scrollable.of(context, axis: Axis.horizontal).position.ensureVisible(
+                        context.findRenderObject()!,
+                        alignment: .5,
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        curve: Curves.easeOut,
+                      );
+                    }
+                    onChanged(value);
                   },
                 );
                 if (!neu) return chip;

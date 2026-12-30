@@ -14,6 +14,8 @@ void main() {
     expect(find.text('Peso metabólico'), findsNothing);
     expect(find.text('Tiempos de retiro'), findsNothing);
 
+    await tester.ensureVisible(find.text('Plan anestésico y analgesia'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Plan anestésico y analgesia'));
     await tester.pumpAndSettle();
     expect(find.text('Dosis y volumen'), findsOneWidget);
@@ -23,6 +25,8 @@ void main() {
     await tester.tap(find.text('Infusión continua (CRI)'));
     expect(opened, ['cri']);
 
+    await tester.ensureVisible(find.text('Equipamiento y vía aérea'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Equipamiento y vía aérea'));
     await tester.pumpAndSettle();
     expect(find.text('Infusión continua (CRI)'), findsNothing);

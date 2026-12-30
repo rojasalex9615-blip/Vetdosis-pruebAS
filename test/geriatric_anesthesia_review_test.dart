@@ -41,6 +41,8 @@ void main() {
         findsOneWidget);
     expect(find.text('Comorbilidades y función basal'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Plan anestésico y analgesia'));
+    await tester.pumpAndSettle();
     await tester.tapAt(
       tester.getCenter(find.text('Plan anestésico y analgesia')),
     );
@@ -73,6 +75,8 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 10));
     printOnFailure('[geriatric-review] anesthesia mounted');
 
+    await tester.ensureVisible(find.text('Revisión geriátrica (solo referencia)'));
+    await tester.pumpAndSettle();
     await tester.tapAt(
       tester.getCenter(find.text('Revisión geriátrica (solo referencia)')),
     );

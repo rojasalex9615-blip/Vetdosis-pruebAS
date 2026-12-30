@@ -69,6 +69,8 @@ Future<void> _recordCardiacReading(WidgetTester tester, String value) async {
     of: find.text('Monitorización'),
     matching: find.byType(ChoiceChip),
   );
+  await tester.ensureVisible(chip);
+  await tester.pumpAndSettle();
   await tester.tap(chip.hitTestable().first);
   await tester.pumpAndSettle();
 
@@ -112,6 +114,36 @@ AnesthesiaRecord _recordWithReadings() {
 }
 
 void main() {
+  testWidgets('La fila de apartados conserva ambos campos de identidad al volver', (tester) async {
+    await _pump(tester, width: 320);
+    final strip = find.byKey(const ValueKey('anesthesia-sections'));
+    final chips = find.descendant(of: strip, matching: find.byType(ChoiceChip));
+    expect(chips, findsNWidgets(7));
+    final y = tester.getCenter(chips.first).dy;
+    for (final chip in chips.evaluate()) {
+      expect(tester.getCenter(find.byWidget(chip.widget)).dy, y);
+    }
+    final identity = find.byKey(const ValueKey('anesthesia-identity'));
+    final fields = find.descendant(of: identity, matching: find.byType(TextField));
+    expect(fields, findsNWidgets(2));
+    await tester.enterText(fields.first, 'Luna');
+    await tester.enterText(fields.last, 'Gato');
+    await tester.pumpAndSettle();
+    await tester.drag(strip, const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(chips.first).left, lessThan(0));
+    for (final name in ['Monitorización', 'Evaluación preanestésica']) {
+      final chip = find.widgetWithText(ChoiceChip, name);
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+    }
+    expect(tester.widget<TextField>(fields.first).controller!.text, 'Luna');
+    expect(tester.widget<TextField>(fields.last).controller!.text, 'Gato');
+  });
+
   group('Anestesia · pantallas estrechas (QA visual Vibe @Alexcore123R)', () {
     testWidgets('320 dp: flujo completo de monitorización sin overflow',
         (tester) async {
@@ -183,6 +215,8 @@ void main() {
         of: find.text('Monitorización'),
         matching: find.byType(ChoiceChip),
       );
+      await tester.ensureVisible(chipDd);
+      await tester.pumpAndSettle();
       await tester.tap(chipDd.hitTestable().first);
       await tester.pumpAndSettle();
       await _scrollToBuild(tester, find.byType(DropdownButton<String>));
@@ -236,6 +270,8 @@ void main() {
         of: find.text('Monitorización'),
         matching: find.byType(ChoiceChip),
       );
+      await tester.ensureVisible(chipKb);
+      await tester.pumpAndSettle();
       await tester.tap(chipKb.hitTestable().first);
       await tester.pumpAndSettle();
       final fc = find.widgetWithText(TextField, 'Frecuencia cardiaca');
@@ -265,6 +301,8 @@ void main() {
         of: find.text('Monitorización'),
         matching: find.byType(ChoiceChip),
       );
+      await tester.ensureVisible(chipRo);
+      await tester.pumpAndSettle();
       await tester.tap(chipRo.hitTestable().first);
       await tester.pumpAndSettle();
       final fc = find.widgetWithText(TextField, 'Frecuencia cardiaca');
