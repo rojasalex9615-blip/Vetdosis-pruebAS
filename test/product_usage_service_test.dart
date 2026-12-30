@@ -225,6 +225,7 @@ void main() {
   });
 
   testWidgets('consent panel presents exact notice and separate withdrawal', (tester) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final f = Fixture();
     final s = f.service();
     await tester.pumpWidget(MaterialApp(
@@ -236,9 +237,14 @@ void main() {
     await tester.tap(find.text('Autorizar analítica'));
     await tester.pumpAndSettle();
     expect(s.granted, true);
+    expect(f.events.map((x) => x.$2['p_module']), ['app_open']);
+    expect(f.calls.where((x) => x.$1 == 'product_usage_record_lifecycle')
+        .map((x) => x.$2['p_kind']), ['first_open','session_start']);
     await tester.tap(find.text('No autorizar o retirar permiso'));
     await tester.pumpAndSettle();
     expect(s.granted, false);
-    expect(f.events, isEmpty);
+    expect(await s.record(UsageModule.calculator), false);
+    expect(f.events.length, 1);
+    expect(f.store.instances, isEmpty);
   });
 }

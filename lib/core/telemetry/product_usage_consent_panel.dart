@@ -54,6 +54,12 @@ class _ProductUsageConsentPanelState extends State<ProductUsageConsentPanel> {
     final result = accept
         ? await service.accept(version: notice!.version, hash: notice.hash)
         : await service.withdraw();
+    if (accept && result && mounted && identical(service, widget.service) &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      // The authenticated shell is already in the foreground when the user
+      // accepts. Observe this opening, not only the next resume.
+      await service.foreground();
+    }
     if (!mounted || !identical(service, widget.service)) return;
     setState(() {
       _busy = false;
