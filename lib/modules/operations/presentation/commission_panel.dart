@@ -9,7 +9,8 @@ import '../../../vet_ui/vet_icons.dart';
 import '../../../vet_ui/vet_theme.dart';
 
 class CommissionPanel extends StatefulWidget {
-  const CommissionPanel({super.key, required this.repository, required this.member});
+  const CommissionPanel({super.key, required this.repository, required this.member, this.showHeading = true});
+  final bool showHeading;
   final CommissionRepository repository;
   final ClinicMembership member;
   @override
@@ -105,13 +106,15 @@ class _CommissionPanelState extends State<CommissionPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Mis comisiones',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    if (widget.showHeading) ...[
+                      Text(
+                        'Mis comisiones',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
+                      const SizedBox(height: 2),
+                    ],
                     Text(
                       'Acumulado por servicios cobrados. Los pagos anteriores conservan su historial.',
                       style: theme.textTheme.bodyMedium?.copyWith(

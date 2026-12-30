@@ -1364,6 +1364,7 @@ class _ClinicalEntryScreenState extends State<ClinicalEntryScreen> {
               ),
               onChanged: (v) => notes = v,
             ),
+          if (!grant && widget.correction != null) const SizedBox(height: 12),
           if (widget.correction != null)
             TextFormField(
               enabled: !busy,

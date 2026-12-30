@@ -85,8 +85,10 @@ class _PromotionImageScreenState extends State<PromotionImageScreen> {
         const SizedBox(height: 12),
         TextField(controller: title, maxLength: 70, onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(labelText: 'Título para la imagen')),
+        const SizedBox(height: 12),
         TextField(controller: message, maxLength: 220, maxLines: 4, onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(labelText: 'Mensaje breve para la imagen')),
+        const SizedBox(height: 12),
         TextField(controller: footer, maxLength: 80, onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(labelText: 'Nombre de la clínica o cierre')),
         Wrap(spacing: 8, children: [for (var i = 0; i < palettes.length; i++)

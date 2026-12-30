@@ -213,7 +213,6 @@ class _UniversalSearchScreenState extends State<UniversalSearchScreen> {
                     autofocus: true,
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
-                      labelText: 'Buscar en la clínica',
                       hintText: 'Paciente, tutor, cita, producto o apartado',
                       prefixIcon: const Icon(VetIcons.search),
                       suffixIcon: query.isEmpty && search.text.isEmpty

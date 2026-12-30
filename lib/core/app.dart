@@ -529,6 +529,7 @@ class VetDosisApp extends StatelessWidget {
       (states) => states.contains(WidgetState.selected) ? active : idle,
     );
 
+    const counterStyle = TextStyle(fontSize: 11, height: 1.2);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -570,6 +571,7 @@ class VetDosisApp extends StatelessWidget {
           : null,
       inputDecorationTheme: neumorphic
           ? InputDecorationTheme(
+              counterStyle: counterStyle,
               floatingLabelBehavior: FloatingLabelBehavior.auto,
               hintStyle: TextStyle(
                 fontSize: 13,
@@ -611,7 +613,7 @@ class VetDosisApp extends StatelessWidget {
                 color: dark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
               ),
             )
-          : null,
+          : const InputDecorationTheme(counterStyle: counterStyle),
       // Relieve neu en los botones, desde el tema.
       //
       // Antes solo cuatro accesos de Inicio lo llevaban, puestos a mano con un
@@ -3720,6 +3722,7 @@ class CoreShell extends StatelessWidget {
                       body: SingleChildScrollView(
                         padding: const EdgeInsets.all(16),
                         child: CommissionPanel(
+                          showHeading: false,
                           repository: operations as CommissionRepository,
                           member: auth!.active!,
                         ),

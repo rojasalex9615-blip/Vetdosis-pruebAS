@@ -452,7 +452,7 @@ class _PatientsScreenState extends State<PatientsScreen>
               controller: search,
               decoration: const InputDecoration(
                 labelText: 'Buscar paciente o especie',
-                hintText: 'Nombre o especie',
+                hintText: 'Ej. Luna o canino',
                 prefixIcon: Icon(VetIcons.search),
               ),
               onChanged: (s) => setState(() => query = patientSearchText(s)),

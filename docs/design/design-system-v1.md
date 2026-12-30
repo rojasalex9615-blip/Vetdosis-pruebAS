@@ -16,6 +16,9 @@ La ficha de hospitalización guía la lectura de datos clínicos. Ajustes sirve 
 
 ## Etiquetas y ejemplos de entrada
 
+- Un solo título por pantalla. Si el encabezado ya identifica el campo, conserva una pista de formato o ejemplo y evita repetir el título en la etiqueta flotante. Si la etiqueta es suficiente, elimina el encabezado redundante.
+- Usa el contador nativo a 11 puntos con escalado del sistema. Deja 12 dp entre el contador y la entrada siguiente cuando no haya separación en el contenedor.
+
 - En acceso y campos donde importa la unidad o el formato, deja la etiqueta flotante visible. Conserva el tamaño del dato que escribe la persona.
 - En búsquedas, perfil y formularios largos, usa una etiqueta interior que suba al enfocar. Muestra un ejemplo breve en letra pequeña solo si el campo está vacío y tiene el foco. Al escribir, conserva la etiqueta y retira el ejemplo.
 - Los ejemplos son pistas visuales. Mantén fuera de esas pistas los avisos de seguridad, los errores y cualquier instrucción que deba seguir visible al escribir.

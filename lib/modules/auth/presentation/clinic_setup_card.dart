@@ -202,6 +202,7 @@ class _ClinicSetupCardState extends State<ClinicSetupCard>
                       labelText: 'Ciudad (opcional)',
                     ),
                   ),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: phone,
                     enabled: !busy,

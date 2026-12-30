@@ -306,6 +306,7 @@ class _ServiceCommissionPanelState extends State<ServiceCommissionPanel> {
                   maxLength: 150,
                   decoration: const InputDecoration(labelText: 'Referencia'),
                 ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: reason,
                   maxLength: 1000,

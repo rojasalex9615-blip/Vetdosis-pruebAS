@@ -563,6 +563,7 @@ class _NoteDialogState extends State<_NoteDialog> {
             decoration: const InputDecoration(labelText: 'Título'),
             onChanged: (_) => setState(() {}),
           ),
+          const SizedBox(height: 12),
           TextField(
             controller: body,
             maxLength: 4000,

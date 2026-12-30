@@ -1206,6 +1206,7 @@ class _SaleScreenState extends State<SaleScreen> {
                 ),
                 onChanged: (_) => setState(changed),
               ),
+              const SizedBox(height: 12),
               TextField(
                 controller: initialAmount,
                 enabled: !busy,

@@ -724,6 +724,7 @@ class _FlockDialogState extends State<_FlockDialog> {
                 ),
                 validator: _required,
               ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _line,
                 maxLength: 80,
@@ -731,6 +732,7 @@ class _FlockDialogState extends State<_FlockDialog> {
                   labelText: 'Línea genética (opcional)',
                 ),
               ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _birds,
                 keyboardType: TextInputType.number,
@@ -1168,6 +1170,7 @@ class _EventDialogState extends State<_EventDialog> {
                 decoration: const InputDecoration(labelText: 'Título'),
                 validator: _required,
               ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _details,
                 maxLength: 2000,

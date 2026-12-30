@@ -465,16 +465,12 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Buscador instantáneo',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-          ),
-          const SizedBox(height: 8),
           TextField(
             controller: _buscador,
             onChanged: (v) => setState(() => _busqueda = v),
             decoration: const InputDecoration(
-              hintText: 'Buscar ejemplar',
+              labelText: 'Buscar ejemplar',
+              hintText: 'Nombre, especie, microchip, anillo o muesca',
               prefixIcon: Icon(VetIcons.search, size: 18),
               isDense: true,
               border: OutlineInputBorder(),
@@ -517,11 +513,6 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
                   ),
                 ),
           ],
-          const SizedBox(height: 4),
-          Text(
-            'Busca por nombre, especie, microchip, anillo o muesca.',
-            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
-          ),
           // El alta de marcaje vive aqui porque es lo que alimenta este
           // buscador: sin marca registrada, buscar por microchip no encuentra.
           if (_puedeCapturar) ...[

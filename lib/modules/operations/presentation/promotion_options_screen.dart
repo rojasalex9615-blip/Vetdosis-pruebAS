@@ -123,6 +123,7 @@ class _PromotionOptionsScreenState extends State<PromotionOptionsScreen> {
           ),
           onChanged: (_) => setState(() => options = []),
         ),
+        const SizedBox(height: 12),
         TextField(
           controller: discount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),

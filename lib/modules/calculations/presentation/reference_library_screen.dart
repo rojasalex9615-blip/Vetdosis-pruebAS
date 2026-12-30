@@ -40,13 +40,10 @@ class ReferenceLibraryScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          VetSectionHeader(
-            title: 'Biblioteca de referencias',
-            subtitle:
-                'Constantes, laboratorio y los dos vademécums, cada uno con '
-                'su calculadora. Todo es consulta: no clasifica pacientes.',
-            icon: VetIcons.book,
-            large: true,
+          Text(
+            'Constantes, laboratorio y los dos vademécums, cada uno con '
+            'su calculadora. Todo es consulta: no clasifica pacientes.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 16),
           ReferenceLibraryPanel(

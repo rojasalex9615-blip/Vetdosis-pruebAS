@@ -68,15 +68,15 @@ class _AppointmentPatientPickerState extends State<AppointmentPatientPicker> {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'Busca un paciente por nombre, especie, tutor, teléfono o una nota clínica autorizada. Solo se muestran coincidencias permitidas por tus permisos.',
-        ),
+        const Text('Solo se muestran coincidencias permitidas por tus permisos.'),
+        const SizedBox(height: 12),
         TextField(
           controller: query,
           maxLength: 120,
           decoration: const InputDecoration(
-            labelText: 'Paciente, tutor, teléfono o nota clínica',
-            hintText: 'Ej. Luna o García',
+            labelText: 'Buscar en expedientes',
+            hintText: 'Nombre, especie, tutor, teléfono o nota clínica',
+            hintMaxLines: 3,
           ),
           onChanged: (_) => setState(() {
             revision++;

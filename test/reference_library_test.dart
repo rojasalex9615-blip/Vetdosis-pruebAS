@@ -51,6 +51,7 @@ void main() {
       repository: fixture, clinicId: 'synthetic-clinic', initialSearch: search,
     ));
     await tester.pumpWidget(screen('Canino'));
+    expect(find.text('Biblioteca de referencias'), findsOneWidget);
     await tester.pumpAndSettle();
     await tester.pumpWidget(screen('Tilapia'));
     await tester.pumpAndSettle();

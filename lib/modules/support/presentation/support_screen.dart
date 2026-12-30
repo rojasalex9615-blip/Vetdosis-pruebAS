@@ -242,6 +242,7 @@ class _SupportScreenState extends State<SupportScreen> {
                 maxLength: 150,
                 decoration: const InputDecoration(labelText: 'Título'),
               ),
+              const SizedBox(height: 12),
               TextField(
                 controller: body,
                 enabled: !working,

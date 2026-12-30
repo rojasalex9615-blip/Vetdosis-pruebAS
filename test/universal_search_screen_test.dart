@@ -159,6 +159,7 @@ void main() {
       loader: Loader(),
       scopes: const [SearchScope.patients],
     );
+    expect(find.text('Buscar en la clínica'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('universal-search-field')),
       'l',

@@ -776,6 +776,7 @@ class _ReportDialogState extends State<_ReportDialog> {
               labelText: 'Valor esperado (opcional)',
             ),
           ),
+          const SizedBox(height: 12),
           TextField(
             controller: source,
             maxLength: 2000,
@@ -783,6 +784,7 @@ class _ReportDialogState extends State<_ReportDialog> {
               labelText: 'Fuente y página (opcional)',
             ),
           ),
+          const SizedBox(height: 12),
           TextField(
             controller: comment,
             maxLines: 3,
