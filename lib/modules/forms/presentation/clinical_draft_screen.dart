@@ -236,12 +236,11 @@ class _ClinicalDraftScreenState extends State<ClinicalDraftScreen> {
                           borderRadius: BorderRadius.circular(18),
                         ),
                   color: selected.contains(field.key)
-                      ? Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.11)
+                      ? theme.colorScheme.primary.withValues(alpha: dark ? .12 : .14)
                       : Theme.of(context).colorScheme.surface,
                   child: CheckboxListTile(
-                    title: Text(field.value),
+                    selected: selected.contains(field.key),
+                    title: Text(field.value, style: theme.textTheme.bodyLarge),
                     value: selected.contains(field.key),
                     onChanged: listening
                         ? null

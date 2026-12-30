@@ -93,6 +93,7 @@ class VetCard extends StatelessWidget {
     this.radius = 24,
     this.accent,
     this.glassPanel = false,
+    this.frosted = false,
     this.watermarkIcon,
   });
   final Widget child;
@@ -100,6 +101,8 @@ class VetCard extends StatelessWidget {
   final double radius;
   final Color? accent;
   final bool glassPanel;
+  /// Neutral glass for repeated list items, without a blur layer per row.
+  final bool frosted;
   final IconData? watermarkIcon;
   @override
   Widget build(BuildContext context) {
@@ -132,12 +135,24 @@ class VetCard extends StatelessWidget {
     // El clasico se queda exactamente como estaba: es otro estilo, no una
     // version a medias de este.
     final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
-    final finish = vetAccentSurfaceStyle(context, accent, panel: glassPanel);
+    final frost = frosted && neu && accent == null && !MediaQuery.highContrastOf(context);
+    final finish = frost
+        ? VetAccentSurfaceStyle(
+            LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark
+                  ? const [Color(0x107DDCEB), Color(0x04FFFFFF), Color(0x10BBA4FF)]
+                  : const [Color(0x75FFFFFF), Color(0x26EDF5FF), Color(0x23B6BAF8)],
+            ),
+            Colors.white.withValues(alpha: dark ? .11 : .55),
+          )
+        : vetAccentSurfaceStyle(context, accent, panel: glassPanel);
     final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: forma,
         boxShadow: neu
-            ? neuShadows(dark)
+            ? neuShadows(dark, depth: frost ? 1.1 : 1)
             : [
                 BoxShadow(
                   color: dark ? Colors.black26 : VetColors.softShadow,
@@ -153,7 +168,9 @@ class VetCard extends StatelessWidget {
       // intermedio de color opaco). El de aqui dentro lleva solo el borde, que
       // no cuenta como fondo.
       child: Material(
-        color: theme.colorScheme.surface,
+        color: frost
+            ? theme.colorScheme.surface.withValues(alpha: .91)
+            : theme.colorScheme.surface,
         borderRadius: forma,
         clipBehavior: Clip.antiAlias,
         child: finish == null
@@ -176,7 +193,7 @@ class VetCard extends StatelessWidget {
                   gradient: finish.gradient,
                   border: Border.all(color: finish.border),
                 ),
-                child: watermarkIcon == null
+                child: watermarkIcon == null || frost
                     ? child
                     : Stack(
                         clipBehavior: Clip.none,
@@ -201,7 +218,7 @@ class VetCard extends StatelessWidget {
               ),
       ),
     );
-    return finish == null
+    return finish == null || frost
         ? card
         : AccentGlow(
             color: accent!,

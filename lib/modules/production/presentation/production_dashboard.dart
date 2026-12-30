@@ -429,7 +429,7 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
           ProductionShortcut(
             panel: true,
             icon: VetIcons.calculator,
-            accent: VetColors.violet,
+            accent: VetColors.brandSky,
             label: 'Calculadoras de $_selectedSpecies',
             onPressed: () => widget.onOpenTools!(_selectedSpecies),
           ),
@@ -902,6 +902,8 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
         if (widget.member case final member?) ...[
           const SizedBox(height: 12),
           VetCard(
+            accent: VetColors.turquoise,
+            glassPanel: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

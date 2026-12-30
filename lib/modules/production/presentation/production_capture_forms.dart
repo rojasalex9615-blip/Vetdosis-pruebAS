@@ -844,9 +844,7 @@ class ProductionCaptureBar extends StatelessWidget {
     if (!puedeCapturarProduccion(member)) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
+      child: ProductionActions(
         children: [
           if (puedeGestionarLotes(member))
             ProductionShortcut(
@@ -865,7 +863,7 @@ class ProductionCaptureBar extends StatelessWidget {
           ),
           ProductionShortcut(
             panel: true,
-            accent: VetColors.brandSky,
+            accent: VetColors.violet,
             label: 'Evento de manejo',
             icon: VetIcons.calendar,
             onPressed: onEvento,
@@ -952,35 +950,29 @@ class ProductionShortcut extends StatelessWidget {
       final large = MediaQuery.textScalerOf(context).scale(14) >= 25;
       return VetCard(
         radius: 20,
+        frosted: true,
         padding: EdgeInsets.zero,
         child: InkWell(
           onTap: onPressed,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: large ? 1 : 12, vertical: 10),
-            child: LayoutBuilder(builder: (context, bounds) {
-              final plate = VetIconBox(
-                icon: icon, accent: accent, size: 38, softGlyphGlow: true,
-              );
-              final stacked = bounds.maxWidth < MediaQuery.textScalerOf(context).scale(202);
-              final title = Text(
-                label,
-                textAlign: stacked ? TextAlign.center : TextAlign.start,
-                key: ValueKey('production-panel-title-$label'),
-                style: Theme.of(context).textTheme.titleSmall,
-              );
-              if (stacked) {
-                return Column(spacing: 8, children: [plate, title]);
-              }
-              return Row(
-                spacing: 12,
-                children: [
-                  plate,
-                  Expanded(child: title),
-                  Icon(VetIcons.chevronRight, size: 18,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ],
-              );
-            }),
+            child: Column(
+              spacing: 8,
+              children: [
+                VetIconBox(
+                  icon: icon,
+                  accent: accent,
+                  size: 38,
+                  softGlyphGlow: true,
+                ),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  key: ValueKey('production-panel-title-$label'),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ],
+            ),
           ),
         ),
       );

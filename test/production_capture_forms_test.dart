@@ -265,6 +265,41 @@ void main() {
   });
 
   group('ProductionCaptureBar', () {
+    testWidgets('las tarjetas se reordenan al ampliar el texto', (tester) async {
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final scale in [1.0, 2.0]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: ProductionCaptureBar(
+                    member: const ClinicMembership(
+                      clinicId: 'c',
+                      clinicName: 'C',
+                      userId: 'u',
+                      role: ClinicRole.admin,
+                    ),
+                    onNuevoLote: () {},
+                    onRegistro: () {},
+                    onEvento: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final first = tester.getTopLeft(find.text('Nuevo lote'));
+        final second = tester.getTopLeft(find.text('Registro productivo'));
+        expect(second.dy, scale == 1 ? equals(first.dy) : greaterThan(first.dy));
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('al auxiliar no le ofrece «Nuevo lote»', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

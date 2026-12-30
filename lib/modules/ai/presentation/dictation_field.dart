@@ -122,8 +122,16 @@ class _DictationFieldState extends State<DictationField>
         maxLines: 6,
         maxLength: widget.maxLength,
         onChanged: (_) => widget.onChanged?.call(),
-        decoration: InputDecoration(labelText: widget.label),
+        decoration: InputDecoration(
+          labelText: widget.label,
+          alignLabelWithHint: true,
+          counterStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
+            fontSize: 11,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       ),
+      const SizedBox(height: 8),
       Align(
         alignment: Alignment.centerLeft,
         child: OutlinedButton.icon(

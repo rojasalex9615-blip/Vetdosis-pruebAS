@@ -1164,6 +1164,7 @@ class _OperationsScreenState extends State<OperationsScreen>
               appointment: a,
               child: VetCard(
                 padding: EdgeInsets.zero,
+                frosted: true,
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,

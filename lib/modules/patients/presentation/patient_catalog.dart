@@ -51,6 +51,7 @@ class PatientCatalogTile extends StatelessWidget {
     final hasWeight = weight != null && weightOn != null;
     return VetCard(
       padding: EdgeInsets.zero,
+      frosted: true,
       child: Column(
         children: [
           ListTile(
