@@ -1479,6 +1479,8 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
         ],
         if (section == 'Perfil') ...[
           VetCard(
+            accent: VetColors.lilac,
+            glassPanel: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 8,
@@ -1499,7 +1501,9 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
                       model.professional
                           ? Icons.verified_outlined
                           : Icons.info_outline,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: model.professional
+                          ? VetColors.successOn(context)
+                          : VetColors.warningOn(context),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -1569,14 +1573,12 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
             ClinicalPanel(
               r['patient_name']?.toString() ?? 'Paciente sin nombre',
               Icons.pets,
-              accent: useDarkNeuGlass(context)
-                  ? switch (r['state']) {
-                      'issued' => VetColors.mint,
-                      'draft' => VetColors.lilac,
-                      'awaiting_authorization' => const Color(0xffffc276),
-                      _ => null,
-                    }
-                  : null,
+              accent: switch (r['state']) {
+                'issued' => VetColors.mint,
+                'draft' => VetColors.lilac,
+                'awaiting_authorization' => const Color(0xffffc276),
+                _ => null,
+              },
               children: [
                 Wrap(
                   spacing: 8,
@@ -1605,9 +1607,11 @@ class _PrescribingScreenState extends State<PrescribingScreen> {
                     if (r['state'] != 'awaiting_authorization')
                       NeuDepthAction(
                         secondary: true,
-                        icon: Icon(r['state'] == 'draft'
-                            ? Icons.edit_note_rounded
-                            : Icons.picture_as_pdf_outlined),
+                        icon: Icon(
+                          r['state'] == 'draft'
+                              ? Icons.edit_note_rounded
+                              : Icons.picture_as_pdf_outlined,
+                        ),
                         onPressed:
                             model.busy ||
                                 (r['state'] == 'draft' &&

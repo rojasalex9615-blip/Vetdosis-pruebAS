@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_pastels.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/clinical_panel.dart';
 import '../../../core/widgets/glass_surface.dart';
@@ -315,6 +316,9 @@ class _CalculationScreenState extends State<CalculationScreen> {
                 children: [
                   for (final section in ['fisiologia', 'laboratorio'])
                     OutlinedButton.icon(
+                      style: (section == 'fisiologia'
+                          ? ActionPastel.mint
+                          : ActionPastel.sky).inTheme(context),
                       icon: Icon(section == 'fisiologia'
                           ? VetIcons.heartPulse
                           : VetIcons.flask),

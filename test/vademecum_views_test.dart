@@ -1,3 +1,5 @@
+import 'package:vetdosis_pro/core/widgets/workspace_panel.dart';
+import 'package:vetdosis_pro/core/widgets/neu_pos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/calculations/data/reference_library_repository.dart';
@@ -324,6 +326,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        theme: ThemeData(extensions: const [WorkspaceStyle(neumorphic: true)]),
         home: Scaffold(
           body: SingleChildScrollView(
             child: VademecumScreen(
@@ -338,8 +341,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Por principio activo'), findsOneWidget);
     expect(find.text('Por nombre comercial'), findsOneWidget);
+    void expectActive(String label) {
+      final selected = find.widgetWithText(NeuStatTile, label);
+      final gradients = find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).gradient != null,
+      );
+      expect(
+        find.descendant(of: find.byType(NeuStatTile), matching: gradients),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: selected, matching: gradients),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: selected, matching: find.byIcon(Icons.check)),
+        findsOneWidget,
+      );
+    }
+
+    expectActive('Por principio activo');
     await tester.tap(find.text('Por nombre comercial'));
     await tester.pumpAndSettle();
+    expectActive('Por nombre comercial');
     expect(find.textContaining('productos comerciales'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -1,3 +1,5 @@
+import '../../../core/widgets/action_pastels.dart';
+import '../../../vet_ui/vet_theme.dart';
 import 'dose_metric.dart';
 import '../../../core/widgets/glass_surface.dart';
 import 'package:flutter/material.dart';
@@ -358,6 +360,8 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
             )
           else if (result != null)
             VetCard(
+              accent: VetColors.brandSky,
+              glassPanel: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -383,10 +387,13 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                   ),
                   if (pauta!.contraindicaciones case final caution?
                       when caution.isNotEmpty && caution != '--')
-                    VetNotice(
-                      text: 'Advertencias: $caution',
-                      icon: VetIcons.alertOctagon,
-                      kind: VetBadgeKind.warning,
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: VetNotice(
+                        text: 'Advertencias: $caution',
+                        icon: VetIcons.alertOctagon,
+                        kind: VetBadgeKind.warning,
+                      ),
                     ),
                   const SizedBox(height: 12),
                   if (result.unidad == 'mg') ...[
@@ -432,6 +439,7 @@ class _RapidDocumentedDoseScreenState extends State<RapidDocumentedDoseScreen> {
                     const SizedBox(height: 8),
                   ],
                   OutlinedButton.icon(
+                    style: ActionPastel.lilac.inTheme(context),
                     icon: const Icon(Icons.copy_outlined),
                     label: const Text('Copiar cálculo'),
                     onPressed: convert && volume == null

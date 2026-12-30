@@ -230,16 +230,18 @@ class _VademecumScreenState extends State<VademecumScreen> {
                 'Por principio activo',
                 VetIcons.pills,
                 VetColors.turquoise,
+                LinearGradient(colors: [VetColors.mint, VetColors.cyan]),
               ),
               (
                 'comercial',
                 'Por nombre comercial',
                 VetIcons.medicineBottle,
                 VetColors.lilac,
+                LinearGradient(colors: [VetColors.lilac, VetColors.brandLilac]),
               ),
             ])
               NeuStatTile(
-                glowingIcon: true,
+                selectionGradient: item.$5,
                 label: item.$2,
                 icon: item.$3,
                 color: item.$4,
@@ -446,7 +448,8 @@ class _VademecumScreenState extends State<VademecumScreen> {
                     ChoiceChip(
                       label: Text(option.$2),
                       selected: reviewFilter == option.$1,
-                      onSelected: (_) => setState(() => reviewFilter = option.$1),
+                      onSelected: (_) =>
+                          setState(() => reviewFilter = option.$1),
                     ),
                 ],
               ),

@@ -23,6 +23,7 @@ class NeuStatTile extends StatelessWidget {
     required this.label,
     this.value,
     this.selected = false,
+    this.selectionGradient,
     this.glowingIcon = false,
     this.onTap,
   });
@@ -33,12 +34,20 @@ class NeuStatTile extends StatelessWidget {
   /// El importe o dato. Sin el, el mosaico es solo un acceso con su nombre.
   final String? value;
   final bool selected, glowingIcon;
+
+  /// Para selectores de modo con texto oscuro sobre colores luminosos.
+  final LinearGradient? selectionGradient;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final vivid =
+        selectionGradient != null &&
+        _neu(context) &&
+        !MediaQuery.highContrastOf(context);
+    final active = vivid && selected;
     final surface = selected
         ? composite(color, dark ? .2 : .14, theme.colorScheme.surface)
         : theme.colorScheme.surface;
@@ -49,15 +58,27 @@ class NeuStatTile extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          boxShadow: _neu(context)
+          color: vivid && !active ? surface : null,
+          gradient: active ? selectionGradient : null,
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                    color: color.withValues(alpha: dark ? .32 : .24),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : _neu(context)
               ? neuShadows(dark, depth: selected ? .4 : .9)
               : null,
-          border: selected
+          border: vivid
+              ? Border.all(color: color.withValues(alpha: .55))
+              : selected
               ? Border.all(color: readableOn(color, surface), width: 1.2)
               : null,
         ),
         child: Material(
-          color: surface,
+          color: vivid ? Colors.transparent : surface,
           borderRadius: BorderRadius.circular(22),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -70,7 +91,15 @@ class NeuStatTile extends StatelessWidget {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      if (glowingIcon &&
+                      if (vivid)
+                        SizedBox.square(
+                          dimension: 40,
+                          child: Icon(
+                            icon,
+                            color: active ? neuInk : readableOn(color, surface),
+                          ),
+                        )
+                      else if (glowingIcon &&
                           _neu(context) &&
                           !MediaQuery.highContrastOf(context))
                         VetIconBox(
@@ -99,10 +128,14 @@ class NeuStatTile extends StatelessWidget {
                           top: -5,
                           child: CircleAvatar(
                             radius: 9,
-                            backgroundColor: theme.colorScheme.primary,
+                            backgroundColor: active
+                                ? neuInk
+                                : theme.colorScheme.primary,
                             child: Icon(
                               Icons.check,
-                              color: theme.colorScheme.onPrimary,
+                              color: active
+                                  ? Colors.white
+                                  : theme.colorScheme.onPrimary,
                               size: 14,
                             ),
                           ),
@@ -126,7 +159,9 @@ class NeuStatTile extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       letterSpacing: 0,
-                      color: value == null
+                      color: active
+                          ? neuInk
+                          : value == null
                           ? theme.colorScheme.onSurface
                           : theme.colorScheme.onSurfaceVariant,
                       fontWeight: value == null ? FontWeight.w600 : null,

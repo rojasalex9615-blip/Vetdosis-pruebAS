@@ -75,6 +75,13 @@ Las siguientes referencias, nombres tentativos y tareas históricas documentan e
 - `VetBottomNavigation`: definir destinos en función de jerarquía y pruebas de usabilidad; no fijar seis pestañas sin revisión.
 - `VetEmptyState`, `VetLoadingState`, `VetErrorState`, `VetPermissionDenied`.
 
+## Selección y lectura clínica en la beta
+
+- Usa tarjetas perla con relieve suave para accesos. En listas de calculadoras, toma el tono del icono como acento de la tarjeta.
+- Reserva `NeuStatTile.selectionGradient` para modos excluyentes con fondo luminoso y texto oscuro. Solo la opción elegida lleva el degradado y la marca de selección. En alto contraste se conserva la marca sin el degradado.
+- Agrupa cantidades y unidades en el resultado. Deja espacio antes de las advertencias y conserva su icono y su texto.
+- En Recetas, usa ámbar para autorización pendiente, lila para borrador y menta para emitida. Mantén el nombre del estado visible.
+
 ## Reglas de funcionamiento
 - **Ámbito:** el selector de práctica cambia opciones especializadas; el espacio de trabajo determina de quién son los datos; los permisos autorizan acciones. No son el mismo filtro.
 - **RLS y servidor:** ocultar botones no sustituye autorización en Supabase.

@@ -1,4 +1,4 @@
-import '../../../vet_ui/vet_components.dart';
+import '../../../core/widgets/action_pastels.dart';
 import '../../../core/widgets/neu_depth_action.dart';
 import 'package:flutter/material.dart';
 import '../../anesthesia/presentation/anesthesia_screen.dart';
@@ -79,6 +79,7 @@ class CalculationBranchMenu extends StatelessWidget {
       const SizedBox(height: 12),
       NeuDepthAction(
         secondary: true,
+        tint: ActionPastel.lilac,
         icon: const Icon(Icons.monitor_heart_outlined),
         label: const Text('Anestesia y analgesia'),
         onPressed:
@@ -139,7 +140,7 @@ class _CalculationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final identity = calculatorIdentity(entry.id);
     return HomeSurface(
-      accent: useDarkNeuGlass(context) ? identity.color : null,
+      accent: identity.color,
       glassPanel: true,
       padding: EdgeInsets.zero,
       child: InkWell(
