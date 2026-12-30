@@ -1,3 +1,5 @@
+import '../../../core/widgets/brand_progress.dart';
+import '../../../core/widgets/workspace_panel.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/action_pastels.dart';
 import 'package:flutter/material.dart';
@@ -173,11 +175,15 @@ class _ProductivityScreenState extends State<ProductivityScreen> {
             TextButton.icon(onPressed:busy?null:load,icon:const Icon(VetIcons.refresh),label:const Text('Reintentar')),
           ])),
         if(!busy&&error==null)...[
-          VetCard(accent: VetColors.brandAqua, glassPanel:true, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[const VetSectionHeader(title:'Avance de la semana',icon:VetIcons.checklist,bareIcon:true,accent:VetColors.turquoise), Text('$completed de ${tasks.length} tareas completadas · $unassigned sin asignar'), const SizedBox(height:8), LinearProgressIndicator(value:tasks.isEmpty?0:completed/tasks.length)])),
+          VetCard(accent: VetColors.brandAqua, glassPanel:true, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[const VetSectionHeader(title:'Avance de la semana',icon:VetIcons.checklist,bareIcon:true,accent:VetColors.turquoise), Text('$completed de ${tasks.length} tareas completadas · $unassigned sin asignar'), const SizedBox(height:8), if (Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true && !MediaQuery.highContrastOf(context))
+              ExcludeSemantics(child: BrandProgressBar(compact: true, value: tasks.isEmpty ? 0 : completed / tasks.length))
+            else
+              LinearProgressIndicator(value: tasks.isEmpty ? 0 : completed / tasks.length)])),
           if(manage)...[
-            if(data['can_profile']==true)Wrap(spacing:8,children:[
-              OutlinedButton(style:ActionPastel.sky.inTheme(context),onPressed:editProfile,child:const Text('Recursos y objetivos')),
-              OutlinedButton(style:ActionPastel.lilac.inTheme(context),onPressed:availability,child:const Text('Disponibilidad del equipo')),
+            const SizedBox(height: 12),
+            if(data['can_profile']==true)Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children:[
+              OutlinedButton.icon(style:ActionPastel.sky.inTheme(context),onPressed:editProfile,icon:const Icon(VetIcons.clipboardList,size:18),label:const Text('Recursos y objetivos')),
+              OutlinedButton.icon(style:ActionPastel.lilac.inTheme(context),onPressed:availability,icon:const Icon(VetIcons.usersGroup,size:18),label:const Text('Disponibilidad del equipo')),
             ]),
             Wrap(spacing:8,children:[
               TextButton(onPressed:()=>plan(),child:const Text('Editar plan semanal')),
@@ -194,8 +200,9 @@ class _ProductivityScreenState extends State<ProductivityScreen> {
                   if(yes==true)await perform('archive',{'id':r['id'],'version':r['version']});
                 })),
             ]),
-            Wrap(spacing:8,children:[FilledButton(onPressed:generate,child:const Text('Preparar semana')),
-              OutlinedButton(style:ActionPastel.mint.inTheme(context),onPressed:()=>task(),child:const Text('Agregar tarea manual'))]),
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children:[
+              FilledButton.icon(onPressed:generate,icon:const Icon(VetIcons.calendarCheck, size: 18),label:const Text('Preparar semana')),
+              OutlinedButton.icon(style:ActionPastel.mint.inTheme(context),onPressed:()=>task(),icon:const Icon(VetIcons.plusCircle,size:18),label:const Text('Agregar tarea manual'))]),
           ],
           if(tasks.isEmpty)const Padding(padding:EdgeInsets.all(16),child:Text('Aún no hay tareas programadas para esta semana.')),
           for(var day=0;day<7;day++)if(tasks.any((t)=>t['scheduled_on']==_date(week.add(Duration(days:day)))))...[
@@ -246,10 +253,10 @@ class _RoutineEditorState extends State<_RoutineEditor> {
   Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Rutina semanal')),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       if(widget.initial==null)Wrap(spacing:8,children:[for(final preset in ['Barrer','Trapear','Limpieza profunda'])ActionChip(label:Text(preset),onPressed:busy?null:()=>setState((){title.text=preset;minutes.text=preset=='Limpieza profunda'?'60':'15';}))]),
-      TextField(controller:title,enabled:!busy,maxLength:150,decoration:const InputDecoration(labelText:'Tarea')),
-      TextField(controller:area,enabled:!busy,maxLength:150,decoration:const InputDecoration(labelText:'Área')),
-      TextField(controller:notes,enabled:!busy,maxLength:2000,maxLines:3,decoration:const InputDecoration(labelText:'Instrucciones y protocolo de la clínica')),
-      TextField(controller:minutes,enabled:!busy,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Duración estimada en minutos')),
+      TextField(controller:title,enabled:!busy,maxLength:150,decoration:const InputDecoration(floatingLabelBehavior: FloatingLabelBehavior.always, labelText:'Tarea',hintText:'Ej. Revisar el inventario')),
+      TextField(controller:area,enabled:!busy,maxLength:150,decoration:const InputDecoration(floatingLabelBehavior: FloatingLabelBehavior.always, labelText:'Área',hintText:'Ej. Recepción')),
+      TextField(controller:notes,enabled:!busy,maxLength:2000,maxLines:3,decoration:const InputDecoration(floatingLabelBehavior: FloatingLabelBehavior.always, labelText:'Instrucciones y protocolo de la clínica',hintText:'Describe los pasos de la rutina')),
+      TextField(controller:minutes,enabled:!busy,keyboardType:TextInputType.number,decoration:const InputDecoration(floatingLabelBehavior: FloatingLabelBehavior.always, labelText:'Duración estimada en minutos',hintText:'Ej. 15')),
       const Text('Días de realización'),Wrap(spacing:4,children:[for(var i=0;i<7;i++)glowChip(FilterChip(label:Text(_days[i]),selected:days.contains(i),onSelected:busy?null:(v)=>setState(()=>v?days.add(i):days.remove(i))))]),
       const Text('Personas que pueden realizarla (se alternan según disponibilidad y carga)'),
       for(final person in widget.people.entries)CheckboxListTile(title:Text(person.value),value:assignees.contains(person.key),onChanged:busy?null:(v)=>setState(()=>v==true?assignees.add(person.key):assignees.remove(person.key))),

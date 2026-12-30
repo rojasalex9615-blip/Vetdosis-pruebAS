@@ -269,6 +269,8 @@ class _AuthScreenState extends State<AuthScreen> {
                             autofillHints: const [AutofillHints.email],
                             decoration: InputDecoration(
                               labelText: context.ui('Correo electrónico'),
+                              floatingLabelBehavior: FloatingLabelBehavior.always,
+                              hintText: context.ui('nombre@correo.com'),
                               prefixIcon: const Icon(VetIcons.mail),
                             ),
                             validator: (value) =>
@@ -295,6 +297,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               ],
                               decoration: InputDecoration(
                                 labelText: context.ui('Contraseña'),
+                                floatingLabelBehavior: FloatingLabelBehavior.always,
+                                hintText: context.ui(_register
+                                    ? 'Mínimo 8 caracteres'
+                                    : 'Tu contraseña'),
                                 prefixIcon: const Icon(VetIcons.lock),
                                 suffixIcon: IconButton(
                                   tooltip: _showPassword
