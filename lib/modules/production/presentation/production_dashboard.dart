@@ -427,7 +427,6 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
         if (canCalculate && widget.onOpenTools != null) ...[
           const SizedBox(height: 12),
           ProductionShortcut(
-            panel: true,
             icon: VetIcons.calculator,
             accent: VetColors.turquoise,
             label: 'Calculadoras de $_selectedSpecies',
@@ -615,33 +614,42 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
   Widget _buildFarmEmptyCard() {
     final especieSinCatalogo =
         (codigosDeEspecie[_selectedSpecies] ?? const []).isEmpty;
+    final canCreate =
+        widget.farmWrite != null &&
+        (widget.member?.clinicId.isNotEmpty ?? false) &&
+        puedeGestionarLotes(widget.member);
+    final colors = Theme.of(context).colorScheme;
+    final detail = especieSinCatalogo
+        ? 'Esta especie todavía no forma parte del catálogo productivo.'
+        : canCreate
+        ? 'Empieza con «Nuevo lote» y captura el primer registro diario. '
+              'Aquí verás las cabezas, las curvas y los eventos de tu granja.'
+        : 'Cuando tu equipo registre la producción, aquí verás las cabezas, '
+              'las curvas y los eventos de tu granja.';
     return VetEmptyGradient(
       child: Column(
         children: [
           Icon(
             especieSinCatalogo ? VetIcons.info : VetIcons.barn,
-            size: 30,
-            color: VetColors.mutedOn(context).withValues(alpha: .8),
+            size: 32,
+            color: colors.onSurfaceVariant,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             especieSinCatalogo
                 ? 'Todavía no hay producción de $_selectedSpecies'
                 : 'Aún no hay datos de producción',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
-            especieSinCatalogo
-                ? 'Esta especie todavía no forma parte del catálogo '
-                      'productivo, así que no hay lotes ni registros que mostrar.'
-                : 'Empieza con «Nuevo lote» y captura su registro diario: '
-                      'aquí irán apareciendo tus cabezas, curvas y eventos. No '
-                      'mostramos cifras de ejemplo para que nada se confunda '
-                      'con datos de tu granja.',
+            detail,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: VetColors.mutedOn(context)),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: colors.onSurface,
+              height: 1.45,
+            ),
           ),
         ],
       ),
@@ -651,58 +659,47 @@ class _ProductionDashboardState extends State<ProductionDashboard> {
   /// Cabezas y lotes reales. Solo lo que se puede contar de verdad.
   Widget _buildRealKpis(FarmSnapshot granja) {
     final activos = granja.batches.where((b) => b.estado != 'cerrado').length;
-    return Row(
-      children: [
-        Expanded(
-          child: VetCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Cabezas en inventario',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: VetColors.mutedOn(context),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${granja.totalCabezas}',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
+    final theme = Theme.of(context);
+    Widget metric(String label, int count, Color accent) => VetCard(
+      accent: accent,
+      glassPanel: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 6),
+          Text('$count', style: theme.textTheme.headlineSmall),
+        ],
+      ),
+    );
+    final heads = metric(
+      'Cabezas en inventario',
+      granja.totalCabezas,
+      VetColors.mint,
+    );
+    final lots = metric('Lotes activos', activos, VetColors.lilac);
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        if (bounds.maxWidth < 300 ||
+            MediaQuery.textScalerOf(context).scale(14) >= 20) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [heads, lots],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              Expanded(child: heads),
+              Expanded(child: lots),
+            ],
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: VetCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Lotes activos',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: VetColors.mutedOn(context),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$activos',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -1180,10 +1177,8 @@ class ProductionToolTile extends StatelessWidget {
     required this.icon,
     required this.accent,
     required this.onTap,
-    this.iconPlate = false,
   });
 
-  final bool iconPlate;
   final String title;
   final String subtitle;
   final IconData icon;
@@ -1192,46 +1187,54 @@ class ProductionToolTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: VetCard(
-        padding: const EdgeInsets.all(12),
-        radius: 16,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (iconPlate)
-              VetIconBox(icon: icon, accent: accent, size: 44, softGlyphGlow: true)
-            else
-              VetBareIcon(icon: icon, accent: accent, size: 32, glow: true),
-            const SizedBox(height: 12),
-            // En un telefono de 360 dp la celda deja 133 dp de texto util, y
-            // con una sola linea se cortaban casi todos los rotulos:
-            // «Capacidad de Caseta/Nave» mide 153 dp y «Factor conversion
-            // alimenticia», 174. Con dos lineas caben enteros.
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+    final theme = Theme.of(context);
+    final compact = subtitle.isEmpty;
+    return VetCard(
+      padding: EdgeInsets.zero,
+      radius: 20,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 12 : 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              VetIconBox(
+                icon: icon,
+                accent: accent,
+                size: 40,
+                softGlyphGlow: true,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                style: compact
+                    ? const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)
+                    : theme.textTheme.titleSmall,
+              ),
+              if (compact)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: VetBareIcon(
+                    icon: VetIcons.chevronRight,
+                    accent: accent,
+                    size: 20,
+                    glow: true,
+                  ),
+                )
+              else ...[
+                const SizedBox(height: 4),
                 Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-                if (subtitle.isNotEmpty) Text(
                   subtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: VetColors.mutedOn(context),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                Align(alignment: Alignment.centerRight, child: VetBareIcon(icon: VetIcons.chevronRight, accent: accent, size: 23, glow: true)),
               ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -845,11 +845,12 @@ class ProductionCaptureBar extends StatelessWidget {
     if (!puedeCapturarProduccion(member)) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: ProductionActions(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
         children: [
           if (puedeGestionarLotes(member))
             ProductionShortcut(
-              panel: true,
               label: 'Nuevo lote',
               icon: VetIcons.layers,
               accent: const Color(0xff8860de),
@@ -857,7 +858,6 @@ class ProductionCaptureBar extends StatelessWidget {
             ),
           ProductionShortcut(
             tinted: true,
-            panel: true,
             accent: VetColors.turquoise,
             label: 'Registro productivo',
             icon: VetIcons.gauge,
@@ -865,7 +865,6 @@ class ProductionCaptureBar extends StatelessWidget {
           ),
           ProductionShortcut(
             tinted: true,
-            panel: true,
             accent: VetColors.violet,
             label: 'Evento de manejo',
             icon: VetIcons.calendar,

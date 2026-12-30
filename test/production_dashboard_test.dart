@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:vetdosis_pro/modules/production/domain/production_write_repository.dart';
+import 'package:vetdosis_pro/vet_ui/vet_components.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/auth/domain/clinic_membership.dart';
 import 'package:vetdosis_pro/modules/production/domain/production_farm.dart';
@@ -6,6 +8,8 @@ import 'package:vetdosis_pro/modules/production/domain/production_unit.dart';
 import 'package:vetdosis_pro/modules/production/domain/production_unit_repository.dart';
 import 'package:vetdosis_pro/modules/production/presentation/production_dashboard.dart';
 import 'package:vetdosis_pro/modules/production/presentation/production_menu.dart';
+
+class _WriteAccess extends Fake implements ProductionWriteRepository {}
 
 class _FakeUnitRepo implements ProductionUnitRepository {
   @override
@@ -80,6 +84,8 @@ void main() {
       // Lo que debe salir cuando no hay nada.
       expect(find.text('Aún no hay datos de producción'), findsOneWidget);
 
+      expect(find.textContaining('«Nuevo lote»'), findsNothing);
+
       // Y lo que NO debe salir nunca mas: las cifras del catalogo de ejemplo
       // que parecian del usuario. Si alguien vuelve a enchufar
       // speciesDataCatalog a la pantalla, esta prueba cae.
@@ -89,6 +95,70 @@ void main() {
       expect(find.textContaining('Vaca #402'), findsNothing);
       expect(find.text('Inventario en Silos y Autonomía'), findsNothing);
       expect(find.text('Mapa Operativo de Instalaciones'), findsNothing);
+    });
+
+    testWidgets('La guía de primer lote coincide con la acción disponible', (
+      tester,
+    ) async {
+      for (final role in [ClinicRole.mvz, ClinicRole.auxiliar]) {
+        await tester.pumpWidget(
+          _wrap(
+            ProductionDashboard(
+              key: ValueKey(role),
+              onNavigate: (_) {},
+              member: ClinicMembership(
+                clinicId: 'c1',
+                userId: 'u',
+                clinicName: 'Demo',
+                role: role,
+              ),
+              units: _FakeUnitRepo(),
+              farm: _FakeFarmRepo(const FarmSnapshot()),
+              farmWrite: _WriteAccess(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final expected = role == ClinicRole.mvz ? findsOneWidget : findsNothing;
+        expect(find.text('Nuevo lote'), expected);
+        expect(find.textContaining('«Nuevo lote»'), expected);
+      }
+    });
+
+    testWidgets('Acciones y herramientas en una columna con texto al doble', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _wrap(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: ProductionDashboard(
+              onNavigate: (_) {},
+              member: _testMember,
+              units: _FakeUnitRepo(),
+              farm: _FakeFarmRepo(const FarmSnapshot()),
+              farmWrite: _WriteAccess(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final actions = ['Nuevo lote', 'Registro productivo', 'Evento de manejo'];
+      for (var i = 1; i < actions.length; i++) {
+        expect(
+          tester.getRect(find.text(actions[i])).top,
+          greaterThan(tester.getRect(find.text(actions[i - 1])).bottom),
+        );
+      }
+      final tiles = find.byType(ProductionToolTile);
+      expect(
+        tester.getRect(tiles.at(1)).top,
+        greaterThan(tester.getRect(tiles.first).bottom),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Las herramientas siguen estando sin datos de granja', (
@@ -112,6 +182,10 @@ void main() {
       await tester.pumpAndSettle();
 
       final tiles = find.byType(ProductionToolTile);
+      expect(
+        find.descendant(of: tiles, matching: find.byType(VetIconBox)),
+        findsNWidgets(tiles.evaluate().length),
+      );
       final first = tester.getRect(tiles.at(0));
       final second = tester.getRect(tiles.at(1));
       expect(first.top, second.top);

@@ -331,7 +331,6 @@ class _ProductionMenuState extends State<ProductionMenu> {
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: ProductionToolTile(
                             title: label,
-                            iconPlate: true,
                             subtitle: '',
                             icon: toolIcon,
                             accent: accent,
