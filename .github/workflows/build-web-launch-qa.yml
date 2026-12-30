@@ -1,14 +1,14 @@
 name: Candidata web QA de lanzamiento (artefacto aislado)
 on:
   push:
-    branches: ['dot/web-lanzamiento-qa-20261229']
+    branches: ['dot/web-lanzamiento-qa-20261229', 'dot/telemetry-connected-qa-20261230']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   qa-artifact:
     name: Build QA portal artifact, no deployment or APK
-    if: github.ref == 'refs/heads/dot/web-lanzamiento-qa-20261229'
+    if: github.ref == 'refs/heads/dot/web-lanzamiento-qa-20261229' || github.ref == 'refs/heads/dot/telemetry-connected-qa-20261230'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -46,7 +46,12 @@ jobs:
           PY
           flutter pub get
           flutter test test/registration_confirmation_test.dart
-          flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run --dart-define=APP_CHANNEL=beta --dart-define-from-file=supabase/config.web.qa.local.json
+          usage_define=()
+          if [ "$GITHUB_REF" = 'refs/heads/dot/telemetry-connected-qa-20261230' ]; then
+            usage_define=(--dart-define=VETDOSIS_USAGE_CONNECTED_QA=true)
+            flutter test test/product_usage_qa_gate_test.dart test/product_usage_service_test.dart
+          fi
+          flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run --dart-define=APP_CHANNEL=beta --dart-define-from-file=supabase/config.web.qa.local.json "${usage_define[@]}"
           rm -f supabase/config.web.qa.local.json
       - name: Assemble candidate (no APK redistribution)
         run: |

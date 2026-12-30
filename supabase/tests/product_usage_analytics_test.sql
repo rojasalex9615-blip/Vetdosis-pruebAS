@@ -201,3 +201,120 @@ do $$begin
     then raise exception 'purge did not remove old observations'; end if;
 end $$;
 select 'lifecycle: account class, idempotent receipts, mature cohort, withdrawal and purge OK' as result;
+
+-- Scoped live-shaped QA with global policy OFF. Synthetic identity and notice
+-- only; no public notice publication and no external accounts can send events.
+\ir ../proposed/product_usage_connected_qa_20261230.sql
+update private.product_usage_policy set enabled=false,notice_version=null,notice_hash=null;
+insert into auth.users values
+  ('00000000-0000-0000-0000-000000000004'),
+  ('00000000-0000-0000-0000-000000000005'),
+  ('00000000-0000-0000-0000-000000000006');
+insert into private.product_usage_account_class values
+  ('00000000-0000-0000-0000-000000000004','test'),
+  ('00000000-0000-0000-0000-000000000005','test'),
+  ('00000000-0000-0000-0000-000000000006','external');
+insert into private.product_usage_qa_access
+  (user_id,enabled,expires_at,notice_version,notice_content,notice_hash)
+select id,true,now()+interval '1 hour','qa-telemetry-test','Synthetic QA only',
+  encode(sha256(convert_to('Synthetic QA only','UTF8')),'hex')
+from auth.users where id in ('00000000-0000-0000-0000-000000000004',
+  '00000000-0000-0000-0000-000000000006');
+do $$begin
+  if has_table_privilege('authenticated','private.product_usage_qa_access','SELECT')
+    or has_function_privilege('authenticated','private.product_usage_effective_notice(uuid)','EXECUTE')
+    or has_function_privilege('authenticated','private.product_usage_lock_effective_notice(uuid)','EXECUTE')
+    then raise exception 'QA helper/allowlist ACL leak'; end if;
+end $$;
+set role authenticated;
+set test.subject='00000000-0000-0000-0000-000000000005';
+do $$begin
+  if public.product_usage_status()->>'available' is distinct from 'false'
+    or public.product_usage_record('app_open','web')
+    or public.product_usage_set_consent(true,'qa-telemetry-test','forged')
+    then raise exception 'non-allowlisted test accepted'; end if;
+end $$;
+set test.subject='00000000-0000-0000-0000-000000000006';
+do $$begin
+  if public.product_usage_status()->>'available' is distinct from 'false'
+    or public.product_usage_record('app_open','web')
+    then raise exception 'external account accepted in QA'; end if;
+end $$;
+set test.subject='00000000-0000-0000-0000-000000000004';
+do $$declare
+  status jsonb:=public.product_usage_status();
+  instance uuid:='00000000-0000-4000-8000-000000000020';
+  session uuid:='00000000-0000-4000-8000-000000000021';
+begin
+  if status->>'notice_content' is distinct from 'Synthetic QA only'
+    or status->>'granted' is distinct from 'false'
+    or public.product_usage_record('app_open','web')
+    or public.product_usage_record_lifecycle('first_open','web',instance,null,instance)
+    or public.product_usage_set_consent(true,'qa-telemetry-test','forged')
+    then raise exception 'QA pre-consent gate failed'; end if;
+  if not public.product_usage_set_consent(true,'qa-telemetry-test',status->>'notice_hash')
+    or not public.product_usage_record('app_open','web')
+    or not public.product_usage_record('calculator','web')
+    or not public.product_usage_record('calculator','web')
+    or not public.product_usage_record_lifecycle('first_open','web',instance,null,instance)
+    or not public.product_usage_record_lifecycle('session_start','web',instance,session,session)
+    then raise exception 'QA opt-in capture failed'; end if;
+end $$;
+set test.admin='yes';
+do $$begin
+  if public.platform_product_usage_stats(7)->>'available' is distinct from 'false'
+    or public.platform_product_lifecycle_stats(30)->>'available' is distinct from 'false'
+    then raise exception 'QA turned on public aggregates'; end if;
+end $$;
+reset role;
+do $$begin
+  if (select enabled from private.product_usage_policy) or
+     (select count(*) from private.product_usage_daily where user_id='00000000-0000-0000-0000-000000000004')<>2 or
+     (select count(*) from private.product_usage_sessions where user_id='00000000-0000-0000-0000-000000000004')<>1
+    then raise exception 'QA scope or dedup failed'; end if;
+end $$;
+update private.product_usage_qa_access set enabled=false
+  where user_id='00000000-0000-0000-0000-000000000004';
+set role authenticated;
+set test.subject='00000000-0000-0000-0000-000000000004';
+do $$begin
+  if public.product_usage_status()->>'available' is distinct from 'false'
+    or public.product_usage_record('catalog','web')
+    or public.product_usage_set_consent(false,null,null)
+    then raise exception 'closure or withdrawal failed'; end if;
+end $$;
+reset role;
+do $$begin
+  if exists(select 1 from private.product_usage_daily where user_id='00000000-0000-0000-0000-000000000004')
+    or exists(select 1 from private.product_usage_instances where user_id='00000000-0000-0000-0000-000000000004')
+    or exists(select 1 from private.product_usage_sessions where user_id='00000000-0000-0000-0000-000000000004')
+    or exists(select 1 from private.product_usage_receipts where user_id='00000000-0000-0000-0000-000000000004')
+    or exists(select 1 from private.product_usage_cohort where user_id='00000000-0000-0000-0000-000000000004')
+    then raise exception 'QA withdrawal left telemetry'; end if;
+end $$;
+select 'connected QA: isolated allowlist, test classification, consent, lifecycle, closure and purge OK' as result;
+update private.product_usage_qa_access set enabled=true,expires_at=now()-interval '1 minute'
+  where user_id='00000000-0000-0000-0000-000000000004';
+set role authenticated;
+set test.subject='00000000-0000-0000-0000-000000000004';
+do $$begin
+  if public.product_usage_status()->>'available' is distinct from 'false'
+    or public.product_usage_record('catalog','web')
+    then raise exception 'expired QA grant allowed'; end if;
+end $$;
+reset role;
+-- Normal gate still requires a published global notice, and the synthetic QA
+-- notice must never unlock the ordinary product path.
+update private.product_usage_policy p set enabled=true,notice_version=n.version,notice_hash=n.content_hash
+  from private.beta_privacy_notices n where n.version='v2';
+set role authenticated;
+set test.subject='00000000-0000-0000-0000-000000000006';
+do $$declare status jsonb:=public.product_usage_status();begin
+  if status->>'notice_version' is distinct from 'v2'
+    or public.product_usage_set_consent(true,'qa-telemetry-test','forged')
+    or not public.product_usage_set_consent(true,'v2',status->>'notice_hash')
+    or not public.product_usage_record('app_open','web')
+    then raise exception 'global notice semantics changed'; end if;
+end $$;
+reset role;
+select 'QA expiry and ordinary published notice contract OK' as result;

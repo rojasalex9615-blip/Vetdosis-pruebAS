@@ -81,6 +81,8 @@ import 'modules/patients/domain/patient_repository.dart';
 import 'modules/patients/data/supabase_patient_repository.dart';
 import 'package:flutter/material.dart';
 import 'core/app.dart';
+import 'core/telemetry/product_usage_qa_gate.dart';
+import 'core/telemetry/product_usage_service.dart';
 import 'modules/doses/data/personal_dose_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:app_links/app_links.dart';
@@ -309,8 +311,21 @@ Future<void> main() async {
     await pushService.bind(auth?.active);
     auth?.addListener(() => unawaited(pushService!.bind(auth?.active)));
   }
+  final usageQaPlatform = connectedUsageQaPlatform(
+    enabled: const bool.fromEnvironment('VETDOSIS_USAGE_CONNECTED_QA'),
+    channel: channel,
+    backend: url,
+    web: kIsWeb,
+    browserUri: Uri.base,
+    nativePlatform: defaultTargetPlatform,
+  );
   runApp(
     VetDosisApp(
+      usageFactory: usageQaPlatform != null && key.isNotEmpty
+          ? () => ProductUsageService.supabase(
+                Supabase.instance.client, usageQaPlatform,
+              )
+          : null,
       model: core,
       auth: auth,
       beta: beta,
