@@ -1,3 +1,7 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
 import 'package:flutter/material.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../prescribing/presentation/rx_entry_screen.dart';
@@ -84,11 +88,18 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
     if (service == null) return;
     try {
       final targets = await service.targets(widget.member);
-      if (mounted) setState(() { pushTargets = targets; pushError = null; });
+      if (mounted) {
+        setState(() {
+          pushTargets = targets;
+          pushError = null;
+        });
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => pushError =
-            'No se pudieron consultar los destinos de aviso. Revisa la conexión y la versión del servidor.');
+        setState(
+          () => pushError =
+              'No se pudieron consultar los destinos de aviso. Revisa la conexión y la versión del servidor.',
+        );
       }
     }
   }
@@ -100,13 +111,18 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
           title: Text(title),
           content: Text(details),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(context, true),
-                child: const Text('Confirmar')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Confirmar'),
+            ),
           ],
         ),
-      ) ?? false;
+      ) ??
+      false;
 
   Future<void> enablePush() async {
     final service = widget.pushService;
@@ -114,18 +130,23 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
     final confirmed = await confirmPush(
       'Avisos en este teléfono',
       'Acepto recibir avisos hospitalarios genéricos de esta clínica en este teléfono. '
-      'No incluyen datos del paciente ni confirman que se haya realizado el cuidado. '
-      'Puedo revocar este permiso aquí.',
+          'No incluyen datos del paciente ni confirman que se haya realizado el cuidado. '
+          'Puedo revocar este permiso aquí.',
     );
     if (!mounted || !confirmed) return;
-    setState(() { pushBusy = true; pushError = null; });
+    setState(() {
+      pushBusy = true;
+      pushError = null;
+    });
     try {
       await service.enable(widget.member);
       await loadPushTargets();
     } catch (_) {
       if (mounted) {
-        setState(() => pushError =
-            'No se pudo activar este teléfono. Revisa permisos de notificación, conexión y acceso hospitalario.');
+        setState(
+          () => pushError =
+              'No se pudo activar este teléfono. Revisa permisos de notificación, conexión y acceso hospitalario.',
+        );
       }
     } finally {
       if (mounted) setState(() => pushBusy = false);
@@ -140,7 +161,10 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
       'Este destino dejará de recibir nuevos avisos hospitalarios de la clínica.',
     );
     if (!mounted || !confirmed) return;
-    setState(() { pushBusy = true; pushError = null; });
+    setState(() {
+      pushBusy = true;
+      pushError = null;
+    });
     try {
       if (thisDevice) {
         await service.disableThisDevice(widget.member);
@@ -150,8 +174,10 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
       await loadPushTargets();
     } catch (_) {
       if (mounted) {
-        setState(() => pushError =
-            'No se pudo revocar el destino. Revisa conexión y sesión antes de salir.');
+        setState(
+          () => pushError =
+              'No se pudo revocar el destino. Revisa conexión y sesión antes de salir.',
+        );
       }
     } finally {
       if (mounted) setState(() => pushBusy = false);
@@ -328,9 +354,12 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
-            'Generación en servidor desde indicaciones autorizadas. Recibir un aviso no significa haber realizado el cuidado.',
+          const VetNotice(
+            icon: VetIcons.bell,
+            text:
+                'Generación en servidor desde indicaciones autorizadas. Recibir un aviso no significa haber realizado el cuidado.',
           ),
+          const SizedBox(height: 12),
           OutlinedButton(
             onPressed: busy || opening ? null : load,
             child: const Text('Actualizar órdenes y avisos'),
@@ -366,9 +395,11 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
             if (widget.pushService != null) ...[
               const SizedBox(height: 12),
               const Text('Avisos al teléfono'),
-              Text(w.raw['runtime']?['external_delivery_enabled'] == true
-                  ? 'La entrega externa está habilitada en servidor.'
-                  : 'La entrega externa aún está apagada; registrar este teléfono prepara su destino.'),
+              Text(
+                w.raw['runtime']?['external_delivery_enabled'] == true
+                    ? 'La entrega externa está habilitada en servidor.'
+                    : 'La entrega externa aún está apagada; registrar este teléfono prepara su destino.',
+              ),
               if (pushError != null) Text(pushError!),
               if (pushBusy) const LinearProgressIndicator(),
               if (!widget.pushService!.enrolled(widget.member))
@@ -378,16 +409,26 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
                 ),
               for (final target in pushTargets)
                 ListTile(
-                  title: Text(target['label']?.toString() ?? 'Destino de aviso'),
-                  subtitle: Text(target['channel'] == 'whatsapp'
-                      ? 'WhatsApp · consentimiento ${target['consent_at']}'
-                      : 'Notificación al teléfono · consentimiento ${target['consent_at']}'),
+                  title: Text(
+                    target['label']?.toString() ?? 'Destino de aviso',
+                  ),
+                  subtitle: Text(
+                    target['channel'] == 'whatsapp'
+                        ? 'WhatsApp · consentimiento ${target['consent_at']}'
+                        : 'Notificación al teléfono · consentimiento ${target['consent_at']}',
+                  ),
                   trailing: TextButton(
-                    onPressed: pushBusy ? null : () => revokePush(
-                      target['id'] as String,
-                      thisDevice: widget.pushService!.enrolled(widget.member) &&
-                          target['id'] == widget.pushService!.currentTargetId(widget.member),
-                    ),
+                    onPressed: pushBusy
+                        ? null
+                        : () => revokePush(
+                            target['id'] as String,
+                            thisDevice:
+                                widget.pushService!.enrolled(widget.member) &&
+                                target['id'] ==
+                                    widget.pushService!.currentTargetId(
+                                      widget.member,
+                                    ),
+                          ),
                     child: const Text('Revocar'),
                   ),
                 ),
@@ -398,11 +439,19 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
                 child: const Text('Crear orden diaria en servidor'),
               ),
             const SizedBox(height: 16),
-            const Text('Órdenes e historial'),
+            const SizedBox(height: 16),
+            Text(
+              'Órdenes e historial',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             if (w.rows('orders').isEmpty)
-              const Text('Sin órdenes diarias registradas.'),
+              const VetNotice(
+                icon: VetIcons.clipboardList,
+                text: 'Sin órdenes diarias registradas.',
+              ),
             for (final r in w.rows('orders'))
-              Card(
+              ClinicalRecordCard(
+                accent: VetColors.brandSky,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(
@@ -455,11 +504,19 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
                 ),
               ),
             const SizedBox(height: 16),
-            const Text('Avisos y respuestas'),
+            const SizedBox(height: 16),
+            Text(
+              'Avisos y respuestas',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             if (w.rows('notices').isEmpty)
-              const Text('Sin avisos registrados.'),
+              const VetNotice(
+                icon: VetIcons.bell,
+                text: 'Sin avisos registrados.',
+              ),
             for (final n in w.rows('notices'))
-              Card(
+              ClinicalRecordCard(
+                accent: VetColors.lilac,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(

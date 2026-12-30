@@ -1,3 +1,6 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
 import '../../core/presentation/unsaved_form_scope.dart';
 import '../../ai/domain/ai_repository.dart';
 import '../../auth/domain/clinic_membership.dart';
@@ -221,6 +224,7 @@ class _EventFormState extends State<EventForm> {
       if (widget.history) {
         raw['record_type'] = 'clinical_history';
         raw['subjective'] = [
+          const SizedBox(height: 16),
           for (final entry in historyFields.entries)
             if (fields[entry.key]!.text.trim().isNotEmpty)
               '${entry.value}: ${fields[entry.key]!.text.trim()}',
@@ -282,7 +286,8 @@ class _EventFormState extends State<EventForm> {
           decoration: InputDecoration(
             labelText: label,
             helperText: hint,
-            border: const OutlineInputBorder(),
+            alignLabelWithHint: lines > 1,
+            helperMaxLines: 6,
           ),
           onChanged: (_) => setState(() {
             reviewed = false;
@@ -304,13 +309,13 @@ class _EventFormState extends State<EventForm> {
         title: Text(widget.history ? 'Historia clínica' : widget.kind.label),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         children: [
-          Text(
+          ClinicalPanel(
             '${widget.patient.name} · ${widget.patient.species}',
-            style: Theme.of(context).textTheme.titleLarge,
+            VetIcons.clipboardPaw,
+            accent: VetColors.brandSky,
           ),
-          const SizedBox(height: 16),
           if (widget.kind != EventKind.preventive || precision == 'exact')
             input(
               'date',
@@ -322,8 +327,9 @@ class _EventFormState extends State<EventForm> {
             EventKind.soap => [
               input('reason', 'Motivo de consulta'),
               if (widget.history) ...[
-                const Text(
-                  'Deja sin capturar lo desconocido. No equivale a ausencia de antecedentes. Vacunas, pesos y alergias se consultan en el expediente.',
+                const VetNotice(
+                  text:
+                      'Deja sin capturar lo desconocido. No equivale a ausencia de antecedentes. Vacunas, pesos y alergias se consultan en el expediente.',
                 ),
                 for (final entry in historyFields.entries)
                   input(entry.key, entry.value, lines: 3),
@@ -341,10 +347,13 @@ class _EventFormState extends State<EventForm> {
                     lines: 3,
                     hint: SoapTemplate.prompts(widget.patient.species)[pair.$1],
                   ),
-              const Text(
-                'El dictado usa el servicio de voz del dispositivo y puede requerir conexión. Revisa el texto reconocido antes de guardar; no genera diagnósticos.',
+              const VetNotice(
+                text:
+                    'El dictado usa el servicio de voz del dispositivo y puede requerir conexión. Revisa el texto reconocido antes de guardar; no genera diagnósticos.',
               ),
+              const SizedBox(height: 16),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: target,
                 decoration: const InputDecoration(
                   labelText: 'Apartado para dictar',

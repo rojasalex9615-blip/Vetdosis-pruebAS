@@ -1,3 +1,6 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
 import '../../../core/widgets/species_icons.dart';
 import '../domain/dose_species.dart';
 import 'dart:convert';
@@ -448,20 +451,19 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
           if (_pesoVigente == null)
             const Text('Comprobando el peso registrado…')
           else if (_pesoVigente == false) ...[
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(12),
-                child: Text(
+            const VetNotice(
+              kind: VetBadgeKind.warning,
+              icon: VetIcons.warningTriangle,
+              text:
                   'El peso registrado ya no está vigente o cambió. Elige el '
                   'paciente otra vez antes de calcular.',
-                ),
-              ),
             ),
             const SizedBox(height: 12),
           ] else if (widget.recordedWeight != null)
             _PacienteCard(widget.recordedWeight!)
           else if (widget.pesoDelExpediente case final expediente?) ...[
-            Card(
+            ClinicalRecordCard(
+              accent: VetColors.brandSky,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -594,11 +596,9 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                 child: Text('Este principio no tiene pauta para esa especie.'),
               ),
             for (final pauta in pautas)
-              Card(
-                margin: const EdgeInsets.only(top: 8),
-                color: _pauta?.id == pauta.id
-                    ? theme.colorScheme.secondaryContainer
-                    : null,
+              ClinicalRecordCard(
+                highlighted: _pauta?.id == pauta.id,
+                accent: _pauta?.id == pauta.id ? VetColors.turquoise : null,
                 child: ListTile(
                   title: Text(
                     pauta.indicacion.isEmpty
@@ -631,7 +631,9 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  _pauta!.indicacion.isEmpty ? 'Sin indicación' : _pauta!.indicacion,
+                  _pauta!.indicacion.isEmpty
+                      ? 'Sin indicación'
+                      : _pauta!.indicacion,
                 ),
                 subtitle: Text('${_pauta!.dosisTexto}\n${_pauta!.citaVisible}'),
                 trailing: TextButton(
@@ -676,7 +678,9 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                 _pauta!.porMasa ? 'Dosis en masa' : 'Dosis en volumen',
                 style: theme.textTheme.titleMedium,
               ),
-              Card(
+              ClinicalRecordCard(
+                accent: VetColors.turquoise,
+                highlighted: true,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -782,8 +786,9 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                   )
                 else if (volumen != null) ...[
                   const SizedBox(height: 12),
-                  Card(
-                    color: theme.colorScheme.secondaryContainer,
+                  ClinicalRecordCard(
+                    accent: VetColors.lilac,
+                    highlighted: true,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -890,7 +895,8 @@ class _PacienteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
+    return ClinicalRecordCard(
+      accent: VetColors.brandSky,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(

@@ -91,7 +91,9 @@ Future<void> host(
 }
 
 void main() {
-  testWidgets('Collapsed history shows active filters and preserves search', (t) async {
+  testWidgets('Collapsed history shows active filters and preserves search', (
+    t,
+  ) async {
     await host(t, CatalogPatients());
     Future<void> tapLabel(String label) async {
       final target = find.text(label);
@@ -114,7 +116,6 @@ void main() {
     expect(t.widget<TextField>(search).controller!.text, 'control');
     await t.pumpWidget(const SizedBox());
   });
-
 
   testWidgets(
     'Search ignores accents and combines with actual species filters',
@@ -167,7 +168,11 @@ void main() {
         250,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
+      await tester.pumpAndSettle();
+      final ownerMode = find.byType(DropdownButtonFormField<String>).at(1);
+      await tester.ensureVisible(ownerMode);
+      await tester.pumpAndSettle();
+      await tester.tap(ownerMode);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Registrar tutor nuevo').last);
       await tester.pumpAndSettle();
@@ -176,10 +181,7 @@ void main() {
         'Tutor DEMO',
       );
       await tester.enterText(
-        find.widgetWithText(
-          TextField,
-          'Teléfono internacional (opcional, ej. +52…)',
-        ),
+        find.widgetWithText(TextField, 'Teléfono internacional'),
         '+520000000000',
       );
       await tester.scrollUntilVisible(
@@ -187,6 +189,9 @@ void main() {
         250,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Crear paciente'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Crear paciente'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No se pudo guardar.'), findsOneWidget);
@@ -209,6 +214,9 @@ void main() {
         250,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Crear paciente'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Crear paciente'));
       await tester.pumpAndSettle();
       expect(find.byType(PatientForm), findsNothing);

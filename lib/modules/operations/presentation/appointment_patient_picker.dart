@@ -1,3 +1,7 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
 import 'package:flutter/material.dart';
 import '../domain/operations_repository.dart';
 
@@ -68,7 +72,9 @@ class _AppointmentPatientPickerState extends State<AppointmentPatientPicker> {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text('Solo se muestran coincidencias permitidas por tus permisos.'),
+        const VetNotice(
+          text: 'Solo se muestran coincidencias permitidas por tus permisos.',
+        ),
         const SizedBox(height: 12),
         TextField(
           controller: query,
@@ -87,31 +93,43 @@ class _AppointmentPatientPickerState extends State<AppointmentPatientPicker> {
           }),
           onSubmitted: (_) => search(),
         ),
+        const SizedBox(height: 8),
         FilledButton(
           onPressed: busy ? null : search,
           child: const Text('Buscar paciente'),
         ),
         if (busy) const LinearProgressIndicator(),
-        if (error != null) Text(error!),
+        if (error != null) VetNotice(text: error!, kind: VetBadgeKind.danger),
         if (searched && results.isEmpty)
-          const Text('No se encontraron pacientes con ese nombre.'),
+          const VetNotice(
+            icon: VetIcons.searchOff,
+            text: 'No se encontraron pacientes con ese nombre.',
+          ),
         if (results.length == 50)
           const Text(
             'Se muestran hasta 50 coincidencias. Escribe un nombre más específico.',
           ),
         for (final patient in results)
-          ListTile(
-            title: Text(patient['name']),
-            subtitle: Text(
-              [
-                patient['species'],
-                if ((patient['owner_name'] as String? ?? '').isNotEmpty)
-                  'Tutor: ${patient['owner_name']}',
-                if ((patient['owner_phone'] as String? ?? '').isNotEmpty)
-                  patient['owner_phone'],
-              ].join(' · '),
+          ClinicalRecordCard(
+            child: ListTile(
+              leading: const VetIconBox(
+                icon: VetIcons.paw,
+                accent: VetColors.turquoise,
+                size: 34,
+                softGlyphGlow: true,
+              ),
+              title: Text(patient['name']),
+              subtitle: Text(
+                [
+                  patient['species'],
+                  if ((patient['owner_name'] as String? ?? '').isNotEmpty)
+                    'Tutor: ${patient['owner_name']}',
+                  if ((patient['owner_phone'] as String? ?? '').isNotEmpty)
+                    patient['owner_phone'],
+                ].join(' · '),
+              ),
+              onTap: () => Navigator.pop(context, patient),
             ),
-            onTap: () => Navigator.pop(context, patient),
           ),
         const Divider(),
         TextButton(

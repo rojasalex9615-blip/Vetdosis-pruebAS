@@ -1,3 +1,4 @@
+import '../core/widgets/workspace_panel.dart';
 import 'package:flutter/material.dart';
 import '../core/widgets/accent_glow.dart';
 import 'vet_components.dart';
@@ -75,6 +76,43 @@ class ClinicalPanel extends StatelessWidget {
             ...children,
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Keeps the usual Material card in classic and high-contrast modes.
+class ClinicalRecordCard extends StatelessWidget {
+  const ClinicalRecordCard({
+    super.key,
+    required this.child,
+    this.accent,
+    this.highlighted = false,
+  });
+
+  final Widget child;
+  final Color? accent;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (theme.extension<WorkspaceStyle>()?.neumorphic != true ||
+        MediaQuery.highContrastOf(context)) {
+      return Card(
+        color: highlighted ? theme.colorScheme.secondaryContainer : null,
+        child: child,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: VetCard(
+        padding: EdgeInsets.zero,
+        radius: 20,
+        accent: accent,
+        glassPanel: highlighted,
+        frosted: accent == null,
+        child: child,
       ),
     );
   }

@@ -1,3 +1,6 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../domain/hospital_history.dart';
@@ -65,7 +68,8 @@ class _HospitalHistoryScreenState extends State<HospitalHistoryScreen> {
       : 'Integrante · $id';
   String cage(Object? raw) =>
       raw == null || '$raw'.trim().isEmpty ? 'Sin asignar' : '$raw';
-  Widget taskCard(Map<String, dynamic> t) => Card(
+  Widget taskCard(Map<String, dynamic> t) => ClinicalRecordCard(
+    accent: VetColors.lilac,
     child: Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -163,6 +167,7 @@ class _HospitalHistoryScreenState extends State<HospitalHistoryScreen> {
                     ),
                     onSubmitted: (value) => model.load(search: value),
                   ),
+                  const SizedBox(height: 8),
                   OutlinedButton(
                     onPressed: () => model.load(search: search.text),
                     child: const Text('Buscar / actualizar altas'),
@@ -181,15 +186,25 @@ class _HospitalHistoryScreenState extends State<HospitalHistoryScreen> {
                   'Horas en la zona local de este dispositivo. Requiere conexión y permiso de lectura hospitalaria vigente.',
                 ),
                 if (model.busy) const LinearProgressIndicator(),
-                if (model.error != null) Text(model.error!),
+                if (model.error != null)
+                  VetNotice(text: model.error!, kind: VetBadgeKind.danger),
                 if (model.selected == null &&
                     !model.busy &&
                     model.error == null &&
                     model.stays.isEmpty)
-                  const Text('No hay altas para esta búsqueda.'),
+                  const VetNotice(
+                    icon: VetIcons.searchOff,
+                    text: 'No hay altas para esta búsqueda.',
+                  ),
                 for (final s in model.stays)
-                  Card(
+                  ClinicalRecordCard(
                     child: ListTile(
+                      leading: const VetIconBox(
+                        icon: VetIcons.hospital,
+                        accent: VetColors.brandSky,
+                        size: 34,
+                        softGlyphGlow: true,
+                      ),
                       title: Text(s['patient_name'] as String),
                       subtitle: Text(
                         'Alta: ${instant(s['discharged_at'])}\nÚltima jaula: ${cage(s['cage'])}',

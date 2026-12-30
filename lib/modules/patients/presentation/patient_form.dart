@@ -1,3 +1,6 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/clinical_panel.dart';
 import '../domain/patient_draft.dart';
 import '../domain/patient_repository.dart';
 import '../../core/domain/plan_errors.dart';
@@ -144,7 +147,7 @@ class _PatientFormState extends State<PatientForm> {
     }
   }
 
-  Widget input(String key, String label) => Padding(
+  Widget input(String key, String label, {String? helper}) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: TextField(
       enabled: !busy,
@@ -158,7 +161,8 @@ class _PatientFormState extends State<PatientForm> {
         labelText: label,
         filled: true,
         fillColor: Theme.of(context).colorScheme.surface,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+        helperText: helper,
+        helperMaxLines: 3,
       ),
     ),
   );
@@ -170,7 +174,7 @@ class _PatientFormState extends State<PatientForm> {
     child: Scaffold(
       appBar: AppBar(title: const Text('Nuevo paciente')),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         children: [
           if (widget.draft != null)
             Padding(
@@ -179,76 +183,94 @@ class _PatientFormState extends State<PatientForm> {
                 'Borrador · ${widget.workspace}\nRevisa los datos. Solo se guardan al tocar «Confirmar y crear paciente».',
               ),
             ),
-          Text(
+          ClinicalPanel(
             'Datos del paciente',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 16),
-          input('name', 'Nombre del paciente'),
-          input('species', 'Especie'),
-          input('breed', 'Raza (opcional)'),
-          DropdownButtonFormField<String>(
-            initialValue: sex,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Sexo'),
-            items: const [
-              DropdownMenuItem(
-                value: 'sin especificar',
-                child: Text('Sin especificar'),
+            VetIcons.paw,
+            accent: VetColors.brandSky,
+            children: [
+              input('name', 'Nombre del paciente'),
+              input('species', 'Especie'),
+              input('breed', 'Raza (opcional)'),
+              DropdownButtonFormField<String>(
+                initialValue: sex,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Sexo'),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'sin especificar',
+                    child: Text('Sin especificar'),
+                  ),
+                  DropdownMenuItem(value: 'hembra', child: Text('Hembra')),
+                  DropdownMenuItem(value: 'macho', child: Text('Macho')),
+                ],
+                onChanged: busy ? null : (v) => setState(() => sex = v ?? sex),
               ),
-              DropdownMenuItem(value: 'hembra', child: Text('Hembra')),
-              DropdownMenuItem(value: 'macho', child: Text('Macho')),
+              const SizedBox(height: 16),
+              input(
+                'birth_date',
+                'Fecha de nacimiento',
+                helper: 'Opcional · AAAA-MM-DD',
+              ),
             ],
-            onChanged: busy ? null : (v) => setState(() => sex = v ?? sex),
           ),
-          const SizedBox(height: 16),
-          input('birth_date', 'Fecha de nacimiento (AAAA-MM-DD, opcional)'),
-          Text(
+          ClinicalPanel(
             'Tutor y contacto',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: ownerMode,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Tutor / propietario'),
-            items: const [
-              DropdownMenuItem(
-                value: 'pending',
-                child: Text('Pendiente de capturar'),
+            VetIcons.user,
+            accent: VetColors.lilac,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: ownerMode,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Vinculación'),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'pending',
+                    child: Text('Pendiente de capturar'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'existing',
+                    child: Text('Tutor ya registrado'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'new',
+                    child: Text('Registrar tutor nuevo'),
+                  ),
+                ],
+                onChanged: busy
+                    ? null
+                    : (v) => setState(() => ownerMode = v ?? ownerMode),
               ),
-              DropdownMenuItem(
-                value: 'existing',
-                child: Text('Tutor ya registrado'),
-              ),
-              DropdownMenuItem(
-                value: 'new',
-                child: Text('Registrar tutor nuevo'),
-              ),
+              if (ownerMode != 'pending') const SizedBox(height: 16),
+              if (ownerMode == 'existing')
+                DropdownButtonFormField<String>(
+                  initialValue: ownerId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Tutor registrado',
+                  ),
+                  items: widget.owners
+                      .map(
+                        (o) => DropdownMenuItem(
+                          value: o.id,
+                          child: Text(o.name, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: busy ? null : (v) => setState(() => ownerId = v),
+                ),
+              if (ownerMode == 'new') ...[
+                input('owner_name', 'Nombre del tutor'),
+                input(
+                  'phone',
+                  'Teléfono internacional',
+                  helper:
+                      'Opcional · Incluye el prefijo del país, por ejemplo +52.',
+                ),
+                input('email', 'Correo (opcional)'),
+                input('address', 'Dirección (opcional)'),
+              ],
             ],
-            onChanged: busy
-                ? null
-                : (v) => setState(() => ownerMode = v ?? ownerMode),
           ),
-          const SizedBox(height: 16),
-          if (ownerMode == 'existing')
-            DropdownButtonFormField<String>(
-              initialValue: ownerId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Tutor registrado'),
-              items: widget.owners
-                  .map(
-                    (o) => DropdownMenuItem(value: o.id, child: Text(o.name)),
-                  )
-                  .toList(),
-              onChanged: busy ? null : (v) => setState(() => ownerId = v),
-            ),
-          if (ownerMode == 'new') ...[
-            input('owner_name', 'Nombre del tutor'),
-            input('phone', 'Teléfono internacional (opcional, ej. +52…)'),
-            input('email', 'Correo (opcional)'),
-            input('address', 'Dirección (opcional)'),
-          ],
           if (error != null)
             Text(
               error!,

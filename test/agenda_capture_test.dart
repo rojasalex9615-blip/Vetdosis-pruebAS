@@ -129,6 +129,10 @@ void main() {
         250,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Crear paciente'));
+      await tester.pumpAndSettle();
+      expect(find.text('Crear paciente').hitTestable(), findsOneWidget);
       await tester.tap(find.text('Crear paciente'));
       await tester.pump();
       await tester.tap(find.byType(BackButton));

@@ -1,3 +1,6 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
 import '../../../core/widgets/brand_progress.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -103,25 +106,40 @@ class _PreventiveScreenState extends State<PreventiveScreen>
         context: context,
         showDragHandle: true,
         builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: ListView(
+            shrinkWrap: true,
             children: [
               const ListTile(
                 title: Text('Agregar comprobante al carnet'),
                 subtitle: Text('Foto, imagen guardada o PDF escaneado.'),
               ),
               ListTile(
-                leading: const Icon(VetIcons.documentScan),
+                leading: const VetIconBox(
+                  icon: VetIcons.documentScan,
+                  accent: VetColors.turquoise,
+                  size: 34,
+                  softGlyphGlow: true,
+                ),
                 title: const Text('Fotografiar documento'),
                 onTap: () => Navigator.pop(context, 'camera'),
               ),
               ListTile(
-                leading: const Icon(VetIcons.image),
+                leading: const VetIconBox(
+                  icon: VetIcons.image,
+                  accent: VetColors.lilac,
+                  size: 34,
+                  softGlyphGlow: true,
+                ),
                 title: const Text('Elegir foto'),
                 onTap: () => Navigator.pop(context, 'photo'),
               ),
               ListTile(
-                leading: const Icon(VetIcons.pdf),
+                leading: const VetIconBox(
+                  icon: VetIcons.pdf,
+                  accent: VetColors.brandSky,
+                  size: 34,
+                  softGlyphGlow: true,
+                ),
                 title: const Text('Elegir PDF o escaneo'),
                 onTap: () => Navigator.pop(context, 'pdf'),
               ),
@@ -314,12 +332,15 @@ class _PreventiveScreenState extends State<PreventiveScreen>
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
+            ClinicalPanel(
               '${model.data!['patient_name']} · ${model.data!['species']}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const Text(
-              'Aplicaciones y antecedentes conservan su origen. Un comprobante adjunto no verifica automáticamente el registro ni acredita un esquema completo.',
+              VetIcons.shieldPaw,
+              accent: VetColors.brandSky,
+              children: [
+                const Text(
+                  'Aplicaciones y antecedentes conservan su origen. Un comprobante adjunto no verifica automáticamente el registro ni acredita un esquema completo.',
+                ),
+              ],
             ),
             Wrap(
               spacing: 8,
@@ -349,7 +370,8 @@ class _PreventiveScreenState extends State<PreventiveScreen>
               const Text('Sin próximas fechas confirmadas en este apartado.'),
             for (final p
                 in model.rows('plans').where((p) => !retired.contains(p['id'])))
-              Card(
+              ClinicalRecordCard(
+                accent: VetColors.brandSky,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(
@@ -429,11 +451,24 @@ class _PreventiveScreenState extends State<PreventiveScreen>
             for (final type in const ['vacuna', 'desparasitación'])
               ExpansionTile(
                 initiallyExpanded: true,
+                leading: VetIconBox(
+                  icon: type == 'vacuna'
+                      ? VetIcons.syringe
+                      : VetIcons.shieldBug,
+                  accent: type == 'vacuna'
+                      ? VetColors.turquoise
+                      : VetColors.lilac,
+                  size: 34,
+                  softGlyphGlow: true,
+                ),
                 tilePadding: EdgeInsets.zero,
                 title: Text(type == 'vacuna' ? 'Vacunas' : 'Desparasitaciones'),
-                subtitle: Text(
-                  '${events.where((e) => e.data['type'] == type).length} registros',
-                ),
+                subtitle: Text(switch (events
+                    .where((e) => e.data['type'] == type)
+                    .length) {
+                  1 => '1 registro',
+                  final count => '$count registros',
+                }),
                 children: [
                   if (!events.any((e) => e.data['type'] == type))
                     const ListTile(
@@ -446,7 +481,10 @@ class _PreventiveScreenState extends State<PreventiveScreen>
                   for (final event in events.where(
                     (e) => e.data['type'] == type,
                   ))
-                    Card(
+                    ClinicalRecordCard(
+                      accent: type == 'vacuna'
+                          ? VetColors.turquoise
+                          : VetColors.lilac,
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Column(
