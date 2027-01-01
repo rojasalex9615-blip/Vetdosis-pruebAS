@@ -12,6 +12,8 @@ import '../domain/fluid_plan.dart';
 import 'drip_metronome.dart';
 import 'reference_library_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 class FluidTherapyPanel extends StatefulWidget {
   const FluidTherapyPanel({
@@ -287,6 +289,36 @@ class _FluidTherapyPanelState extends State<FluidTherapyPanel> {
         ),
       );
   String number(Quantity q) => displayCalculation(q);
+
+  Widget _resultLine(
+    String text,
+    IconData icon,
+    Color accent, {
+    bool highlighted = false,
+  }) {
+    final line = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        VetIconBox(icon: icon, accent: accent, size: highlighted ? 32 : 26),
+        const SizedBox(width: 8),
+        Expanded(
+          child: SelectableText(
+            text,
+            style: highlighted
+                ? Theme.of(context).textTheme.titleMedium
+                : Theme.of(context).textTheme.bodyMedium,
+          ),
+        ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: highlighted
+          ? VetCard(accent: accent, padding: const EdgeInsets.all(12), radius: 16, child: line)
+          : line,
+    );
+  }
+
   String summary() =>
       'Revisar fluidoterapia de ${patient!.name} (${patient!.species}). Peso: ${fields['weight']!.text} kg. Solución: $solution. Volumen del periodo: ${number(plan!.values['total']!)} ml en ${fields['hours']!.text} h; velocidad teórica: ${number(plan!.rate)} ml/h. Déficit: ${number(plan!.values['deficit']!)} ml; pérdidas: ${number(plan!.losses)} ml. Parámetros y equipo revisados por el profesional. Reevaluar; no registra administración.${potassium ? ' Potasio total: ${number(kRate!)} mEq/kg/h; límite capturado ${fields['maxK']!.text}; fuente: ${fields['kSource']!.text}.' : ''}';
   @override
@@ -512,19 +544,26 @@ class _FluidTherapyPanelState extends State<FluidTherapyPanel> {
               'Velocidad (ml/min)': plan!.perMinute,
               'Goteo teórico (gotas/min)': plan!.values['drops']!,
             }.entries)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: SelectableText('${e.key}: ${number(e.value)}'),
+              _resultLine(
+                '${e.key}: ${number(e.value)}',
+                e.key.startsWith('Velocidad') ? VetIcons.clock
+                    : e.key.startsWith('Goteo') ? VetIcons.dropper : VetIcons.drop,
+                e.key.startsWith('Goteo') ? VetColors.violet : VetColors.brandSky,
+                highlighted: e.key.startsWith('Volumen del periodo') ||
+                    e.key.startsWith('Velocidad (ml/h)') ||
+                    e.key.startsWith('Goteo'),
               ),
             for (final factor in [20, 60])
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  '${factor == 20 ? 'Normogotero' : 'Microgotero'} ($factor gotas/ml): ${number(plan!.drops(factor))} gotas/min · ${plan!.secondsPerDrop(factor) == null ? 'Sin flujo' : '${number(plan!.secondsPerDrop(factor)!)} segundos/gota'}',
-                ),
+              _resultLine(
+                '${factor == 20 ? 'Normogotero' : 'Microgotero'} ($factor gotas/ml): ${number(plan!.drops(factor))} gotas/min · ${plan!.secondsPerDrop(factor) == null ? 'Sin flujo' : '${number(plan!.secondsPerDrop(factor)!)} segundos/gota'}',
+                VetIcons.dropper,
+                factor == 20 ? VetColors.brandSky : VetColors.violet,
+                highlighted: true,
               ),
-            const Text(
-              'Resultados teóricos sin redondeo para administración. Confirma el factor impreso en tu equipo y el ajuste real.',
+            const VetNotice(
+              text: 'Resultados teóricos sin redondeo para administración. Confirma el factor impreso en tu equipo y el ajuste real.',
+              icon: VetIcons.alertTriangle,
+              kind: VetBadgeKind.warning,
             ),
             if (kRate != null)
               Text(

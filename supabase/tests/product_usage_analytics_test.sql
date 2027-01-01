@@ -232,14 +232,44 @@ do $$begin
   if public.product_usage_status()->>'available' is distinct from 'false'
     or public.product_usage_record('app_open','web')
     or public.product_usage_set_consent(true,'qa-telemetry-test','forged')
+    or public.product_usage_set_consent(false,null,null)
     then raise exception 'non-allowlisted test accepted'; end if;
 end $$;
 set test.subject='00000000-0000-0000-0000-000000000006';
 do $$begin
   if public.product_usage_status()->>'available' is distinct from 'false'
     or public.product_usage_record('app_open','web')
+    or public.product_usage_set_consent(false,null,null)
     then raise exception 'external account accepted in QA'; end if;
 end $$;
+set test.subject='00000000-0000-0000-0000-000000000002';
+do $$begin
+  if public.product_usage_set_consent(false,null,null)
+    then raise exception 'admin refusal incorrectly granted'; end if;
+end $$;
+reset role;
+do $$begin
+  if exists(select 1 from private.product_usage_consent where user_id in (
+    '00000000-0000-0000-0000-000000000002',
+    '00000000-0000-0000-0000-000000000005',
+    '00000000-0000-0000-0000-000000000006'))
+    then raise exception 'ineligible refusal created a consent row'; end if;
+end $$;
+set role authenticated;
+set test.subject='00000000-0000-0000-0000-000000000004';
+do $$begin
+  if public.product_usage_set_consent(false,null,null)
+    or public.product_usage_status()->>'granted' is distinct from 'false'
+    or public.product_usage_record('app_open','web')
+    then raise exception 'eligible refusal failed'; end if;
+end $$;
+reset role;
+do $$begin
+  if not exists(select 1 from private.product_usage_consent
+    where user_id='00000000-0000-0000-0000-000000000004' and not granted)
+    then raise exception 'eligible explicit refusal not recorded'; end if;
+end $$;
+set role authenticated;
 set test.subject='00000000-0000-0000-0000-000000000004';
 do $$declare
   status jsonb:=public.product_usage_status();
@@ -290,7 +320,10 @@ do $$begin
     or exists(select 1 from private.product_usage_sessions where user_id='00000000-0000-0000-0000-000000000004')
     or exists(select 1 from private.product_usage_receipts where user_id='00000000-0000-0000-0000-000000000004')
     or exists(select 1 from private.product_usage_cohort where user_id='00000000-0000-0000-0000-000000000004')
-    then raise exception 'QA withdrawal left telemetry'; end if;
+    or not exists(select 1 from private.product_usage_consent
+      where user_id='00000000-0000-0000-0000-000000000004' and not granted
+        and notice_version is null and notice_hash is null)
+    then raise exception 'QA withdrawal left telemetry or consent grant'; end if;
 end $$;
 select 'connected QA: isolated allowlist, test classification, consent, lifecycle, closure and purge OK' as result;
 update private.product_usage_qa_access set enabled=true,expires_at=now()-interval '1 minute'
@@ -318,3 +351,78 @@ do $$declare status jsonb:=public.product_usage_status();begin
 end $$;
 reset role;
 select 'QA expiry and ordinary published notice contract OK' as result;
+
+-- Candidate QA-only feature observation. No real accounts/data.
+\ir ../proposed/product_usage_feature_presence_qa_20270101.sql
+do $$begin
+  if has_function_privilege('anon','public.product_usage_record_feature(text,text)','EXECUTE') or
+     has_function_privilege('authenticated','public.product_usage_record_feature(text,text)','EXECUTE')
+    then raise exception 'feature permission not closed'; end if;
+end $$;
+-- Only the disposable fixture receives temporary permission.
+grant execute on function public.product_usage_record_feature(text,text) to authenticated;
+set role authenticated;
+set test.subject='00000000-0000-0000-0000-000000000006';
+do $$begin
+  if public.product_usage_record_feature('feature_ocr_text','web')
+    then raise exception 'global collection incorrectly enables QA feature'; end if;
+end $$;
+reset role;
+update private.product_usage_policy set enabled=false,notice_version=null,notice_hash=null;
+update private.product_usage_qa_access set enabled=true,created_at=now(),expires_at=now()+interval '15 minutes'
+  where user_id='00000000-0000-0000-0000-000000000004';
+set role authenticated;
+set test.subject='00000000-0000-0000-0000-000000000006';
+do $$begin
+  if public.product_usage_record_feature('feature_dictation_text','web')
+    then raise exception 'external accepted'; end if;
+end $$;
+set test.subject='00000000-0000-0000-0000-000000000004';
+do $$declare status jsonb:=public.product_usage_status();begin
+  if public.product_usage_record_feature('feature_dictation_text','web')
+    or not public.product_usage_set_consent(true,status->>'notice_version',status->>'notice_hash')
+    or not public.product_usage_record_feature('feature_dictation_text','web')
+    or not public.product_usage_record_feature('feature_dictation_text','web')
+    or not public.product_usage_record_feature('feature_ocr_text','web')
+    or not public.product_usage_record_feature('feature_ocr_text','web')
+    or not public.product_usage_record_feature('feature_calculation_result','web')
+    or not public.product_usage_record_feature('feature_calculation_result','web')
+    or not public.product_usage_record_feature('feature_calculation_blocked','web')
+    or not public.product_usage_record_feature('feature_calculation_blocked','web')
+    or not public.product_usage_record_feature('feature_ai_send_done','web')
+    or not public.product_usage_record_feature('feature_ai_send_done','web')
+    or public.product_usage_record('feature_ai_send_done','web')
+    or not public.product_usage_record_feature('feature_local_tool_open','web')
+    or not public.product_usage_record_feature('feature_local_tool_open','web')
+    or public.product_usage_record('feature_local_tool_open','web')
+    or not public.product_usage_record_feature('feature_local_record_saved','web')
+    or not public.product_usage_record_feature('feature_local_record_saved','web')
+    or public.product_usage_record('feature_local_record_saved','web')
+    or public.product_usage_record('feature_calculation_result','web')
+    or public.product_usage_record('feature_calculation_blocked','web')
+    or public.product_usage_record_feature('arbitrary-text','web')
+    or public.product_usage_record_feature('feature_ocr_text','invalid')
+    or public.product_usage_record('feature_ocr_text','web')
+  then raise exception 'feature consent, allowlist, or module isolation failed'; end if;
+end $$;
+reset role;
+do $$begin
+  if (select count(*) from private.product_usage_daily where user_id='00000000-0000-0000-0000-000000000004'
+    and module in ('feature_dictation_text','feature_ocr_text',
+      'feature_calculation_result','feature_calculation_blocked',
+      'feature_ai_send_done','feature_local_tool_open','feature_local_record_saved'))<>7
+    then raise exception 'feature dedup failed'; end if;
+end $$;
+update private.product_usage_qa_access set enabled=false where user_id='00000000-0000-0000-0000-000000000004';
+set role authenticated;
+do $$begin
+  if public.product_usage_record_feature('feature_ocr_text','web') or public.product_usage_set_consent(false,null,null)
+    then raise exception 'closed feature gate or withdrawal failed'; end if;
+end $$;
+reset role;
+do $$begin
+  if exists(select 1 from private.product_usage_daily where user_id='00000000-0000-0000-0000-000000000004')
+    then raise exception 'withdrawal kept feature data'; end if;
+end $$;
+revoke all on function public.product_usage_record_feature(text,text) from authenticated;
+select 'feature QA: closed ACL, consent, isolated allowlist, daily dedup, withdrawal OK' as result;

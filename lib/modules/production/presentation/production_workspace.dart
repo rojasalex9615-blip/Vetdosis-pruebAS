@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_neu_choice_strip.dart';
 
 enum ProductionArea {
   records('Registros'),
@@ -155,23 +157,18 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 12),
-        Wrap(
-          runSpacing: 4,
-          children: [
-            for (final a in ProductionArea.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(a.label),
-                  selected: a == area,
-                  onSelected: (_) => setState(() {
-                    area = a;
-                    search.clear();
-                    onlyFavorites = false;
-                  }),
-                ),
-              ),
+        VetNeuChoiceStrip<ProductionArea>(
+          options: const [
+            (ProductionArea.records, 'Registros', VetIcons.clipboardList, VetColors.mint),
+            (ProductionArea.calculators, 'Calculadoras', VetIcons.calculator, VetColors.violet),
+            (ProductionArea.references, 'Referencias', VetIcons.book, VetColors.brandSky),
           ],
+          selected: area,
+          onChanged: (value) => setState(() {
+            area = value;
+            search.clear();
+            onlyFavorites = false;
+          }),
         ),
         TextField(
           key: const ValueKey('production-search'),
@@ -201,10 +198,25 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
         if (error.isNotEmpty)
           VetNotice(text: error, kind: VetBadgeKind.warning),
         if (entries.isEmpty)
-          const VetNotice(
-            text:
-                'No hay herramientas para este filtro o tu permiso actual. Elige una actividad o cambia la búsqueda.',
-          ),
+          const VetEmptyGradient(child: VetEmptyState(
+            text: 'No hay herramientas para este filtro o tu permiso actual. Elige una actividad o cambia la búsqueda.',
+            icon: VetIcons.search,
+          )),
+        if (area == ProductionArea.calculators)
+          LayoutBuilder(builder: (context, constraints) {
+            final two = constraints.maxWidth >= 285 &&
+                MediaQuery.textScalerOf(context).scale(14) <= 18;
+            final width = (constraints.maxWidth - (two ? 12 : 0)) / (two ? 2 : 1);
+            return Wrap(
+              key: const ValueKey('production-calculator-grid'),
+              spacing: 12, runSpacing: 14,
+              children: [
+                for (final e in entries)
+                  SizedBox(width: width, child: _calculatorTile(e)),
+              ],
+            );
+          })
+        else
         for (final e in entries)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
@@ -225,7 +237,7 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
                               ProductionArea.references => VetIcons.book,
                               ProductionArea.calculators => VetIcons.calculator,
                             },
-                        accent: Theme.of(context).colorScheme.primary,
+                        accent: _calculatorAccent(e, widget.entries),
                       ),
                       title: Text(
                         e.title,
@@ -233,9 +245,11 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
                       ),
                       subtitle: e.subtitle.isEmpty ? null : Text(e.subtitle),
                       onTap: e.open,
-                      trailing: e.area == ProductionArea.calculators
-                          ? null
-                          : const Icon(VetIcons.chevronRight),
+                      trailing: VetBareIcon(
+                        icon: VetIcons.chevronRight,
+                        accent: _calculatorAccent(e, widget.entries),
+                        glow: true, size: 24,
+                      ),
                     ),
                   ),
                   if (e.area == ProductionArea.calculators &&
@@ -276,4 +290,56 @@ class _ProductionWorkspaceState extends State<ProductionWorkspace> {
       ],
     );
   }
+  Widget _calculatorTile(ProductionEntry e) {
+    final accent = _calculatorAccent(e, widget.entries);
+    return VetCard(
+      radius: 20,
+      padding: const EdgeInsets.all(10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          VetIconBox(key: ValueKey('production-calculator-plate-${e.id}'), icon: e.icon ?? VetIcons.calculator, accent: accent, size: 44, softGlyphGlow: true),
+          const Spacer(),
+          if (preferenceKey != null)
+            IconButton(
+              key: ValueKey('favorite-${e.id}'),
+              iconSize: 18,
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              tooltip: favorites.contains(e.id) ? 'Quitar favorito' : 'Guardar favorito local',
+              onPressed: busy || !favoriteReady ? null : () => toggle(e.id),
+              icon: Icon(favorites.contains(e.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                color: favorites.contains(e.id) ? Theme.of(context).colorScheme.primary : null),
+            ),
+        ]),
+        InkWell(
+          onTap: e.open,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(e.title, style: Theme.of(context).textTheme.titleSmall),
+              if (e.subtitle.isNotEmpty) Text(e.subtitle, style: Theme.of(context).textTheme.bodySmall),
+              Align(alignment: Alignment.centerRight,
+                child: VetBareIcon(icon: VetIcons.chevronRight, accent: accent, size: 24, glow: true)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+}
+
+Color _calculatorAccent(ProductionEntry entry, List<ProductionEntry> all) {
+  if (entry.area != ProductionArea.calculators) return VetColors.brandSky;
+  const colors = [
+    VetColors.brandSky,
+    VetColors.violet,
+    VetColors.mint,
+    VetColors.lavender,
+    VetColors.pink,
+    VetColors.brandAqua,
+  ];
+  final index = all.where((e) => e.area == ProductionArea.calculators)
+      .toList().indexWhere((e) => e.id == entry.id);
+  return colors[index < 0 ? 0 : index % colors.length];
 }

@@ -85,12 +85,14 @@ class VetCard extends StatelessWidget {
     this.radius = 24,
     this.accent,
     this.glassPanel = false,
+    this.watermarkIcon,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final Color? accent;
   final bool glassPanel;
+  final IconData? watermarkIcon;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -166,7 +168,28 @@ class VetCard extends StatelessWidget {
                   gradient: finish.gradient,
                   border: Border.all(color: finish.border),
                 ),
-                child: child,
+                child: watermarkIcon == null
+                    ? child
+                    : Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          if (!MediaQuery.highContrastOf(context))
+                            PositionedDirectional(
+                              end: -55,
+                              bottom: -46,
+                              child: ExcludeSemantics(
+                                child: IgnorePointer(
+                                  child: Icon(
+                                    watermarkIcon,
+                                    size: 112,
+                                    color: accent!.withValues(alpha: dark ? .10 : .075),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          child,
+                        ],
+                      ),
               ),
       ),
     );
@@ -179,6 +202,71 @@ class VetCard extends StatelessWidget {
             child: card,
           );
   }
+}
+
+/// Secondary action with the same Neu relief as the surrounding card.
+class VetSurfaceAction extends StatelessWidget {
+  const VetSurfaceAction({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    required this.accent,
+  });
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final enabled = onPressed != null &&
+        theme.extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
+    final button = TextButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+      style: enabled ? TextButton.styleFrom(
+        foregroundColor: theme.colorScheme.onSurface,
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      ) : null,
+    );
+    return enabled ? VetCard(
+      radius: 18,
+      padding: EdgeInsets.zero,
+      accent: accent,
+      glassPanel: true,
+      child: button,
+    ) : button;
+  }
+}
+
+/// Compact, accessible groups instead of long stacks of action buttons.
+class VetActionGrid extends StatelessWidget {
+  const VetActionGrid({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final two = bounds.maxWidth >= 292 &&
+          bounds.maxWidth.isFinite &&
+          MediaQuery.textScalerOf(context).scale(14) <= 19;
+      final width = bounds.maxWidth.isFinite
+          ? (bounds.maxWidth - (two ? 8 : 0)) / (two ? 2 : 1)
+          : 260.0;
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final child in children)
+            SizedBox(width: width, child: child),
+        ],
+      );
+    },
+  );
 }
 
 class VetActionButton extends StatelessWidget {
@@ -548,13 +636,18 @@ class VetIconBox extends StatelessWidget {
     required this.icon,
     this.accent = VetColors.turquoise,
     this.size = 44,
+    this.softGlyphGlow = false,
   });
   final IconData icon;
   final Color accent;
   final double size;
+  final bool softGlyphGlow;
   @override
   Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
+    final theme = Theme.of(context);
+    final surface = theme.colorScheme.surface;
+    final glow = softGlyphGlow && !MediaQuery.highContrastOf(context) &&
+        theme.extension<AccentGlowStyle>()?.enabled == true;
     final pastel = _pastelNeuIcon(context);
     final plate = pastel
         ? _pastelIconPlate(accent, surface)
@@ -564,6 +657,7 @@ class VetIconBox extends StatelessWidget {
         : readableOn(vividAccent(accent), plate);
     return AccentGlow(
       color: accent,
+      enabled: !softGlyphGlow || !MediaQuery.highContrastOf(context),
       radius: size * .32,
       emphasis: Theme.of(context).brightness == Brightness.dark ? .76 : 1,
       child: Container(
@@ -578,8 +672,57 @@ class VetIconBox extends StatelessWidget {
           icon,
           color: vivid,
           size: size * .52,
-          shadows: _glyphGlow(context, accent),
+          shadows: glow && theme.brightness == Brightness.light
+              ? [Shadow(color: accent.withValues(alpha: .28), blurRadius: 5)]
+              : softGlyphGlow && MediaQuery.highContrastOf(context) ? null : _glyphGlow(context, accent),
         ),
+      ),
+    );
+  }
+}
+
+/// A tinted glyph with no plate; opt-in so existing clinical/semantic
+/// indicators and numbered steps retain their original visual treatment.
+class VetBareIcon extends StatelessWidget {
+  const VetBareIcon({super.key, required this.icon, required this.accent, this.size = 28, this.glow = false});
+  final IconData icon;
+  final Color accent;
+  final double size;
+  final bool glow;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final surface = theme.colorScheme.surface;
+    return Icon(icon, size: size, color: readableOn(vividAccent(accent), surface),
+      shadows: glow && !MediaQuery.highContrastOf(context)
+          ? [Shadow(color: accent.withValues(alpha: theme.brightness == Brightness.dark ? .34 : .24), blurRadius: 9)]
+          : null);
+  }
+}
+
+/// Color is reserved for explicitly established empty states, not a failed
+/// query or a claim of data availability.
+class VetEmptyGradient extends StatelessWidget {
+  const VetEmptyGradient({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
+    final dark = theme.brightness == Brightness.dark;
+    final surface = theme.colorScheme.surface;
+    Color tint(Color c) => Color.alphaBlend(c.withValues(alpha: dark ? .22 : .56), surface);
+    return VetCard(
+      padding: EdgeInsets.zero,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(23),
+          gradient: !neu || MediaQuery.highContrastOf(context) ? null : LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [tint(const Color(0xffb7a9ef)), tint(const Color(0xffb3d8f5)), tint(const Color(0xff8dd9d9))],
+          ),
+        ),
+        child: Padding(padding: const EdgeInsets.all(16), child: child),
       ),
     );
   }
@@ -602,6 +745,7 @@ class VetSectionHeader extends StatelessWidget {
     this.icon,
     this.step,
     this.accent,
+    this.bareIcon = false,
   }) : assert(
          icon == null || step == null,
          'El cuadro pinta el numero o el icono, no los dos.',
@@ -618,6 +762,7 @@ class VetSectionHeader extends StatelessWidget {
 
   /// Tono del cuadro. Por omision el primario del tema.
   final Color? accent;
+  final bool bareIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -653,7 +798,7 @@ class VetSectionHeader extends StatelessWidget {
     );
     final boxSize = large ? 44.0 : 36.0;
     final Widget? box = switch ((icon, step)) {
-      (final IconData i, _) => VetIconBox(
+      (final IconData i, _) => bareIcon ? VetBareIcon(icon: i, accent: boxAccent, size: boxSize * .78) : VetIconBox(
         icon: i,
         accent: boxAccent,
         size: boxSize,
@@ -935,6 +1080,12 @@ class VetReferenceCard extends StatelessWidget {
 /// etiqueta y el valor como dos `Text` seguidos del mismo tamaño y color, así
 /// que «Semana desde 2026-11-16» y una aclaración se leían igual. Aquí la
 /// separación la hace la alineación y el peso, no solo el texto.
+/// Explicit label and value, no parsing of punctuation in the value.
+TextSpan vetLabelSpan(String label, String value) => TextSpan(children: [
+  TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+  TextSpan(text: value, style: const TextStyle(fontWeight: FontWeight.w400)),
+]);
+
 class VetDataRow extends StatelessWidget {
   const VetDataRow({
     super.key,
@@ -985,7 +1136,7 @@ class VetDataRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: textTheme.bodyMedium?.copyWith(color: muted),
+              style: textTheme.bodyMedium?.copyWith(color: muted, fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(width: 12),

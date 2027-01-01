@@ -13,7 +13,12 @@ class PatientDraft {
     caseSensitive: false,
   );
 
-  static bool isCommand(String text) => _command.hasMatch(text.trim());
+  static final _formCommand = RegExp(
+    r'^(?:abre|abrir)\s+(?:el\s+)?formulario\s+(?:de\s+)?(?:registro|alta)\s+(?:de\s+)?(?:un\s+)?paciente\s+nuevo\b(?:\s+llamad[oa])?[\s:,]*',
+    caseSensitive: false,
+  );
+  static bool isCommand(String text) =>
+      _command.hasMatch(text.trim()) || _formCommand.hasMatch(text.trim());
 
   /// Accept an explicit name and labeled fields, or name, species, sex.
   /// An ambiguous field stays out of the record until the user completes it.
@@ -21,6 +26,7 @@ class PatientDraft {
     final parts = text
         .trim()
         .replaceFirst(_command, '')
+        .replaceFirst(_formCommand, '')
         .split(RegExp(r'[,;\n]'));
     final values = <String, String>{};
     final label = RegExp(
@@ -41,6 +47,8 @@ class PatientDraft {
               ? 'sexo'
               : index == 1
               ? 'especie'
+              : _formCommand.hasMatch(text.trim()) && index == 3
+              ? 'raza'
               : '');
       if (key.isEmpty ||
           values.containsKey(key) ||

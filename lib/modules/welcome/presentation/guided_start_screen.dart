@@ -55,6 +55,11 @@ IconData _stepIcon(int index) => switch (index) {
   _ => VetIcons.compass,
 };
 
+Color _stepAccent(int index) => const [
+  VetColors.brandAqua, VetColors.lilac, VetColors.brandSky,
+  VetColors.pink, VetColors.mint, VetColors.violet, VetColors.cyan,
+][index % 7];
+
 class GuidedStartScreen extends StatefulWidget {
   const GuidedStartScreen({
     super.key,
@@ -129,6 +134,7 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
     final completedCount = done.length;
     final progress = total > 0 ? (completedCount / total).clamp(0.0, 1.0) : 0.0;
     final isAllDone = completedCount >= total;
+    final compact = MediaQuery.sizeOf(context).width < 365;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -225,36 +231,40 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
         ],
         const SizedBox(height: 16),
         for (var i = 0; i < guideSteps.length; i++) ...[
-          VetCard(
+          _GuideStepCard(
+            index: i,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (compact) ...[
+                  Text(
+                    guideSteps[i].$1,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      decoration: done.contains(i) ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    guideSteps[i].$2,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant, height: 1.4,
+                    ),
+                  ),
+                  Semantics(
+                    label: guideSteps[i].$1,
+                    child: CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: done.contains(i),
+                      onChanged: !loaded ? null : (v) => mark(i, v ?? false),
+                      title: const Text('Revisado'),
+                    ),
+                  ),
+                ] else
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: done.contains(i),
                   onChanged: !loaded ? null : (v) => mark(i, v ?? false),
-                  secondary: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: done.contains(i)
-                          ? VetColors.success.withValues(alpha: 0.15)
-                          : theme.colorScheme.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: done.contains(i)
-                            ? VetColors.success.withValues(alpha: 0.3)
-                            : theme.colorScheme.primary.withValues(alpha: 0.25),
-                      ),
-                    ),
-                    child: Icon(
-                      done.contains(i) ? VetIcons.checkCircle : _stepIcon(i),
-                      color: done.contains(i)
-                          ? VetColors.success
-                          : theme.colorScheme.primary,
-                      size: 20,
-                    ),
-                  ),
                   title: Text(
                     guideSteps[i].$1,
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -278,10 +288,11 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: FilledButton.tonalIcon(
+                  child: VetSurfaceAction(
                     onPressed: () => widget.onNavigate(guideSteps[i].$3),
-                    icon: const Icon(VetIcons.arrowForward, size: 16),
-                    label: const Text('Abrir'),
+                    icon: VetIcons.arrowForward,
+                    label: 'Abrir',
+                    accent: _stepAccent(i),
                   ),
                 ),
               ],
@@ -290,6 +301,94 @@ class _GuidedStartScreenState extends State<GuidedStartScreen> {
           const SizedBox(height: 10),
         ],
       ],
+    );
+  }
+}
+
+/// The artwork is intentionally cut at the card's left edge; it never
+/// takes focus or affects the text/checkbox layout.
+class _GuideStepCard extends StatelessWidget {
+  const _GuideStepCard({required this.index, required this.child});
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final highContrast = MediaQuery.highContrastOf(context);
+    final surface = theme.colorScheme.surface;
+    final colors = <(Color, Color)>[
+      (const Color(0xffc7b5e9), const Color(0xffa7e4e7)),
+      (const Color(0xffe8bbdf), const Color(0xffc6c6ef)),
+      (const Color(0xffafd7ee), const Color(0xffb2e5df)),
+      (const Color(0xffeed0e4), const Color(0xffc5d8f3)),
+      (const Color(0xffb6e7d6), const Color(0xffc8d6f0)),
+      (const Color(0xffc7b5e9), const Color(0xffc2e6ed)),
+      (const Color(0xffb3e1ed), const Color(0xffd7c8ed)),
+    ];
+    final (a, b) = colors[index % colors.length];
+    Color tint(Color color) => Color.alphaBlend(
+      color.withValues(alpha: dark ? .13 : .62), surface);
+    // Reserve a fixed proportion of the phone-width card for the visible
+    // half of the glyph. Long descriptions cannot grow the icon without bound.
+    final compact = MediaQuery.sizeOf(context).width < 365;
+    final enlargedText = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final glyphSize = enlargedText ? 76.0 : (compact ? 92.0 : 162.0);
+    final textInset = enlargedText ? 66.0 : (compact ? 78.0 : 134.0);
+    return VetCard(
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(23),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: highContrast ? null : LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [tint(a), tint(b)],
+            ),
+          ),
+          child: Stack(
+            children: [
+              if (!highContrast)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ExcludeSemantics(
+                      child: LayoutBuilder(builder: (context, constraints) {
+                        final size = glyphSize;
+                        return Stack(
+                          clipBehavior: Clip.hardEdge,
+                          children: [
+                            Positioned(
+                              left: -size * .28,
+                              top: (constraints.maxHeight - size) / 2,
+                              child: SizedBox.square(
+                                key: ValueKey('guide-masked-icon-$index'),
+                                dimension: size,
+                                child: Transform.rotate(
+                                  angle: .07,
+                                  child: Icon(
+                                    _stepIcon(index),
+                                    size: size,
+                                    color: _stepAccent(index).withValues(alpha: dark ? .48 : .58),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(highContrast ? 14 : textInset, 12, 14, 12),
+                child: child,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -15,6 +15,7 @@ import '../modules/offline/data/clinical_draft_store.dart';
 import '../modules/clinic_registers/clinic_register_repository.dart';
 import '../modules/clinic_registers/clinic_register_screen.dart';
 import '../modules/emergency/presentation/resuscitation_recovery_screen.dart';
+import '../modules/anesthesia/presentation/geriatric_anesthesia_review.dart';
 import '../vet_ui/vet_format.dart';
 import '../modules/doses/presentation/farmacologico_dose_screen.dart';
 import '../modules/doses/presentation/rapid_documented_dose_screen.dart';
@@ -1407,7 +1408,9 @@ class CoreShell extends StatelessWidget {
     );
   }
 
-  Future<void> openCalculationActions(BuildContext context) async {
+  Future<void> openCalculationActions(
+    BuildContext context, {VoidCallback? onOpened}
+  ) async {
     final member = auth?.active;
     if (member == null) return;
     final clinician = [ClinicRole.admin, ClinicRole.mvz].contains(member.role);
@@ -1454,7 +1457,9 @@ class CoreShell extends StatelessWidget {
         title = 'Operaciones de dosis';
         content = DoseMathMenu(visualReference: _neu(context));
       case CalculationQuickAction.commercial:
-        await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const CommercialPackageDoseScreen()));
+        final opened = Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const CommercialPackageDoseScreen()));
+        onOpened?.call();
+        await opened;
         return;
       case CalculationQuickAction.activeIngredient:
         title = 'Dosis por principio activo';
@@ -1464,12 +1469,15 @@ class CoreShell extends StatelessWidget {
         content = const RapidDocumentedDoseLoader();
       case CalculationQuickAction.clinicalTools:
         model.navigate('Cálculos clínicos');
+        onOpened?.call();
         return;
     }
     if (!context.mounted) return;
-    await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Scaffold(
+    final opened = Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Scaffold(
       appBar: AppBar(title: Text(title)), body: AppHeadingScope(screen: title, child: content),
     )));
+    onOpened?.call();
+    await opened;
   }
 
   Future<void> openAccount(BuildContext context) async {
@@ -1520,15 +1528,15 @@ class CoreShell extends StatelessWidget {
 
   Widget bottomNavigation(BuildContext context) {
     final shortcut = _calculationActionButton(context);
+    final directAi = shortcut == null && showsAiAction && auth?.offline != true;
+    final fallback = allowed('Ajustes') ? ('Ajustes', VetIcons.sliders)
+        : ('Información de la app', VetIcons.info);
     final destinations = <(String, IconData)>[
       ('Inicio', VetIcons.home),
       if (allowed('Agenda')) ('Agenda', VetIcons.calendar),
       if (allowed('Pacientes')) ('Pacientes', VetIcons.paw),
       if (shortcut == null && allowed('Cálculos')) ('Cálculos', VetIcons.mathOps),
-      if (shortcut == null && showsAiAction)
-        ('Asistente IA', VetIcons.sparkles)
-      else
-        ('Más', VetIcons.grid),
+      if (directAi) ('Asistente IA', VetIcons.sparkles) else fallback,
     ];
     if (shortcut != null) {
       // Keep both sides balanced when only one clinical destination is visible.
@@ -1553,10 +1561,6 @@ class CoreShell extends StatelessWidget {
       _ => model.screen,
     };
     final selected = destinations.indexWhere((entry) => entry.$1 == page);
-    // Keep the actual section highlighted even when it lives in the drawer.
-    if (selected < 0) {
-      destinations[destinations.length - 1] = ('Más', VetIcons.grid);
-    }
     final neu = _neu(context);
     final compact =
         _compactHeader(context) ||
@@ -1567,7 +1571,7 @@ class CoreShell extends StatelessWidget {
     final bar = NavigationBar(
       animationDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : null,
       height: neu ? (raised ? 72 : (compact ? 60 : 72)) : null,
-      indicatorColor: soft ? const Color(0x3500bdb4) : neu ? Theme.of(context).colorScheme.primary : null,
+      indicatorColor: selected < 0 ? Colors.transparent : soft ? const Color(0x3500bdb4) : neu ? Theme.of(context).colorScheme.primary : null,
       backgroundColor: neu ? Colors.transparent : null,
       surfaceTintColor: neu ? Colors.transparent : null,
       elevation: neu ? 0 : null,
@@ -1593,19 +1597,19 @@ class CoreShell extends StatelessWidget {
             icon: Icon(entry.$2),
             selectedIcon: Icon(
               entry.$2,
-              color: soft ? const Color(0xff006562) : neu ? Theme.of(context).colorScheme.onPrimary : null,
+              color: selected < 0 ? Theme.of(context).colorScheme.onSurfaceVariant : soft ? const Color(0xff006562) : neu ? Theme.of(context).colorScheme.onPrimary : null,
             ),
             // «Asistente IA» no cabe en el hueco de 72 px de un telefono y
             // se recortaba contra el borde de la pantalla. El destino es el
             // mismo; solo cambia la etiqueta visible, y el tooltip conserva
             // el nombre completo para lectores de pantalla.
-            label: entry.$1 == 'Asistente IA' ? 'Asistente' : entry.$1,
+            label: entry.$1 == 'Asistente IA' ? 'Asistente' : entry.$1 == 'Información de la app' ? 'Info' : entry.$1,
             tooltip: entry.$1 == 'Asistente IA' ? 'Asistente IA' : null,
           ),
       ],
     );
     return neu
-        ? GlassDock(raised: raised, child: DockSelection(bar: bar))
+        ? GlassDock(raised: raised, child: selected < 0 ? bar : DockSelection(bar: bar))
         : SafeArea(top: false, child: bar);
   }
 
@@ -1642,6 +1646,9 @@ class CoreShell extends StatelessWidget {
             shell.experience?.revision == experience?.revision;
       }
       if (!current() || !targets.contains(action.target)) throw denied;
+      final observe = ProductUsageScope.beginFeature(
+        context, UsageFeature.localToolOpen,
+      );
       if (action.appointment?.problem case final problem?) {
         throw FormatException(problem);
       }
@@ -1650,7 +1657,7 @@ class CoreShell extends StatelessWidget {
       }
       FocusManager.instance.primaryFocus?.unfocus();
       if (action.target == LocalTarget.calculations) {
-        await openCalculationActions(context);
+        await openCalculationActions(context, onOpened: observe);
         return;
       }
       final page = action.target.route;
@@ -1666,6 +1673,7 @@ class CoreShell extends StatelessWidget {
       final host = AssistantHost.of(context);
       if (host?.panel == true) host!.minimize();
       model.navigate(page, launch: (member, action));
+      observe?.call();
     });
   }
 
@@ -2926,6 +2934,7 @@ class CoreShell extends StatelessWidget {
                       ? SubscriptionScreen(
                           repository: subscriptions!,
                           member: auth!.active!,
+                          onOpenCatalog: () => model.navigate('Producto y costos'),
                         )
                       : const Text('Los planes requieren cuenta y conexión.')
                 else if (model.screen == 'Producto y costos')
@@ -3120,13 +3129,35 @@ class CoreShell extends StatelessWidget {
       return const Text('Reconecta para consultar o registrar procedimientos clínicos.');
     }
     final emergency = target == ClinicalEntryTarget.emergency;
+    final categories = emergency
+        ? const <(String,String,IconData,Color)>[
+            ('Ingreso y triaje','Recepción, valoración inicial y registro.',VetIcons.firstAidKit,VetColors.brandAqua),
+            ('Evaluación e intervención','Hallazgos y reevaluación del episodio.',VetIcons.clipboardList,VetColors.brandSky),
+            ('RCP','Registro de reanimación y eventos.',VetIcons.heartPulse,VetColors.lilac),
+            ('Transfusión','Registro y seguimiento vinculado al caso.',VetIcons.drop,VetColors.pink),
+            ('Toxicología e intoxicaciones','Exposición y hallazgos; registro descriptivo.',VetIcons.flask,VetColors.violet),
+          ]
+        : const <(String,String,IconData,Color)>[
+            ('Evaluación preanestésica','Antecedentes, exploración, ASA registrado por MVZ.',VetIcons.clipboardCheck,VetColors.brandAqua),
+            ('Plan anestésico y analgesia','Plan por etapas y contingencias.',VetIcons.document,VetColors.brandSky),
+            ('Equipamiento y monitorización','Registro de equipo y mediciones.',VetIcons.heartPulse,VetColors.lilac),
+            ('Complicaciones y recuperación','Incidencias, seguimiento y alta definidos por el MVZ.',VetIcons.checkCircle,VetColors.mint),
+          ];
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(emergency
-            ? 'Selecciona el caso del paciente para abrir o continuar un episodio de urgencias.'
-            : 'Selecciona el caso del paciente para abrir o continuar un procedimiento anestésico.'),
-        const SizedBox(height: 12),
+        VetCard(
+          accent: emergency ? VetColors.brandSky : VetColors.lilac,
+          glassPanel: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              VetSectionHeader(title: emergency ? 'Abrir episodio' : 'Abrir procedimiento',
+                icon: emergency ? VetIcons.firstAidKit : VetIcons.heartPulse),
+              Text(emergency
+                  ? 'Selecciona el caso del paciente para abrir o continuar un episodio de urgencias.'
+                  : 'Selecciona el caso del paciente para abrir o continuar un procedimiento anestésico.'),
+              const SizedBox(height: 12),
         FilledButton(
           onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
             builder: (_) => ClinicalScreen(
@@ -3142,6 +3173,55 @@ class CoreShell extends StatelessWidget {
           )),
           child: Text(emergency ? 'Seleccionar caso de urgencias' : 'Seleccionar caso anestésico'),
         ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        const VetSectionHeader(title: 'Apartados del registro'),
+        const Text('Disponibles después de seleccionar el caso. No son indicaciones ni protocolos automáticos.'),
+        const SizedBox(height: 8),
+        for (final category in categories)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: VetCard(
+              accent: category.$4,
+              glassPanel: true,
+              child: Row(children: [
+                VetIconBox(icon: category.$3, accent: category.$4),
+                const SizedBox(width: 10),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(category.$1, style: Theme.of(context).textTheme.titleSmall),
+                  Text(category.$2, style: Theme.of(context).textTheme.bodySmall),
+                ])),
+              ]),
+            ),
+          ),
+        const SizedBox(height: 12),
+        const VetSectionHeader(title: 'Consulta documental'),
+        if (!emergency)
+          VetCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const VetSectionHeader(title: 'Anestesia en geriátricos', icon: VetIcons.book, bareIcon: true, accent: VetColors.violet),
+              const Text('Material de revisión y referencias. No equivale a un protocolo aprobado ni genera recomendaciones automáticas.'),
+              VetSurfaceAction(label: 'Consultar revisión geriátrica', icon: VetIcons.arrowForward,
+                accent: VetColors.violet, onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
+                  builder: (_) => Scaffold(appBar: AppBar(title: const Text('Revisión geriátrica')),
+                    body: const SingleChildScrollView(padding: EdgeInsets.all(16),child: GeriatricAnesthesiaReview())),
+                ))),
+            ]),
+          ),
+        if (allowed('Protocolos de la clínica')) ...[
+          const SizedBox(height: 12),
+          VetCard(
+
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              VetSectionHeader(title: 'Protocolos de la clínica', icon: VetIcons.documentCheck, bareIcon: true, accent: VetColors.turquoise),
+              const Text('Consulta las versiones existentes según tu acceso. Los borradores no se consideran aprobados.'),
+              VetSurfaceAction(label: 'Abrir biblioteca de protocolos', icon: VetIcons.arrowForward,
+                accent: VetColors.mint, onPressed: () => model.navigate('Protocolos de la clínica')),
+            ]),
+          ),
+        ],
       ],
     );
   }
@@ -3328,7 +3408,9 @@ class CoreShell extends StatelessWidget {
     final theme = Theme.of(context);
     final usage = ProductUsageScope.maybeOf(context);
     return [
-      GlassSurface(
+      VetCard(
+        accent: VetColors.brandAqua,
+        glassPanel: true,
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
@@ -3357,6 +3439,8 @@ class CoreShell extends StatelessWidget {
       if (usage != null) ...[
         const SizedBox(height: 16),
         VetCard(
+          accent: VetColors.brandSky,
+          glassPanel: true,
           child: ProductUsageConsentPanel(
             key: ObjectKey(usage),
             service: usage,
@@ -3365,6 +3449,8 @@ class CoreShell extends StatelessWidget {
       ],
       if (canCustomizeDashboard) ...[
         VetCard(
+          accent: VetColors.brandAqua,
+          glassPanel: true,
           child: ListTile(
             leading: const Icon(Icons.dashboard_customize_outlined),
             title: const Text('Mi dashboard'),
@@ -3376,6 +3462,7 @@ class CoreShell extends StatelessWidget {
         const SizedBox(height: 16),
       ],
       VetCard(
+        accent: VetColors.lilac,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -3484,6 +3571,7 @@ class CoreShell extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       VetCard(
+        accent: VetColors.mint,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -3602,7 +3690,7 @@ class CoreShell extends StatelessWidget {
             if (operations is CommissionRepository &&
                 auth?.active != null &&
                 auth?.offline != true) ...[
-              const Divider(height: 1),
+              if (_neu(context)) const SizedBox(height: 8) else const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const AccentIcon(VetIcons.coins, size: 24),
@@ -3627,7 +3715,7 @@ class CoreShell extends StatelessWidget {
               ),
             ],
             if (auth?.active != null) ...[
-              const Divider(height: 1),
+              if (_neu(context)) const SizedBox(height: 8) else const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const AccentIcon(VetIcons.sliders, size: 24),
@@ -3816,7 +3904,7 @@ class CoreShell extends StatelessWidget {
                     }
                   },
                 ),
-                const Divider(height: 1),
+                if (_neu(context)) const SizedBox(height: 8) else const Divider(height: 1),
               ],
           ],
         ),
@@ -3824,6 +3912,8 @@ class CoreShell extends StatelessWidget {
       if (serverAllowed('Hospitalización')) ...[
         const SizedBox(height: 16),
         VetCard(
+          accent: VetColors.pink,
+          glassPanel: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

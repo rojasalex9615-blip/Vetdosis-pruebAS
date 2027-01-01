@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class AppVersionLabel extends StatefulWidget {
-  const AppVersionLabel({super.key});
+  const AppVersionLabel({super.key, this.compact = false});
+  final bool compact;
   @override
   State<AppVersionLabel> createState() => _AppVersionLabelState();
 }
@@ -18,6 +19,7 @@ class _AppVersionLabelState extends State<AppVersionLabel> {
         info == null
             ? 'VetDosis Pro · ${snapshot.hasError ? 'Versión no disponible' : 'Consultando versión…'}'
             : 'VetDosis Pro · ${info.version} · Compilación ${info.buildNumber}\n${info.packageName}',
+        style: widget.compact ? Theme.of(context).textTheme.bodySmall : null,
       );
     },
   );

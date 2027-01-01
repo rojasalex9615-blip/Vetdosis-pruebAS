@@ -26,6 +26,7 @@ class ExoticsDashboard extends StatefulWidget {
     this.repository,
     this.writeRepository,
     this.initialTaxon,
+    this.onOpenAllometric,
   });
 
   final ClinicMembership? member;
@@ -39,6 +40,7 @@ class ExoticsDashboard extends StatefulWidget {
   final ExoticWriteRepository? writeRepository;
 
   final ExoticTaxon? initialTaxon;
+  final ValueChanged<ExoticTaxon?>? onOpenAllometric;
 
   @override
   State<ExoticsDashboard> createState() => _ExoticsDashboardState();
@@ -156,7 +158,29 @@ class _ExoticsDashboardState extends State<ExoticsDashboard> {
         // más se usa y bajarla obligaría a desplazarse en cada consulta.
         _buscadorPorIdentificador(),
         const SizedBox(height: 12),
-        AllometricCalculatorCard(taxonInicial: _taxon),
+        if (widget.onOpenAllometric == null)
+          AllometricCalculatorCard(taxonInicial: _taxon)
+        else
+          VetCard(
+            accent: VetColors.violet,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const VetSectionHeader(
+                  title: 'Calculadora alométrica y de fluidoterapia',
+                  subtitle: 'Abre la calculadora del Panel Exóticos.',
+                  icon: VetIcons.calculator,
+                  accent: VetColors.violet,
+                ),
+                const SizedBox(height: 8),
+                VetActionButton(
+                  label: 'Abrir calculadora',
+                  icon: VetIcons.arrowForward,
+                  onPressed: () => widget.onOpenAllometric!(_taxon),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 24),
 
         ..._cuerpo(),

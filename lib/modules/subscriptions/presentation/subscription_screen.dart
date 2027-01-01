@@ -1,3 +1,4 @@
+import '../../welcome/domain/product_catalog.dart' show launchTrialNotice, freePlanSummary;
 import '../../welcome/presentation/launch_catalog_panel.dart';
 import 'storage_budget_panel.dart';
 import 'package:flutter/material.dart';
@@ -20,10 +21,12 @@ class SubscriptionScreen extends StatefulWidget {
     required this.repository,
     required this.member,
     this.canManageWorkspace = false,
+    this.onOpenCatalog,
   });
   final SubscriptionRepository repository;
   final ClinicMembership member;
   final bool canManageWorkspace;
+  final VoidCallback? onOpenCatalog;
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
 }
@@ -479,7 +482,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: VetPlanCard(
                   name: '${p['name']}',
                   price: p['code'] == 'free'
-                      ? 'Gratis'
+                      ? r'$0 MXN/mes'
                       : price(
                           p[period == 'annual'
                               ? 'annual_cents'
@@ -581,7 +584,28 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
               const SizedBox(height: 14),
             ],
-            const LaunchCatalogPanel(),
+            if (widget.onOpenCatalog == null)
+              const LaunchCatalogPanel()
+            else
+              VetCard(
+                accent: VetColors.brandSky,
+                glassPanel: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Catálogo de planes y servicios', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 6),
+                    const Text(r'Gratis · $0 MXN/mes. Acceso permanente sin tarjeta ni cargos.'),
+                     const SizedBox(height: 4),
+                     const Text(freePlanSummary),
+                     const SizedBox(height: 4),
+                     const Text(launchTrialNotice),
+                     const Text('Prueba y cobros aún desactivados. Consulta precios de referencia y beneficios en Producto y costos.'),
+                    const SizedBox(height: 8),
+                    VetSurfaceAction(label: 'Ver producto y costos', icon: VetIcons.arrowForward, accent: VetColors.brandSky, onPressed: widget.onOpenCatalog),
+                  ],
+                ),
+              ),
             if (model.data['billing_enabled'] == false &&
                 model.error == null &&
                 (model.data['requests'] as List? ?? []).isNotEmpty) ...[

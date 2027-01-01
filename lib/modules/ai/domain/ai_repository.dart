@@ -63,3 +63,12 @@ final class StarterAiFailure extends FormatException {
 
   final bool confirmedFailed;
 }
+
+/// Optional protocol: older gateways and repository implementations remain valid.
+/// The provider can propose a single reviewed navigation, never mutate records.
+abstract interface class AiActionRepository {
+  Future<String?> proposeAction(
+    String chat, String connection, String model, String message,
+    String operation, bool personal, bool team, String actionKind,
+  );
+}

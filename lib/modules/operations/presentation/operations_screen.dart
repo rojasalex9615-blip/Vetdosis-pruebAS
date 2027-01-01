@@ -20,6 +20,9 @@ import '../domain/appointment_care.dart';
 import 'appointment_summary.dart';
 import 'commission_panel.dart';
 import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../core/widgets/contrast.dart';
+import '../../../core/widgets/workspace_panel.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../../auth/domain/staff_labels.dart';
 import 'appointment_patient_picker.dart';
@@ -132,15 +135,13 @@ class _OperationsScreenState extends State<OperationsScreen>
                   onPressed: () => chooseDay(DateUtils.dateOnly(today)),
                   child: const Text('Hoy'),
                 ),
-                TextButton.icon(
-                  icon: Icon(
-                    calendarOpen
-                        ? Icons.expand_less
-                        : Icons.calendar_month_outlined,
-                    size: 18,
-                  ),
+                VetSurfaceAction(
+                  icon: calendarOpen
+                      ? Icons.expand_less
+                      : Icons.calendar_month_outlined,
                   onPressed: () => setState(() => calendarOpen = !calendarOpen),
-                  label: const Text('Calendario'),
+                  label: 'Calendario',
+                  accent: VetColors.violet,
                 ),
               ],
             ),
@@ -181,21 +182,25 @@ class _OperationsScreenState extends State<OperationsScreen>
   ) {
     final selected = DateUtils.isSameDay(date, calendarDay);
     final current = DateUtils.isSameDay(date, today);
-    final ink = selected ? colors.onPrimary : colors.onSurface;
+    final vivid = Theme.of(context).extension<WorkspaceStyle>()?.neumorphic == true &&
+        !MediaQuery.highContrastOf(context);
+    final fill = vivid ? VetColors.violet : colors.primary;
+    final ink = selected ? readableOn(colors.onPrimary, fill) : colors.onSurface;
     return Semantics(
       selected: selected,
       label: MaterialLocalizations.of(context).formatFullDate(date),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 1),
         child: AccentGlow(
-          color: colors.primary,
+          color: fill,
           enabled: selected,
           radius: 14,
+          emphasis: vivid ? .85 : .75,
           child: TextButton(
             style: TextButton.styleFrom(
               minimumSize: const Size(0, 56),
               padding: const EdgeInsets.symmetric(vertical: 6),
-              backgroundColor: selected ? colors.primary : Colors.transparent,
+              backgroundColor: selected ? fill : Colors.transparent,
               foregroundColor: ink,
               side: current && !selected
                   ? BorderSide(color: colors.primary)

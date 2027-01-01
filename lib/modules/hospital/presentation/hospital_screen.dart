@@ -5,6 +5,7 @@ import 'cage_board.dart';
 import '../../../core/widgets/app_heading_scope.dart';
 import '../data/hospital_draft_store.dart';
 import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
 import '../../../core/widgets/accent_glow.dart';
 import '../../../core/widgets/neu_header_card.dart';
 import '../../../core/widgets/workspace_panel.dart';
@@ -1010,7 +1011,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                     Text(
                       '${area.patientName} · Liberada: ${area.releasedAt?.toLocal()}',
                     ),
-                    Text('Referencia: ${area.reference}'),
+                    Text.rich(vetLabelSpan('Referencia', area.reference)),
                     if (model.isolationPermission('hospital.isolation.handle'))
                       OutlinedButton(
                         onPressed: model.busy
@@ -1175,12 +1176,22 @@ class _HospitalScreenState extends State<HospitalScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        stay.species,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      VetCard(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 10,
+                          children: [
+                            _stayDetail(context, staySpeciesIcon(stay), 'Especie',
+                                stay.species),
+                            _stayDetail(context, VetIcons.calendarClock, 'Ingreso',
+                                '${MaterialLocalizations.of(context).formatMediumDate(stay.admittedAt.toLocal())} · ${TimeOfDay.fromDateTime(stay.admittedAt.toLocal()).format(context)}'),
+                            _stayDetail(context, VetIcons.homePaw, 'Jaula',
+                                stay.cageLabel),
+                          ],
                         ),
                       ),
+                      const SizedBox(height: 8),
                       if (!model.busy &&
                           model.error == null &&
                           pending.containsKey(stay.id))
@@ -1201,12 +1212,8 @@ class _HospitalScreenState extends State<HospitalScreen> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                Text(
-                                  'Motivo: ${isolation.reason}\nReferencia: ${isolation.reference}',
-                                ),
-                                Text(
-                                  'Indicó: ${isolation.changedBy} · ${isolation.changedAt.toLocal()}',
-                                ),
+                                Text.rich(TextSpan(children: [vetLabelSpan('Motivo', isolation.reason), const TextSpan(text: '\n'), vetLabelSpan('Referencia', isolation.reference)])),
+                                Text.rich(vetLabelSpan('Indicó', '${isolation.changedBy} · ${isolation.changedAt.toLocal()}')),
                                 if (model.isolationPermission(
                                   'hospital.isolation.handle',
                                 ))
@@ -1290,11 +1297,12 @@ class _HospitalScreenState extends State<HospitalScreen> {
                         ),
                       if (model.snapshot.automationEnabled &&
                           widget.repository is HospitalAutomationRepository)
-                        TextButton(
+                        TextButton.icon(
+                          icon: const Icon(VetIcons.clipboardList),
                           onPressed: model.busy
                               ? null
                               : () => automation(stay.id),
-                          child: const Text('Órdenes diarias de este paciente'),
+                          label: const Text('Órdenes diarias de este paciente'),
                         ),
                       if (widget.patients is PatientContactRepository &&
                           [
@@ -1303,6 +1311,7 @@ class _HospitalScreenState extends State<HospitalScreen> {
                             ClinicRole.recepcion,
                           ].contains(widget.member.role))
                         ExpansionTile(
+                          leading: const Icon(VetIcons.userPaw),
                           title: const Text('Contacto del tutor'),
                           children: [
                             PatientContactPanel(
@@ -1323,17 +1332,19 @@ class _HospitalScreenState extends State<HospitalScreen> {
                         Wrap(
                           children: [
                             if (model.canMoveCage)
-                              TextButton(
+                              TextButton.icon(
+                                icon: const Icon(VetIcons.homePaw),
                                 onPressed: model.busy
                                     ? null
                                     : () => moveCage(stay),
-                                child: const Text('Cambiar jaula'),
+                                label: const Text('Cambiar jaula'),
                               ),
-                            TextButton(
+                            TextButton.icon(
+                              icon: const Icon(VetIcons.clock),
                               onPressed: model.busy
                                   ? null
                                   : () => cageHistory(stay),
-                              child: const Text('Historial de ubicación'),
+                              label: const Text('Historial de ubicación'),
                             ),
                           ],
                         ),
@@ -1396,3 +1407,25 @@ class _HospitalScreenState extends State<HospitalScreen> {
     },
   );
 }
+
+Widget _stayDetail(
+  BuildContext context,
+  IconData icon,
+  String label,
+  String value,
+) => Row(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    VetBareIcon(icon: icon, accent: icon == VetIcons.calendarClock ? VetColors.violet : icon == VetIcons.homePaw ? VetColors.mint : VetColors.brandSky, size: 24, glow: true),
+    const SizedBox(width: 8),
+    Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.labelSmall),
+          Text(value, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+      ),
+    ),
+  ],
+);

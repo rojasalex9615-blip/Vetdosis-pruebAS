@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/ai_repository.dart';
 
-class SupabaseAiRepository implements AiRepository, StarterAiRepository {
+class SupabaseAiRepository implements AiRepository, StarterAiRepository, AiActionRepository {
   SupabaseAiRepository(this.client);
   final SupabaseClient client;
   Future<dynamic> gateway(Map<String, dynamic> body) async {
@@ -220,5 +220,34 @@ class SupabaseAiRepository implements AiRepository, StarterAiRepository {
       'personal': personal,
       'team': team,
     });
+  }
+  @override
+  Future<String?> proposeAction(
+    String chat, String connection, String model, String message,
+    String operation, bool personal, bool team, String actionKind,
+  ) async {
+    try {
+      final response = await client.functions.invoke('ai-action-gateway-qa', body: {
+        'action': 'send',
+        'chat': chat,
+        'connection': connection,
+        'model': model,
+        'message': message,
+        'operation': operation,
+        'personal': false,
+        'team': false,
+        'consent': true,
+        'action_kind': actionKind,
+      });
+      if (response.status != 200 || response.data is! Map) return null;
+      final result = response.data as Map;
+      final proposed = result['proposed_action'];
+      return result['state'] == 'done' && proposed is String && proposed == actionKind
+          ? proposed : null;
+    } on FunctionException {
+      // Missing QA endpoint or an authorization/provider failure is not a
+      // model proposal. The caller can still choose explicit local navigation.
+      return null;
+    }
   }
 }

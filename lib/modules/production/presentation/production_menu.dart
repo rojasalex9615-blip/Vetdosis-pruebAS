@@ -10,6 +10,8 @@ import '../../aviculture/domain/rearing_project_repository.dart';
 import '../../aviculture/presentation/pullet_rearing_screen.dart';
 import 'package:flutter/material.dart';
 import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_neu_choice_strip.dart';
+import '../../../core/widgets/contrast.dart';
 import '../../../vet_ui/vet_theme.dart';
 import 'porcino_panels.dart';
 import 'aquaculture_panels.dart';
@@ -180,37 +182,15 @@ class _ProductionMenuState extends State<ProductionMenu> {
       if (species == null) ...[
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          // Con tres pestañas los segmentos ya no caben en un teléfono de
-          // 360 dp, así que se dejan desplazar en vez de recortarles el texto.
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(
-                  value: 0,
-                  label: Text('Catálogo y Especies'),
-                  icon: Icon(VetIcons.paw),
-                ),
-                ButtonSegment(
-                  value: 1,
-                  label: Text('Dashboard Pecuario'),
-                  icon: Icon(VetIcons.dashboard),
-                ),
-                ButtonSegment(
-                  value: 2,
-                  label: Text('Reproducción'),
-                  icon: Icon(VetIcons.heart),
-                ),
-                ButtonSegment(
-                  value: 3,
-                  label: Text('Alimento'),
-                  icon: Icon(VetIcons.feedBag),
-                ),
-              ],
-              selected: {_viewMode},
-              onSelectionChanged: (val) =>
-                  _changeView(() => _viewMode = val.first),
-            ),
+          child: VetNeuChoiceStrip<int>(
+            options: const [
+              (0, 'Catálogo y Especies', VetIcons.paw, VetColors.brandSky),
+              (1, 'Dashboard Pecuario', VetIcons.dashboard, VetColors.violet),
+              (2, 'Reproducción', VetIcons.heart, VetColors.pink),
+              (3, 'Alimento', VetIcons.feedBag, VetColors.mint),
+            ],
+            selected: _viewMode,
+            onChanged: (value) => _changeView(() => _viewMode = value),
           ),
         ),
         if (_viewMode == 1)
@@ -322,7 +302,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
       // 3/2/1 columnas según el ancho disponible.
       LayoutBuilder(
         builder: (context, constraints) {
-          const tileMinWidth = 150.0;
+          final tileMinWidth = 150.0 * MediaQuery.textScalerOf(context).scale(12) / 12;
           final width = constraints.maxWidth;
           final perRow = width >= tileMinWidth * 3
               ? 3
@@ -330,28 +310,31 @@ class _ProductionMenuState extends State<ProductionMenu> {
               ? 2
               : 1;
           const tools = [
-            ('herd', 'Por cabeza y lote', VetIcons.cow),
-            ('water', 'Medicación en agua', VetIcons.waves),
-            ('feed', 'Medicación en alimento', VetIcons.feedBag),
+            ('herd', 'Por cabeza y lote', VetIcons.cow, VetColors.violet),
+            ('water', 'Medicación en agua', VetIcons.waves, VetColors.brandSky),
+            ('feed', 'Medicación en alimento', VetIcons.feedBag, VetColors.mint),
           ];
           return Column(
             children: [
               for (var i = 0; i < tools.length; i += perRow)
-                Row(
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final (id, label, toolIcon) in tools.sublist(
+                    for (final (id, label, toolIcon, accent) in tools.sublist(
                       i,
                       (i + perRow).clamp(0, tools.length),
                     ))
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: VetModuleTile(
+                          child: ProductionToolTile(
                             title: label,
+                            iconPlate: true,
+                            subtitle: '',
                             icon: toolIcon,
-                            accent: VetColors.turquoise,
-                            highContrastIcon: true,
+                            accent: accent,
                             onTap: () => open(
                               CalculationScreen(
                                 initialTool: id,
@@ -363,6 +346,7 @@ class _ProductionMenuState extends State<ProductionMenu> {
                         ),
                       ),
                   ],
+                ),
                 ),
             ],
           );
@@ -417,45 +401,23 @@ class _ProductionMenuState extends State<ProductionMenu> {
   /// seria mentir. Equinos, que no esta en el catalogo, es el unico caso en
   /// que la insignia gris sigue siendo cierta.
   List<Widget> _speciesBadges(String name) {
+    final accent = speciesVisual(name).$2;
+    Widget pill(String label) => _CapabilityPill(label: label, accent: accent);
     final enCatalogo = (codigosDeEspecie[name] ?? const []).isNotEmpty;
     final registros = enCatalogo
-        ? const VetStatusBadge(
-            label: 'Lotes y registros productivos',
-            kind: VetBadgeKind.success,
-          )
+        ? pill('Lotes y registros productivos')
         : const VetStatusBadge(
             label: 'Registros en preparación',
             kind: VetBadgeKind.unverified,
           );
     return switch (name) {
-      'Peces' => [
-        const VetStatusBadge(
-          label: 'Calculadora de biomasa y ración',
-          kind: VetBadgeKind.success,
-        ),
-        registros,
+      'Peces' => [pill('Calculadora de biomasa y ración'), registros],
+      'Porcinos' => [pill('Calculadora de crecimiento y engorda'), registros],
+      'Aves' => [
+        pill('Capacidad e incubación según acceso'),
+        pill('Parvadas y producción'),
       ],
-      'Porcinos' => [
-        const VetStatusBadge(
-          label: 'Calculadora de crecimiento y engorda',
-          kind: VetBadgeKind.success,
-        ),
-        registros,
-      ],
-      'Aves' => const [
-        VetStatusBadge(
-          label: 'Capacidad e incubación según acceso',
-          kind: VetBadgeKind.success,
-        ),
-        VetStatusBadge(
-          label: 'Parvadas y producción',
-          kind: VetBadgeKind.success,
-        ),
-      ],
-      _ => [
-        const VetStatusBadge(label: 'Organización de actividades'),
-        registros,
-      ],
+      _ => [pill('Organización de actividades'), registros],
     };
   }
 
@@ -1002,7 +964,7 @@ class _SpeciesCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            VetIconBox(icon: icon, accent: accent, size: 48),
+            VetIconBox(key: ValueKey('production-species-plate-$name'), icon: icon, accent: accent, size: 52, softGlyphGlow: true),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -1016,7 +978,7 @@ class _SpeciesCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
-                      const Icon(VetIcons.chevronRight, size: 20),
+                      VetBareIcon(icon: VetIcons.chevronRight, accent: accent, size: 27, glow: true),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -1034,6 +996,34 @@ class _SpeciesCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CapabilityPill extends StatelessWidget {
+  const _CapabilityPill({required this.label, required this.accent});
+  final String label;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
+    final plate = Color.alphaBlend(accent.withValues(alpha: .18), surface);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: plate,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: .3)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: readableOn(accent, plate, objetivo: 4.5),
         ),
       ),
     );

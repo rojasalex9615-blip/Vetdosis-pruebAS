@@ -142,6 +142,8 @@ class _SectionMenuState extends State<SectionMenu> {
             padding: const EdgeInsets.only(bottom: 12),
             child: VetCard(
               padding: EdgeInsets.zero,
+              accent: groupColor(group),
+              glassPanel: true,
               child: Theme(
                 data: Theme.of(
                   context,

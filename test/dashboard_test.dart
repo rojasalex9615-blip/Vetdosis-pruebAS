@@ -339,8 +339,11 @@ void main() {
       model.navigate('Ayuda y soporte');
       await tester.pumpAndSettle();
       expect(model.screen, 'Ayuda y soporte');
-      expect(find.byTooltip('Ajustes'), findsNothing);
-      model.navigate('Ajustes');
+      expect(find.descendant(of: find.byType(AppBar), matching: find.byTooltip('Ajustes')), findsNothing);
+      expect(find.widgetWithText(NavigationDestination, 'Ajustes'), findsOneWidget);
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Ajustes'));
+      await tester.pumpAndSettle();
+      expect(model.screen, 'Ajustes');
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Plan y pagos de VetDosis'),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:vetdosis_pro/core/widgets/neu_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetdosis_pro/core/app.dart';
@@ -182,5 +184,32 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(degradados(tester, find.byType(FilledButton)), isEmpty);
+  });
+
+  testWidgets('Neu buttons retain external elevation and focus, without an internal painter', (tester) async {
+    final theme = await temaDe(tester, 'neu');
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    var taps = 0;
+    await tester.pumpWidget(MaterialApp(theme: theme, home: Scaffold(body: Column(children: [
+      OutlinedButton(focusNode: focus, onPressed: () => taps++, child: const Text('Acción')),
+      const OutlinedButton(onPressed: null, child: Text('Deshabilitado')),
+    ]))));
+    final context = tester.element(find.byType(Scaffold));
+    const sample = SizedBox();
+    expect(identical(neuPressLayer(context, {}, 24, sample), sample), isTrue);
+    expect(identical(neuPressLayer(context, {WidgetState.pressed}, 24, sample), sample), isTrue);
+    final style = theme.outlinedButtonTheme.style!;
+    expect(style.elevation!.resolve({}), greaterThan(style.elevation!.resolve({WidgetState.pressed})!));
+    expect(style.elevation!.resolve({WidgetState.disabled}), 0);
+    expect(style.side!.resolve({WidgetState.focused})!.width, greaterThan(0));
+    focus.requestFocus();
+    await tester.pumpAndSettle();
+    expect(focus.hasFocus, true);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+    expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Deshabilitado')).onPressed, isNull);
+    expect(tester.takeException(), isNull);
   });
 }

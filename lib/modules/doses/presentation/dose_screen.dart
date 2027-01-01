@@ -1,3 +1,5 @@
+import '../../../core/telemetry/product_usage_consent_panel.dart';
+import '../../../core/telemetry/product_usage_service.dart';
 import 'dose_metric.dart';
 import '../../../core/widgets/glass_surface.dart';
 import 'farmacologico_dose_screen.dart';
@@ -22,6 +24,8 @@ import '../domain/dose_engine.dart';
 import 'dose_view_model.dart';
 import 'commercial_package_dose_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 class DoseScreen extends StatefulWidget {
   const DoseScreen({
@@ -134,6 +138,27 @@ class _DoseScreenState extends State<DoseScreen> {
     return '${w.patientName} · Paciente ${w.patientId}\nPeso medido: ${w.kg} kg · ${w.observedAt.toLocal()}\nMidió: ${w.performedBy}\nRegistró: ${w.recordedBy} · ${w.recordedAt.toLocal()}\nCaso: ${w.caseId} · Medición: ${w.id}';
   }
 
+  Widget weightContextView({TextStyle? style}) {
+    final source = registryWeight;
+    if (source != null) {
+      return Text.rich(TextSpan(children: [
+        TextSpan(text: '${source.patient.name} · ${source.patient.species}\n'),
+        vetLabelSpan('Peso registrado', '${source.kg} kg · ${source.date}'),
+        const TextSpan(text: '\n'),
+        vetLabelSpan('Origen', 'historial de peso del expediente.'),
+      ]), style: style);
+    }
+    final w = widget.recordedWeight!;
+    return Text.rich(TextSpan(children: [
+      TextSpan(text: '${w.patientName} · Paciente ${w.patientId}\n'),
+      vetLabelSpan('Peso medido', '${w.kg} kg · ${w.observedAt.toLocal()}'),
+      const TextSpan(text: '\n'), vetLabelSpan('Midió', w.performedBy),
+      const TextSpan(text: '\n'), vetLabelSpan('Registró', '${w.recordedBy} · ${w.recordedAt.toLocal()}'),
+      const TextSpan(text: '\n'), vetLabelSpan('Caso', w.caseId),
+      const TextSpan(text: ' · '), vetLabelSpan('Medición', w.id),
+    ]), style: style);
+  }
+
   /// Revalidates the saved measurement, returning true when none is attached.
   ///
   /// Missing or failed validation, a changed measurement, or offline mode clears
@@ -196,6 +221,7 @@ class _DoseScreenState extends State<DoseScreen> {
   /// selections change while validation is pending.
   Future<void> calculate() async {
     if (checkingWeight) return;
+    final observe = ProductUsageScope.beginCalculation(context);
     // Snapshot every input before the asynchronous permission/source check.
     final inputs = [
       weight.text,
@@ -213,6 +239,7 @@ class _DoseScreenState extends State<DoseScreen> {
         setState(
           () => weightError = 'Elige una pauta de la especie del paciente.',
         );
+        observe?.call(UsageCalculationOutcome.blocked);
         return;
       }
       if (!weightApplied) {
@@ -220,6 +247,7 @@ class _DoseScreenState extends State<DoseScreen> {
           () => weightError =
               'Revisa y confirma el peso registrado antes de calcular.',
         );
+        observe?.call(UsageCalculationOutcome.blocked);
         return;
       }
       if (!await checkWeight() || !mounted) return;
@@ -240,6 +268,13 @@ class _DoseScreenState extends State<DoseScreen> {
       }
     }
     model.calculate(inputs[0], inputs[1], inputs[2], inputs[3], inputs[4]);
+    if (mounted) {
+      if (model.result?.canConfirm == true) {
+        observe?.call(UsageCalculationOutcome.result);
+      } else if (model.result != null || model.error != null) {
+        observe?.call(UsageCalculationOutcome.blocked);
+      }
+    }
   }
 
   String query = '';
@@ -495,7 +530,7 @@ class _DoseScreenState extends State<DoseScreen> {
               label: const Text('Elegir paciente del padrón'),
             ),
             if (registryWeight != null) ...[
-              Text(weightContext),
+              weightContextView(),
               TextButton(
                 onPressed: checkingWeight ? null : clearRegistryWeight,
                 child: const Text('Volver a peso manual'),
@@ -531,10 +566,7 @@ class _DoseScreenState extends State<DoseScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      weightContext,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                    weightContextView(style: Theme.of(context).textTheme.bodySmall),
                     const Text(
                       'Comprueba que esta medición corresponde al paciente y es adecuada para este cálculo. No actualiza tratamientos vigentes.',
                     ),
@@ -758,18 +790,28 @@ class _DoseScreenState extends State<DoseScreen> {
                 ),
               if (selected != null) ...[
                 const Divider(),
-                Text(
-                  '${selected.name} · ${selected.species}',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                Text('Fuente: ${selected.evidence.source ?? 'Pendiente'}'),
-                Text(
-                  'Vía: ${selected.route ?? 'Pendiente'} · Intervalo: ${selected.interval ?? 'Pendiente'}',
-                ),
-                Text(
-                  selected.prescribedDose == null
-                      ? 'Dosis: sin valor único; este modo no calcula rangos automáticamente.'
-                      : 'Dosis registrada: ${selected.prescribedDose!.display()} mg/kg',
+                VetCard(
+                  accent: VetColors.violet,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      VetSectionHeader(
+                        title: '${selected.name} · ${selected.species}',
+                        icon: VetIcons.medicineBottle,
+                        accent: VetColors.violet,
+                      ),
+                      const SizedBox(height: 8),
+                      Text('Fuente: ${selected.evidence.source ?? 'Pendiente'}'),
+                      Text(
+                        'Vía: ${selected.route ?? 'Pendiente'} · Intervalo: ${selected.interval ?? 'Pendiente'}',
+                      ),
+                      Text(
+                        selected.prescribedDose == null
+                            ? 'Dosis: sin valor único; este modo no calcula rangos automáticamente.'
+                            : 'Dosis registrada: ${selected.prescribedDose!.display()} mg/kg',
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<Presentation>(
@@ -929,7 +971,7 @@ class _DoseScreenState extends State<DoseScreen> {
           ],
         ],
       );
-      return CalculatorSurface(id: 'dose', child: content);
+      return CalculatorSurface(id: 'dose', mutedBackground: usesRecordedWeight, child: content);
     },
   );
 }
@@ -1018,7 +1060,11 @@ class _DoseResultSummary extends StatelessWidget {
                     child: DoseMetric(
                       label: label,
                       value: value,
-                      icon: Icons.functions_rounded,
+                      icon: switch (label) {
+                        'Masa calculada' => VetIcons.scale,
+                        'Volumen calculado' || 'Volumen redondeado' => VetIcons.syringe,
+                        _ => Icons.functions_rounded,
+                      },
                     ),
                   ),
               ],

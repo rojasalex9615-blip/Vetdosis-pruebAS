@@ -131,6 +131,20 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('Inventory actions scroll horizontally and keep existing permission gates', (tester) async {
+    tester.view.physicalSize = const Size(320, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = Repo();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: InventoryScreen(repository: repo, member: member)))));
+    await tester.pumpAndSettle();
+    final strip = find.byKey(const ValueKey('inventory-action-strip'));
+    expect(tester.widget<SingleChildScrollView>(strip).scrollDirection, Axis.horizontal);
+    expect(find.descendant(of: strip, matching: find.widgetWithText(ActionChip, 'Actualizar')), findsOneWidget);
+    expect(repo.writes, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   test('Money uses exact cents, comma input and known decimal subtotal', () {
     expect((Money.parse('0.10') + Money.parse('0,20')).decimal, '0.30');
     expect(Money.parse('0.10').times(Quantity.parse('3')).decimal, '0.30');

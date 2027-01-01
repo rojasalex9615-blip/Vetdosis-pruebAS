@@ -28,6 +28,8 @@ import 'vitals_models.dart';
 import 'rapid_tests/rapid_test_repository.dart';
 import 'rapid_tests/rapid_test_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 enum ClinicalEntryTarget { cases, emergency, anesthesia }
 
@@ -806,6 +808,21 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
     }
   }
 
+  Widget _clinicalDatum(IconData icon, Color accent, String label, String value) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            VetIconBox(icon: icon, accent: accent, size: 28),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('$label: $value'),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(switch (widget.initialTarget) {
@@ -871,9 +888,27 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
               ),
             if (b != null) ...[
               const Divider(),
-              Text(
-                b.caseData.title,
-                style: Theme.of(context).textTheme.titleLarge,
+              VetCard(
+                accent: VetColors.brandSky,
+                glassPanel: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    VetSectionHeader(
+                      title: b.caseData.title,
+                      icon: VetIcons.clipboardPaw,
+                      accent: VetColors.brandSky,
+                    ),
+                    const SizedBox(height: 8),
+                    _clinicalDatum(VetIcons.paw, VetColors.mint, 'Paciente', b.caseData.patientName),
+                    if (b.caseData.patientSpecies.isNotEmpty)
+                      _clinicalDatum(VetIcons.paw, VetColors.mint, 'Especie', b.caseData.patientSpecies),
+                    if (b.caseData.data['clinical_date'] != null)
+                      _clinicalDatum(VetIcons.calendar, VetColors.violet, 'Fecha clínica', '${b.caseData.data['clinical_date']}'),
+                    if ((b.caseData.data['reason']?.toString() ?? '').trim().isNotEmpty)
+                      _clinicalDatum(VetIcons.clipboardList, VetColors.brandSky, 'Motivo', '${b.caseData.data['reason']}'),
+                  ],
+                ),
               ),
               for (final s in b.staff) Text('${s['role']}: ${s['person_id']}'),
               if (b.caseData.data['asa'] != null)
@@ -884,7 +919,8 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                 ...model
                     .rows('documents')
                     .map(
-                      (d) => TextButton(
+                      (d) => TextButton.icon(
+                        icon: const Icon(VetIcons.documentCheck),
                         onPressed: model.busy
                             ? null
                             : () => original(
@@ -892,15 +928,16 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                                 documentId: d['id'],
                                 title: d['title'],
                               ),
-                        child: Text(
+                        label: Text(
                           '${d['is_original'] == true ? 'Original firmado' : 'Documento firmado'} · ${d['title']}',
                         ),
                       ),
                     )
               else
-                TextButton(
+                TextButton.icon(
+                  icon: const Icon(VetIcons.documentCheck),
                   onPressed: model.busy ? null : () => original(b.caseData),
-                  child: const Text('Ver PDF original firmado'),
+                  label: const Text('Ver PDF original firmado'),
                 ),
               if (model.permissionsKnown
                   ? model.can('observe') || model.can('act')
@@ -998,29 +1035,37 @@ class _ClinicalScreenState extends State<ClinicalScreen> {
                   'Todavía no hay conjuntos de constantes registrados.',
                 ),
               for (final v in b.vitals.reversed.take(10))
-                ListTile(
-                  leading: const Icon(VetIcons.heartPulse),
-                  title: Text(
-                    [
-                      if (v['fc'] != null) 'FC ${v['fc']} lpm',
-                      if (v['fr'] != null) 'FR ${v['fr']} rpm',
-                      if (v['temperature'] != null)
-                        'Temp ${v['temperature']} °C',
-                      if (v['tllc'] != null) 'TLLC ${v['tllc']} s',
-                    ].join(' · '),
-                  ),
-                  subtitle: Text(
-                    [
-                      if (v['bp_systolic'] != null)
-                        'PA ${v['bp_systolic']}/${v['bp_diastolic']} mmHg · PAM ${v['pam']} mmHg',
-                      if (v['mucosa_color'] != null)
-                        'Mucosas: ${vitalMucosaColors[v['mucosa_color']] ?? v['mucosa_color']}',
-                      if (v['mucosa_humidity'] != null)
-                        'Humedad: ${vitalMucosaHumidity[v['mucosa_humidity']] ?? v['mucosa_humidity']}',
-                      '${v['observed_at']}',
-                      if ((v['notes']?.toString() ?? '').isNotEmpty)
-                        '${v['notes']}',
-                    ].join('\n'),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: VetCard(
+                    accent: VetColors.brandSky,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (v['observed_at'] != null)
+                          _clinicalDatum(VetIcons.calendarClock, VetColors.violet, 'Medición', '${v['observed_at']}'),
+                        if (v['fc'] != null)
+                          _clinicalDatum(VetIcons.heartPulse, VetColors.pink, 'FC', '${v['fc']} lpm'),
+                        if (v['fr'] != null)
+                          _clinicalDatum(VetIcons.waves, VetColors.brandSky, 'FR', '${v['fr']} rpm'),
+                        if (v['temperature'] != null)
+                          _clinicalDatum(VetIcons.thermometer, VetColors.warning, 'Temp', '${v['temperature']} °C'),
+                        if (v['tllc'] != null)
+                          _clinicalDatum(VetIcons.clock, VetColors.violet, 'TLLC', '${v['tllc']} s'),
+                        if (v['bp_systolic'] != null)
+                          _clinicalDatum(VetIcons.heartPulse, VetColors.pink, 'PA sistólica', '${v['bp_systolic']} mmHg'),
+                        if (v['bp_diastolic'] != null)
+                          _clinicalDatum(VetIcons.heartPulse, VetColors.pink, 'PA diastólica', '${v['bp_diastolic']} mmHg'),
+                        if (v['pam'] != null)
+                          _clinicalDatum(VetIcons.heartPulse, VetColors.pink, 'PAM', '${v['pam']} mmHg'),
+                        if (v['mucosa_color'] != null)
+                          _clinicalDatum(VetIcons.drop, VetColors.mint, 'Mucosas', '${vitalMucosaColors[v['mucosa_color']] ?? v['mucosa_color']}'),
+                        if (v['mucosa_humidity'] != null)
+                          _clinicalDatum(VetIcons.drop, VetColors.brandSky, 'Humedad', '${vitalMucosaHumidity[v['mucosa_humidity']] ?? v['mucosa_humidity']}'),
+                        if ((v['notes']?.toString() ?? '').isNotEmpty)
+                          Text('${v['notes']}'),
+                      ],
+                    ),
                   ),
                 ),
               const SizedBox(height: 12),
