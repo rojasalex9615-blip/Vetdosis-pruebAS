@@ -35,7 +35,10 @@ enum UsageFeature {
   dictationText('feature_dictation_text'),
   ocrText('feature_ocr_text'),
   calculationResult('feature_calculation_result'),
-  calculationBlocked('feature_calculation_blocked');
+  calculationBlocked('feature_calculation_blocked'),
+  aiSendDone('feature_ai_send_done'),
+  localToolOpen('feature_local_tool_open'),
+  localRecordSaved('feature_local_record_saved');
 
   const UsageFeature(this.wire);
   final String wire;

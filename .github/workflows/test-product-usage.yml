@@ -7,6 +7,9 @@ on:
       - 'lib/core/telemetry/**'
       - 'lib/modules/beta/**'
       - 'lib/modules/ai/presentation/dictation_field.dart'
+      - 'lib/modules/ai/presentation/ai_screen.dart'
+      - 'lib/modules/ai/presentation/patient_intake.dart'
+      - 'test/patient_intake_test.dart'
       - 'lib/modules/patients/presentation/event_form.dart'
       - 'lib/modules/doses/presentation/dose_label_scanner_screen.dart'
       - 'lib/modules/doses/presentation/personal_dose_screen.dart'
@@ -48,4 +51,4 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test --no-pub test/product_usage_service_test.dart test/platform_usage_panel_test.dart test/product_usage_qa_gate_test.dart
+      - run: flutter test --no-pub test/product_usage_service_test.dart test/platform_usage_panel_test.dart test/product_usage_qa_gate_test.dart test/patient_intake_test.dart

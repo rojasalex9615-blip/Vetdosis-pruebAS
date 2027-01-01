@@ -5,6 +5,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/core/app.dart';
+import 'package:vetdosis_pro/modules/ai/presentation/ai_screen.dart';
+import 'package:vetdosis_pro/modules/ai/domain/ai_repository.dart';
+import 'ai_plans_test.dart' show AiFake, personal;
 import 'package:vetdosis_pro/modules/auth/presentation/auth_view_model.dart';
 import 'support/fake_auth.dart';
 import 'package:vetdosis_pro/modules/ai/presentation/dictation_field.dart';
@@ -89,7 +92,85 @@ class FeatureVoiceFake implements VoiceDictation {
   Future<void> stop() async {}
 }
 
+class AiUsageFake extends AiFake {
+  int sends = 0;
+  bool failSend = true;
+  @override
+  Future<Map<String, dynamic>> dashboard(String clinic) async {
+    final data = await super.dashboard(clinic);
+    (data['chats'] as List).first['kind'] = AiChatKind.assistant;
+    data['connections'] = [
+      {'id': 'fixture-connection', 'provider': 'gemini', 'scope': 'personal'},
+    ];
+    return data;
+  }
+  @override
+  Future<List<Map<String, dynamic>>> models(String connection) async => [
+    {'id': 'fixture-model', 'name': 'Modelo de prueba'},
+  ];
+  @override
+  Future<void> send(String chat, String connection, String model, String message,
+      String operation, bool personal, bool team) async {
+    sends++;
+    if (failSend) throw const FormatException('Fallo sintético');
+  }
+}
+
 void featurePresenceTests() {
+  testWidgets('assistant sends only observe successful normal chat receipts', (tester) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final usage = f.service();
+    await usage.refresh();
+    final ai = AiUsageFake();
+    await tester.pumpWidget(ProductUsageScope(
+      service: usage,
+      child: MaterialApp(home: Scaffold(body: SingleChildScrollView(
+        child: AiScreen(repository: ai, member: personal, preferredProvider: 'gemini'),
+      ))),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Historial'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mi chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Elegir proveedor y modelo'));
+    await tester.pumpAndSettle();
+    final dropdown = find.widgetWithText(DropdownButtonFormField<String>, 'Modelo');
+    await tester.ensureVisible(dropdown);
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modelo de prueba').last);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('Opciones del chat'))).pop();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Mensaje sintético');
+    await tester.pumpAndSettle();
+    expect(f.featureEvents, isEmpty);
+    await tester.tap(find.text('Autorizo enviar este mensaje y el contexto elegido al proveedor seleccionado.'));
+    await tester.pumpAndSettle();
+    final send = find.byKey(const ValueKey('ai-send'));
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(ai.sends, 1);
+    expect(f.featureEvents, isEmpty);
+    ai.failSend = false;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(ai.sends, 2);
+    expect(f.featureEvents.map((e) => e.$2).toList(), [
+      {'p_feature': 'feature_ai_send_done', 'p_platform': 'web'},
+    ]);
+    expect(tester.takeException(), isNull);
+  });
+
   test('calculation observes one terminal outcome and only fixed keys', () async {
     final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
     final s = f.service();

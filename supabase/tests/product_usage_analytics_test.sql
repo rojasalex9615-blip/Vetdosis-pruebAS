@@ -389,6 +389,15 @@ do $$declare status jsonb:=public.product_usage_status();begin
     or not public.product_usage_record_feature('feature_calculation_result','web')
     or not public.product_usage_record_feature('feature_calculation_blocked','web')
     or not public.product_usage_record_feature('feature_calculation_blocked','web')
+    or not public.product_usage_record_feature('feature_ai_send_done','web')
+    or not public.product_usage_record_feature('feature_ai_send_done','web')
+    or public.product_usage_record('feature_ai_send_done','web')
+    or not public.product_usage_record_feature('feature_local_tool_open','web')
+    or not public.product_usage_record_feature('feature_local_tool_open','web')
+    or public.product_usage_record('feature_local_tool_open','web')
+    or not public.product_usage_record_feature('feature_local_record_saved','web')
+    or not public.product_usage_record_feature('feature_local_record_saved','web')
+    or public.product_usage_record('feature_local_record_saved','web')
     or public.product_usage_record('feature_calculation_result','web')
     or public.product_usage_record('feature_calculation_blocked','web')
     or public.product_usage_record_feature('arbitrary-text','web')
@@ -400,7 +409,8 @@ reset role;
 do $$begin
   if (select count(*) from private.product_usage_daily where user_id='00000000-0000-0000-0000-000000000004'
     and module in ('feature_dictation_text','feature_ocr_text',
-      'feature_calculation_result','feature_calculation_blocked'))<>4
+      'feature_calculation_result','feature_calculation_blocked',
+      'feature_ai_send_done','feature_local_tool_open','feature_local_record_saved'))<>7
     then raise exception 'feature dedup failed'; end if;
 end $$;
 update private.product_usage_qa_access set enabled=false where user_id='00000000-0000-0000-0000-000000000004';

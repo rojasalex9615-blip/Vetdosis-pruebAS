@@ -1,3 +1,5 @@
+import '../../../core/telemetry/product_usage_consent_panel.dart';
+import '../../../core/telemetry/product_usage_service.dart';
 import 'package:flutter/material.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../patients/domain/patient_draft.dart';
@@ -26,6 +28,9 @@ class PatientIntake {
 
   Future<bool> review(BuildContext context, String input) async {
     if (!available) return false;
+    final observe = ProductUsageScope.beginFeature(
+      context, UsageFeature.localRecordSaved,
+    );
     final draft = PatientDraft.parse(input);
     if (!await verifyModule() || !context.mounted || !available) {
       throw const FormatException('Revisa el acceso a Pacientes.');
@@ -51,6 +56,7 @@ class PatientIntake {
     );
     if (id == null) return false;
     if (context.mounted && available) {
+      observe?.call();
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Paciente creado.')));

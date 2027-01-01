@@ -1,5 +1,5 @@
 -- PROPOSAL ONLY after #318 and #330. Never apply automatically.
--- Four QA-only daily feature observations; not clinical outcomes or event totals.
+-- Seven QA-only daily feature observations; not clinical outcomes or event totals.
 begin;
 alter table private.product_usage_daily
   drop constraint product_usage_daily_module_check,
@@ -7,7 +7,8 @@ alter table private.product_usage_daily
     'app_open','catalog','calculator','assistant','patients','agenda','hospital',
     'inventory','cash','group_i','emergency','rcp','anesthesia','toxicology',
     'production','exotics','scanner','feature_dictation_text','feature_ocr_text',
-    'feature_calculation_result','feature_calculation_blocked'
+    'feature_calculation_result','feature_calculation_blocked',
+    'feature_ai_send_done','feature_local_tool_open','feature_local_record_saved'
   ));
 
 create function public.product_usage_record_feature(p_feature text,p_platform text)
@@ -19,7 +20,8 @@ declare
 begin
   if subject is null or p_feature is null or p_platform is null
     or p_feature not in ('feature_dictation_text','feature_ocr_text',
-      'feature_calculation_result','feature_calculation_blocked')
+      'feature_calculation_result','feature_calculation_blocked',
+      'feature_ai_send_done','feature_local_tool_open','feature_local_record_saved')
     or p_platform not in ('android','ios','web','other') then return false; end if;
   if exists(select 1 from private.platform_admins a where a.user_id=subject and a.enabled)
     then return false; end if;

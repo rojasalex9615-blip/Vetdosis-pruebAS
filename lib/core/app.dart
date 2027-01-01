@@ -1407,7 +1407,9 @@ class CoreShell extends StatelessWidget {
     );
   }
 
-  Future<void> openCalculationActions(BuildContext context) async {
+  Future<void> openCalculationActions(
+    BuildContext context, {VoidCallback? onOpened}
+  ) async {
     final member = auth?.active;
     if (member == null) return;
     final clinician = [ClinicRole.admin, ClinicRole.mvz].contains(member.role);
@@ -1454,7 +1456,9 @@ class CoreShell extends StatelessWidget {
         title = 'Operaciones de dosis';
         content = DoseMathMenu(visualReference: _neu(context));
       case CalculationQuickAction.commercial:
-        await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const CommercialPackageDoseScreen()));
+        final opened = Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const CommercialPackageDoseScreen()));
+        onOpened?.call();
+        await opened;
         return;
       case CalculationQuickAction.activeIngredient:
         title = 'Dosis por principio activo';
@@ -1464,12 +1468,15 @@ class CoreShell extends StatelessWidget {
         content = const RapidDocumentedDoseLoader();
       case CalculationQuickAction.clinicalTools:
         model.navigate('Cálculos clínicos');
+        onOpened?.call();
         return;
     }
     if (!context.mounted) return;
-    await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Scaffold(
+    final opened = Navigator.push<void>(context, MaterialPageRoute(builder: (_) => Scaffold(
       appBar: AppBar(title: Text(title)), body: AppHeadingScope(screen: title, child: content),
     )));
+    onOpened?.call();
+    await opened;
   }
 
   Future<void> openAccount(BuildContext context) async {
@@ -1642,6 +1649,9 @@ class CoreShell extends StatelessWidget {
             shell.experience?.revision == experience?.revision;
       }
       if (!current() || !targets.contains(action.target)) throw denied;
+      final observe = ProductUsageScope.beginFeature(
+        context, UsageFeature.localToolOpen,
+      );
       if (action.appointment?.problem case final problem?) {
         throw FormatException(problem);
       }
@@ -1650,7 +1660,7 @@ class CoreShell extends StatelessWidget {
       }
       FocusManager.instance.primaryFocus?.unfocus();
       if (action.target == LocalTarget.calculations) {
-        await openCalculationActions(context);
+        await openCalculationActions(context, onOpened: observe);
         return;
       }
       final page = action.target.route;
@@ -1666,6 +1676,7 @@ class CoreShell extends StatelessWidget {
       final host = AssistantHost.of(context);
       if (host?.panel == true) host!.minimize();
       model.navigate(page, launch: (member, action));
+      observe?.call();
     });
   }
 

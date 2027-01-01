@@ -1,3 +1,5 @@
+import '../../../core/telemetry/product_usage_consent_panel.dart';
+import '../../../core/telemetry/product_usage_service.dart';
 import '../domain/local_action.dart';
 import 'local_tools.dart';
 import 'patient_intake.dart';
@@ -572,6 +574,9 @@ class _AiScreenState extends State<AiScreen> {
 
   Future<void> sendMessage() async {
     if (!canSend) return;
+    final observe = !draftMode && current?['kind'] == AiChatKind.assistant
+        ? ProductUsageScope.beginFeature(context, UsageFeature.aiSendDone)
+        : null;
     setState(() => sending = true);
     try {
       await run(() async {
@@ -584,6 +589,8 @@ class _AiScreenState extends State<AiScreen> {
           personal,
           team,
         );
+        // Successful send receipt, not a claim that the user read the reply.
+        if (mounted) observe?.call();
         composer.clear();
         consent = false;
         operation = newOperationId();
