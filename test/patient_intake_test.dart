@@ -218,7 +218,7 @@ void main() {
     await tap(t, find.text('Gemini (Google) · Solo mi cuenta').last);
     await tap(t, find.byType(DropdownButtonFormField<String>).last);
     await tap(t, find.text('Modelo ficticio').last);
-    await t.pageBack();
+    Navigator.of(t.element(find.text('Opciones del chat').last)).pop();
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).last, naturalCommand);
     await t.pumpAndSettle();
