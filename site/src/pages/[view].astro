@@ -1,7 +1,7 @@
 ---
 import Landing from "../components/Landing.astro";
 export function getStaticPaths() {
-  return [{params:{view:"herramientas"},props:{view:"features"}},{params:{view:"planes"},props:{view:"plans"}},{params:{view:"ayuda"},props:{view:"help"}},{params:{view:"demo"},props:{view:"demo"}}];
+  return [{params:{view:"herramientas"},props:{view:"features"}},{params:{view:"planes"},props:{view:"plans"}},{params:{view:"ayuda"},props:{view:"help"}},{params:{view:"demo"},props:{view:"demo"}},{params:{view:"descargas"},props:{view:"downloads"}}];
 }
 const {view}=Astro.props;
 ---

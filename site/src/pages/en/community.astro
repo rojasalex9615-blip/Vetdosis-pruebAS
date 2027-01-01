@@ -1,4 +1,5 @@
 ---
+import Preview from "../../components/PublicCommunityPreview.astro";
 import Community from "../../components/Community.astro";
 ---
-<Community lang="en"/>
+{import.meta.env.PUBLIC_RELEASE === "1" ? <Preview lang="en" journal={false}/> : <Community lang="en"/>}

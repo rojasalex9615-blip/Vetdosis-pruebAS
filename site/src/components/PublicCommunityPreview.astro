@@ -1,0 +1,22 @@
+---
+import SiteHeader from "./SiteHeader.astro";
+import SiteFooter from "./SiteFooter.astro";
+import { marketingPath } from "../marketing-routes.mjs";
+import "../styles/global.css";
+import "../styles/liquid-portal.css";
+import "../styles/launch-design.css";
+import "../styles/community.css";
+const {lang="es", journal=false}=Astro.props;
+const en=lang==="en";
+const t=(es:string,eng:string)=>en?eng:es;
+const page=journal?"journal":"community";
+const title=journal?t("Revista VetDosis","VetDosis Journal"):t("Comunidad VetDosis","VetDosis Community");
+const next=marketingPath(journal?"community":"journal",lang);
+const mail="mailto:provetdosis@gmail.com?subject="+encodeURIComponent(t("Comentarios de VetDosis","VetDosis feedback"));
+---
+<html lang={en?"en":"es-MX"}>
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="referrer" content="no-referrer"/><title>{title} · VetDosis Pro</title><link rel="alternate" hreflang="es-MX" href={"https://vetdosis-pro.pages.dev"+marketingPath(page,"es")}/><link rel="alternate" hreflang="en" href={"https://vetdosis-pro.pages.dev"+marketingPath(page,"en")}/></head>
+<body class="liquid-portal" data-theme="light" data-view={page}>
+<script is:inline>try{const s=localStorage.getItem('vetdosis-marketing-theme');if(s==='dark'||(!s&&matchMedia('(prefers-color-scheme: dark)').matches))document.body.dataset.theme='dark'}catch{}</script>
+<SiteHeader lang={lang} page={page}/>
+<main class="community" id="main-content"><section class="community-hero"><p class="eyebrow">VETDOSIS PRO · {t("EN PREPARACIÓN","COMING SOON")}</p><h1>{title} <em>{journal?t("ciencia, ideas y avances.","science, ideas and advances."):t("construyamos juntos.","let's build together.")}</em></h1><p>{journal?t("Un espacio editorial sobre veterinaria, investigación, ideas y avances, con autoría identificada, fuentes y revisión profesional.","A journal for veterinary research, ideas and advances, with credited authors, sources and professional review."):t("Próximamente podrás compartir errores, sugerencias y experiencias, valorar la app y participar en debates moderados.","Soon you will be able to share bugs, suggestions and experiences, rate the app and join moderated discussions.")}</p><div class="community-actions"><a class="button" href={next}>{journal?t("Conoce Comunidad","Explore Community"):t("Conoce Revista","Explore the Journal")}</a><a class="quiet-link" href={mail}>{t("Contactar soporte","Contact support")}</a></div></section><section class="community-card"><h2>{t("Todavía estamos preparando este espacio","We are still preparing this space")}</h2><p>{journal?t("Aún no hay artículos públicos. Las contribuciones y comentarios se habilitarán después de verificar el flujo editorial y la moderación.","There are no public articles yet. Contributions and comments will open after editorial and moderation checks."):t("Las publicaciones, votaciones y calificaciones aún no están habilitadas. Si detectaste un error o no pudiste registrarte, escríbenos por correo.","Posts, votes and ratings are not enabled yet. If you found a bug or could not register, contact us by email.")}</p><p><a href={en?"/app/?acceso=registro&lang=en":"/app/?acceso=registro"}>{t("Crear cuenta","Create account")}</a> · <a href={marketingPath("demo",lang)}>{t("Probar demo sin cuenta","Try the no-account demo")}</a></p></section><aside class="community-warning">{t("No envíes datos clínicos, contraseñas ni información personal. La información de la revista no sustituye el juicio clínico.","Do not send clinical data, passwords or personal information. Journal content does not replace clinical judgment.")}</aside></main><SiteFooter lang={lang}/><script>const toggle=document.querySelector<HTMLButtonElement>("[data-theme-toggle]");if(toggle){toggle.hidden=false;toggle.setAttribute("aria-pressed",String(document.body.dataset.theme==="dark"));toggle.addEventListener("click",()=>{document.body.dataset.theme=document.body.dataset.theme==="dark"?"light":"dark";toggle.setAttribute("aria-pressed",String(document.body.dataset.theme==="dark"));try{localStorage.setItem("vetdosis-marketing-theme",document.body.dataset.theme)}catch{}})}</script></body></html>

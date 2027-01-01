@@ -1,7 +1,7 @@
 ---
 import Landing from "../../components/Landing.astro";
 export function getStaticPaths() {
-  return ["features","plans","help","demo"].map(view=>({params:{view},props:{view}}));
+  return ["features","plans","help","demo","downloads"].map(view=>({params:{view},props:{view}}));
 }
 const {view}=Astro.props;
 ---
