@@ -60,7 +60,7 @@ const comingSoon = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {campaign && <meta name="robots" content="noindex, follow" />}
     {campaign && <meta name="referrer" content="no-referrer" />}
-    {campaign && <link rel="canonical" href="https://vetdosis-pro.pages.dev/" />}
+    {campaign && <link rel="canonical" href={lang === "en" ? "https://vetdosis-pro.pages.dev/en/" : "https://vetdosis-pro.pages.dev/"} />}
     <meta name="theme-color" content="#f7f5fb" />
     <meta name="description" content={t("VetDosis Pro: herramientas digitales para organizar la práctica veterinaria.", "VetDosis Pro: digital tools for organizing veterinary practice.")} />
     <title>VetDosis Pro — {pageTitle}</title>
