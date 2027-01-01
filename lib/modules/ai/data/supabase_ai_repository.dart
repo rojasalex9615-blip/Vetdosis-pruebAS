@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/ai_repository.dart';
 
-class SupabaseAiRepository implements AiRepository, StarterAiRepository {
+class SupabaseAiRepository implements AiRepository, StarterAiRepository, AiActionRepository {
   SupabaseAiRepository(this.client);
   final SupabaseClient client;
   Future<dynamic> gateway(Map<String, dynamic> body) async {
@@ -220,5 +220,24 @@ class SupabaseAiRepository implements AiRepository, StarterAiRepository {
       'personal': personal,
       'team': team,
     });
+  }
+  @override
+  Future<String?> proposeAction(
+    String chat, String connection, String model, String message,
+    String operation, bool personal, bool team, String actionKind,
+  ) async {
+    final result = await gateway({
+      'action': 'send',
+      'chat': chat,
+      'connection': connection,
+      'model': model,
+      'message': message,
+      'operation': operation,
+      'personal': personal,
+      'team': team,
+      'action_kind': actionKind,
+    });
+    final proposed = result['proposed_action'];
+    return proposed is String && proposed == actionKind ? proposed : null;
   }
 }

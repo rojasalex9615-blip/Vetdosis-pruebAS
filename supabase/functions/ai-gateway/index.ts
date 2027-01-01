@@ -1,3 +1,4 @@
+import { actionDirective, parseProposedAction } from "../_shared/ai_action_protocol.mjs";
 import { betaAccess } from "../_shared/beta_access.ts";
 import {
   credentialMaster,
@@ -191,11 +192,14 @@ Deno.serve(async (req) => {
       aes,
       label(k.provider, k.scope, k.owner_id ?? k.clinic_id),
     );
+    const messages = buildMessages(snapshot);
+    const directive = actionDirective(input.action_kind);
+    if (directive) messages.splice(1, 0, { role: "system", content: directive });
     const request = providerRequest(
       k.provider,
       plaintext,
       input.model,
-      buildMessages(snapshot),
+      messages,
     );
     const headers = new Headers();
     for (const [name, value] of Object.entries(request.headers)) {
@@ -212,7 +216,11 @@ Deno.serve(async (req) => {
       redirect: "error",
     });
     if (!response.ok) throw new Error("provider_request_failed");
-    const output = providerText(k.provider, await response.json());
+    const providerOutput = providerText(k.provider, await response.json());
+    const proposed = parseProposedAction(providerOutput, input.action_kind);
+    const output = proposed
+      ? "Propongo abrir la vista solicitada para que revises los datos. No he guardado cambios."
+      : providerOutput;
     const { data: currentCredential, error: credentialError } = await server.rpc(
       "ai_key_get_server",
       { p_user: actor, p_connection: r.connection_id ?? input.connection },
@@ -263,7 +271,7 @@ Deno.serve(async (req) => {
       p_chat: input.chat,
     });
     if (readError) return reply({ error: "chat_access_lost" }, 403);
-    return reply({ request: r.id, state: "done" });
+    return reply({ request: r.id, state: "done", ...(proposed ? { proposed_action: proposed } : {}) });
   } catch {
     if (claimed) {
       await server.rpc("ai_finish_server", {
