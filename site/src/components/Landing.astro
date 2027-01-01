@@ -15,6 +15,7 @@ import Platforms from "./Platforms.astro";
 import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
 import PublicAnalytics from "./PublicAnalytics.astro";
+
 import Commercial from "./Commercial.astro";
 
 const { lang = "es", campaign = false, view = "home" } = Astro.props;
@@ -25,7 +26,7 @@ const labels = {
   features: {es:"Explora las herramientas",en:"Explore the tools"},
   plans: {es:"Planes y precios",en:"Plans and prices"},
   help: {es:"Centro de ayuda",en:"Help center"},
-  demo: {es:"Recorrido interactivo",en:"Interactive tour"}
+  demo: {es:"Recorrido interactivo",en:"Interactive tour"}, downloads:{es:"Descargas y acceso",en:"Downloads and access"}
 };
 const pageTitle = labels[view as keyof typeof labels][lang === "en" ? "en" : "es"];
 const esPath=marketingPath(view,'es'), enPath=marketingPath(view,'en');
@@ -98,6 +99,7 @@ const comingSoon = [
       }
     </script>
     <main id="main-content">
+      {lang === "en" && <aside class="language-notice" role="note"><strong>Try the English demo first.</strong> No account or download needed. The current beta app and its sign-in/registration may appear in Spanish. <a href="/en/demo/#demo">Explore the fictional Nala case →</a></aside>}
       {!home && <div class="subpage-intro"><p class="eyebrow">VETDOSIS PRO · BETA</p><h1>{pageTitle}.</h1><p>{t("Consulta los módulos, accede a la beta y revisa la información según tus permisos. Usa solo datos ficticios.","Explore modules, access the beta and review information according to your permissions. Use fictional data only.")}</p><a class="quiet-link" href={marketingPath('home',lang)}>{t("← Volver al inicio","← Back to home")}</a></div>}
       {home && !campaign && <Fragment set:html={launch.hero} />}
       {home && campaign && <section class="hero">
@@ -120,8 +122,8 @@ const comingSoon = [
 
       {home && <Commercial lang={lang} />}
       {(home || view === "demo") && <PortalDemo lang={lang}/>}
-      {(home || view === "help") && <Platforms lang={lang} />}
-      {(home || view === "help") && <Tour lang={lang} />}
+      {(home || view === "help" || view === "downloads") && <Platforms lang={lang} />}
+      {(home || view === "help" || view === "downloads") && <Tour lang={lang} />}
 
       {home && <Fragment set:html={launch.practice} />}
       {(home || view === "features") && <Fragment set:html={home ? launch.homeTools : launch.tools} />}
@@ -154,6 +156,8 @@ const comingSoon = [
     </main>
     <script src="../scripts/launch-design.js"></script>
     <SiteFooter lang={lang} />
-    <PublicAnalytics />
+
+  {import.meta.env.PUBLIC_RELEASE !== "1" && <PublicAnalytics />}
   </body>
+<style>.language-notice{margin:12px auto;padding:12px 18px;max-width:1000px;background:var(--surface,#fff);color:var(--ink,#172b42);border:1px solid var(--outline,#ddd);border-radius:16px;font-size:.9rem}.language-notice a{color:inherit;text-decoration:underline;font-weight:700}</style>
 </html>

@@ -9,6 +9,7 @@ import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
 import PublicAnalytics from "./PublicAnalytics.astro";
 
+
 const { lang = "es" } = Astro.props;
 const launch = launchSections[lang === "en" ? "en" : "es"];
 const t = (es: string, en: string) => lang === "en" ? en : es;
@@ -62,6 +63,7 @@ const count = groups.reduce((total, [, pages]) => total + pages.length, 0);
       </section>
     </main>
     <SiteFooter lang={lang} />
-    <PublicAnalytics />
+
+  {import.meta.env.PUBLIC_RELEASE !== "1" && <PublicAnalytics />}
   </body>
 </html>
