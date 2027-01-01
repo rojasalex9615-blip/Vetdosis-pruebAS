@@ -84,8 +84,9 @@ class _AiScreenState extends State<AiScreen> {
     }
     final action = localAction;
     if (action == null ||
-        widget.localTools?.targets.contains(action.target) != true)
+        widget.localTools?.targets.contains(action.target) != true) {
       return null;
+    }
     return switch (action.target) {
       LocalTarget.reference => 'reference',
       LocalTarget.brand => 'brand',
@@ -709,8 +710,9 @@ class _AiScreenState extends State<AiScreen> {
               composer.text.trim() == text) {
             if (kind == 'patient_intake') {
               final intake = widget.patientIntake;
-              if (intake != null && intake.available)
+              if (intake != null && intake.available) {
                 await intake.review(context, text);
+              }
             } else {
               final tools = widget.localTools;
               if (action != null &&
