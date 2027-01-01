@@ -32,6 +32,9 @@ class _PlatformUsagePanelState extends State<PlatformUsagePanel> {
     'feature_ocr_text': 'OCR con texto reconocido',
     'feature_calculation_result': 'Cálculo con resultado local',
     'feature_calculation_blocked': 'Cálculo bloqueado o no válido',
+    'feature_ai_send_done': 'Envío del asistente completado',
+    'feature_local_tool_open': 'Herramienta local abierta (asistente o ayuda)',
+    'feature_local_record_saved': 'Alta local guardada (asistente o ayuda)',
   };
 
   int? _count(Object? raw) => raw is int && raw >= 0 ? raw : null;

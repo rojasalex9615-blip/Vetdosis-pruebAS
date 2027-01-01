@@ -11,7 +11,7 @@ const syntheticUsage = <String,dynamic>{
   'counts':[
     {'class':'external','consented_accounts':4,'active_1d':1,'active_7d':2,
       'active_30d':3,'sessions_observed':5,'native_first_observed':1,
-      'web_first_observed':2,'module_accounts':[{'module':'catalog','accounts':2},{'module':'feature_dictation_text','accounts':1},{'module':'feature_calculation_result','accounts':1},{'module':'feature_calculation_blocked','accounts':2},{'module':'arbitrary_private_string','accounts':1}]},
+      'web_first_observed':2,'module_accounts':[{'module':'catalog','accounts':2},{'module':'feature_dictation_text','accounts':1},{'module':'feature_calculation_result','accounts':1},{'module':'feature_calculation_blocked','accounts':2},{'module':'feature_ai_send_done','accounts':1},{'module':'feature_local_tool_open','accounts':1},{'module':'feature_local_record_saved','accounts':1},{'module':'arbitrary_private_string','accounts':1}]},
     {'class':'test','consented_accounts':1,'active_1d':1,'active_7d':1,
       'active_30d':1,'sessions_observed':1,'native_first_observed':0,
       'web_first_observed':1,'module_accounts':[]},
@@ -49,6 +49,9 @@ void main() {
     expect(find.text('Dictado con texto recibido'),findsOneWidget);
     expect(find.text('Cálculo con resultado local'),findsOneWidget);
     expect(find.text('Cálculo bloqueado o no válido'),findsOneWidget);
+    expect(find.text('Envío del asistente completado'),findsOneWidget);
+    expect(find.text('Herramienta local abierta (asistente o ayuda)'),findsOneWidget);
+    expect(find.text('Alta local guardada (asistente o ayuda)'),findsOneWidget);
     expect(find.text('Funciones observadas · cuentas distintas'),findsOneWidget);
     expect(find.text('arbitrary_private_string'),findsNothing);
     expect(find.textContaining('no son instalaciones verificadas'),findsOneWidget);
