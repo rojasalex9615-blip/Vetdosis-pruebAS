@@ -24,9 +24,9 @@ jobs:
       - name: Verificar fuente exacta de candidata QA
         shell: bash
         run: |
-          test "$(git diff --name-only 02ba4cab6b44556f58c9326a881fe047db44f3a8 HEAD)" = ".github/workflows/perla-dot-qa.yml"
-          test "$(git rev-parse HEAD^)" = "02ba4cab6b44556f58c9326a881fe047db44f3a8"
-          printf 'Fuente de aplicación exacta: 02ba4cab6b44556f58c9326a881fe047db44f3a8\n'
+          test "$(git diff --name-only d7c2bf03130f013c2a65d78acd8e1d5b44c8d623 HEAD)" = ".github/workflows/perla-dot-qa.yml"
+          test "$(git rev-parse HEAD^)" = "d7c2bf03130f013c2a65d78acd8e1d5b44c8d623"
+          printf 'Fuente de aplicación exacta: d7c2bf03130f013c2a65d78acd8e1d5b44c8d623\n'
       - name: Preparar firma propia y versión incremental
         env:
           ANDROID_BETA_KEYSTORE_BASE64: ${{ secrets.ANDROID_BETA_KEYSTORE_BASE64 }}
@@ -103,7 +103,7 @@ jobs:
           folder = Path('build/app/outputs/flutter-apk')
           manifest_path = folder / 'BUILD-INFO.json'
           report = json.loads(manifest_path.read_text())
-          report['source_commit'] = '02ba4cab6b44556f58c9326a881fe047db44f3a8'
+          report['source_commit'] = 'd7c2bf03130f013c2a65d78acd8e1d5b44c8d623'
           report['published'] = False
           report['google_enabled'] = False
           observed = set()
