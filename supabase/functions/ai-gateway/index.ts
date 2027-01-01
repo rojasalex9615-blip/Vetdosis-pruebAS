@@ -1,4 +1,3 @@
-import { actionDirective, parseProposedAction } from "../_shared/ai_action_protocol.mjs";
 import { betaAccess } from "../_shared/beta_access.ts";
 import {
   credentialMaster,
@@ -7,7 +6,6 @@ import {
 } from "../_shared/ai_crypto.mjs";
 import { createClient } from "@supabase/supabase-js";
 import {
-  assistantPolicy,
   buildMessages,
   listModels,
   providerNames,
@@ -148,15 +146,14 @@ Deno.serve(async (req) => {
       return reply({ models });
     }
     if (input.action !== "send") return reply({ error: "invalid_action" }, 400);
-    const directive = actionDirective(input.action_kind);
     const { data: r, error: prepareError } = await user.rpc("ai_prepare", {
       p_chat: input.chat,
       p_connection: input.connection,
       p_model: input.model,
       p_message: input.message,
       p_operation: input.operation,
-      p_personal: !directive && input.personal === true,
-      p_team: !directive && input.team === true,
+      p_personal: input.personal === true,
+      p_team: input.team === true,
     });
     if (prepareError) {
       return reply({
@@ -194,18 +191,11 @@ Deno.serve(async (req) => {
       aes,
       label(k.provider, k.scope, k.owner_id ?? k.clinic_id),
     );
-    // For action proposals, send only the explicitly authorized current turn.
-    // Do not send prior history, personal/team extracts, patient records or IDs.
-    const messages = directive
-      ? [{ role: "system", content: assistantPolicy },
-         { role: "system", content: directive },
-         { role: "user", content: input.message }]
-      : buildMessages(snapshot);
     const request = providerRequest(
       k.provider,
       plaintext,
       input.model,
-      messages,
+      buildMessages(snapshot),
     );
     const headers = new Headers();
     for (const [name, value] of Object.entries(request.headers)) {
@@ -222,11 +212,7 @@ Deno.serve(async (req) => {
       redirect: "error",
     });
     if (!response.ok) throw new Error("provider_request_failed");
-    const providerOutput = providerText(k.provider, await response.json());
-    const proposed = parseProposedAction(providerOutput, input.action_kind);
-    const output = proposed
-      ? "Propongo abrir la vista solicitada para que revises los datos. No he guardado cambios."
-      : providerOutput;
+    const output = providerText(k.provider, await response.json());
     const { data: currentCredential, error: credentialError } = await server.rpc(
       "ai_key_get_server",
       { p_user: actor, p_connection: r.connection_id ?? input.connection },
@@ -267,8 +253,8 @@ Deno.serve(async (req) => {
       p_model: input.model,
       p_message: input.message,
       p_operation: input.operation,
-      p_personal: !directive && input.personal === true,
-      p_team: !directive && input.team === true,
+      p_personal: input.personal === true,
+      p_team: input.team === true,
     });
     if (stateError || state?.state !== "done") {
       return reply({ error: "context_or_access_changed" }, 409);
@@ -277,7 +263,7 @@ Deno.serve(async (req) => {
       p_chat: input.chat,
     });
     if (readError) return reply({ error: "chat_access_lost" }, 403);
-    return reply({ request: r.id, state: "done", ...(proposed ? { proposed_action: proposed } : {}) });
+    return reply({ request: r.id, state: "done" });
   } catch {
     if (claimed) {
       await server.rpc("ai_finish_server", {

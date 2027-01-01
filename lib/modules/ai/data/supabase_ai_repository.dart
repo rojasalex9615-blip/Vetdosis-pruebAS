@@ -226,18 +226,28 @@ class SupabaseAiRepository implements AiRepository, StarterAiRepository, AiActio
     String chat, String connection, String model, String message,
     String operation, bool personal, bool team, String actionKind,
   ) async {
-    final result = await gateway({
-      'action': 'send',
-      'chat': chat,
-      'connection': connection,
-      'model': model,
-      'message': message,
-      'operation': operation,
-      'personal': false,
-      'team': false,
-      'action_kind': actionKind,
-    });
-    final proposed = result['proposed_action'];
-    return proposed is String && proposed == actionKind ? proposed : null;
+    try {
+      final response = await client.functions.invoke('ai-action-gateway-qa', body: {
+        'action': 'send',
+        'chat': chat,
+        'connection': connection,
+        'model': model,
+        'message': message,
+        'operation': operation,
+        'personal': false,
+        'team': false,
+        'consent': true,
+        'action_kind': actionKind,
+      });
+      if (response.status != 200 || response.data is! Map) return null;
+      final result = response.data as Map;
+      final proposed = result['proposed_action'];
+      return result['state'] == 'done' && proposed is String && proposed == actionKind
+          ? proposed : null;
+    } on FunctionException {
+      // Missing QA endpoint or an authorization/provider failure is not a
+      // model proposal. The caller can still choose explicit local navigation.
+      return null;
+    }
   }
 }
