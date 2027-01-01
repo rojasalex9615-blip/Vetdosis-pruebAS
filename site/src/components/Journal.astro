@@ -1,0 +1,39 @@
+---
+import SiteHeader from "./SiteHeader.astro";
+import SiteFooter from "./SiteFooter.astro";
+import "../styles/global.css";
+import "../styles/liquid-portal.css";
+import "../styles/launch-design.css";
+import "../styles/community.css";
+import "../styles/journal.css";
+const {lang="es", editorial=false}=Astro.props;
+const en=lang==="en",t=(es:string,eng:string)=>en?eng:es;
+const portal=en?"/en/journal/":"/revista/", workspace=en?"/en/journal/editorial/":"/revista/editorial/", community=en?"/en/community/":"/comunidad/";
+const app=en?"/app/?acceso=ingresar&lang=en":"/app/?acceso=ingresar";
+const project=import.meta.env.PUBLIC_COMMUNITY_SUPABASE_URL||"",key=import.meta.env.PUBLIC_COMMUNITY_SUPABASE_KEY||"";
+---
+<html lang={en?"en":"es-MX"}>
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="no-referrer"/><title>{editorial?t("Editorial","Editorial"):t("Revista","Journal")} · VetDosis Pro · QA</title>
+<link rel="alternate" hreflang="es-MX" href={editorial?"https://vetdosis-pro.pages.dev/revista/editorial/":"https://vetdosis-pro.pages.dev/revista/"}/>
+<link rel="alternate" hreflang="en" href={editorial?"https://vetdosis-pro.pages.dev/en/journal/editorial/":"https://vetdosis-pro.pages.dev/en/journal/"}/></head>
+<body class="liquid-portal" data-theme="light" data-view={editorial?"journal-editor":"journal"}>
+<script is:inline>try{const s=localStorage.getItem('vetdosis-marketing-theme');if(s==='dark'||(!s&&matchMedia('(prefers-color-scheme: dark)').matches))document.body.dataset.theme='dark'}catch{}</script>
+<SiteHeader lang={lang} page={editorial?"journal-editor":"journal"}/>
+<main class="community journal" data-journal data-editorial={String(editorial)} data-project={project} data-key={key} data-portal={portal} data-app={app}>
+<section class="community-hero journal-hero">
+<p class="eyebrow">VETDOSIS PRO · {editorial?t("EDITORIAL PRIVADA · QA","PRIVATE EDITORIAL · QA"):t("REVISTA · QA","JOURNAL · QA")}</p>
+<h1>{editorial?t("Mesa editorial","Editorial desk"):t("Revista VetDosis","VetDosis Journal")} <em>{editorial?t("colaborativa.","collaboration."):t("ciencia, ideas y avances.","science, ideas and advances.")}</em></h1>
+<p>{editorial?t("Contribuciones atribuidas, borradores, conversación interna y revisión clínica. Solo personal autorizado.","Attributed contributions, drafts, internal discussion and clinical review. Authorized accounts only."):t("Explora contribuciones veterinarias con autoría identificada, referencias y revisión profesional antes de publicar.","Explore veterinary contributions with credited authors, references and professional review before publication.")}</p>
+<div class="community-actions"><a class="button" href={editorial?portal:community}>{editorial?t("← Revista pública","← Public Journal"):t("Debate en Comunidad","Discuss in Community")}</a><a class="quiet-link" href={editorial?app:workspace}>{editorial?t("Iniciar sesión","Sign in"):t("Editorial restringida","Restricted editorial")}</a></div>
+</section>
+<aside class="community-warning">{t("Contenido informativo; no sustituye juicio clínico profesional. No incluyas datos de pacientes, contraseñas ni información privada. Todas las publicaciones requieren fuentes, verificación editorial y revisión clínica independiente.","Informational content; not a substitute for professional clinical judgment. Do not include patient data, passwords or private information. All publications require sources, editorial verification and independent clinical review.")}</aside>
+<section class="community-board">
+<div class="community-board-head"><h2>{editorial?t("Borradores y revisión","Drafts and review"):t("Artículos","Articles")}</h2><button type="button" data-journal-refresh>{t("Actualizar","Refresh")}</button></div>
+<p class="community-notice" data-journal-message aria-live="polite">{t("Consultando…","Loading…")}</p>
+{editorial && <div data-journal-create hidden></div>}
+<div data-journal-content></div>
+</section>
+</main>
+<SiteFooter lang={lang}/>
+<script>import '../scripts/journal.js';</script>
+</body></html>

@@ -4,7 +4,7 @@ if (root) {
 const en=document.documentElement.lang==='en', t=(es,english)=>en?english:es;
 const q=s=>root.querySelector(s), msg=(s)=>q('[data-message]').textContent=s;
 const {rpc}=communityClient(root);
-const category={bug:t('🐛 Error','🐛 Bug'),idea:t('💡 Idea','💡 Idea'),opinion:t('💬 Opinión','💬 Feedback')};
+const category={bug:t('🐛 Error','🐛 Bug'),idea:t('💡 Idea','💡 Idea'),opinion:t('💬 Opinión','💬 Feedback'),debate:t('🗣️ Debate','🗣️ Discussion')};
 const status={received:t('Recibido','Received'),review:t('En revisión','In review'),resolved:t('Resuelto','Resolved')};
 const moderation={pending:t('Pendiente de moderación · solo tú','Awaiting moderation · only you'),rejected:t('No publicado · solo tú','Not published · only you')};
 let board=null, filter='all', busy=false;

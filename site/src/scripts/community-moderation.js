@@ -5,7 +5,7 @@ if(root){
  const moderation={pending:t('Pendiente','Pending'),published:t('Publicado','Published'),rejected:t('Rechazado','Rejected')};
  const status={received:t('Recibido','Received'),review:t('En revisión','In review'),resolved:t('Resuelto','Resolved')};
  const reasons={reviewed:t('Revisado','Reviewed'),privacy:t('Privacidad','Privacy'),spam:'Spam',irrelevant:t('Fuera de tema','Off topic'),other:t('Otro','Other')};
- const categories={bug:t('Error','Bug'),idea:t('Idea','Idea'),opinion:t('Opinión','Feedback')};
+ const categories={bug:t('Error','Bug'),idea:t('Idea','Idea'),opinion:t('Opinión','Feedback'),debate:t('Debate','Discussion')};
  const notice=s=>q('[data-moderation-message]').textContent=s;
  let queue=null,filter='pending',busy=false;
  function el(tag,txt){let n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n}
