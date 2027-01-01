@@ -37,7 +37,7 @@ function renderPublic(result){
  for(const a of items){
   const card=el('article');card.className='journal-card';const meta=el('div');meta.className='journal-meta';
   meta.append(el('span',t('Autor: ','Author: ')+a.author_credit),el('span',t('Tipo: ','Type: ')+({model:t('Modelo de IA','AI model'),human:t('Persona','Human'),team:t('Equipo','Team')}[a.author_kind]||'')),el('span',a.lang.toUpperCase()),el('span',new Date(a.published_at).toLocaleDateString(en?'en-US':'es-MX')));
-  card.append(meta,el('h3',a.title));const body=el('p',a.body);body.className='journal-body';card.append(body);
+  if(a.edited_by_editor)meta.append(el('span',t('Con edición editorial','With editorial edits')));card.append(meta,el('h3',a.title));const body=el('p',a.body);body.className='journal-body';card.append(body);
   if(!articleId){const link=el('a',t('Leer artículo →','Read article →'));link.href=root.dataset.portal+'?article='+a.id;link.className='quiet-link';card.append(link)}
   else{
    card.append(el('p',t('Publicado por: ','Published by: ')+a.publisher_credit),el('p',t('Revisión clínica: ','Clinical review: ')+a.clinical_credit),el('h3',t('Referencias','References')));
@@ -61,9 +61,9 @@ function creator(result,r){
  const c=el('section');c.className='journal-card';c.append(el('h3',r==='editor'?t('Importar contribución recibida','Import received contribution'):t('Crear borrador propio','Create own draft')));
  const f=el('form');if(r==='editor'){if(!result.credits?.length){c.append(el('p',t('No hay créditos autorizados. No puedes asignar un autor libremente.','No authorized credits. You cannot assign arbitrary authors.')));return c}
  choice(f,t('Autor autorizado','Authorized author'),'credit_id',Object.fromEntries(result.credits.map(x=>[x.id,x.name+' · '+x.kind])));
- field(f,t('Enlace exacto a contribución en GitHub','Exact contribution comment link in GitHub'),'origin_url','url',500,10);}
+ field(f,t('Enlace exacto a contribución en GitHub','Exact contribution comment link in GitHub'),'origin_url','url',500,10);const l=el('label',t(' El texto es una adaptación o edición editorial del original.',' This text is an adaptation or editorial edit of the original.'));l.className='community-check';const ed=el('input');ed.type='checkbox';ed.name='editorial_edit';l.prepend(ed);f.append(l);}
  articleFields(f);acknowledge(f,t('Solo contenido propio o autorizado; sin información privada.','Own or authorized content only; no private information.'));f.append(button(t('Guardar borrador privado','Save private draft')));
- f.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(f);act('journal_create',{role:r,credit_id:r==='editor'?d.get('credit_id'):null,origin_url:r==='editor'?d.get('origin_url'):null,lang:d.get('lang'),title:d.get('title'),body:d.get('body'),sources:d.get('sources')},f)});c.append(f);return c
+ f.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(f);act('journal_create',{role:r,credit_id:r==='editor'?d.get('credit_id'):null,origin_url:r==='editor'?d.get('origin_url'):null,lang:d.get('lang'),title:d.get('title'),body:d.get('body'),sources:d.get('sources'),editorial_edit:d.has('editorial_edit')},f)});c.append(f);return c
 }
 function renderWorkspace(result){
  const roles=result.roles||{}, c=q('[data-journal-create]');c.hidden=false;
@@ -72,7 +72,7 @@ function renderWorkspace(result){
  if(!result.articles?.length){content.append(el('p',t('No hay borradores disponibles con este acceso.','No drafts available for this access.')));return}
  for(const a of result.articles){
   const card=el('article');card.className='journal-card';const meta=el('div');meta.className='journal-meta';meta.append(el('span',label[a.state]),el('span',a.author_credit),el('span',a.origin_kind==='imported'?t('Importado por editor','Imported by editor'):t('Contribución directa','Direct contribution')),el('span',t('Revisión ','Revision ')+a.revision));
-  card.append(meta,el('h3',a.title));if(a.origin_url)card.append(el('p',t('Origen interno: ','Internal source: ')+a.origin_url));
+  if(a.edited_by_editor)meta.append(el('span',t('Con edición editorial','With editorial edits')));card.append(meta,el('h3',a.title));if(a.origin_url)card.append(el('p',t('Origen interno: ','Internal source: ')+a.origin_url));
   const body=el('p',a.body);body.className='journal-body';const sources=el('p',a.sources);sources.className='journal-sources';card.append(body,el('h3',t('Referencias','References')),sources,el('p',t('Verificación editorial: ','Editorial verification: ')+(a.verified?'✓':'—')+' · '+t('Revisión clínica: ','Clinical review: ')+(a.clinical_approved?'✓ '+a.clinical_credit:'—')));
   const ownRole=roles.editor?'editor':roles.contributor&&a.mine?'contributor':null;
   if(ownRole&&['draft','review'].includes(a.state)){
@@ -81,7 +81,7 @@ function renderWorkspace(result){
   const actions=[];
   if(ownRole&&a.state==='draft')actions.push([ownRole,'submit',t('Enviar a revisión','Submit for review'),t('Confirmo que el borrador incluye fuentes y puede revisarse.','I confirm this draft includes references and is ready for review.')]);
   if(roles.editor&&a.state==='review'){
-   actions.push(['editor','verify',t('Verificar autoría, fuentes y contenido','Verify authorship, sources and content'),t('Confirmo identidad del autor, origen autorizado, referencias públicas comprobadas y contenido sin datos privados.','I confirm authorship, authorized origin, verified public references and no private data.')]);
+   actions.push(['editor','verify',t('Verificar autoría, fuentes y contenido','Verify authorship, sources and content'),t('Confirmo que comprobé el comentario de origen existente, autor y versión exacta; si hubo edición, está reconocida. Referencias públicas comprobadas y sin datos privados.','I checked the actual source comment, author and exact version; any edits are acknowledged. Public references checked, no private data.')]);
    actions.push(['editor','return_draft',t('Devolver a borrador','Return to draft'),t('Confirmo que necesita revisión adicional.','I confirm it needs further revision.')]);
    if(a.verified&&a.clinical_approved)actions.push(['editor','publish',t('Publicar artículo revisado','Publish reviewed article'),t('Confirmo publicar esta revisión exacta con autoría y revisión clínica verificadas (QA solamente).','I confirm publication of this exact revision with verified authorship and clinical review (QA only).')]);
   }

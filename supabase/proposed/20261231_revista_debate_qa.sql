@@ -23,6 +23,7 @@ create table vetdosis_community_internal.journal_articles(
  author_credit text not null, author_kind text not null,
  origin_kind text not null check(origin_kind in ('direct','imported')),
  origin_url text,
+ edited_by_editor boolean not null default false,
  lang text not null check(lang in ('es','en')),
  title text not null check(length(btrim(title)) between 4 and 120),
  body text not null check(length(btrim(body)) between 30 and 16000),
@@ -82,7 +83,7 @@ language sql security definer set search_path='' as $$select c from vetdosis_com
 create function vetdosis_community_internal.journal_record(a uuid,u uuid,r text,act text,rev int) returns void
 language sql security definer set search_path='' as $$insert into vetdosis_community_internal.journal_audit(article_id,actor_id,actor_role,action,revision) values(a,u,r,act,rev)$$;
 
-create function vetdosis_community_internal.journal_create(r text,credit uuid,origin text,locale text,t text,b text,s text) returns uuid
+create function vetdosis_community_internal.journal_create(r text,credit uuid,origin text,locale text,t text,b text,s text,editorial_edit boolean) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare u uuid; c vetdosis_community_internal.journal_credits; d uuid; k text;
 begin
@@ -94,11 +95,11 @@ begin
   k:='imported';
  else
   c:=vetdosis_community_internal.journal_role_credit(u,r);
-  if credit is not null or origin is not null then raise exception 'journal_credit_override_forbidden';end if;
+  if credit is not null or origin is not null or editorial_edit is distinct from false then raise exception 'journal_credit_override_forbidden';end if;
   k:='direct';
  end if;
  if c.id is null then raise exception 'journal_credit_required';end if;
- insert into vetdosis_community_internal.journal_articles(uploader_id,credit_id,author_credit,author_kind,origin_kind,origin_url,lang,title,body,sources) values(u,c.id,c.display_name,c.credit_kind,k,origin,locale,btrim(t),btrim(b),btrim(s)) returning id into d;
+ insert into vetdosis_community_internal.journal_articles(uploader_id,credit_id,author_credit,author_kind,origin_kind,origin_url,edited_by_editor,lang,title,body,sources) values(u,c.id,c.display_name,c.credit_kind,k,origin,coalesce(editorial_edit,false),locale,btrim(t),btrim(b),btrim(s)) returning id into d;
  perform vetdosis_community_internal.journal_record(d,u,r,'create',1);return d;
 end$$;
 
@@ -109,7 +110,7 @@ begin
  if not (e or c or v) then raise exception 'journal_access_denied';end if;
  select jsonb_build_object('roles',jsonb_build_object('editor',e,'contributor',c,'clinical_reviewer',v),
  'credits',case when e then coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',display_name,'kind',credit_kind) order by display_name) from vetdosis_community_internal.journal_credits where active),'[]'::jsonb) else '[]'::jsonb end,
- 'articles',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'author_credit',a.author_credit,'author_kind',a.author_kind,'origin_kind',a.origin_kind,'origin_url',case when e or a.uploader_id=u then a.origin_url else null end,'lang',a.lang,'title',a.title,'body',a.body,'sources',a.sources,'state',a.state,'revision',a.revision,'mine',a.uploader_id=u,'verified',a.verified_revision=a.revision,'clinical_approved',a.clinical_revision=a.revision,'clinical_credit',a.clinical_credit,'publisher_credit',a.publisher_credit,'updated_at',a.updated_at,
+ 'articles',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'author_credit',a.author_credit,'author_kind',a.author_kind,'origin_kind',a.origin_kind,'edited_by_editor',a.edited_by_editor,'origin_url',case when e or a.uploader_id=u then a.origin_url else null end,'lang',a.lang,'title',a.title,'body',a.body,'sources',a.sources,'state',a.state,'revision',a.revision,'mine',a.uploader_id=u,'verified',a.verified_revision=a.revision,'clinical_approved',a.clinical_revision=a.revision,'clinical_credit',a.clinical_credit,'publisher_credit',a.publisher_credit,'updated_at',a.updated_at,
  'notes',coalesce((select jsonb_agg(jsonb_build_object('body',n.body,'role',n.actor_role,'credit',n.actor_credit,'created_at',n.created_at) order by n.created_at) from (select * from vetdosis_community_internal.journal_notes where article_id=a.id order by created_at desc limit 100) n),'[]'::jsonb)) order by a.updated_at desc)
  from (select * from vetdosis_community_internal.journal_articles where e or (c and uploader_id=u) or (v and state in ('review','published','withdrawn')) order by updated_at desc limit 100) a),'[]'::jsonb)) into result;
  return result;
@@ -124,7 +125,7 @@ begin
  select * into d from vetdosis_community_internal.journal_articles where id=a for update;
  if d.id is null or (r='contributor' and d.uploader_id<>u) then raise exception 'journal_access_denied';end if;
  if d.revision<>expected or d.state not in ('draft','review') then raise exception 'journal_stale';end if;
- update vetdosis_community_internal.journal_articles set lang=locale,title=btrim(t),body=btrim(b),sources=btrim(s),revision=revision+1,state='draft',verified_revision=null,verified_by=null,clinical_revision=null,clinical_by=null,clinical_credit=null,updated_at=clock_timestamp() where id=a;
+ update vetdosis_community_internal.journal_articles set lang=locale,title=btrim(t),body=btrim(b),sources=btrim(s),edited_by_editor=edited_by_editor or (r='editor' and (lang is distinct from locale or title is distinct from btrim(t) or body is distinct from btrim(b) or sources is distinct from btrim(s))),revision=revision+1,state='draft',verified_revision=null,verified_by=null,clinical_revision=null,clinical_by=null,clinical_credit=null,updated_at=clock_timestamp() where id=a;
  perform vetdosis_community_internal.journal_record(a,u,r,'edit',d.revision+1);return d.revision+1;
 end$$;
 create function vetdosis_community_internal.journal_note(r text,a uuid,b text,ack boolean) returns uuid
@@ -184,21 +185,21 @@ declare u uuid:=auth.uid(); result jsonb; w boolean;
 begin
  if not exists(select 1 from vetdosis_community_internal.settings where singleton and journal_enabled) then return jsonb_build_object('enabled',false,'articles','[]'::jsonb,'can_comment',false);end if;
  w:=exists(select 1 from vetdosis_community_internal.settings s join vetdosis_community_internal.qa_allowlist q on q.author_id=u join auth.users au on au.id=u where s.singleton and s.enabled and q.expires_at>now() and au.email_confirmed_at is not null and not coalesce(au.is_anonymous,false));
- select jsonb_build_object('enabled',true,'can_comment',w,'articles',coalesce((select jsonb_agg(jsonb_build_object('id',d.id,'author_credit',d.author_credit,'author_kind',d.author_kind,'publisher_credit',d.publisher_credit,'clinical_credit',d.clinical_credit,'lang',d.lang,'title',d.title,'body',case when a is not null then d.body else left(d.body,180) end,'sources',case when a is not null then d.sources else null end,'published_at',d.published_at,'discussion_post',case when p.moderation='published' then p.id else null end,'replies',case when a is not null and p.moderation='published' then coalesce((select jsonb_agg(jsonb_build_object('body',r.body,'created_at',r.created_at,'moderation',r.moderation) order by r.created_at) from (select * from vetdosis_community_internal.replies where post_id=p.id and (moderation='published' or author_id=u) order by created_at limit 100) r),'[]'::jsonb) else '[]'::jsonb end) order by d.published_at desc)
+ select jsonb_build_object('enabled',true,'can_comment',w,'articles',coalesce((select jsonb_agg(jsonb_build_object('id',d.id,'author_credit',d.author_credit,'author_kind',d.author_kind,'origin_kind',d.origin_kind,'edited_by_editor',d.edited_by_editor,'publisher_credit',d.publisher_credit,'clinical_credit',d.clinical_credit,'lang',d.lang,'title',d.title,'body',case when a is not null then d.body else left(d.body,180) end,'sources',case when a is not null then d.sources else null end,'published_at',d.published_at,'discussion_post',case when p.moderation='published' then p.id else null end,'replies',case when a is not null and p.moderation='published' then coalesce((select jsonb_agg(jsonb_build_object('body',r.body,'created_at',r.created_at,'moderation',r.moderation) order by r.created_at) from (select * from vetdosis_community_internal.replies where post_id=p.id and (moderation='published' or author_id=u) order by created_at limit 100) r),'[]'::jsonb) else '[]'::jsonb end) order by d.published_at desc)
  from (select * from vetdosis_community_internal.journal_articles where state='published' and (a is null or id=a) order by published_at desc limit 50) d left join vetdosis_community_internal.posts p on p.id=d.discussion_post),'[]'::jsonb)) into result;
  return result;
 end$$;
 
-revoke all on function vetdosis_community_internal.journal_role(text),vetdosis_community_internal.journal_action(text,text,int),vetdosis_community_internal.journal_role_credit(uuid,text),vetdosis_community_internal.journal_record(uuid,uuid,text,text,int),vetdosis_community_internal.journal_create(text,uuid,text,text,text,text,text),vetdosis_community_internal.journal_workspace(),vetdosis_community_internal.journal_edit(text,uuid,int,text,text,text,text),vetdosis_community_internal.journal_note(text,uuid,text,boolean),vetdosis_community_internal.journal_transition(text,uuid,int,text,boolean),vetdosis_community_internal.journal_public(uuid) from public,anon,authenticated;
+revoke all on function vetdosis_community_internal.journal_role(text),vetdosis_community_internal.journal_action(text,text,int),vetdosis_community_internal.journal_role_credit(uuid,text),vetdosis_community_internal.journal_record(uuid,uuid,text,text,int),vetdosis_community_internal.journal_create(text,uuid,text,text,text,text,text,boolean),vetdosis_community_internal.journal_workspace(),vetdosis_community_internal.journal_edit(text,uuid,int,text,text,text,text),vetdosis_community_internal.journal_note(text,uuid,text,boolean),vetdosis_community_internal.journal_transition(text,uuid,int,text,boolean),vetdosis_community_internal.journal_public(uuid) from public,anon,authenticated;
 grant execute on function vetdosis_community_internal.journal_public(uuid) to anon,authenticated;
-grant execute on function vetdosis_community_internal.journal_create(text,uuid,text,text,text,text,text),vetdosis_community_internal.journal_workspace(),vetdosis_community_internal.journal_edit(text,uuid,int,text,text,text,text),vetdosis_community_internal.journal_note(text,uuid,text,boolean),vetdosis_community_internal.journal_transition(text,uuid,int,text,boolean) to authenticated;
+grant execute on function vetdosis_community_internal.journal_create(text,uuid,text,text,text,text,text,boolean),vetdosis_community_internal.journal_workspace(),vetdosis_community_internal.journal_edit(text,uuid,int,text,text,text,text),vetdosis_community_internal.journal_note(text,uuid,text,boolean),vetdosis_community_internal.journal_transition(text,uuid,int,text,boolean) to authenticated;
 create function public.journal_public(article_id uuid default null) returns jsonb language sql stable security invoker set search_path='' as $$select vetdosis_community_internal.journal_public(article_id)$$;
 create function public.journal_workspace() returns jsonb language sql security invoker set search_path='' as $$select vetdosis_community_internal.journal_workspace()$$;
-create function public.journal_create(role text,credit_id uuid,origin_url text,lang text,title text,body text,sources text) returns uuid language sql security invoker set search_path='' as $$select vetdosis_community_internal.journal_create(role,credit_id,origin_url,lang,title,body,sources)$$;
+create function public.journal_create(role text,credit_id uuid,origin_url text,lang text,title text,body text,sources text,editorial_edit boolean default false) returns uuid language sql security invoker set search_path='' as $$select vetdosis_community_internal.journal_create(role,credit_id,origin_url,lang,title,body,sources,editorial_edit)$$;
 create function public.journal_edit(role text,article_id uuid,expected_revision int,lang text,title text,body text,sources text) returns int language sql security invoker set search_path='' as $$select vetdosis_community_internal.journal_edit(role,article_id,expected_revision,lang,title,body,sources)$$;
 create function public.journal_note(role text,article_id uuid,body text,acknowledged boolean) returns uuid language sql security invoker set search_path='' as $$select vetdosis_community_internal.journal_note(role,article_id,body,acknowledged)$$;
 create function public.journal_transition(role text,article_id uuid,expected_revision int,action text,acknowledged boolean) returns text language sql security invoker set search_path='' as $$select vetdosis_community_internal.journal_transition(role,article_id,expected_revision,action,acknowledged)$$;
-revoke all on function public.journal_public(uuid),public.journal_workspace(),public.journal_create(text,uuid,text,text,text,text,text),public.journal_edit(text,uuid,int,text,text,text,text),public.journal_note(text,uuid,text,boolean),public.journal_transition(text,uuid,int,text,boolean) from public,anon,authenticated;
+revoke all on function public.journal_public(uuid),public.journal_workspace(),public.journal_create(text,uuid,text,text,text,text,text,boolean),public.journal_edit(text,uuid,int,text,text,text,text),public.journal_note(text,uuid,text,boolean),public.journal_transition(text,uuid,int,text,boolean) from public,anon,authenticated;
 grant execute on function public.journal_public(uuid) to anon,authenticated;
-grant execute on function public.journal_workspace(),public.journal_create(text,uuid,text,text,text,text,text),public.journal_edit(text,uuid,int,text,text,text,text),public.journal_note(text,uuid,text,boolean),public.journal_transition(text,uuid,int,text,boolean) to authenticated;
+grant execute on function public.journal_workspace(),public.journal_create(text,uuid,text,text,text,text,text,boolean),public.journal_edit(text,uuid,int,text,text,text,text),public.journal_note(text,uuid,text,boolean),public.journal_transition(text,uuid,int,text,boolean) to authenticated;
 commit;
