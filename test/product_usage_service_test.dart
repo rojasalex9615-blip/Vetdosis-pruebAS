@@ -147,6 +147,8 @@ void featurePresenceTests() {
     expect(f.featureEvents.map((e) => e.$2).toList(), [
       {'p_feature': 'feature_calculation_blocked', 'p_platform': 'web'},
     ]);
+    await field('Presentación / concentración del empaque', 'Presentación ficticia');
+    await field('Posología literal del empaque', 'Ejemplo aritmético ficticio sin uso clínico');
     await field('Especie indicada', 'Fixture');
     await field('Vía de administración indicada', 'Fixture');
     await field('Intervalo o frecuencia indicada', 'Fixture');
