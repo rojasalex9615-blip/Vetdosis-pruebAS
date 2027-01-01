@@ -64,6 +64,9 @@ final class StarterAiFailure extends FormatException {
   final bool confirmedFailed;
 }
 
+/// The isolated model-action gateway is never available in a default build.
+const modelActionBridgeQaEnabled = bool.fromEnvironment('VETDOSIS_AI_ACTION_BRIDGE_QA');
+
 /// Optional protocol: older gateways and repository implementations remain valid.
 /// The provider can propose a single reviewed navigation, never mutate records.
 abstract interface class AiActionRepository {
