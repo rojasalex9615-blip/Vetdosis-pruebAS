@@ -166,6 +166,10 @@ class _AiScreenState extends State<AiScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
       constraints: BoxConstraints(
         maxWidth: math.min(MediaQuery.sizeOf(context).width, 420),
       ),
@@ -662,6 +666,10 @@ class _AiScreenState extends State<AiScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
       constraints: BoxConstraints(
         maxWidth: math.min(MediaQuery.sizeOf(context).width, 520),
       ),
@@ -685,7 +693,11 @@ class _AiScreenState extends State<AiScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Opciones del chat', style: theme.textTheme.titleMedium),
+                  const VetSectionHeader(
+                    title: 'Opciones del chat',
+                    icon: VetIcons.settings,
+                    accent: VetColors.violet,
+                  ),
                   if (current != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4, bottom: 8),
@@ -736,7 +748,7 @@ class _AiScreenState extends State<AiScreen> {
                                 await key();
                                 refresh();
                               },
-                        icon: const Icon(Icons.vpn_key_outlined),
+                        icon: const BrandGradientIcon(VetIcons.key),
                         label: const Text('Agregar proveedor / clave'),
                       ),
                     ),
@@ -842,36 +854,44 @@ class _AiScreenState extends State<AiScreen> {
                     ),
                   ],
                   Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       if (own)
-                        TextButton(
+                        TextButton.icon(
+                          icon: const Icon(VetIcons.shield, size: 18),
                           onPressed: working
                               ? null
                               : () {
                                   Navigator.pop(sheetContext);
                                   editPolicy();
                                 },
-                          child: const Text('Privacidad / contexto'),
+                          label: const Text('Privacidad / contexto'),
                         ),
                       if (current != null)
-                        TextButton(
+                        TextButton.icon(
+                          icon: const Icon(VetIcons.share, size: 18),
                           onPressed: working
                               ? null
                               : () {
                                   Navigator.pop(sheetContext);
                                   run(export);
                                 },
-                          child: const Text('Exportar chat'),
+                          label: const Text('Exportar chat'),
                         ),
                       if (own)
-                        TextButton(
+                        TextButton.icon(
+                          icon: const Icon(VetIcons.trash, size: 18),
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.colorScheme.error,
+                          ),
                           onPressed: working
                               ? null
                               : () {
                                   Navigator.pop(sheetContext);
                                   delete();
                                 },
-                          child: const Text('Eliminar'),
+                          label: const Text('Eliminar'),
                         ),
                       if (own)
                         TextButton(
@@ -1098,7 +1118,12 @@ class _AiScreenState extends State<AiScreen> {
               IconButton(
                 tooltip: 'Opciones del chat',
                 onPressed: working ? null : openOptions,
-                icon: const Icon(Icons.tune),
+                icon: const VetIconBox(
+                  icon: VetIcons.settings,
+                  accent: VetColors.violet,
+                  size: 32,
+                  softGlyphGlow: true,
+                ),
               ),
           ],
         ),
@@ -1109,7 +1134,7 @@ class _AiScreenState extends State<AiScreen> {
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
               onPressed: working ? null : openHistoryPanel,
-              icon: const Icon(Icons.history, size: 18),
+              icon: const Icon(VetIcons.history, size: 18),
               label: const Text('Historial'),
             ),
           ),
@@ -1238,7 +1263,9 @@ class _AiHistoryRail extends StatelessWidget {
           Expanded(
             child: Text(
               'Historial',
-              style: Theme.of(context).textTheme.titleSmall,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
           IconButton(
@@ -1261,10 +1288,33 @@ class _AiHistoryRail extends StatelessWidget {
             dense: true,
             selected: c['id'] == selected,
             enabled: !working,
-            leading: const Icon(Icons.chat_bubble_outline, size: 18),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            selectedTileColor: Theme.of(
+              context,
+            ).colorScheme.primary.withValues(alpha: .12),
+            leading: VetIconBox(
+              icon: c['visibility'] == 'private'
+                  ? VetIcons.lock
+                  : VetIcons.usersGroup,
+              accent: c['visibility'] == 'private'
+                  ? VetColors.violet
+                  : VetColors.brandSky,
+              size: 32,
+              softGlyphGlow: c['id'] == selected,
+            ),
+            trailing: c['id'] == selected
+                ? const Icon(VetIcons.checkCircle, size: 18)
+                : null,
             title: Text(
               '${c['title']}',
-              maxLines: 1,
+              style: TextStyle(
+                fontWeight: c['id'] == selected
+                    ? FontWeight.w800
+                    : FontWeight.w600,
+              ),
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
             subtitle: Text(aiVisibilityLabel(c['visibility'])),

@@ -68,7 +68,7 @@ class AssistantOverlayService : Service() {
                 getSystemService(PowerManager::class.java).isInteractive,
                 getSystemService(KeyguardManager::class.java).isKeyguardLocked, granted)) return
         val metrics = resources.displayMetrics
-        val size = (48 * metrics.density).toInt()
+        val size = (52 * metrics.density).toInt()
         val xMax = (metrics.widthPixels - size).coerceAtLeast(1)
         val yMax = (metrics.heightPixels - size * 3).coerceAtLeast(1)
         val params = WindowManager.LayoutParams(size, size,
@@ -82,9 +82,14 @@ class AssistantOverlayService : Service() {
         }
         val shortcut = ImageButton(this).apply {
             contentDescription = "Abrir asistente de VetDosis"
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.rgb(0,108,110)) }
-            setImageResource(R.drawable.ic_stat_vetdosis)
-            setColorFilter(Color.WHITE)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(96, 229, 226), Color.rgb(113, 175, 226), Color.rgb(175, 132, 240))
+            ).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(metrics.density.toInt().coerceAtLeast(1), Color.argb(180, 255, 255, 255))
+            }
+            setImageResource(R.drawable.ic_assistant_sparkles)
             setOnClickListener {
                 if (!getSystemService(KeyguardManager::class.java).isKeyguardLocked)
                     runCatching { startActivity(assistantIntent()) }

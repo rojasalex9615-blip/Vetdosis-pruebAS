@@ -1,3 +1,5 @@
+import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
 import 'package:flutter/material.dart';
 import '../domain/local_action.dart';
 
@@ -55,9 +57,20 @@ class _LocalToolMenuState extends State<LocalToolMenu> {
     if (targets.isEmpty) return const SizedBox.shrink();
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      leading: const Icon(Icons.bolt_outlined),
-      title: const Text('Acciones locales'),
-      subtitle: const Text('Sin enviar datos a la IA'),
+      leading: const VetIconBox(
+        icon: VetIcons.bolt,
+        accent: Color(0xff8184ef),
+        size: 34,
+        softGlyphGlow: true,
+      ),
+      title: const Text(
+        'Acciones locales',
+        style: TextStyle(fontWeight: FontWeight.w800),
+      ),
+      subtitle: Text(
+        'Sin enviar datos a la IA',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
       children: [
         if (targets.any((t) => t != LocalTarget.calculations))
           TextField(
@@ -80,6 +93,28 @@ class _LocalToolMenuState extends State<LocalToolMenu> {
           children: [
             for (final target in targets)
               ActionChip(
+                avatar: Icon(
+                  switch (target) {
+                    LocalTarget.patients => VetIcons.paw,
+                    LocalTarget.agenda => VetIcons.calendar,
+                    LocalTarget.book => VetIcons.calendarPlus,
+                    LocalTarget.reminder => VetIcons.clock,
+                    LocalTarget.brand => VetIcons.pills,
+                    LocalTarget.reference => VetIcons.search,
+                    LocalTarget.calculations => VetIcons.calculator,
+                  },
+                  size: 16,
+                  color: switch (target) {
+                    LocalTarget.patients || LocalTarget.calculations =>
+                      Theme.of(context).colorScheme.primary,
+                    LocalTarget.agenda ||
+                    LocalTarget.book ||
+                    LocalTarget.reminder => Theme.of(
+                      context,
+                    ).colorScheme.secondary,
+                    _ => Theme.of(context).colorScheme.tertiary,
+                  },
+                ),
                 label: Text(target.label),
                 onPressed: busy ? null : () => open(target),
               ),

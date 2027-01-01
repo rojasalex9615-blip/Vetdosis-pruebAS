@@ -1705,7 +1705,9 @@ class CoreShell extends StatelessWidget {
                 child: SizedBox.square(dimension: raised ? 52 : 48, child: shortcut))
           else
             NavigationDestination(
-            icon: Icon(entry.$2),
+            icon: entry.$1 == 'Asistente IA' && neu && !MediaQuery.highContrastOf(context)
+                ? BrandGradientIcon(entry.$2, size: 24)
+                : Icon(entry.$2),
             selectedIcon: Icon(
               entry.$2,
               color: selected < 0 ? Theme.of(context).colorScheme.onSurfaceVariant : soft ? const Color(0xff006562) : neu ? Theme.of(context).colorScheme.onPrimary : null,

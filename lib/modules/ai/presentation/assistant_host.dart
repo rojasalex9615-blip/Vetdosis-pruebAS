@@ -1,3 +1,5 @@
+import '../../../core/widgets/brand_gradient.dart';
+import '../../../core/widgets/contrast.dart';
 import '../../../core/widgets/neu_controls.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -240,9 +242,16 @@ class AssistantStage extends StatelessWidget {
         .keyboard;
     return LayoutBuilder(
       builder: (context, bounds) {
-        const size = 48.0;
-        final dockInset = reserveDock ? MediaQuery.paddingOf(context).bottom : 0.0;
-        final w = bounds.maxWidth, h = math.max(0.0, bounds.maxHeight - dockInset);
+        const size = 52.0;
+        final theme = Theme.of(context);
+        final highContrast = MediaQuery.highContrastOf(context);
+        final dark = theme.brightness == Brightness.dark;
+        final colors = theme.colorScheme;
+        final dockInset = reserveDock
+            ? MediaQuery.paddingOf(context).bottom
+            : 0.0;
+        final w = bounds.maxWidth,
+            h = math.max(0.0, bounds.maxHeight - dockInset);
         final bottomSpace = reserveShortcut ? 80.0 : 0.0;
         final dx = math.max(1.0, w - size - 16),
             dy = math.max(1.0, h - size - 24 - bottomSpace);
@@ -277,20 +286,62 @@ class AssistantStage extends StatelessWidget {
                       host.position.dy,
                     ),
                   ),
-                  child: Material(
-                    shape: const CircleBorder(),
-                    elevation: 4,
-                    color: Theme.of(context).colorScheme.primary,
-                    child: IconButton(
-                      tooltip: 'Asistente · ${host.widget.module}',
-                      icon: Icon(
-                        VetIcons.sparkles,
-                        color: Theme.of(context).colorScheme.onPrimary,
+                  child: Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: highContrast ? colors.primary : null,
+                      gradient: highContrast ? null : brandGradient(),
+                      border: Border.all(
+                        color: highContrast
+                            ? colors.onPrimary
+                            : Colors.white.withValues(alpha: dark ? 0.4 : .72),
                       ),
-                      onPressed: () => host.redraw(() {
-                        host.started = true;
-                        host.opened = true;
-                      }),
+                      boxShadow: highContrast
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                  alpha: dark ? 0.35 : .15,
+                                ),
+                                blurRadius: 9,
+                                offset: const Offset(1, 4),
+                              ),
+                              BoxShadow(
+                                color: VetColors.brandLilac.withValues(
+                                  alpha: dark ? 0.48 : .34,
+                                ),
+                                blurRadius: 14,
+                                offset: const Offset(3, 3),
+                              ),
+                              BoxShadow(
+                                color: VetColors.brandAqua.withValues(
+                                  alpha: dark ? 0.36 : .24,
+                                ),
+                                blurRadius: 12,
+                                offset: const Offset(-3, -2),
+                              ),
+                            ],
+                    ),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      shape: const CircleBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: IconButton(
+                        tooltip: 'Asistente · ${host.widget.module}',
+                        icon: Icon(
+                          VetIcons.sparkles,
+                          size: 26,
+                          color: highContrast
+                              ? colors.onPrimary
+                              : inkOnGradient(brandGradientColors),
+                        ),
+                        onPressed: () => host.redraw(() {
+                          host.started = true;
+                          host.opened = true;
+                        }),
+                      ),
                     ),
                   ),
                 ),
@@ -308,7 +359,19 @@ class AssistantStage extends StatelessWidget {
                     enabled: show && host.foreground,
                     child: Material(
                       elevation: full ? 0 : 10,
-                      borderRadius: BorderRadius.circular(full ? 0 : 22),
+                      shadowColor: dark
+                          ? VetColors.brandSky.withValues(alpha: .4)
+                          : null,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(full ? 0 : 24),
+                        side: full
+                            ? BorderSide.none
+                            : BorderSide(
+                                color: colors.primary.withValues(
+                                  alpha: highContrast ? 1 : .28,
+                                ),
+                              ),
+                      ),
                       clipBehavior: Clip.antiAlias,
                       child: SafeArea(
                         bottom: !reserveDock,
@@ -318,14 +381,25 @@ class AssistantStage extends StatelessWidget {
                               Row(
                                 children: [
                                   const SizedBox(width: 14),
+                                  if (panelWidth >= 300) ...[
+                                    BrandGradientIcon(
+                                      VetIcons.sparkles,
+                                      background: colors.surface,
+                                      size: 21,
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
                                   Expanded(
                                     child: Text(
                                       host.widget.module,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleSmall,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
                                     ),
                                   ),
                                   IconButton(
@@ -396,7 +470,10 @@ class AssistantPreferences extends StatelessWidget {
               size: 36,
               softGlyphGlow: true,
             ),
-            title: Text('Asistente IA', style: Theme.of(context).textTheme.titleMedium),
+            title: Text(
+              'Asistente IA',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
           RadioGroup<bool>(
             groupValue: host.integrated,
