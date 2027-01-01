@@ -67,6 +67,23 @@ final class StarterAiFailure extends FormatException {
 /// The isolated model-action gateway is never available in a default build.
 const modelActionBridgeQaEnabled = bool.fromEnvironment('VETDOSIS_AI_ACTION_BRIDGE_QA');
 
+/// Public candidate remains off unless explicitly compiled for review.
+const modelActionBridgeBetaEnabled = bool.fromEnvironment('VETDOSIS_AI_ACTION_BRIDGE_BETA');
+
+/// Two environments cannot be enabled together; ambiguous build fails closed.
+const modelActionBridgeEnabled = modelActionBridgeQaEnabled != modelActionBridgeBetaEnabled;
+
+/// Public proposal contains no user text or clinical data, only a reviewed
+/// canonical intent. Keep in parity with ai_action_beta_protocol.mjs.
+const betaActionIntent = <String, String>{
+  'patient_intake': 'Abrir formulario de alta de paciente.',
+  'agenda': 'Abrir agenda para consulta.',
+  'book': 'Abrir formulario de cita.',
+  'reference': 'Abrir búsqueda por principio activo.',
+  'brand': 'Abrir búsqueda por marca.',
+  'calculations': 'Abrir selector de calculadoras.',
+};
+
 /// Optional protocol: older gateways and repository implementations remain valid.
 /// The provider can propose a single reviewed navigation, never mutate records.
 abstract interface class AiActionRepository {

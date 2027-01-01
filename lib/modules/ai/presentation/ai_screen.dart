@@ -69,7 +69,7 @@ class _AiScreenState extends State<AiScreen> {
   String operation = newOperationId();
   bool requestModelAction = false;
   String? get actionKind {
-    if (!modelActionBridgeQaEnabled ||
+    if (!modelActionBridgeEnabled ||
         draftMode ||
         widget.repository is! AiActionRepository) {
       return null;
@@ -88,6 +88,8 @@ class _AiScreenState extends State<AiScreen> {
       LocalTarget.reference => 'reference',
       LocalTarget.brand => 'brand',
       LocalTarget.calculations => 'calculations',
+      LocalTarget.agenda when modelActionBridgeBetaEnabled => 'agenda',
+      LocalTarget.book when modelActionBridgeBetaEnabled && action.appointment?.problem == null => 'book',
       _ => null,
     };
   }
@@ -632,7 +634,7 @@ class _AiScreenState extends State<AiScreen> {
           final approved = await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('Propuesta validada por modelo'),
+              title: const Text('Propuesta del modelo'),
               content: const Text('Abrir la vista solicitada para revisión. No se guardará ningún cambio automáticamente.'),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
@@ -1045,7 +1047,9 @@ class _AiScreenState extends State<AiScreen> {
                   : (v) => setState(() => consent = v ?? false),
               title: Text(
                 viaModel
-                    ? 'Autorizo enviar solamente esta solicitud al proveedor seleccionado, sin historial ni otros chats.'
+                    ? (modelActionBridgeBetaEnabled
+                        ? 'Autorizo enviar únicamente el tipo de acción al proveedor seleccionado, sin nombres, fechas, consultas, historial ni datos clínicos.'
+                        : 'Autorizo enviar solamente esta solicitud al proveedor seleccionado, sin historial ni otros chats.')
                     : 'Autorizo enviar este mensaje y el contexto elegido al proveedor seleccionado.',
                 style: theme.textTheme.bodySmall,
               ),
