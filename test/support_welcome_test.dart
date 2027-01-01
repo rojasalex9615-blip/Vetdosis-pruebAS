@@ -93,7 +93,10 @@ void main() {
       );
       expect(find.text('Planes de lanzamiento'), findsOneWidget);
       expect(find.text('Control de RPBI'), findsOneWidget);
-      expect(find.textContaining('Cobros aún desactivados'), findsOneWidget);
+      expect(find.textContaining('La prueba y los cobros aún no están activos'), findsOneWidget);
+      expect(find.text('Gratis'), findsOneWidget);
+      expect(find.text(r'$0 MXN/mes'), findsOneWidget);
+      expect(find.textContaining('Sin tarjeta ni cobro automático'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

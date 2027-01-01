@@ -2,6 +2,15 @@
 /// It does not grant access or publish a payment-provider price.
 const productCatalogSource = 'web/public-site-initial@8b0ae6e';
 
+// Informational copy aligned with the QA preview; these are not grants.
+const launchTrialNotice =
+    'Próximamente: 15 días de prueba para Individual Completo y Clínica; '
+    '30 días para las primeras 50 activaciones de prueba. Sin tarjeta ni '
+    'cobro automático. Al terminar, conserva el plan Gratis si no contratas.';
+const freePlanSummary =
+    'Acceso básico según permisos, hasta 50 pacientes de prueba y '
+    '250 MiB de archivos. Uso individual, sin equipo compartido.';
+
 class LaunchOffer {
   const LaunchOffer(
     this.code,
@@ -36,7 +45,7 @@ const launchOffers = [
     'Todo lo del Individual Completo',
     'Equipo con roles e invitaciones',
     'Panel de clínica completo y estadísticas avanzadas',
-    'Asistente de IA; consumo con clave propia según proveedor',
+    'Asistente de IA en revisión técnica; consumo con clave propia según proveedor',
   ]),
 ];
 const comingSoonFeatures = <(String, String)>[
