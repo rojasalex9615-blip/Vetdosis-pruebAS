@@ -1,3 +1,5 @@
+import '../../../core/telemetry/product_usage_consent_panel.dart';
+import '../../../core/telemetry/product_usage_service.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -94,6 +96,7 @@ class _PersonalDoseScreenState extends State<PersonalDoseScreen> {
     if (mounted) setState(() => entries = result);
   });
   Future<void> scanLabel() => run(() async {
+    final observeText = ProductUsageScope.beginFeature(context, UsageFeature.ocrText);
     String? recognized;
     if (widget.labelReader != null) {
       recognized = await widget.labelReader!();
@@ -120,6 +123,7 @@ class _PersonalDoseScreenState extends State<PersonalDoseScreen> {
         'No se leyó texto en la etiqueta. Captura los datos manualmente.',
       );
     }
+    observeText?.call();
     final apply = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

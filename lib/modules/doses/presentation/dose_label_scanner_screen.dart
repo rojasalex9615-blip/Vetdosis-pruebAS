@@ -1,3 +1,5 @@
+import '../../../core/telemetry/product_usage_consent_panel.dart';
+import '../../../core/telemetry/product_usage_service.dart';
 import '../../../core/widgets/workspace_panel.dart';
 import '../domain/dose_math_seed.dart';
 import 'dose_input_review_screen.dart';
@@ -137,6 +139,7 @@ class _DoseLabelScannerScreenState extends State<DoseLabelScannerScreen> {
 
   Future<void> capture(ImageSource source) async {
     if (busy || !clinicalRole || !supportsCamera) return;
+    final observeText = ProductUsageScope.beginFeature(context, UsageFeature.ocrText);
     setState(() {
       busy = true;
       message = null;
@@ -145,6 +148,7 @@ class _DoseLabelScannerScreenState extends State<DoseLabelScannerScreen> {
     try {
       final text = await (widget.reader ?? readDoseLabelOnDevice)(source);
       if (!mounted) return;
+      if (text != null && text.trim().isNotEmpty) observeText?.call();
       setState(() {
         recognizedText = text?.trim() ?? '';
         if (text != null && recognizedText.isEmpty) {

@@ -1,3 +1,5 @@
+import '../../../core/telemetry/product_usage_consent_panel.dart';
+import '../../../core/telemetry/product_usage_service.dart';
 import '../../core/presentation/unsaved_form_scope.dart';
 import '../../ai/domain/ai_repository.dart';
 import '../../auth/domain/clinic_membership.dart';
@@ -55,6 +57,7 @@ class _EventFormState extends State<EventForm> {
   Map<String, dynamic>? attempted;
   List<List<double>?> signature = [];
   int signatureRevision = 0;
+  int voiceGeneration = 0;
   bool accepted = false, busy = false, reviewed = false, listening = false;
   String type = 'vacuna', target = 'subjective';
   String? error;
@@ -106,6 +109,7 @@ class _EventFormState extends State<EventForm> {
   @override
   void dispose() {
     exit.dispose();
+    voiceGeneration++;
     voice.stop().catchError((_) {});
     for (final c in fields.values) {
       c.dispose();
@@ -117,6 +121,7 @@ class _EventFormState extends State<EventForm> {
     try {
       await _toggleVoice();
     } catch (_) {
+      voiceGeneration++;
       if (mounted) {
         setState(() {
           listening = false;
@@ -129,16 +134,19 @@ class _EventFormState extends State<EventForm> {
 
   Future<void> _toggleVoice() async {
     if (listening) {
+      voiceGeneration++;
       await voice.stop();
       if (mounted) setState(() => listening = false);
       return;
     }
+    final request = ++voiceGeneration;
+    final observeText = ProductUsageScope.beginFeature(context, UsageFeature.dictationText);
     setState(() => listening = true);
     final original = fields[target]!.text;
     final chosen = target;
     final ready = await voice.start(
       (text) {
-        if (mounted) {
+        if (mounted && request == voiceGeneration) {
           setState(() {
             fields[chosen]!.text = [
               original,
@@ -146,10 +154,12 @@ class _EventFormState extends State<EventForm> {
             ].where((s) => s.isNotEmpty).join('\n');
             reviewed = false;
           });
+          if (text.trim().isNotEmpty) observeText?.call();
         }
       },
       (message) {
-        if (mounted) {
+        if (mounted && request == voiceGeneration) {
+          voiceGeneration++;
           setState(() {
             error = message;
             listening = false;
@@ -157,10 +167,11 @@ class _EventFormState extends State<EventForm> {
         }
       },
     );
-    if (mounted) {
+    if (mounted && request == voiceGeneration) {
       setState(() {
         listening = ready;
         if (!ready) {
+          voiceGeneration++;
           error ??= 'El dictado no está disponible. Puedes escribir la nota.';
         }
       });
