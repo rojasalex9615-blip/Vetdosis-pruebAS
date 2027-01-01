@@ -226,11 +226,18 @@ void main() {
     expect(t.widget<InkWell>(find.byKey(const ValueKey('ai-send'))).onTap, isNull);
     expect(provider.proposals, 0);
     await tap(t, find.textContaining('Autorizo enviar solamente'));
-    await tap(t, find.byKey(const ValueKey('ai-send')));
+    await t.ensureVisible(find.byKey(const ValueKey('ai-send')));
+    await t.tap(find.byKey(const ValueKey('ai-send')));
+    // The busy spinner remains animated behind the confirmation modal.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
     expect(provider.proposals, 1);
     expect(find.byType(PatientForm), findsNothing);
     expect(app.patients.writes, 0);
-    await tap(t, find.text('Abrir').last);
+    await t.tap(find.text('Abrir').last);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
     expect(find.byType(PatientForm), findsOneWidget);
     expect(find.text('Toby'), findsOneWidget);
     expect(app.patients.writes, 0);
