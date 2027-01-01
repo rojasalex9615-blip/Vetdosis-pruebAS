@@ -1,7 +1,7 @@
 name: Candidata web bilingue de prueba (sin publicar)
 on:
   push:
-    branches: ['dot/web-bilingual-client-candidate-20270101', 'dot/sol-bilingual-integrated-qa-20270101', 'dot/sol-bilingual-public-safe-20270101']
+    branches: ['dot/web-bilingual-client-candidate-20270101', 'dot/sol-bilingual-integrated-qa-20270101', 'dot/sol-bilingual-public-safe-20270101', 'dot/public-usage-opt-in-20270101']
 permissions:
   contents: read
 jobs:
@@ -24,10 +24,10 @@ jobs:
       - name: Integrated QA tests without writes
         if: github.ref != 'refs/heads/dot/web-bilingual-client-candidate-20270101'
         run: |
-          flutter test --no-pub test/ai_action_bridge_test.dart test/patient_intake_test.dart test/ai_chat_provider_options_test.dart test/product_usage_service_test.dart test/platform_usage_panel_test.dart test/product_usage_qa_gate_test.dart test/inventory_management_permissions_test.dart test/public_welcome_screen_test.dart
+          flutter test --no-pub test/ai_action_bridge_test.dart test/patient_intake_test.dart test/ai_chat_provider_options_test.dart test/product_usage_service_test.dart test/platform_usage_panel_test.dart test/product_usage_qa_gate_test.dart test/product_usage_public_gate_test.dart test/inventory_management_permissions_test.dart test/public_welcome_screen_test.dart
           node --test supabase/functions/_shared/ai_action_protocol.test.mjs
           flutter test --no-pub --dart-define=VETDOSIS_AI_ACTION_BRIDGE_QA=true test/ai_action_bridge_test.dart test/patient_intake_test.dart
-      - name: Build only web client on test backend with product usage gate off
+      - name: Build web candidate without backend activation; opt-in flag limited to dedicated branch
         env:
           SUPABASE_TEST_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
         run: |
@@ -39,7 +39,12 @@ jobs:
               raise SystemExit('Missing public test client key; no candidate produced.')
           Path('supabase/config.bilingual.qa.local.json').write_text(json.dumps({'SUPABASE_URL':'https://wtrelwtztkddfktrfdpb.supabase.co','SUPABASE_PUBLISHABLE_KEY':key,'SUPABASE_EXISTING_SCHEMA':True,'SUPABASE_GOOGLE_ENABLED':False,'VETDOSIS_USAGE_CONNECTED_QA':False}))
           PY
-          flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run --dart-define=APP_CHANNEL=beta --dart-define=VETDOSIS_USAGE_CONNECTED_QA=false --dart-define=VETDOSIS_AI_ACTION_BRIDGE_QA=false --dart-define-from-file=supabase/config.bilingual.qa.local.json
+          public_usage=false
+          if [ "$GITHUB_REF" = 'refs/heads/dot/public-usage-opt-in-20270101' ]; then
+            public_usage=true
+          fi
+          export public_usage
+          flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run --dart-define=APP_CHANNEL=beta --dart-define=VETDOSIS_USAGE_CONNECTED_QA=false --dart-define=VETDOSIS_USAGE_PUBLIC_WEB="$public_usage" --dart-define=VETDOSIS_USAGE_FEATURES_QA=false --dart-define=VETDOSIS_AI_ACTION_BRIDGE_QA=false --dart-define-from-file=supabase/config.bilingual.qa.local.json
           rm -f supabase/config.bilingual.qa.local.json
           python3 - <<'PY'
           from pathlib import Path
@@ -49,7 +54,7 @@ jobs:
           assert '<base href="/app/">' in (root/'index.html').read_text()
           for f in ['index.html','main.dart.js','flutter_bootstrap.js','canvaskit/canvaskit.wasm']:
               assert (root/f).stat().st_size>0
-          (root/'BUILD-INFO.json').write_text(json.dumps({'commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'channel':'beta','usage_gate':False,'action_bridge_gate':False,'scope':'QA only: language and registration before public integrated release','hashes':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}},indent=2))
+          (root/'BUILD-INFO.json').write_text(json.dumps({'commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'channel':'beta','usage_gate':False,'public_usage_gate':os.environ['public_usage']=='true','feature_qa_gate':False,'action_bridge_gate':False,'scope':'QA only: language and registration before public integrated release','hashes':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}},indent=2))
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
