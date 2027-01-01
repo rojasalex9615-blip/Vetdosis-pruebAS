@@ -159,6 +159,9 @@ void featurePresenceTests() {
     expect(ai.sends, 1);
     expect(f.featureEvents, isEmpty);
     ai.failSend = false;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(send);
     await tester.tap(send);
     await tester.pumpAndSettle();
     expect(ai.sends, 2);
