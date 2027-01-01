@@ -7,7 +7,7 @@ const en = lang === "en";
 <footer>
   <a class="brand" href={en ? "/en/" : "/"}><Brand stacked lang={lang}/></a>
   <span>{en ? "Digital tools for veterinary practice." : "Herramientas digitales para la práctica veterinaria."}</span>
-  <nav class="footer-links" aria-label={en?"Resources":"Recursos"}><a href={marketingPath("features",lang)}>{en?"Tools":"Herramientas"}</a><a href={marketingPath("plans",lang)}>{en?"Plans":"Planes"}</a><a href={marketingPath("demo",lang)}>Demo</a><a href={marketingPath("help",lang)}>{en?"Help":"Ayuda"}</a></nav>
+  <nav class="footer-links" aria-label={en?"Resources":"Recursos"}><a href={marketingPath("features",lang)}>{en?"Tools":"Herramientas"}</a><a href={marketingPath("plans",lang)}>{en?"Plans":"Planes"}</a><a href={marketingPath("demo",lang)}>Demo</a><a href={marketingPath("help",lang)}>{en?"Help":"Ayuda"}</a><a href={marketingPath("community",lang)}>{en?"Community":"Comunidad"}</a></nav>
   <span>© {new Date().getFullYear()} VetDosis Pro</span>
 </footer>
 
