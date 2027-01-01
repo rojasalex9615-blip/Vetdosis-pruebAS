@@ -27,6 +27,11 @@ class _PlatformUsagePanelState extends State<PlatformUsagePanel> {
     'production': 'Producción', 'exotics': 'Exóticos', 'scanner': 'Escáner',
   };
 
+  static const features = {
+    'feature_dictation_text': 'Dictado con texto recibido',
+    'feature_ocr_text': 'OCR con texto reconocido',
+  };
+
   int? _count(Object? raw) => raw is int && raw >= 0 ? raw : null;
 
   Iterable<Map<dynamic,dynamic>> _rows(String key) {
@@ -72,6 +77,9 @@ class _PlatformUsagePanelState extends State<PlatformUsagePanel> {
     final rawModules = row?['module_accounts'];
     final moduleRows = rawModules is List ? rawModules.whereType<Map>().where(
       (m) => modules.containsKey(m['module']) && _count(m['accounts']) != null,
+    ).toList() : const <Map>[];
+    final featureRows = rawModules is List ? rawModules.whereType<Map>().where(
+      (m) => features.containsKey(m['module']) && _count(m['accounts']) != null,
     ).toList() : const <Map>[];
     final maxAccounts = moduleRows.fold<int>(0,(a,m) {
       final count = _count(m['accounts'])!;
@@ -126,6 +134,14 @@ class _PlatformUsagePanelState extends State<PlatformUsagePanel> {
             _metric(modules[module['module']]!,module['accounts']),
             LinearProgressIndicator(value:maxAccounts==0 ? 0 : _count(module['accounts'])!/maxAccounts),
           ],
+        const SizedBox(height:12),
+        Text('Funciones observadas · cuentas distintas',style:theme.textTheme.titleSmall),
+        const Text('Texto recibido o reconocido; no equivale a guardado ni validación clínica.'),
+        if (featureRows.isEmpty)
+          const Text('Sin observaciones disponibles')
+        else
+          for (final feature in featureRows)
+            _metric(features[feature['module']]!,feature['accounts']),
         const SizedBox(height:12),
         const Text('Instalaciones certificadas, duración, conversiones enlazadas y visitas web: medición independiente pendiente.'),
       ]),
