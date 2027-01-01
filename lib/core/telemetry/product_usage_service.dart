@@ -342,7 +342,9 @@ class ProductUsageService {
   void Function()? beginFeature(UsageFeature feature) {
     final startNotice = _notice;
     if (!granted || startNotice == null ||
-        !startNotice.version.startsWith('qa-telemetry-')) return null;
+        !startNotice.version.startsWith('qa-telemetry-')) {
+      return null;
+    }
     final epoch = _epoch;
     bool completed = false;
     bool stillAllowed() => granted && epoch == _epoch &&
