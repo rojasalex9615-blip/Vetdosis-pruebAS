@@ -4,7 +4,7 @@ export const marketingRoutes = Object.freeze({
   features:{es:'/herramientas/',en:'/en/features/'},
   plans:{es:'/planes/',en:'/en/plans/'},
   help:{es:'/ayuda/',en:'/en/help/'},
-  demo:{es:'/demo/',en:'/en/demo/'}, community:{es:'/comunidad/',en:'/en/community/'}
+  demo:{es:'/demo/',en:'/en/demo/'}, community:{es:'/comunidad/',en:'/en/community/'}, 'community-moderation':{es:'/comunidad/moderacion/',en:'/en/community/moderation/'}
 });
 export function marketingPath(page, lang) {
   return (marketingRoutes[page] ?? marketingRoutes.home)[lang === 'en' ? 'en' : 'es'];
