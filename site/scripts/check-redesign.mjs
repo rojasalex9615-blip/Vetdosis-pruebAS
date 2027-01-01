@@ -13,7 +13,7 @@ for(const [key,urls] of Object.entries(marketingRoutes)){
     assert.ok(html.includes('/app/?acceso=registro'),path);
     assert.ok(!html.includes('checkout.stripe.com'),path);
     assert.ok(html.includes('data-theme-toggle'),path);
-    assert.equal(mayLoadPublicAnalytics(PUBLIC_ANALYTICS_ORIGIN+path,null,false),true,path);
+    assert.equal(mayLoadPublicAnalytics(PUBLIC_ANALYTICS_ORIGIN+path,null,false),key!=='community',path);
     for(const suffix of ['?code=secret','?email=synthetic','?subscription=review','#access_token=synthetic'])
       assert.equal(cleanPublicAnalyticsUrl(PUBLIC_ANALYTICS_ORIGIN+path+suffix,null,false),null,path+suffix);
     assert.equal(mayLoadPublicAnalytics(PUBLIC_ANALYTICS_ORIGIN+path,'1',false),false,path);

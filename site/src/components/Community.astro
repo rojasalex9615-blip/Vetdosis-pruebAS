@@ -1,0 +1,84 @@
+---
+import SiteHeader from "./SiteHeader.astro";
+import SiteFooter from "./SiteFooter.astro";
+import "../styles/global.css";
+import "../styles/liquid-portal.css";
+import "../styles/launch-design.css";
+import "../styles/community.css";
+const {lang="es"} = Astro.props;
+const en=lang==="en";
+const t=(es:string,enText:string)=>en?enText:es;
+const app=en?"/app/?acceso=ingresar&lang=en":"/app/?acceso=ingresar";
+const register=en?"/app/?acceso=registro&lang=en":"/app/?acceso=registro";
+const help="mailto:provetdosis@gmail.com?subject="+encodeURIComponent(t("No pude registrarme en VetDosis","I could not register on VetDosis"))+"&body="+encodeURIComponent(t("Plataforma/versión:\nPantalla:\n¿Qué intenté hacer?\n¿Qué esperaba que ocurriera?\n\nNo incluyas datos de pacientes, contraseñas ni capturas con información personal.","Platform/version:\nScreen:\nWhat were you trying to do?\nWhat did you expect to happen?\n\nDo not include patient data, passwords or screenshots with personal information."));
+const project=import.meta.env.PUBLIC_COMMUNITY_SUPABASE_URL || "";
+const key=import.meta.env.PUBLIC_COMMUNITY_SUPABASE_KEY || "";
+---
+<html lang={en?"en":"es-MX"}>
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/>
+<meta name="referrer" content="no-referrer"/>
+<title>{t("Comunidad","Community")} · VetDosis Pro</title>
+<link rel="alternate" hreflang="es-MX" href="https://vetdosis-pro.pages.dev/comunidad/"/>
+<link rel="alternate" hreflang="en" href="https://vetdosis-pro.pages.dev/en/community/"/>
+</head>
+<body class="liquid-portal" data-theme="light" data-view="community">
+<script is:inline>try{const s=localStorage.getItem('vetdosis-marketing-theme');if(s==='dark'||(!s&&matchMedia('(prefers-color-scheme: dark)').matches))document.body.dataset.theme='dark'}catch{}</script>
+<SiteHeader lang={lang} page="community"/>
+<a class="skip-content" href="#main-content">{t("Saltar al contenido","Skip to content")}</a>
+<main id="main-content" class="community" data-community data-project={project} data-key={key} data-app={app}>
+<section class="community-hero">
+<p class="eyebrow">VETDOSIS PRO · {t("COMUNIDAD ABIERTA","OPEN COMMUNITY")}</p>
+<h1>{t("Construyamos VetDosis","Let's build VetDosis")} <em>{t("en comunidad.","together.")}</em></h1>
+<p>{t("Comparte errores, ideas y experiencias. Consulta qué estamos revisando y vota por las mejoras que necesitas.", "Share bugs, ideas and experiences. See what we're reviewing and vote for improvements you need.")}</p>
+<p class="community-pill">{t("Lectura pública · Publicación moderada · Cuenta gratuita","Public reading · Moderated posts · Free account")}</p>
+</section>
+<aside class="community-warning"><strong>{t("🔒 Cuida la privacidad","🔒 Protect privacy")}</strong> {t("No publiques datos de pacientes, tutores, contraseñas, expedientes ni imágenes clínicas. Usa exclusivamente datos ficticios. Las publicaciones y respuestas se revisan antes de aparecer en público.","Do not post patient or owner data, passwords, records or clinical images. Use fictional information only. Posts and replies are reviewed before appearing publicly.")}</aside>
+<section class="community-access">
+<div><h2>{t("Participa con tu cuenta gratuita","Join with your free account")}</h2><p data-session>{t("No necesitas una cuenta para leer.","No account needed to read.")}</p></div>
+<div class="community-actions"><a class="button" href={app}>{t("Iniciar sesión","Sign in")}</a><a class="quiet-link" href={register}>{t("Crear cuenta gratuita","Create free account")}</a></div>
+</section>
+<section class="community-grid">
+<div class="community-card">
+<h2>{t("Publica en el tablón","Post to the board")}</h2>
+<form data-post>
+<fieldset disabled data-requires-account>
+<label>{t("Tipo","Category")}<select name="category"><option value="bug">🐛 {t("Error","Bug")}</option><option value="idea">💡 {t("Idea","Idea")}</option><option value="opinion">💬 {t("Opinión","Feedback")}</option></select></label>
+<label>{t("Título","Title")}<input name="title" minlength="4" maxlength="120" required /></label>
+<label>{t("Describe lo que pasó o tu propuesta","Describe what happened or your suggestion")}<textarea name="body" minlength="10" maxlength="2000" required rows="5"></textarea></label>
+<label class="community-check"><input type="checkbox" name="acknowledged" required/>{t("Confirmo que no contiene información clínica o personal.","I confirm this contains no clinical or personal information.")}</label>
+<button class="button" type="submit">{t("Enviar para revisión","Submit for review")}</button>
+</fieldset>
+</form>
+</div>
+<div class="community-card">
+<h2>{t("Califica la app","Rate the app")}</h2>
+<p class="community-rating" data-rating>—</p>
+<p data-rating-count>{t("Aún no hay valoraciones verificadas.","No verified ratings yet.")}</p>
+<form data-rate>
+<fieldset disabled data-requires-account>
+<legend>{t("Tu valoración (una por cuenta)","Your rating (one per account)")}</legend>
+<div class="stars">{[1,2,3,4,5].map(n=><label><input type="radio" name="stars" value={n} required/><span>{n} ★</span></label>)}</div>
+<button class="button" type="submit">{t("Guardar valoración","Save rating")}</button>
+</fieldset>
+</form>
+<p class="community-note">{t("Las estrellas valoran la app. Los votos de cada publicación son independientes.","Stars rate the app. Votes on each post are separate.")}</p>
+<hr/>
+<h2>{t("¿No pudiste registrarte?","Couldn't register?")}</h2>
+<p>{t("Avísanos de forma privada sin iniciar sesión. No aparecerá en el tablón.","Report it privately without signing in. It won't appear on the board.")}</p>
+<a class="button community-support" href={help}>{t("No pude registrarme","I couldn't register")}</a>
+</div>
+</section>
+<section class="community-board">
+<div class="community-board-head"><h2>{t("Tablón de la comunidad","Community board")}</h2><button data-reload type="button">{t("Actualizar","Refresh")}</button></div>
+<div class="community-filters" role="group" aria-label={t("Filtrar por categoría","Filter by category")}>
+{[['all',t('Todos','All')],['bug',t('🐛 Errores','🐛 Bugs')],['idea',t('💡 Ideas','💡 Ideas')],['opinion',t('💬 Opiniones','💬 Feedback')]].map(([id,label])=><button type="button" data-filter={id} aria-pressed={id==="all"?"true":"false"}>{label}</button>)}
+</div>
+<p class="community-notice" data-message aria-live="polite">{t("Consultando el tablón…","Loading board…")}</p>
+<div data-posts></div>
+</section>
+</main>
+<SiteFooter lang={lang}/>
+<script>import '../scripts/community.js';</script>
+</body>
+</html>

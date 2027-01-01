@@ -97,6 +97,7 @@ if (!content) throw new Error("Unknown continuation state");
           {content.steps.map(([title, detail], i) => <li><span aria-hidden="true">{i+1}</span><div><h2>{title}</h2><p>{detail}</p></div></li>)}
         </ol>
         <p class="next-note">{content.note}</p>
+        {state === "registration" && <a href={en?"/en/community/":"/comunidad/"}>{t("¿No pudiste registrarte? Reporta el problema en privado","Couldn’t register? Report the problem privately")}</a>}
         <a class="button primary-next" href={app}>{content.action} <span aria-hidden="true">→</span></a>
         <div class="secondary-next">
           <a href={home+"#descargas"}>{t("Descargar app Android", "Download Android app")}</a>
