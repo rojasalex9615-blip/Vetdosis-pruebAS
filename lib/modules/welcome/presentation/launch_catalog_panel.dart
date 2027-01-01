@@ -18,8 +18,24 @@ class LaunchCatalogPanel extends StatelessWidget {
         Text('Planes de lanzamiento', style: theme.textTheme.titleMedium),
         const SizedBox(height: 6),
         const Text(
-          'Precios mensuales en MXN anunciados para los primeros 100 suscriptores, sujetos a disponibilidad. La tarifa de lanzamiento se mantiene mientras la suscripción siga activa.',
+          'Precios de referencia en MXN, IVA incluido, para las primeras 100 suscripciones de pago. La tarifa de lanzamiento se mantiene mientras la suscripción siga activa.',
         ),
+        const SizedBox(height: 8),
+        _LaunchOfferSurface(
+          accent: VetColors.brandAqua,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Gratis', style: theme.textTheme.titleSmall),
+              Text(r'$0 MXN/mes', style: theme.textTheme.titleMedium),
+              const Text('Acceso permanente, sin tarjeta ni cargos.'),
+              const SizedBox(height: 6),
+              const Text(freePlanSummary),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(launchTrialNotice),
         const SizedBox(height: 8),
         for (final offer in launchOffers)
           _LaunchOfferSurface(
@@ -108,7 +124,7 @@ class LaunchCatalogPanel extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Prueba anunciada de 30 días. La admisión de beta se gestiona con invitación. Cobros aún desactivados. Las extensiones no están habilitadas; El anual equivale a diez mensualidades: dos meses de ahorro (16.7% frente a doce pagos mensuales). Los beneficios vigentes se consultan en tu acceso actual.',
+          'La prueba y los cobros aún no están activos. Las extensiones no están habilitadas. El anual equivale a diez mensualidades: dos meses de ahorro (16.7% frente a doce pagos mensuales). Los beneficios vigentes se consultan en tu acceso actual.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
