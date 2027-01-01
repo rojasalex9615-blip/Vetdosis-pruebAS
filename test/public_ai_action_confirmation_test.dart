@@ -81,7 +81,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(send);
     await tester.tap(send);
-    await tester.pumpAndSettle();
+    // Pending confirmation keeps the progress animation active. Advance only
+    // through the dialog entrance rather than waiting for the spinner to stop.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(repo.calls,1);
     expect(opened,isEmpty);
     expect(find.text('Propuesta del modelo'),findsOneWidget);
