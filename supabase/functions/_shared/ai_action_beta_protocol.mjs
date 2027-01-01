@@ -9,6 +9,18 @@ const intents = Object.freeze({
 });
 export const betaActionKinds = Object.freeze(Object.keys(intents));
 export function publicActionEnabled(value) { return value === "true"; }
+// Even with kill switch on, QA requests must belong to a single explicitly
+// selected synthetic identity and a short, audited window. Public mode is a
+// separate deployment decision; unset or misspelled mode fails closed.
+export function publicActionAuthorized(mode, actor, qaUid, expiresAt, now=Date.now()) {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (typeof actor !== "string" || !uuid.test(actor)) return false;
+  if (mode === "public") return true;
+  if (mode !== "qa" || typeof qaUid !== "string" || !uuid.test(qaUid) || actor !== qaUid) return false;
+  if (typeof expiresAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(expiresAt)) return false;
+  const expires = Date.parse(expiresAt);
+  return Number.isFinite(expires) && expires > now && expires <= now + 2*60*60*1000;
+}
 export function canonicalIntent(kind) {
   return typeof kind === "string" && Object.hasOwn(intents, kind) ? intents[kind] : null;
 }
