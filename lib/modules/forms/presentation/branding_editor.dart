@@ -92,6 +92,7 @@ class _BrandingEditorState extends State<BrandingEditor> {
         context,
         MaterialPageRoute<void>(
           builder: (_) => FormPdfScreen(
+            templatePreview: true,
             pdf: pdf,
             title: 'Vista previa del membrete y logo',
           ),

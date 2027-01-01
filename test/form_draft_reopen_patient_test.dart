@@ -261,7 +261,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final mosaico = find.textContaining('Borrador editable');
+      final mosaico = find.textContaining('Borrador · Requiere revisión');
       await tester.scrollUntilVisible(
         mosaico,
         300,

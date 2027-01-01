@@ -1,3 +1,5 @@
+import '../../../vet_ui/record_typography.dart';
+import '../../patients/domain/patient_models.dart';
 import '../../../core/widgets/brand_progress.dart';
 import '../../../core/widgets/action_pastels.dart';
 import '../../doses/data/personal_dose_repository.dart';
@@ -28,6 +30,7 @@ class FormsScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.patients,
+    this.patient,
     required this.member,
     this.clinical,
     this.prescribing,
@@ -42,6 +45,7 @@ class FormsScreen extends StatefulWidget {
   final PrescribingRepository? prescribing;
   final AiRepository? ai;
   final PatientRepository patients;
+  final VetPatient? patient;
   final ClinicMembership member;
   @override
   State<FormsScreen> createState() => _FormsScreenState();
@@ -119,9 +123,44 @@ class _FormsScreenState extends State<FormsScreen> {
     }
   }
 
+  bool previewing = false;
+  Future<void> preview(FormTemplateVersion version) async {
+    if (previewing || model.busy) return;
+    setState(() => previewing = true);
+    try {
+      final clinic = widget.member.clinicId;
+      final branding = await widget.repository.branding(clinic);
+      if (!mounted) return;
+      final pdf = await widget.repository.templatePreview(
+        clinic,
+        version.schema,
+        branding,
+      );
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => FormPdfScreen(
+            pdf: pdf,
+            title: 'Guía de llenado',
+            templatePreview: true,
+          ),
+        ),
+      );
+    } catch (_) {
+      message('No se pudo cargar la guía. Revisa conexión y permisos.');
+    } finally {
+      if (mounted) setState(() => previewing = false);
+    }
+  }
+
   Future<void> create(FormTemplateVersion version) async {
     try {
-      final patients = await widget.patients.patients(widget.member.clinicId);
+      final patient = widget.patient;
+      if (patient != null && patient.clinicId != widget.member.clinicId) return;
+      final patients = patient == null
+          ? await widget.patients.patients(widget.member.clinicId)
+          : <VetPatient>[];
       final branding = await widget.repository.branding(widget.member.clinicId);
       if (!mounted) return;
       await Navigator.push(
@@ -135,6 +174,7 @@ class _FormsScreenState extends State<FormsScreen> {
             prescribing: widget.prescribing,
             template: version,
             patients: patients,
+            linkedPatient: patient,
             initialBranding: branding,
             draftOnly: model.documentsKnown,
             deferAuthorship: model.individualFlow,
@@ -284,33 +324,58 @@ class _FormsScreenState extends State<FormsScreen> {
     }
   }
 
+  Iterable<FormDocument> get records {
+    final patient = widget.patient;
+    if (patient == null) return model.documents;
+    return model.documents.where(
+      (doc) =>
+          patient.clinicId == widget.member.clinicId &&
+          doc.snapshot['patient']?['id'] == patient.id,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: model,
     builder: (context, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AppPageHeading(
-          title: 'Formatos y consentimientos',
-          screens: {'Formatos'},
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: Text(
-            'Plantillas de referencia. El contenido final es responsabilidad de la clínica. La aprobación de una plantilla no significa que un tutor haya firmado un documento.',
+        if (widget.patient case final patient?)
+          NeuHeaderCard(
+            icon: VetIcons.paw,
+            title: patient.name,
+            color: const Color(0xFF65CDE2),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text(
+                '${patient.species} · Los formatos nuevos se vincularán a este expediente.',
+                style: context.recordDetail,
+              ),
+            ),
+          )
+        else ...[
+          const AppPageHeading(
+            title: 'Formatos y consentimientos',
+            screens: {'Formatos'},
           ),
-        ),
-        if (!model.templateKnown && widget.member.role == ClinicRole.admin)
-          const Text(
-            'El administrador edita plantillas y consulta documentos. Para emitir clínicamente como administrador también necesita habilitación profesional vigente del servidor.',
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              'Plantillas de referencia. El contenido final es responsabilidad de la clínica. La aprobación de una plantilla no significa que un tutor haya firmado un documento.',
+            ),
           ),
+          if (!model.templateKnown && widget.member.role == ClinicRole.admin)
+            const Text(
+              'El administrador edita plantillas y consulta documentos. Para emitir clínicamente como administrador también necesita habilitación profesional vigente del servidor.',
+            ),
+        ],
         OutlinedButton.icon(
           style: ActionPastel.sky.inTheme(context),
           onPressed: model.busy ? null : model.load,
           icon: const Icon(VetIcons.refresh),
           label: const Text('Actualizar'),
         ),
-        if (model.canBrand)
+        if (widget.patient == null && model.canBrand)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: OutlinedButton(
@@ -321,113 +386,124 @@ class _FormsScreenState extends State<FormsScreen> {
           ),
         if (model.busy) const BrandProgressBar(),
         if (model.error != null) Text(model.error!),
-        if (widget.clinical != null && model.canOpenClinical)
-          OutlinedButton(
-            onPressed: model.busy
-                ? null
-                : () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => ClinicalScreen(
-                          repository: widget.clinical!,
-                          personalDoses: widget.personalDoses,
-                          referenceLibrary: widget.referenceLibrary,
-                          prescribing: widget.prescribing,
-                          forms: widget.repository,
-                          member: widget.member,
-                        ),
-                      ),
-                    );
-                    if (mounted) await model.load();
-                  },
-            child: const Text('Casos clínicos, mediciones y actuaciones'),
-          ),
-        const SizedBox(height: 20),
-        const VetSectionHeader(
-          step: 1,
-          large: true,
-          title: 'Configurar formatos de la clínica',
-          subtitle:
-              'Aquí el equipo autorizado edita el texto fijo: cláusulas '
-              'legales, explicaciones e indicaciones. También configura los '
-              'campos que se llenarán al atender. Cada cambio crea una '
-              'versión nueva; los documentos firmados conservan la versión '
-              'que utilizaron.',
-        ),
-        if (!model.busy && model.error == null && model.templates.isEmpty)
-          Text(
-            model.templateKnown && !model.capability('can_read')
-                ? 'Tu cuenta no tiene permiso para consultar plantillas. '
-                      'Revisa Permisos y habilitación.'
-                : 'No hay plantillas disponibles. Las plantillas deben '
-                      'configurarse y revisarse antes de usarlas.',
-          ),
-        for (final version in model.templates)
-          NeuHeaderCard(
-            title: version.schema['title'] as String,
-            icon: VetIcons.document,
-            color: const Color(0xFFAC8DD5),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    version.clinicId == null
-                        ? 'Base de referencia · sin verificar'
-                        : 'Copia de clínica · versión ${version.version} · ${version.approved ? 'aprobada para uso por la clínica' : 'pendiente de revisión'}',
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      if (model.canEditTemplates &&
-                          (model.templateKnown ||
-                              version.clinicId == null ||
-                              widget.member.role == ClinicRole.admin ||
-                              version.responsibleId == widget.member.userId))
-                        TextButton(
-                          onPressed: model.busy ? null : () => editor(version),
-                          child: Text(
-                            version.clinicId == null
-                                ? 'Crear copia / formato propio'
-                                : 'Editar en nueva versión',
+        if (widget.patient == null) ...[
+          if (widget.clinical != null && model.canOpenClinical)
+            OutlinedButton(
+              onPressed: model.busy
+                  ? null
+                  : () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => ClinicalScreen(
+                            repository: widget.clinical!,
+                            personalDoses: widget.personalDoses,
+                            referenceLibrary: widget.referenceLibrary,
+                            prescribing: widget.prescribing,
+                            forms: widget.repository,
+                            member: widget.member,
                           ),
                         ),
-                      if (model.canEditTemplates &&
-                          version.clinicId != null &&
-                          version.baseVersionId != null &&
-                          (model.templateKnown ||
-                              widget.member.role == ClinicRole.admin ||
-                              version.responsibleId == widget.member.userId))
+                      );
+                      if (mounted) await model.load();
+                    },
+              child: const Text('Casos clínicos, mediciones y actuaciones'),
+            ),
+          const SizedBox(height: 20),
+          const VetSectionHeader(
+            step: 1,
+            large: true,
+            title: 'Configurar formatos de la clínica',
+            subtitle:
+                'Aquí el equipo autorizado edita el texto fijo: cláusulas '
+                'legales, explicaciones e indicaciones. También configura los '
+                'campos que se llenarán al atender. Cada cambio crea una '
+                'versión nueva; los documentos firmados conservan la versión '
+                'que utilizaron.',
+          ),
+          if (!model.busy && model.error == null && model.templates.isEmpty)
+            Text(
+              model.templateKnown && !model.capability('can_read')
+                  ? 'Tu cuenta no tiene permiso para consultar plantillas. '
+                        'Revisa Permisos y habilitación.'
+                  : 'No hay plantillas disponibles. Las plantillas deben '
+                        'configurarse y revisarse antes de usarlas.',
+            ),
+          for (final version in model.templates)
+            NeuHeaderCard(
+              title: version.schema['title'] as String,
+              icon: VetIcons.document,
+              color: const Color(0xFFAC8DD5),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      version.clinicId == null
+                          ? 'Base de referencia · sin verificar'
+                          : 'Copia de clínica · versión ${version.version} · ${version.approved ? 'aprobada para uso por la clínica' : 'pendiente de revisión'}',
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        if (model.templateKnown
+                            ? model.capability('can_read')
+                            : model.access.editTemplates)
+                          TextButton.icon(
+                            onPressed: model.busy || previewing
+                                ? null
+                                : () => preview(version),
+                            icon: const Icon(VetIcons.document),
+                            label: const Text('Ver guía de llenado'),
+                          ),
+                        if (model.canEditTemplates &&
+                            (model.templateKnown ||
+                                version.clinicId == null ||
+                                widget.member.role == ClinicRole.admin ||
+                                version.responsibleId == widget.member.userId))
+                          TextButton(
+                            onPressed: model.busy
+                                ? null
+                                : () => editor(version),
+                            child: Text(
+                              version.clinicId == null
+                                  ? 'Crear copia / formato propio'
+                                  : 'Editar en nueva versión',
+                            ),
+                          ),
+                        if (model.canEditTemplates &&
+                            version.clinicId != null &&
+                            version.baseVersionId != null &&
+                            (model.templateKnown ||
+                                widget.member.role == ClinicRole.admin ||
+                                version.responsibleId == widget.member.userId))
+                          TextButton(
+                            onPressed: model.busy
+                                ? null
+                                : () => editor(version, restore: true),
+                            child: const Text(
+                              'Restaurar base en versión nueva',
+                            ),
+                          ),
                         TextButton(
-                          onPressed: model.busy
-                              ? null
-                              : () => editor(version, restore: true),
-                          child: const Text('Restaurar base en versión nueva'),
+                          onPressed: model.busy ? null : () => history(version),
+                          child: const Text('Historial de versiones'),
                         ),
-                      TextButton(
-                        onPressed: model.busy ? null : () => history(version),
-                        child: const Text('Historial de versiones'),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        const SizedBox(height: 20),
-        const VetSectionHeader(
-          step: 2,
+          const SizedBox(height: 20),
+        ],
+        VetSectionHeader(
+          step: widget.patient == null ? 2 : 1,
           large: true,
           title: 'Llenar un consentimiento o formato',
           subtitle:
-              'Elige una plantilla aprobada. Los datos ya registrados del '
-              'paciente aparecen vinculados. El tutor/propietario completa o '
-              'confirma sus datos de identificación; el equipo captura los '
-              'datos clínicos y del procedimiento. Las cláusulas e '
-              'indicaciones se leen en el documento y no se editan durante '
-              'el llenado.',
+              'Elige una plantilla aprobada y revisa los datos vinculados antes de guardar. Las cláusulas se definen en la plantilla.',
         ),
         if (!model.busy &&
             model.error == null &&
@@ -437,7 +513,7 @@ class _FormsScreenState extends State<FormsScreen> {
           VetCard(
             padding: EdgeInsets.zero,
             child: ListTile(
-              title: Text(version.schema['title']),
+              title: Text(version.schema['title'], style: context.recordTitle),
               subtitle: Text(
                 'Versión ${version.version} · aprobada para uso por la clínica',
               ),
@@ -450,26 +526,50 @@ class _FormsScreenState extends State<FormsScreen> {
             ),
           ),
         const SizedBox(height: 20),
-        const VetSectionHeader(
-          step: 3,
+        VetSectionHeader(
+          step: widget.patient == null ? 3 : 2,
           large: true,
           title: 'Documentos del expediente',
           subtitle:
-              'Llena un formato con los datos autorizados del paciente, '
-              'revisa la vista previa, firma y guarda el PDF como evidencia '
-              'inmutable.',
+              'Retoma un borrador, revisa una solicitud pendiente o consulta el PDF original firmado.',
         ),
-        if (model.documents.isEmpty && !model.busy)
+        if (records.isEmpty && !model.busy && model.error == null)
           const Text('Sin documentos disponibles para tu acceso.'),
-        for (final doc in model.documents) ...[
-          ListTile(
-            title: Text(doc.snapshot['schema']['title']),
-            subtitle: Text(
-              '${formStateLabel(doc.state)} · ${doc.snapshot['patient']['name']}\n'
-              '${doc.signed ? 'Firmado y agregado al expediente' : 'Borrador editable'}',
+        for (final doc in records) ...[
+          VetCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: VetIconBox(
+                icon: doc.signed ? VetIcons.documentCheck : VetIcons.noteEdit,
+                size: 34,
+                accent: doc.signed
+                    ? const Color(0xFF36BBAA)
+                    : const Color(0xFF9981E6),
+              ),
+              title: Text(
+                doc.snapshot['schema']['title'],
+                style: context.recordTitle,
+              ),
+              subtitle: Text(
+                [
+                  if (widget.patient == null) doc.snapshot['patient']['name'],
+                  if (doc.signed)
+                    'Firmado · Ver PDF'
+                  else if (doc.state == 'draft' &&
+                      !model.individualFlow &&
+                      (!model.documentsKnown ||
+                          doc.snapshot['can_edit'] == true))
+                    'Borrador editable'
+                  else if (doc.state == 'draft' && !model.individualFlow)
+                    'Borrador · Requiere revisión'
+                  else
+                    formStateLabel(doc.state),
+                ].join(' · '),
+                style: context.recordDetail,
+              ),
+              trailing: const Icon(VetIcons.chevronRight),
+              onTap: model.busy ? null : () => open(doc),
             ),
-            trailing: const Icon(VetIcons.chevronRight),
-            onTap: model.busy ? null : () => open(doc),
           ),
           if (widget.clinical != null &&
               doc.signed &&

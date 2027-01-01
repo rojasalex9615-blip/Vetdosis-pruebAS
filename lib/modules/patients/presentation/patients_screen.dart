@@ -50,6 +50,7 @@ class PatientsScreen extends StatefulWidget {
     required this.repository,
     required this.member,
     this.onOpenClinical,
+    this.onOpenForms,
     this.onOpenDoseCalculations,
     this.onOpenMedicationRegister,
     this.onOpenLab,
@@ -71,7 +72,7 @@ class PatientsScreen extends StatefulWidget {
   onOpenActivity;
   final PatientRepository repository;
   final ClinicMembership member;
-  final Future<void> Function(VetPatient)? onOpenClinical;
+  final Future<void> Function(VetPatient)? onOpenClinical, onOpenForms;
   final Future<void> Function(VetPatient)? onOpenDoseCalculations;
   final Future<void> Function(VetPatient)? onOpenMedicationRegister;
 
@@ -277,7 +278,7 @@ class _PatientsScreenState extends State<PatientsScreen>
         if (widget.onOpenDoseCalculations != null ||
             widget.onOpenMedicationRegister != null)
           _RecordTab.treatment,
-        if (model.access.medical || widget.onOpenClinical != null)
+        if (model.access.medical || widget.onOpenClinical != null || widget.onOpenForms != null)
           _RecordTab.documents,
       ];
       final tab = tabs.contains(activeTab) ? activeTab : _RecordTab.overview;
@@ -930,6 +931,15 @@ class _PatientsScreenState extends State<PatientsScreen>
                         ),
                     ],
                     if (documents) ...[
+                      if (widget.onOpenForms != null)
+                        FilledButton.icon(
+                          icon: const Icon(VetIcons.documentCheck),
+                          label: const Text('Llenar o consultar formatos'),
+                          onPressed: model.busy ? null : () async {
+                            await widget.onOpenForms!(patient);
+                            if (mounted) await model.select(patient);
+                          },
+                        ),
                       if (widget.onOpenClinical != null)
                         OutlinedButton(
                           style: OutlinedButton.styleFrom(
@@ -1146,7 +1156,9 @@ class _PatientsScreenState extends State<PatientsScreen>
                                 if (event.formDocumentId != null ||
                                     event.clinicalCaseId != null)
                                   Text(
-                                    'Vinculado a un formato clínico · consulta el documento y sus anexos en Casos clínicos.',
+                                    event.clinicalCaseId != null
+                                        ? 'Consulta el caso y sus anexos en Casos clínicos.'
+                                        : 'Documento vinculado al expediente. Consulta el PDF firmado en Formatos.',
                                   ),
                                 ...switch (event.kind) {
                                   EventKind.soap => [

@@ -12,6 +12,21 @@ import '../domain/form_repository.dart';
 import 'form_pdf_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
 
+const _fieldLabels = {
+  'text': 'Texto',
+  'number': 'Número',
+  'date': 'Fecha',
+  'instant': 'Fecha y hora UTC',
+  'person': 'Integrante del equipo',
+  'consent': 'Consentimiento vinculado',
+  'binding': 'Del expediente',
+  'signature': 'Firma en pantalla',
+  'table': 'Tabla',
+  'single': 'Una opción',
+  'multiple': 'Varias opciones',
+  'checkbox': 'Casilla',
+};
+
 class TemplateEditor extends StatefulWidget {
   const TemplateEditor({
     super.key,
@@ -81,8 +96,11 @@ class _TemplateEditorState extends State<TemplateEditor> {
       await Navigator.push(
         context,
         MaterialPageRoute<void>(
-          builder: (_) =>
-              FormPdfScreen(pdf: pdf, title: 'Vista previa de plantilla'),
+          builder: (_) => FormPdfScreen(
+            templatePreview: true,
+            pdf: pdf,
+            title: 'Vista previa de plantilla',
+          ),
         ),
       );
       if (mounted && fingerprint == expected) {
@@ -329,7 +347,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
                   ),
                   title: Text(f['label'], style: context.recordValue),
                   subtitle: Text(
-                    '${f['type']} · ${f['required'] == true ? 'obligatorio' : 'opcional'}',
+                    '${_fieldLabels[f['type']] ?? f['type']} · ${f['required'] == true ? 'obligatorio' : 'opcional'}',
                   ),
                   trailing: f['locked'] == true
                       ? null

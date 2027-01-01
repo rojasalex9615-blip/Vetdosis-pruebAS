@@ -12,6 +12,7 @@ class FormPdfScreen extends StatefulWidget {
     required this.title,
     this.confirm,
     this.signed = false,
+    this.templatePreview = false,
     this.actionLabel = 'Confirmar y conservar PDF firmado',
     this.confirmLabel =
         'El tutor y el MVZ revisaron este PDF completo y confirman el contenido y sus firmas.',
@@ -19,7 +20,7 @@ class FormPdfScreen extends StatefulWidget {
   final ReviewedPdf pdf;
   final String title;
   final Future<void> Function()? confirm;
-  final bool signed;
+  final bool signed, templatePreview;
   final String confirmLabel;
   final String actionLabel;
   @override
@@ -66,6 +67,10 @@ class _FormPdfScreenState extends State<FormPdfScreen> {
                 : VetBadgeKind.information,
             text: widget.signed
                 ? 'Firmado · Archivo original conservado'
+                : widget.templatePreview
+                ? 'Vista previa de referencia · Sin firma ni registro en el expediente.'
+                : widget.confirm == null
+                ? 'PDF para revisión · Pendiente de emisión.'
                 : 'Vista previa · Este archivo exacto se conservará al confirmar.',
           ),
         ),

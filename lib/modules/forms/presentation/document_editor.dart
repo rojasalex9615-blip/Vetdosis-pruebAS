@@ -28,6 +28,7 @@ class DocumentEditor extends StatefulWidget {
     this.template,
     this.document,
     this.patients = const [],
+    this.linkedPatient,
     this.initialBranding = const {},
     this.professionalAdmin = false,
     this.prescribing,
@@ -48,6 +49,7 @@ class DocumentEditor extends StatefulWidget {
   final FormTemplateVersion? template;
   final FormDocument? document;
   final List<VetPatient> patients;
+  final VetPatient? linkedPatient;
   final Map<String, dynamic> initialBranding;
   @override
   State<DocumentEditor> createState() => _DocumentEditorState();
@@ -91,6 +93,7 @@ class _DocumentEditorState extends State<DocumentEditor> {
   void initState() {
     super.initState();
     document = widget.document;
+    patientId = widget.linkedPatient?.id;
     schema = Map<String, dynamic>.from(
       document?.snapshot['schema'] ?? widget.template!.schema,
     );
@@ -563,6 +566,7 @@ class _DocumentEditorState extends State<DocumentEditor> {
     final id = f['id'] as String, type = f['type'];
     if (type == 'signature') return const SizedBox.shrink();
     if (type == 'binding') {
+      if (document == null && id == 'patient') return const SizedBox.shrink();
       final patientData = document?.snapshot['patient'] as Map? ?? const {};
       final ownerData = document?.snapshot['owner'] as Map? ?? const {};
       final linkedValue = document == null
@@ -733,63 +737,79 @@ class _DocumentEditorState extends State<DocumentEditor> {
         ],
       );
     }
+    final longLabel = label.length > 28;
+    final input = TextFormField(
+      key: ValueKey('$id-$professionalGeneration'),
+      initialValue: values[id] ?? '',
+      enabled: !busy,
+      maxLines: type == 'text' ? null : 1,
+      maxLength:
+          clinical &&
+              [
+                'antecedents',
+                'subjective',
+                'objective',
+                'assessment',
+                'plan',
+                'asa',
+                'ekg',
+                'notes',
+              ].contains(id)
+          ? 4000
+          : clinical && id == 'reason'
+          ? 300
+          : 12000,
+      decoration: InputDecoration(
+        labelText: longLabel ? null : label,
+        suffixIcon:
+            type == 'text' && (document == null || document!.state == 'draft')
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    onPressed: busy ? null : () => dictateField(id, label),
+                    tooltip: 'Dictar texto',
+                    icon: const Icon(VetIcons.mic),
+                  ),
+                  if (widget.ai != null && aiTextAllowed(f))
+                    IconButton(
+                      onPressed: busy ? null : () => assistText(id, label),
+                      tooltip: 'Ayuda para redactar',
+                      icon: const Icon(VetIcons.sparkles),
+                    ),
+                ],
+              )
+            : null,
+        hintText: type == 'instant'
+            ? 'AAAA-MM-DDTHH:MM:SSZ (UTC)'
+            : type == 'date'
+            ? 'AAAA-MM-DD'
+            : type == 'number'
+            ? 'Decimal con punto'
+            : null,
+      ),
+      onChanged: (v) {
+        values[id] = v;
+        changed();
+      },
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: TextFormField(
-        key: ValueKey('$id-$professionalGeneration'),
-        initialValue: values[id] ?? '',
-        enabled: !busy,
-        maxLines: type == 'text' ? null : 1,
-        maxLength:
-            clinical &&
-                [
-                  'antecedents',
-                  'subjective',
-                  'objective',
-                  'assessment',
-                  'plan',
-                  'asa',
-                  'ekg',
-                  'notes',
-                ].contains(id)
-            ? 4000
-            : clinical && id == 'reason'
-            ? 300
-            : 12000,
-        decoration: InputDecoration(
-          labelText: label,
-          suffixIcon:
-              type == 'text' && (document == null || document!.state == 'draft')
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      onPressed: busy ? null : () => dictateField(id, label),
-                      tooltip: 'Dictar texto',
-                      icon: const Icon(VetIcons.mic),
-                    ),
-                    if (widget.ai != null && aiTextAllowed(f))
-                      IconButton(
-                        onPressed: busy ? null : () => assistText(id, label),
-                        tooltip: 'Ayuda para redactar',
-                        icon: const Icon(VetIcons.sparkles),
-                      ),
-                  ],
-                )
-              : null,
-          hintText: type == 'instant'
-              ? 'AAAA-MM-DDTHH:MM:SSZ (UTC)'
-              : type == 'date'
-              ? 'AAAA-MM-DD'
-              : type == 'number'
-              ? 'Decimal con punto'
-              : null,
-        ),
-        onChanged: (v) {
-          values[id] = v;
-          changed();
-        },
-      ),
+      child: longLabel
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ExcludeSemantics(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Semantics(label: label, child: input),
+              ],
+            )
+          : input,
     );
   }
 
@@ -805,14 +825,17 @@ class _DocumentEditorState extends State<DocumentEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              clinical
+            VetNotice(
+              text: clinical
                   ? 'Contenido de la clínica. Modificar contenido invalida la firma y la revisión anterior. Mediciones sin captura permanecen pendientes.'
                   : 'Contenido de la clínica · Identificación: solo número, sin foto. Modificar contenido invalida las firmas y la revisión anterior.',
             ),
+            const SizedBox(height: 12),
             Text(
               widget.draftOnly
-                  ? 'Borrador sin autorización del MVZ ni aceptación firmada del tutor.'
+                  ? clinical
+                        ? 'Borrador clínico · Pendiente de autorización del MVZ.'
+                        : 'Borrador sin autorización del MVZ ni aceptación firmada del tutor.'
                   : 'Estado: ${document == null ? 'Borrador nuevo' : formStateLabel(document!.state)} · Las firmas dibujadas no finalizan el documento hasta revisar y confirmar el PDF.',
             ),
             if (schema['type'] == 'euthanasia')
@@ -822,7 +845,18 @@ class _DocumentEditorState extends State<DocumentEditor> {
                   'Constatación de muerte: se registrará después en una entrada vinculada. No se modifica este consentimiento firmado.',
                 ),
               ),
-            if (document == null)
+            if (document == null && widget.linkedPatient != null)
+              VetCard(
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(VetIcons.paw),
+                  title: Text(widget.linkedPatient!.name),
+                  subtitle: Text(
+                    'Expediente vinculado · ${widget.linkedPatient!.species}',
+                  ),
+                ),
+              )
+            else if (document == null)
               DropdownButtonFormField<String>(
                 initialValue: patientId,
                 isExpanded: true,
@@ -850,10 +884,7 @@ class _DocumentEditorState extends State<DocumentEditor> {
               DropdownButtonFormField<String>(
                 initialValue: draftResponsible,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText:
-                      'MVZ responsable (su autorización quedará pendiente)',
-                ),
+                decoration: const InputDecoration(labelText: 'MVZ responsable'),
                 items: [
                   for (final r in widget.draftResponsibles)
                     DropdownMenuItem(
@@ -871,12 +902,13 @@ class _DocumentEditorState extends State<DocumentEditor> {
                         changed();
                       },
               ),
+            const SizedBox(height: 18),
             TextFormField(
               initialValue: branding['header'],
               maxLength: 2000,
               enabled: !busy,
               decoration: const InputDecoration(
-                labelText: 'Membrete de la clínica para este documento',
+                labelText: 'Membrete del documento',
               ),
               onChanged: (v) {
                 branding['header'] = v;
@@ -952,15 +984,14 @@ class _DocumentEditorState extends State<DocumentEditor> {
                 'Cambiar el perfil exige revisar y firmar de nuevo. Sin firma compartida se usa la firma propia de quien emite.',
               ),
             ],
-            Padding(
-              padding: const EdgeInsets.only(top: 20, bottom: 8),
-              child: Text(
-                'Datos para completar',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            const Text(
-              'El tutor completa o confirma sus datos personales; el equipo registra la información clínica y del procedimiento. Los datos vinculados del expediente se muestran como referencia.',
+            const SizedBox(height: 16),
+            VetSectionHeader(
+              title: clinical ? 'Registro clínico' : 'Datos del consentimiento',
+              icon: VetIcons.noteEdit,
+              accent: const Color(0xFF9381DB),
+              subtitle: clinical
+                  ? 'Registra los hallazgos y las actuaciones del equipo. Los campos con * son obligatorios.'
+                  : 'El tutor confirma su identidad y el equipo registra el procedimiento. Los campos con * son obligatorios.',
             ),
             if (widget.ai != null &&
                 (document == null || document!.state == 'draft'))

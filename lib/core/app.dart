@@ -2722,6 +2722,7 @@ class CoreShell extends StatelessWidget {
                                         context, auth!.active!, patient,
                                       )
                                     : null,
+                                onOpenForms: patientFormsAction(context, auth!.active!),
                                 onOpenClinical:
                                     clinical != null && forms != null
                                     ? (patient) async {
@@ -2928,6 +2929,7 @@ class CoreShell extends StatelessWidget {
                                                         context, member, patient,
                                                       )
                                                   : null,
+                                              onOpenForms: patientFormsAction(context, member),
                                               onOpenClinical:
                                                   clinical != null && forms != null
                                                   ? (patient) async {
@@ -3299,6 +3301,7 @@ class CoreShell extends StatelessWidget {
       patients: patients!,
       member: auth!.active!,
       alerts: hospitalAlerts!,
+      onOpenForms: patientFormsAction(context, auth!.active!),
       pushService: hospitalPushService,
       clinical: clinical,
       contextIsCurrent: hospitalWeightContext,
@@ -3344,6 +3347,44 @@ class CoreShell extends StatelessWidget {
       const [ClinicRole.admin, ClinicRole.mvz].contains(auth?.active?.role) &&
       allowed('Pacientes') &&
       allowed('Receta');
+
+  Future<void> Function(VetPatient)? patientFormsAction(
+    BuildContext context,
+    ClinicMembership member,
+  ) {
+    bool current() => auth?.offline == false &&
+        auth?.signedIn == true &&
+        auth?.active?.clinicId == member.clinicId &&
+        auth?.active?.userId == member.userId &&
+        auth?.active?.role == member.role &&
+        allowed('Formatos');
+    if (forms == null || patients == null || !current()) return null;
+    return (patient) async {
+      if (!context.mounted || !current() || patient.clinicId != member.clinicId) return;
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: const Text('Formatos del paciente')),
+            body: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: FormsScreen(
+                  patient: patient,
+                  repository: forms!,
+                  patients: patients!,
+                  member: member,
+                  clinical: clinical,
+                  prescribing: prescribing,
+                  ai: ai,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    };
+  }
 
   Future<void> openPatientMedicationRegister(
     BuildContext context,

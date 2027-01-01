@@ -19,6 +19,7 @@ import '../../patients/presentation/patient_contact_panel.dart';
 import 'package:flutter/material.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../patients/domain/patient_repository.dart';
+import '../../patients/domain/patient_models.dart' show VetPatient;
 import '../application/hospital_alerts.dart';
 import '../application/hospital_push_service.dart';
 import '../domain/hospital_models.dart';
@@ -46,6 +47,7 @@ class HospitalScreen extends StatefulWidget {
     required this.alerts,
     this.pushService,
     this.onRecordMedication,
+    this.onOpenForms,
     this.clinical,
     this.onCalculateWeight,
     this.contextIsCurrent,
@@ -72,6 +74,7 @@ class HospitalScreen extends StatefulWidget {
   final bool Function(ClinicMembership)? contextIsCurrent;
   final Listenable? sessionChanges;
   final Future<void> Function(HospitalTask)? onRecordMedication;
+  final Future<void> Function(VetPatient)? onOpenForms;
   @override
   State<HospitalScreen> createState() => _HospitalScreenState();
 }
@@ -1496,6 +1499,21 @@ class _HospitalScreenState extends State<HospitalScreen> {
                               ? null
                               : () => automation(stay.id),
                           label: const Text('Órdenes diarias de este paciente'),
+                        ),
+                      if (widget.onOpenForms != null)
+                        TextButton.icon(
+                          icon: const Icon(VetIcons.documentCheck),
+                          label: const Text('Formatos del paciente'),
+                          onPressed: model.busy
+                              ? null
+                              : () => widget.onOpenForms!(
+                                  VetPatient.read({
+                                    'id': stay.patientId,
+                                    'clinic_id': stay.clinicId,
+                                    'name': stay.patientName,
+                                    'species': stay.species,
+                                  }),
+                                ),
                         ),
                       if (widget.patients is PatientContactRepository &&
                           [

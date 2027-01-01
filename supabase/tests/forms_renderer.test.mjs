@@ -167,3 +167,21 @@ test('standing authorization is scoped and valid at preparation, without consult
  // frozen server snapshot; current permissions belong to the RPC boundary.
  assert.ok((await renderForm(consultationPrescription(),font)).bytes.length>0);
 });
+
+test('all eight unsigned guides preserve the template fields and clauses without patient data', async()=>{
+ const clinical=JSON.parse(readFileSync(new URL('../../assets/clinical/forms.clinical.v1.json',import.meta.url)));
+ const templates=[...catalog.templates,...clinical.templates];
+ assert.equal(templates.length,8);
+ const compact=text=>text.replace(/\s+/g,'');
+ for(const template of templates){
+   const result=await renderForm({...snapshot(),schema:template},font,{templatePreview:true});
+   const text=compact(execFileSync('pdftotext',['-','-'],{input:result.bytes,encoding:'utf8'}));
+   assert.ok(text.includes('SINFIRMAR'));
+   assert.ok(!text.includes('Pacientesintético'));
+   assert.ok(!text.includes('Tutorsintético'));
+   assert.equal(result.tutorPng,undefined);
+   assert.equal(result.hash,await pdfHash(result.bytes));
+   for(const field of template.fields)assert.ok(text.includes(compact(field.label)),field.label);
+   for(const clause of template.clauses)assert.ok(text.includes(compact(clause.text)),clause.id);
+ }
+});

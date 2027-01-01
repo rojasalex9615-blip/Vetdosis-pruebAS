@@ -176,11 +176,13 @@ void main() {
       final alarm = await alerts(FakeAlarms(supported: false));
       final repo = FakeHospital()
         ..snapshot = HospitalSnapshot([stay()], [task(due: DateTime.now())]);
+      String? openedPatient;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
               child: HospitalScreen(
+                onOpenForms: (patient) async { openedPatient = patient.id; },
                 repository: repo,
                 patients: FakePatients(),
                 member: member(ClinicRole.mvz),
@@ -199,6 +201,8 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      await tap('Formatos del paciente');
+      expect(openedPatient, 'patient-a');
       await tap('Registrar administración');
       expect(find.text('Jaula: Box 1'), findsOneWidget);
       await tap('Registrar dosis');

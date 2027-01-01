@@ -67,6 +67,12 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
   let page,y;
   const addPage=()=>{
     page=pdf.addPage([595.28,841.89]);y=790;
+    if(templatePreview) {
+      page.drawRectangle({x:0,y:751,width:595.28,height:91,color:rgb(.94,.97,.99)});
+      page.drawRectangle({x:44,y:752,width:85,height:4,color:rgb(.04,.57,.57)});
+      page.drawText('VISTA PREVIA   /   SIN FIRMAR',{x:44,y:801,size:9,font,color:rgb(.07,.36,.39)});
+      page.drawText(String(pdf.getPageCount()),{x:535,y:25,size:9,font});
+    }
     if(snapshot.clinic_name){let label=Array.from(String(snapshot.clinic_name));while(label.length && font.widthOfTextAtSize(label.join(''),10)>390)label.pop();page.drawText(label.join(''),{x:44,y:775,size:10,font});}
     if(logo){const scale=Math.min(100/logo.width,50/logo.height);page.drawImage(logo,{x:448,y:774,width:logo.width*scale,height:logo.height*scale});}
     page.drawLine({start:{x:44,y:752},end:{x:551,y:752},thickness:1,color:rgb(.4,.4,.4)});
@@ -74,7 +80,12 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
     y=736;
   };
   addPage();
-  const line=(text,size=10)=>{if(y<60)addPage();page.drawText(text,{x:44,y,size,font});y-=size+5;};
+  const line=(text,size=10)=>{
+    if(y<60)addPage();
+    const style=templatePreview ? {color:size>=11 ? rgb(.11,.17,.31) : rgb(.26,.32,.41)} : {};
+    page.drawText(text,{x:44,y,size,font,...style});
+    y-=size+5;
+  };
   const paragraph=(text,size=10)=>{
     const cleaned=String(text??'').replace(/\r/g,'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
     if(cleaned.length>16000)throw Error('text_too_long');
@@ -94,11 +105,48 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
       line(current,size);
     }
   };
+  // A blank template describes capture, never an issued record or a signature.
+  // Leave the document path and its frozen signatures independent of this guide.
+  if(templatePreview) {
+    const kinds={
+      binding:'Del expediente', text:'Texto', date:'Fecha', instant:'Fecha y hora UTC',
+      checkbox:'Casilla', single:'Una opción', multiple:'Varias opciones', table:'Tabla',
+      number:'Número', person:'Integrante del equipo', consent:'Consentimiento vinculado',
+      signature:'Firma en pantalla',
+    };
+    const section=(title)=>{
+      if(y<130)addPage();
+      y-=7;
+      page.drawRectangle({x:41,y:y-7,width:513,height:24,color:rgb(.91,.94,.99)});
+      page.drawText(title,{x:48,y,size:11,font,color:rgb(.22,.23,.50)});
+      y-=27;
+    };
+    y-=12;
+    paragraph(schema.title,17);
+    if(snapshot.clinic_name && font.widthOfTextAtSize(snapshot.clinic_name,10)>390)paragraph(snapshot.clinic_name);
+    if(brand.header && brand.header!==snapshot.clinic_name)paragraph(brand.header);
+    if(!brand.header && !snapshot.clinic_name)paragraph('[Membrete configurable]');
+    paragraph('Guía de llenado digital   ·   * Campo obligatorio   ·   Sin datos de pacientes',9);
+    section('01    Datos y firmas del formato');
+    for(const field of schema.fields) {
+      if(y<112)addPage();
+      paragraph(field.label+(field.required?' *':''),11);
+      paragraph(kinds[field.type]??'Campo de la clínica',9);
+      if(field.options?.length)paragraph(field.options.join('  /  '),9);
+      if(field.columns?.length)paragraph(field.columns.join('  |  '),9);
+      page.drawLine({start:{x:44,y:y+5},end:{x:551,y:y+5},thickness:.5,color:rgb(.83,.87,.92)});
+      y-=10;
+    }
+    if(schema.clauses.length)section('02    Cláusulas e indicaciones');
+    for(const clause of schema.clauses){paragraph(clause.text);y-=7;}
+    const bytes=await pdf.save();
+    if(bytes.length>2097152)throw Error('pdf_too_large');
+    return {bytes,hash:await pdfHash(bytes)};
+  }
   if(snapshot.clinic_name)paragraph(snapshot.clinic_name,11);
   if(brand.header && brand.header!==snapshot.clinic_name)paragraph(brand.header,11);
   if(!brand.header && !snapshot.clinic_name)paragraph('[Membrete configurable]',11);
   paragraph(schema.title,15);
-  if(templatePreview)paragraph('VISTA PREVIA DE PLANTILLA · SIN FIRMAR',11);
   if(tutorPreview)paragraph('VISTA PREVIA PARA EL TUTOR · PENDIENTE DE SU FIRMA',11);
   if(formIdentity){
     paragraph(`Documento elaborado por: ${formIdentity.author.name}`,10);
