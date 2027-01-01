@@ -35,3 +35,7 @@ no activa cobros ni recogida de datos de usuarios reales.
   automatizada, pruebas web/Android conectadas, clasificación y separación
   de cuentas de prueba, revisión y autorización independiente. No habilitar
   telemetría real ni afirmar que la beta distribuida ya la tiene.
+
+## Refuerzo de privacidad candidato (1 ene. 2027)
+
+Un RPC de retirada puede ser llamado aunque no haya aviso/grant vigente. La negativa sigue siendo idempotente y la retirada de un consentimiento previo elimina la telemetría incluso después del cierre; una cuenta que nunca tuvo autorización efectiva no debe crear una fila nueva. El flujo toma los locks de política/QA ya existentes, conserva las pruebas de revocación y añade negativa de cuenta externa, test sin allowlist y admin excluido, más negativa explícita de QA elegible. Esta revisión es una propuesta de código, no una migración sobre el proyecto existente: revisar y probar el reemplazo versionado de la función antes de habilitar permisos temporales. No reejecutar el CREATE TABLE del SQL original sobre la instalación existente.

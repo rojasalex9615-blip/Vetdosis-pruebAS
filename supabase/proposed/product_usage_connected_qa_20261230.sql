@@ -86,9 +86,21 @@ begin
   if subject is null then raise exception 'authentication_required'; end if;
   if p_granted is null then raise exception 'consent_choice_required'; end if;
   if not p_granted then
-    insert into private.product_usage_consent(user_id,granted) values(subject,false)
-      on conflict(user_id) do update set granted=false, notice_version=null,
-        notice_hash=null, recorded_at=now();
+    -- Refusal stays possible even after closure. Do not create a consent
+    -- record for an account that has never been eligible for analytics.
+    -- Take the same policy/QA locks as opt-in before deciding eligibility.
+    perform 1 from private.product_usage_lock_effective_notice(subject);
+    if found and not exists(select 1 from private.platform_admins
+      where user_id=subject and enabled) then
+      insert into private.product_usage_consent(user_id,granted) values(subject,false)
+        on conflict(user_id) do update set granted=false, notice_version=null,
+          notice_hash=null, recorded_at=now();
+    else
+      -- Existing consent must still be revocable when the grant expires,
+      -- the policy is disabled, or the account no longer qualifies.
+      update private.product_usage_consent set granted=false,notice_version=null,
+        notice_hash=null,recorded_at=now() where user_id=subject;
+    end if;
     delete from private.product_usage_daily where user_id=subject;
     return false;
   end if;

@@ -232,14 +232,44 @@ do $$begin
   if public.product_usage_status()->>'available' is distinct from 'false'
     or public.product_usage_record('app_open','web')
     or public.product_usage_set_consent(true,'qa-telemetry-test','forged')
+    or public.product_usage_set_consent(false,null,null)
     then raise exception 'non-allowlisted test accepted'; end if;
 end $$;
 set test.subject='00000000-0000-0000-0000-000000000006';
 do $$begin
   if public.product_usage_status()->>'available' is distinct from 'false'
     or public.product_usage_record('app_open','web')
+    or public.product_usage_set_consent(false,null,null)
     then raise exception 'external account accepted in QA'; end if;
 end $$;
+set test.subject='00000000-0000-0000-0000-000000000002';
+do $$begin
+  if public.product_usage_set_consent(false,null,null)
+    then raise exception 'admin refusal incorrectly granted'; end if;
+end $$;
+reset role;
+do $$begin
+  if exists(select 1 from private.product_usage_consent where user_id in (
+    '00000000-0000-0000-0000-000000000002',
+    '00000000-0000-0000-0000-000000000005',
+    '00000000-0000-0000-0000-000000000006'))
+    then raise exception 'ineligible refusal created a consent row'; end if;
+end $$;
+set role authenticated;
+set test.subject='00000000-0000-0000-0000-000000000004';
+do $$begin
+  if public.product_usage_set_consent(false,null,null)
+    or public.product_usage_status()->>'granted' is distinct from 'false'
+    or public.product_usage_record('app_open','web')
+    then raise exception 'eligible refusal failed'; end if;
+end $$;
+reset role;
+do $$begin
+  if not exists(select 1 from private.product_usage_consent
+    where user_id='00000000-0000-0000-0000-000000000004' and not granted)
+    then raise exception 'eligible explicit refusal not recorded'; end if;
+end $$;
+set role authenticated;
 set test.subject='00000000-0000-0000-0000-000000000004';
 do $$declare
   status jsonb:=public.product_usage_status();
@@ -290,7 +320,10 @@ do $$begin
     or exists(select 1 from private.product_usage_sessions where user_id='00000000-0000-0000-0000-000000000004')
     or exists(select 1 from private.product_usage_receipts where user_id='00000000-0000-0000-0000-000000000004')
     or exists(select 1 from private.product_usage_cohort where user_id='00000000-0000-0000-0000-000000000004')
-    then raise exception 'QA withdrawal left telemetry'; end if;
+    or not exists(select 1 from private.product_usage_consent
+      where user_id='00000000-0000-0000-0000-000000000004' and not granted
+        and notice_version is null and notice_hash is null)
+    then raise exception 'QA withdrawal left telemetry or consent grant'; end if;
 end $$;
 select 'connected QA: isolated allowlist, test classification, consent, lifecycle, closure and purge OK' as result;
 update private.product_usage_qa_access set enabled=true,expires_at=now()-interval '1 minute'
