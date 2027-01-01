@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/modules/patients/domain/patient_draft.dart';
-import '../lib/modules/ai/domain/local_action.dart';
+import 'package:vetdosis_pro/modules/patients/domain/patient_draft.dart';
+import 'package:vetdosis_pro/modules/ai/domain/local_action.dart';
 
 void main() {
   test('natural explicit registration opens draft fields', () {

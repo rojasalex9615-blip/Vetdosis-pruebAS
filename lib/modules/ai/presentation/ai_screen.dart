@@ -612,9 +612,11 @@ class _AiScreenState extends State<AiScreen> {
             requestModelAction = false;
             operation = newOperationId();
             await vm.load();
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('El proveedor no devolvió una propuesta válida. Puedes abrir la vista localmente.')),
-            );
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('El proveedor no devolvió una propuesta válida. Puedes abrir la vista localmente.')),
+              );
+            }
             return;
           }
           if (vm.selected != chat || composer.text.trim() != text) return;
