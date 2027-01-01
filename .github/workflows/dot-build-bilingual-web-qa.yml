@@ -1,0 +1,53 @@
+name: Candidata web bilingue de prueba (sin publicar)
+on:
+  push:
+    branches: ['dot/web-bilingual-client-candidate-20270101']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Check registration and language without external records
+        run: |
+          flutter pub get
+          flutter test test/ui_language_test.dart test/registration_confirmation_test.dart
+      - name: Build only web client on test backend with product usage gate off
+        env:
+          SUPABASE_TEST_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TEST_PUBLISHABLE_KEY || secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, os
+          key=os.environ.get('SUPABASE_TEST_PUBLISHABLE_KEY','').strip()
+          if not key.startswith('sb_publishable_'):
+              raise SystemExit('Missing public test client key; no candidate produced.')
+          Path('supabase/config.bilingual.qa.local.json').write_text(json.dumps({'SUPABASE_URL':'https://wtrelwtztkddfktrfdpb.supabase.co','SUPABASE_PUBLISHABLE_KEY':key,'SUPABASE_EXISTING_SCHEMA':True,'SUPABASE_GOOGLE_ENABLED':False,'VETDOSIS_USAGE_CONNECTED_QA':False}))
+          PY
+          flutter build web --release --no-web-resources-cdn --base-href /app/ --no-wasm-dry-run --dart-define=APP_CHANNEL=beta --dart-define=VETDOSIS_USAGE_CONNECTED_QA=false --dart-define-from-file=supabase/config.bilingual.qa.local.json
+          rm -f supabase/config.bilingual.qa.local.json
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os
+          root=Path('build/web')
+          paths=[p for p in root.rglob('*') if p.is_file()]
+          assert '<base href="/app/">' in (root/'index.html').read_text()
+          for f in ['index.html','main.dart.js','flutter_bootstrap.js','canvaskit/canvaskit.wasm']:
+              assert (root/f).stat().st_size>0
+          (root/'BUILD-INFO.json').write_text(json.dumps({'commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'channel':'beta','usage_gate':False,'scope':'QA only: language and registration before public integrated release','hashes':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}},indent=2))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bilingual-web-client-qa
+          path: build/web/
+          retention-days: 7
+          if-no-files-found: error
