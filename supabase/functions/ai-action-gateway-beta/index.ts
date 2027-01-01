@@ -1,4 +1,4 @@
-import { actionMessages, parseProposedAction, validActionRequest, proposalBody, publicActionEnabled } from "../_shared/ai_action_beta_protocol.mjs";
+import { actionMessages, parseProposedAction, validActionRequest, proposalBody, publicActionEnabled, publicActionAuthorized } from "../_shared/ai_action_beta_protocol.mjs";
 import { betaAccess } from "../_shared/beta_access.ts";
 import {
   credentialMaster,
@@ -62,6 +62,12 @@ Deno.serve(async (req) => {
   }
   if (!await betaAccess(user, true)) return reply({ error: "beta_write_denied" }, 403);
   const actor = identity.user.id;
+  const authorizedWindow = () => publicActionEnabled(Deno.env.get("VETDOSIS_AI_ACTION_BRIDGE_BETA_ENABLED")) && publicActionAuthorized(
+    Deno.env.get("VETDOSIS_AI_ACTION_BRIDGE_BETA_MODE"), actor,
+    Deno.env.get("VETDOSIS_AI_ACTION_BRIDGE_BETA_QA_UID"),
+    Deno.env.get("VETDOSIS_AI_ACTION_BRIDGE_BETA_QA_EXPIRES_AT"),
+  );
+  if (!authorizedWindow()) return reply({ error: "experimental_action_access_denied" }, 403);
   const server = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -135,6 +141,7 @@ Deno.serve(async (req) => {
       }
       headers.set(name, value);
     }
+    if (!authorizedWindow()) throw new Error("experimental_action_access_denied");
     const response = await fetch(request.url, {
       method: "POST",
       headers,
@@ -143,6 +150,7 @@ Deno.serve(async (req) => {
       redirect: "error",
     });
     if (!response.ok) throw new Error("provider_request_failed");
+    if (!authorizedWindow()) throw new Error("experimental_action_access_denied");
     const providerOutput = providerText(k.provider, await response.json());
     const proposed = parseProposedAction(providerOutput, input.action_kind);
     // Untrusted/non-JSON model output never becomes visible or stored in this
@@ -198,6 +206,7 @@ Deno.serve(async (req) => {
       p_chat: input.chat,
     });
     if (readError) return reply({ error: "chat_access_lost" }, 403);
+    if (!authorizedWindow()) return reply({ error: "experimental_action_access_denied" }, 403);
     return reply({ request: r.id, state: "done", ...(proposed ? { proposed_action: proposed } : {}) });
   } catch {
     if (claimed) {
