@@ -604,7 +604,7 @@ class _AiScreenState extends State<AiScreen> {
         final chat = vm.selected!;
         if (kind != null) {
           final proposed = await (widget.repository as AiActionRepository).proposeAction(
-            chat, connection!, model!, text, operation, personal, team, kind,
+            chat, connection!, model!, text, operation, false, false, kind,
           );
           if (!mounted) return;
           if (proposed != kind) {
@@ -621,7 +621,7 @@ class _AiScreenState extends State<AiScreen> {
           final approved = await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('Propuesta del modelo'),
+              title: const Text('Propuesta validada por modelo'),
               content: const Text('Abrir la vista solicitada para revisión. No se guardará ningún cambio automáticamente.'),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
@@ -1006,6 +1006,7 @@ class _AiScreenState extends State<AiScreen> {
               value: viaModel,
               onChanged: working ? null : (v) => setState(() {
                 requestModelAction = v;
+                if (v) { personal = false; team = false; }
                 consent = false;
                 operation = newOperationId();
               }),
@@ -1030,7 +1031,9 @@ class _AiScreenState extends State<AiScreen> {
                   ? null
                   : (v) => setState(() => consent = v ?? false),
               title: Text(
-                'Autorizo enviar este mensaje y el contexto elegido al proveedor seleccionado.',
+                viaModel
+                    ? 'Autorizo enviar solamente esta solicitud al proveedor seleccionado, sin historial ni otros chats.'
+                    : 'Autorizo enviar este mensaje y el contexto elegido al proveedor seleccionado.',
                 style: theme.textTheme.bodySmall,
               ),
             ),

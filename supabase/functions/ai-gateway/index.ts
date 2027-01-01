@@ -7,6 +7,7 @@ import {
 } from "../_shared/ai_crypto.mjs";
 import { createClient } from "@supabase/supabase-js";
 import {
+  assistantPolicy,
   buildMessages,
   listModels,
   providerNames,
@@ -147,14 +148,15 @@ Deno.serve(async (req) => {
       return reply({ models });
     }
     if (input.action !== "send") return reply({ error: "invalid_action" }, 400);
+    const directive = actionDirective(input.action_kind);
     const { data: r, error: prepareError } = await user.rpc("ai_prepare", {
       p_chat: input.chat,
       p_connection: input.connection,
       p_model: input.model,
       p_message: input.message,
       p_operation: input.operation,
-      p_personal: input.personal === true,
-      p_team: input.team === true,
+      p_personal: !directive && input.personal === true,
+      p_team: !directive && input.team === true,
     });
     if (prepareError) {
       return reply({
@@ -192,9 +194,13 @@ Deno.serve(async (req) => {
       aes,
       label(k.provider, k.scope, k.owner_id ?? k.clinic_id),
     );
-    const messages = buildMessages(snapshot);
-    const directive = actionDirective(input.action_kind);
-    if (directive) messages.splice(1, 0, { role: "system", content: directive });
+    // For action proposals, send only the explicitly authorized current turn.
+    // Do not send prior history, personal/team extracts, patient records or IDs.
+    const messages = directive
+      ? [{ role: "system", content: assistantPolicy },
+         { role: "system", content: directive },
+         { role: "user", content: input.message }]
+      : buildMessages(snapshot);
     const request = providerRequest(
       k.provider,
       plaintext,
@@ -261,8 +267,8 @@ Deno.serve(async (req) => {
       p_model: input.model,
       p_message: input.message,
       p_operation: input.operation,
-      p_personal: input.personal === true,
-      p_team: input.team === true,
+      p_personal: !directive && input.personal === true,
+      p_team: !directive && input.team === true,
     });
     if (stateError || state?.state !== "done") {
       return reply({ error: "context_or_access_changed" }, 409);

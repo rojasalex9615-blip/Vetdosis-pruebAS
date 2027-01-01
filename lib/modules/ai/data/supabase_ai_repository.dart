@@ -233,8 +233,8 @@ class SupabaseAiRepository implements AiRepository, StarterAiRepository, AiActio
       'model': model,
       'message': message,
       'operation': operation,
-      'personal': personal,
-      'team': team,
+      'personal': false,
+      'team': false,
       'action_kind': actionKind,
     });
     final proposed = result['proposed_action'];
