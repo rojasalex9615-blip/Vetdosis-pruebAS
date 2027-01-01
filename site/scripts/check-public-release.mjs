@@ -35,5 +35,5 @@ await page.goto(url+'/en/demo/');for(let n=0;n<4;n++)await page.getByRole('butto
 assert.ok(await page.getByRole('heading',{name:'Demo summary'}).isVisible());
 assert.equal(await page.getByRole('link',{name:'Create trial account'}).getAttribute('href'),'/app/?acceso=registro&lang=en');
 await page.goto(url+'/');assert.ok(await page.locator('[data-carousel-next]').first().isVisible());await page.locator('[data-carousel-next]').first().click();
-await page.goto(url+'/en/downloads/');assert.ok(await page.getByText('Version 219615534').isVisible());
+await page.goto(url+'/en/downloads/');assert.ok(await page.getByText('Version 220288156').isVisible());
 await browser.close();server.close();console.log('Public release:',count,'responsive route checks; ES/EN links, five-step Nala tour, carousel, current download, community and journal closed; no calls to outside services.');
