@@ -43,7 +43,7 @@ const key=import.meta.env.PUBLIC_COMMUNITY_SUPABASE_KEY || "";
 <h2>{t("Publica en el tablón","Post to the board")}</h2>
 <form data-post>
 <fieldset disabled data-requires-account>
-<label>{t("Tipo","Category")}<select name="category"><option value="bug">🐛 {t("Error","Bug")}</option><option value="idea">💡 {t("Idea","Idea")}</option><option value="opinion">💬 {t("Opinión","Feedback")}</option></select></label>
+<label>{t("Tipo","Category")}<select name="category"><option value="bug">🐛 {t("Error","Bug")}</option><option value="idea">💡 {t("Idea","Idea")}</option><option value="opinion">💬 {t("Opinión","Feedback")}</option><option value="debate">🗣️ {t("Debate","Discussion")}</option></select></label>
 <label>{t("Título","Title")}<input name="title" minlength="4" maxlength="120" required /></label>
 <label>{t("Describe lo que pasó o tu propuesta","Describe what happened or your suggestion")}<textarea name="body" minlength="10" maxlength="2000" required rows="5"></textarea></label>
 <label class="community-check"><input type="checkbox" name="acknowledged" required/>{t("Confirmo que no contiene información clínica o personal.","I confirm this contains no clinical or personal information.")}</label>
@@ -72,13 +72,13 @@ const key=import.meta.env.PUBLIC_COMMUNITY_SUPABASE_KEY || "";
 <section class="community-board">
 <div class="community-board-head"><h2>{t("Tablón de la comunidad","Community board")}</h2><button data-reload type="button">{t("Actualizar","Refresh")}</button></div>
 <div class="community-filters" role="group" aria-label={t("Filtrar por categoría","Filter by category")}>
-{[['all',t('Todos','All')],['bug',t('🐛 Errores','🐛 Bugs')],['idea',t('💡 Ideas','💡 Ideas')],['opinion',t('💬 Opiniones','💬 Feedback')]].map(([id,label])=><button type="button" data-filter={id} aria-pressed={id==="all"?"true":"false"}>{label}</button>)}
+{[['all',t('Todos','All')],['bug',t('🐛 Errores','🐛 Bugs')],['idea',t('💡 Ideas','💡 Ideas')],['opinion',t('💬 Opiniones','💬 Feedback')],['debate',t('🗣️ Debate','🗣️ Discussion')]].map(([id,label])=><button type="button" data-filter={id} aria-pressed={id==="all"?"true":"false"}>{label}</button>)}
 </div>
 <p class="community-notice" data-message aria-live="polite">{t("Consultando el tablón…","Loading board…")}</p>
 <div data-posts></div>
 </section>
 </main>
-<div class="community"><a href={en?"/en/community/moderation/":"/comunidad/moderacion/"}>{t("Moderación · acceso restringido","Moderation · restricted access")}</a></div>
+<div class="community"><a href={en?"/en/journal/":"/revista/"}>{t("Visita Revista VetDosis","Visit VetDosis Journal")}</a><a href={en?"/en/community/moderation/":"/comunidad/moderacion/"}>{t("Moderación · acceso restringido","Moderation · restricted access")}</a></div>
 <SiteFooter lang={lang}/>
 <script>import '../scripts/community.js';</script>
 </body>

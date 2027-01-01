@@ -24,7 +24,7 @@ export function communityClient(root){
   if(!res.ok){
    const out=await res.json().catch(()=>({})), known={
     community_rate_limited:'rate',community_moderation_disabled:'disabled',community_moderator_required:'forbidden',
-    community_moderation_stale:'stale',community_parent_not_published:'parent',community_rejection_reason_required:'reason'
+    journal_access_denied:'forbidden',journal_stale:'stale',journal_review_required:'review',journal_independent_review_required:'independent',journal_exact_origin_required:'origin',journal_community_required:'disabled',community_moderation_stale:'stale',community_parent_not_published:'parent',community_rejection_reason_required:'reason'
    };
    throw new Error(known[out.message]||(res.status===401||res.status===403?'login':'unavailable'));
   }
