@@ -1,0 +1,26 @@
+name: QA action proposal bridge
+on:
+  push:
+    branches: [dot/qa-ai-action-bridge-20261231]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test supabase/functions/_shared/ai_action_protocol.test.mjs
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze lib/modules/ai lib/modules/patients/domain/patient_draft.dart test/ai_action_bridge_test.dart test/patient_intake_test.dart
+      - run: flutter test test/ai_action_bridge_test.dart test/patient_intake_test.dart test/ai_chat_provider_options_test.dart

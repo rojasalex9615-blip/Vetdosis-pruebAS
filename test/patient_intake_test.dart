@@ -22,6 +22,30 @@ import 'patients_test.dart' show membership;
 import 'patients_visual_test.dart' show CatalogPatients;
 import 'support/fake_auth.dart';
 
+const naturalCommand = 'Abre el formulario de registro de un paciente nuevo llamado Toby, canino, macho, Labrador';
+class ProposalFake extends AiFake implements AiActionRepository {
+  int proposals = 0;
+  String? reply = 'patient_intake';
+  @override
+  Future<Map<String,dynamic>> dashboard(String clinic) async {
+    final data = await super.dashboard(clinic);
+    data['connections'] = [{'id':'fixture','provider':'google','scope':'personal'}];
+    return data;
+  }
+  @override
+  Future<List<Map<String,dynamic>>> models(String connection) async =>
+    [{'id':'fixture-model','name':'Modelo ficticio'}];
+  @override
+  Future<String?> proposeAction(String chat, String connection, String model,
+      String message, String operation, bool personal, bool team, String actionKind) async {
+    proposals++;
+    expect(message, naturalCommand);
+    expect(actionKind, 'patient_intake');
+    expect(personal, isFalse);
+    expect(team, isFalse);
+    return reply;
+  }
+}
 const command = 'Registra un paciente: Luna, Canino, hembra, raza: Labrador';
 
 class LocalHelpFake implements StarterAiRepository {
@@ -77,6 +101,7 @@ void main() {
     WidgetTester t, {
     ClinicRole role = ClinicRole.admin,
     bool integrated = false,
+    AiRepository? ai,
   }) async {
     SharedPreferences.setMockInitialValues({
       if (integrated) 'assistant.ui.v1.user-a:a': '{"integrated":true,"y":1}',
@@ -97,7 +122,7 @@ void main() {
         requireAuth: true,
         patients: patients,
         operations: AgendaFake(),
-        ai: AiFake(),
+        ai: ai ?? AiFake(),
       ),
     );
     await t.pumpAndSettle();
@@ -171,6 +196,52 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+  testWidgets('Natural command opens real local form without provider or write', (t) async {
+    final app = await host(t);
+    await tap(t, find.widgetWithText(OutlinedButton, 'Historial'));
+    await tap(t, find.text('Mi chat'));
+    await t.enterText(find.byType(TextField).last, naturalCommand);
+    await t.pumpAndSettle();
+    await tap(t, find.byTooltip('Revisar alta'));
+    expect(find.byType(PatientForm), findsOneWidget);
+    expect(find.text('Toby'), findsOneWidget);
+    expect(find.text('Labrador'), findsOneWidget);
+    expect(app.patients.writes, 0);
+  });
+  testWidgets('Mock model proposal requires consent and explicit opening, never writes', (t) async {
+    final provider = ProposalFake();
+    final app = await host(t, ai: provider);
+    await tap(t, find.widgetWithText(OutlinedButton, 'Historial'));
+    await tap(t, find.text('Mi chat'));
+    await tap(t, find.byTooltip('Opciones del chat'));
+    await tap(t, find.byType(DropdownButtonFormField<String>).first);
+    await tap(t, find.text('Gemini (Google) · Solo mi cuenta').last);
+    await tap(t, find.byType(DropdownButtonFormField<String>).last);
+    await tap(t, find.text('Modelo ficticio').last);
+    Navigator.of(t.element(find.text('Opciones del chat').last)).pop();
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, naturalCommand);
+    await t.pumpAndSettle();
+    await tap(t, find.text('Solicitar propuesta al modelo'));
+    expect(t.widget<InkWell>(find.byKey(const ValueKey('ai-send'))).onTap, isNull);
+    expect(provider.proposals, 0);
+    await tap(t, find.textContaining('Autorizo enviar solamente'));
+    await t.ensureVisible(find.byKey(const ValueKey('ai-send')));
+    await t.tap(find.byKey(const ValueKey('ai-send')));
+    // The busy spinner remains animated behind the confirmation modal.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(provider.proposals, 1);
+    expect(find.byType(PatientForm), findsNothing);
+    expect(app.patients.writes, 0);
+    await t.tap(find.text('Abrir').last);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PatientForm), findsOneWidget);
+    expect(find.text('Toby'), findsOneWidget);
+    expect(app.patients.writes, 0);
+  });
   testWidgets('Auxiliary cannot create patients from assistant', (t) async {
     final app = await host(t, role: ClinicRole.auxiliar);
     expect(find.text('Registrar paciente'), findsNothing);

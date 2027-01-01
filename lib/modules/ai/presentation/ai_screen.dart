@@ -65,6 +65,29 @@ class _AiScreenState extends State<AiScreen> {
       team = false,
       consent = false;
   String operation = newOperationId();
+  bool requestModelAction = false;
+  String? get actionKind {
+    if (draftMode || widget.repository is! AiActionRepository) return null;
+    if (localIntake) {
+      try {
+        PatientDraft.parse(composer.text);
+        return widget.patientIntake?.available == true ? 'patient_intake' : null;
+      } on FormatException {
+        return null;
+      }
+    }
+    final action = localAction;
+    if (action == null || widget.localTools?.targets.contains(action.target) != true) return null;
+    return switch (action.target) {
+      LocalTarget.reference => 'reference',
+      LocalTarget.brand => 'brand',
+      LocalTarget.calculations => 'calculations',
+      _ => null,
+    };
+  }
+
+  bool get viaModel => requestModelAction && actionKind != null;
+
   @override
   void initState() {
     super.initState();
@@ -150,6 +173,7 @@ class _AiScreenState extends State<AiScreen> {
 
   void selectChat(String id) {
     composer.clear();
+    requestModelAction = false;
     consent = false;
     operation = newOperationId();
     vm.load(chat: id);
@@ -559,8 +583,7 @@ class _AiScreenState extends State<AiScreen> {
   /// El envío exige proveedor, modelo, mensaje y la autorización expresa de
   /// este mensaje. La autorización se pide de nuevo ante cualquier cambio.
   bool get canSend =>
-      localAction == null &&
-      !localIntake &&
+      (viaModel || (localAction == null && !localIntake)) &&
       !(working ||
           vm.busy ||
           !consent ||
@@ -575,15 +598,57 @@ class _AiScreenState extends State<AiScreen> {
     setState(() => sending = true);
     try {
       await run(() async {
-        await widget.repository.send(
-          vm.selected!,
-          connection!,
-          model!,
-          composer.text.trim(),
-          operation,
-          personal,
-          team,
-        );
+        final kind = viaModel ? actionKind : null;
+        final text = composer.text.trim();
+        final action = localAction;
+        final chat = vm.selected!;
+        if (kind != null) {
+          final proposed = await (widget.repository as AiActionRepository).proposeAction(
+            chat, connection!, model!, text, operation, false, false, kind,
+          );
+          if (!mounted) return;
+          if (proposed != kind) {
+            consent = false;
+            requestModelAction = false;
+            operation = newOperationId();
+            await vm.load();
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('El proveedor no devolvió una propuesta válida. Puedes abrir la vista localmente.')),
+              );
+            }
+            return;
+          }
+          if (vm.selected != chat || composer.text.trim() != text) return;
+          final approved = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Propuesta validada por modelo'),
+              content: const Text('Abrir la vista solicitada para revisión. No se guardará ningún cambio automáticamente.'),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Abrir')),
+              ],
+            ),
+          );
+          if (approved == true && mounted && vm.selected == chat && composer.text.trim() == text) {
+            if (kind == 'patient_intake') {
+              final intake = widget.patientIntake;
+              if (intake != null && intake.available) await intake.review(context, text);
+            } else {
+              final tools = widget.localTools;
+              if (action != null && tools != null && tools.targets.contains(action.target)) {
+                await tools.open(context, action);
+              }
+            }
+          }
+          if (!mounted) return;
+          requestModelAction = false;
+        } else {
+          await widget.repository.send(
+            chat, connection!, model!, text, operation, personal, team,
+          );
+        }
         composer.clear();
         consent = false;
         operation = newOperationId();
@@ -934,13 +999,27 @@ class _AiScreenState extends State<AiScreen> {
               onPressed: working ? null : openOptions,
             ),
           ),
-          if (localAction case final action?)
+          if (actionKind != null)
+            SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Solicitar propuesta al modelo'),
+              subtitle: const Text('Opcional. Si está desactivado, la acción es local y no se envía al proveedor.'),
+              value: viaModel,
+              onChanged: working ? null : (v) => setState(() {
+                requestModelAction = v;
+                if (v) { personal = false; team = false; }
+                consent = false;
+                operation = newOperationId();
+              }),
+            ),
+          if (!viaModel && localAction != null)
             Text(
-              widget.localTools?.targets.contains(action.target) == true
-                  ? '${action.target.label} · No se envía a la IA.'
+              widget.localTools?.targets.contains(localAction!.target) == true
+                  ? '${localAction!.target.label} · No se envía a la IA.'
                   : 'Acción no disponible con tu acceso actual.',
             )
-          else if (localIntake)
+          else if (!viaModel && localIntake)
             const Text(
               'Alta local · Revisa el formulario antes de guardar. No se envía al proveedor.',
             )
@@ -954,7 +1033,9 @@ class _AiScreenState extends State<AiScreen> {
                   ? null
                   : (v) => setState(() => consent = v ?? false),
               title: Text(
-                'Autorizo enviar este mensaje y el contexto elegido al proveedor seleccionado.',
+                viaModel
+                    ? 'Autorizo enviar solamente esta solicitud al proveedor seleccionado, sin historial ni otros chats.'
+                    : 'Autorizo enviar este mensaje y el contexto elegido al proveedor seleccionado.',
                 style: theme.textTheme.bodySmall,
               ),
             ),
@@ -993,24 +1074,25 @@ class _AiScreenState extends State<AiScreen> {
                     ),
                   ),
                   onChanged: (_) => setState(() {
+                    requestModelAction = false;
                     consent = false;
                     operation = newOperationId();
                   }),
                 ),
               ),
               const SizedBox(width: 10),
-              if (localAction case final action?)
+              if (!viaModel && localAction != null)
                 IconButton.filled(
-                  tooltip: action.target.label,
+                  tooltip: localAction!.target.label,
                   onPressed:
                       working ||
-                          widget.localTools?.targets.contains(action.target) !=
+                          widget.localTools?.targets.contains(localAction!.target) !=
                               true
                       ? null
                       : openLocal,
                   icon: const Icon(Icons.arrow_forward),
                 )
-              else if (localIntake)
+              else if (!viaModel && localIntake)
                 IconButton.filled(
                   tooltip: 'Revisar alta',
                   onPressed: working ? null : reviewIntake,
