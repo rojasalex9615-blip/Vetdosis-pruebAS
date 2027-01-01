@@ -75,6 +75,11 @@ void main() {
     await tester.tap(find.text('Siguiente'));
     await tester.pumpAndSettle();
     expect(find.text('Planes de lanzamiento'), findsOneWidget);
+    expect(find.text(r'$0 MXN/mes'), findsOneWidget);
+    expect(find.textContaining('250 MiB'), findsOneWidget);
+    expect(find.textContaining('15 días de prueba'), findsOneWidget);
+    expect(find.textContaining('primeras 50 activaciones'), findsOneWidget);
+    expect(find.textContaining('La prueba y los cobros aún no están activos'), findsOneWidget);
     expect(find.text(r'$50 MXN/mes'), findsOneWidget);
     expect(
       find.text(r'Anual: $500 MXN de lanzamiento · regular $990 MXN'),

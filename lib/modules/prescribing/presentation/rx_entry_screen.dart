@@ -16,10 +16,12 @@ class RxField {
     this.type = 'text',
     this.options = const {},
     this.required = false,
+    this.helper,
   });
   final String key, label, type;
   final Map<String, String> options;
   final bool required;
+  final String? helper;
 }
 
 class RxEntryScreen extends StatefulWidget {
@@ -350,11 +352,17 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
       child: TextFormField(
         initialValue: data[f.key]?.toString() ?? '',
         enabled: !busy,
+        keyboardType: f.type == 'money'
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : null,
         maxLines: f.type == 'text' ? null : 1,
         maxLength: f.key.contains('reason') ? 1000 : 4000,
         decoration: InputDecoration(
           labelText: '${f.label}${f.required ? ' *' : ''}',
-          helperText: f.type == 'instant'
+          helperMaxLines: 3,
+          helperText: f.type == 'money'
+              ? '${f.helper == null ? '' : '${f.helper} '}Ej.: 30, 30.50 o 30,50; sin separadores de miles.'
+              : f.type == 'instant'
               ? 'AAAA-MM-DDTHH:MM:SSZ (UTC)'
               : f.type == 'quantity'
               ? 'Cantidad real exacta; no una dosis sugerida'
