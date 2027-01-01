@@ -241,34 +241,34 @@ do $$begin
     or public.product_usage_record('app_open','web')
     or public.product_usage_set_consent(false,null,null)
     then raise exception 'external account accepted in QA'; end if;
-end $;
+end $$;
 set test.subject='00000000-0000-0000-0000-000000000002';
-do $begin
+do $$begin
   if public.product_usage_set_consent(false,null,null)
     then raise exception 'admin refusal incorrectly granted'; end if;
-end $;
+end $$;
 reset role;
-do $begin
+do $$begin
   if exists(select 1 from private.product_usage_consent where user_id in (
     '00000000-0000-0000-0000-000000000002',
     '00000000-0000-0000-0000-000000000005',
     '00000000-0000-0000-0000-000000000006'))
     then raise exception 'ineligible refusal created a consent row'; end if;
-end $;
+end $$;
 set role authenticated;
 set test.subject='00000000-0000-0000-0000-000000000004';
-do $begin
+do $$begin
   if public.product_usage_set_consent(false,null,null)
     or public.product_usage_status()->>'granted' is distinct from 'false'
     or public.product_usage_record('app_open','web')
     then raise exception 'eligible refusal failed'; end if;
-end $;
+end $$;
 reset role;
-do $begin
+do $$begin
   if not exists(select 1 from private.product_usage_consent
     where user_id='00000000-0000-0000-0000-000000000004' and not granted)
     then raise exception 'eligible explicit refusal not recorded'; end if;
-end $;
+end $$;
 set role authenticated;
 set test.subject='00000000-0000-0000-0000-000000000004';
 do $$declare
