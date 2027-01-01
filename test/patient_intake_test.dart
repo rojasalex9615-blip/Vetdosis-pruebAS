@@ -232,6 +232,17 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).last, naturalCommand);
     await t.pumpAndSettle();
+    if (!modelActionBridgeQaEnabled) {
+      expect(find.text('Solicitar propuesta al modelo'), findsNothing);
+      expect(provider.proposals, 0);
+      await tap(t, find.byTooltip('Revisar alta'));
+      expect(find.byType(PatientForm), findsOneWidget);
+      expect(find.text('Toby'), findsOneWidget);
+      expect(app.patients.writes, 0);
+      expect(provider.proposals, 0);
+      expect(usage.featureEvents.where((e) => e.$2['p_feature'] == 'feature_ai_send_done'), isEmpty);
+      return;
+    }
     await tap(t, find.text('Solicitar propuesta al modelo'));
     expect(t.widget<InkWell>(find.byKey(const ValueKey('ai-send'))).onTap, isNull);
     expect(provider.proposals, 0);

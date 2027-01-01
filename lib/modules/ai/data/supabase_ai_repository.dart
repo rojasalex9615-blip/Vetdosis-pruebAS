@@ -226,6 +226,7 @@ class SupabaseAiRepository implements AiRepository, StarterAiRepository, AiActio
     String chat, String connection, String model, String message,
     String operation, bool personal, bool team, String actionKind,
   ) async {
+    if (!modelActionBridgeQaEnabled) return null;
     try {
       final response = await client.functions.invoke('ai-action-gateway-qa', body: {
         'action': 'send',

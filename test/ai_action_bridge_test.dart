@@ -1,8 +1,39 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:vetdosis_pro/modules/ai/domain/ai_repository.dart';
+import 'package:vetdosis_pro/modules/ai/data/supabase_ai_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/modules/patients/domain/patient_draft.dart';
 import 'package:vetdosis_pro/modules/ai/domain/local_action.dart';
 
 void main() {
+  test('model action gateway is blocked by default, including direct stale callers', () async {
+    var calls = 0;
+    final client = SupabaseClient(
+      'https://synthetic.invalid', 'synthetic',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+      httpClient: MockClient((request) async {
+        calls++;
+        expect(request.url.path, endsWith('/ai-action-gateway-qa'));
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['personal'], isFalse);
+        expect(body['team'], isFalse);
+        expect(body['consent'], isTrue);
+        return http.Response(jsonEncode({'state': 'done', 'proposed_action': 'reference'}), 200,
+          headers: const {'content-type': 'application/json'});
+      }),
+    );
+    addTearDown(client.dispose);
+    final result = await SupabaseAiRepository(client).proposeAction(
+      'chat', 'connection', 'model', 'synthetic', 'operation',
+      true, true, 'reference',
+    );
+    expect(calls, modelActionBridgeQaEnabled ? 1 : 0);
+    expect(result, modelActionBridgeQaEnabled ? 'reference' : isNull);
+  });
+
   test('natural explicit registration opens draft fields', () {
     const input = 'Abre el formulario de registro de un paciente nuevo llamado Toby, canino, macho, Labrador';
     expect(PatientDraft.isCommand(input), isTrue);

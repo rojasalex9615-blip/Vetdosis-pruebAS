@@ -69,7 +69,11 @@ class _AiScreenState extends State<AiScreen> {
   String operation = newOperationId();
   bool requestModelAction = false;
   String? get actionKind {
-    if (draftMode || widget.repository is! AiActionRepository) return null;
+    if (!modelActionBridgeQaEnabled ||
+        draftMode ||
+        widget.repository is! AiActionRepository) {
+      return null;
+    }
     if (localIntake) {
       try {
         PatientDraft.parse(composer.text);
