@@ -226,14 +226,19 @@ class SupabaseAiRepository implements AiRepository, StarterAiRepository, AiActio
     String chat, String connection, String model, String message,
     String operation, bool personal, bool team, String actionKind,
   ) async {
-    if (!modelActionBridgeQaEnabled) return null;
+    if (!modelActionBridgeEnabled) return null;
+    final intent = modelActionBridgeBetaEnabled ? betaActionIntent[actionKind] : message;
+    if (intent == null || intent.isEmpty) return null;
+    final endpoint = modelActionBridgeBetaEnabled
+        ? 'ai-action-gateway-beta'
+        : 'ai-action-gateway-qa';
     try {
-      final response = await client.functions.invoke('ai-action-gateway-qa', body: {
+      final response = await client.functions.invoke(endpoint, body: {
         'action': 'send',
         'chat': chat,
         'connection': connection,
         'model': model,
-        'message': message,
+        'message': intent,
         'operation': operation,
         'personal': false,
         'team': false,

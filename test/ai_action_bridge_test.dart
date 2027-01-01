@@ -16,11 +16,12 @@ void main() {
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((request) async {
         calls++;
-        expect(request.url.path, endsWith('/ai-action-gateway-qa'));
+        expect(request.url.path, endsWith(modelActionBridgeBetaEnabled ? '/ai-action-gateway-beta' : '/ai-action-gateway-qa'));
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         expect(body['personal'], isFalse);
         expect(body['team'], isFalse);
         expect(body['consent'], isTrue);
+        expect(body['message'], modelActionBridgeBetaEnabled ? betaActionIntent['reference'] : 'synthetic');
         return http.Response(jsonEncode({'state': 'done', 'proposed_action': 'reference'}), 200,
           headers: const {'content-type': 'application/json'});
       }),
@@ -30,8 +31,14 @@ void main() {
       'chat', 'connection', 'model', 'synthetic', 'operation',
       true, true, 'reference',
     );
-    expect(calls, modelActionBridgeQaEnabled ? 1 : 0);
-    expect(result, modelActionBridgeQaEnabled ? 'reference' : isNull);
+    expect(calls, modelActionBridgeEnabled ? 1 : 0);
+    expect(result, modelActionBridgeEnabled ? 'reference' : isNull);
+  });
+
+  test('public intents have no user-entered parameters or unsupported actions', () {
+    expect(betaActionIntent.keys.toSet(), {'patient_intake','agenda','book','reference','brand','calculations'});
+    expect(betaActionIntent['prescription'], isNull);
+    expect(betaActionIntent['dose'], isNull);
   });
 
   test('natural explicit registration opens draft fields', () {
