@@ -7,7 +7,7 @@ import 'package:vetdosis_pro/modules/inventory/presentation/inventory_screen.dar
 import 'package:vetdosis_pro/modules/inventory/presentation/inventory_view_model.dart';
 import 'dispensing_permissions_test.dart' show DispensingRepo;
 import 'package:vetdosis_pro/modules/inventory/presentation/payments_view_model.dart';
-import 'inventory_test.dart' show data, member;
+import 'inventory_test.dart' show data, member, tapVisible;
 
 class ManagementRepo extends DispensingRepo
     implements InventoryManagementRepository {
@@ -74,6 +74,42 @@ Future<void> openInventory(
 }
 
 void main() {
+  testWidgets(
+    'editing product accepts exact MXN comma and point and preserves lot cost',
+    (tester) async {
+      final repo = ManagementRepo();
+      repo.management!['actions'] = {'inventory.manage': true};
+      await openInventory(tester, repo);
+      final edit = find.text('Editar datos/precios');
+      await tester.ensureVisible(edit);
+      await tester.tap(edit);
+      await tester.pumpAndSettle();
+
+      final price = find.widgetWithText(TextFormField, 'Precio unitario final MXN *');
+      final cost = find.widgetWithText(TextFormField, 'Costo de referencia MXN *');
+      final scroll = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(price, 150, scrollable: scroll);
+      expect(tester.widget<EditableText>(
+        find.descendant(of: price, matching: find.byType(EditableText)),
+      ).keyboardType, const TextInputType.numberWithOptions(decimal: true));
+      await tester.enterText(price, '30,50');
+      await tester.scrollUntilVisible(cost, 150, scrollable: scroll);
+      expect(find.textContaining('El lote conserva su costo.'), findsOneWidget);
+      await tester.enterText(cost, '20.25');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final save = find.widgetWithText(FilledButton, 'Guardar');
+      await tester.scrollUntilVisible(save, 150, scrollable: scroll);
+      await tapVisible(tester, save);
+      expect(repo.writes, hasLength(1));
+      final write = repo.writes.singleWhere((w) => w['command'] == 'inv_product_save');
+      final payload = write['p_data'] as Map;
+      expect(payload['price'], '30.50');
+      expect(payload['cost'], '20.25');
+      expect(repo.writes.where((w) => w['command'] != 'inv_product_save'), isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
   test(
     'read-only administrator has no operational grants, explicit receiver can only receive',
     () async {
