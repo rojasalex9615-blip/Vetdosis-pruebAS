@@ -33,11 +33,16 @@ enum UsageModule {
 /// content or clinical parameters can be accepted by this API.
 enum UsageFeature {
   dictationText('feature_dictation_text'),
-  ocrText('feature_ocr_text');
+  ocrText('feature_ocr_text'),
+  calculationResult('feature_calculation_result'),
+  calculationBlocked('feature_calculation_blocked');
 
   const UsageFeature(this.wire);
   final String wire;
 }
+
+/// A terminal local UI state, not a clinical approval or a count of attempts.
+enum UsageCalculationOutcome { result, blocked }
 
 enum UsagePlatform { android, ios, web, other }
 
@@ -370,6 +375,25 @@ class ProductUsageService {
           return false;
         }
       }));
+    };
+  }
+
+  /// Exactly one terminal outcome per explicit attempt. Discard the callback
+  /// on cancellation or stale input. Neither callback receives clinical data.
+  void Function(UsageCalculationOutcome)? beginCalculation() {
+    final result = beginFeature(UsageFeature.calculationResult);
+    final blocked = beginFeature(UsageFeature.calculationBlocked);
+    if (result == null || blocked == null) return null;
+    bool completed = false;
+    return (outcome) {
+      if (completed) return;
+      completed = true;
+      switch (outcome) {
+        case UsageCalculationOutcome.result:
+          result();
+        case UsageCalculationOutcome.blocked:
+          blocked();
+      }
     };
   }
 

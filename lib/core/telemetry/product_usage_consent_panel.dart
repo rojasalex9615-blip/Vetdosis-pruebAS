@@ -18,6 +18,11 @@ class ProductUsageScope extends InheritedWidget {
       context.getInheritedWidgetOfExactType<ProductUsageScope>()
           ?.service?.beginFeature(feature);
 
+  static void Function(UsageCalculationOutcome)? beginCalculation(
+    BuildContext context,
+  ) => context.getInheritedWidgetOfExactType<ProductUsageScope>()
+      ?.service?.beginCalculation();
+
   @override
   bool updateShouldNotify(ProductUsageScope oldWidget) =>
       !identical(service, oldWidget.service);

@@ -10,6 +10,8 @@ import 'support/fake_auth.dart';
 import 'package:vetdosis_pro/modules/ai/presentation/dictation_field.dart';
 import 'package:vetdosis_pro/modules/patients/application/voice_dictation.dart';
 import 'package:vetdosis_pro/modules/doses/presentation/dose_label_scanner_screen.dart';
+import 'package:vetdosis_pro/modules/doses/presentation/commercial_package_dose_screen.dart';
+import 'package:vetdosis_pro/modules/doses/domain/commercial_package_dose.dart';
 import 'dose_label_scanner_test.dart' show LabelCatalog, testClinician;
 import 'package:vetdosis_pro/core/telemetry/product_usage_consent_panel.dart';
 import 'package:vetdosis_pro/core/telemetry/product_usage_service.dart';
@@ -88,6 +90,93 @@ class FeatureVoiceFake implements VoiceDictation {
 }
 
 void featurePresenceTests() {
+  test('calculation observes one terminal outcome and only fixed keys', () async {
+    final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final s = f.service();
+    expect(s.beginCalculation(), isNull);
+    await s.refresh();
+    final cancelled = s.beginCalculation();
+    expect(cancelled, isNotNull);
+    expect(f.featureEvents, isEmpty);
+    final result = s.beginCalculation()!;
+    result(UsageCalculationOutcome.result);
+    result(UsageCalculationOutcome.blocked);
+    s.beginCalculation()?.call(UsageCalculationOutcome.result);
+    await s.record(UsageModule.calculator);
+    expect(f.featureEvents.map((e) => e.$2).toList(), [
+      {'p_feature': 'feature_calculation_result', 'p_platform': 'web'},
+    ]);
+    s.beginCalculation()?.call(UsageCalculationOutcome.blocked);
+    await s.record(UsageModule.calculator);
+    expect(f.featureEvents.map((e) => e.$2).toList(), [
+      {'p_feature': 'feature_calculation_result', 'p_platform': 'web'},
+      {'p_feature': 'feature_calculation_blocked', 'p_platform': 'web'},
+    ]);
+    await s.withdraw();
+    await s.refresh();
+    await s.accept(version: f.noticeVersion, hash: hash);
+    cancelled!(UsageCalculationOutcome.result);
+    await s.record(UsageModule.calculator);
+    expect(f.featureEvents.length, 2);
+  });
+
+  testWidgets('commercial calculation reports explicit outcome, not opening or edit', (tester) async {
+    final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final s = f.service();
+    await s.refresh();
+    await tester.pumpWidget(ProductUsageScope(
+      service: s,
+      child: const MaterialApp(home: CommercialPackageDoseScreen()),
+    ));
+    await tester.pumpAndSettle();
+    Future<void> field(String name, String value) async {
+      final target = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.labelText == name,
+      );
+      await tester.ensureVisible(target);
+      await tester.enterText(target, value);
+      await tester.pumpAndSettle();
+    }
+    final button = find.text('Calcular cantidad según empaque');
+    await field('Nombre comercial', 'Fixture aritmético');
+    expect(f.featureEvents, isEmpty);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Selecciona explícitamente la unidad del empaque antes de calcular.'), findsOneWidget);
+    expect(f.featureEvents.map((e) => e.$2).toList(), [
+      {'p_feature': 'feature_calculation_blocked', 'p_platform': 'web'},
+    ]);
+    await field('Presentación / concentración del empaque', 'Presentación ficticia');
+    await field('Posología literal del empaque', 'Ejemplo aritmético ficticio sin uso clínico');
+    await field('Especie indicada', 'Fixture');
+    await field('Vía de administración indicada', 'Fixture');
+    await field('Intervalo o frecuencia indicada', 'Fixture');
+    await field('Peso del animal (kg)', '10');
+    await field('Cantidad indicada en el empaque', '1');
+    await field('Por cada cuántos kg', '10');
+    final unit = find.byType(DropdownButtonFormField<CommercialPackageUnit>);
+    await tester.ensureVisible(unit);
+    await tester.tap(unit);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(CommercialPackageUnit.ml.label).last);
+    await tester.pumpAndSettle();
+    final confirm = find.text('La pauta del empaque es proporcional al peso');
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(f.featureEvents.length, 1);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Cantidad aritmética del producto'), findsOneWidget);
+    expect(f.featureEvents.map((e) => e.$2).toList(), [
+      {'p_feature': 'feature_calculation_blocked', 'p_platform': 'web'},
+      {'p_feature': 'feature_calculation_result', 'p_platform': 'web'},
+    ]);
+    expect(tester.takeException(), isNull);
+  });
+
   test('feature requires QA consent, sends fixed payload, deduplicates and fails independently', () async {
     final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
     final s = f.service();

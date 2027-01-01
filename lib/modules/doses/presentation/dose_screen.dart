@@ -1,3 +1,5 @@
+import '../../../core/telemetry/product_usage_consent_panel.dart';
+import '../../../core/telemetry/product_usage_service.dart';
 import 'dose_metric.dart';
 import '../../../core/widgets/glass_surface.dart';
 import 'farmacologico_dose_screen.dart';
@@ -196,6 +198,7 @@ class _DoseScreenState extends State<DoseScreen> {
   /// selections change while validation is pending.
   Future<void> calculate() async {
     if (checkingWeight) return;
+    final observe = ProductUsageScope.beginCalculation(context);
     // Snapshot every input before the asynchronous permission/source check.
     final inputs = [
       weight.text,
@@ -213,6 +216,7 @@ class _DoseScreenState extends State<DoseScreen> {
         setState(
           () => weightError = 'Elige una pauta de la especie del paciente.',
         );
+        observe?.call(UsageCalculationOutcome.blocked);
         return;
       }
       if (!weightApplied) {
@@ -220,6 +224,7 @@ class _DoseScreenState extends State<DoseScreen> {
           () => weightError =
               'Revisa y confirma el peso registrado antes de calcular.',
         );
+        observe?.call(UsageCalculationOutcome.blocked);
         return;
       }
       if (!await checkWeight() || !mounted) return;
@@ -240,6 +245,13 @@ class _DoseScreenState extends State<DoseScreen> {
       }
     }
     model.calculate(inputs[0], inputs[1], inputs[2], inputs[3], inputs[4]);
+    if (mounted) {
+      if (model.result?.canConfirm == true) {
+        observe?.call(UsageCalculationOutcome.result);
+      } else if (model.result != null || model.error != null) {
+        observe?.call(UsageCalculationOutcome.blocked);
+      }
+    }
   }
 
   String query = '';
