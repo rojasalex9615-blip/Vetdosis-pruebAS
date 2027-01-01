@@ -243,7 +243,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
               ),
               SizedBox(height: 8),
               Text(
-                'Los cobros en línea requieren una pasarela y confirmación del servidor. La conexión sigue pendiente.',
+                'Cobrar desde esta app requiere una pasarela configurada y confirmación del servidor. La conexión sigue pendiente.',
               ),
             ],
           ),
