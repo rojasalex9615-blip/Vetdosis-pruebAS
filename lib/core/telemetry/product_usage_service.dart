@@ -120,13 +120,22 @@ class ProductUsageService {
     required String? Function() accountId,
     required UsageWithdrawalStore withdrawalStore,
     DateTime Function()? now,
+    this.publicNoticeOnly = false,
+    this.featureQaEnabled = false,
   }) : _rpc = rpc, _accountId = accountId, _owner = accountId(),
        _withdrawals = withdrawalStore, _now = now ?? DateTime.now;
 
-  factory ProductUsageService.supabase(SupabaseClient client, UsagePlatform platform) =>
+  factory ProductUsageService.supabase(
+    SupabaseClient client,
+    UsagePlatform platform, {
+    bool publicNoticeOnly = false,
+    bool featureQaEnabled = false,
+  }) =>
       ProductUsageService(
         rpc: (name, params) async => await client.rpc(name, params: params),
         platform: platform,
+        publicNoticeOnly: publicNoticeOnly,
+        featureQaEnabled: featureQaEnabled,
         withdrawalStore: PreferencesUsageWithdrawalStore(SharedPreferencesAsync()),
         accountId: () => client.auth.currentUser?.id,
       );
@@ -137,6 +146,8 @@ class ProductUsageService {
   final String? _owner;
   final DateTime Function() _now;
   final UsagePlatform platform;
+  final bool publicNoticeOnly;
+  final bool featureQaEnabled;
   final Set<UsageModule> _pending = {};
   final Set<UsageModule> _sent = {};
   final Set<UsageFeature> _featuresSent = {};
@@ -218,7 +229,12 @@ class ProductUsageService {
     try {
       final status = await _rpc('product_usage_status', {});
       if (!_valid || epoch != _epoch || _withdrawalPending) return false;
-      final next = UsageNotice.fromStatus(status);
+      final candidate = UsageNotice.fromStatus(status);
+      // Public beta must never accept a synthetic QA or unrelated privacy notice.
+      final next = publicNoticeOnly &&
+              candidate?.version.startsWith('beta-analytics-') != true
+          ? null
+          : candidate;
       if (next == null || _notice?.hash != next.hash ||
           _notice?.version != next.version) {
         _purgeLocal();
@@ -349,7 +365,8 @@ class ProductUsageService {
   /// ordinary module telemetry or the clinical operation.
   void Function()? beginFeature(UsageFeature feature) {
     final startNotice = _notice;
-    if (!granted || startNotice == null ||
+    if (!featureQaEnabled || publicNoticeOnly ||
+        !granted || startNotice == null ||
         !startNotice.version.startsWith('qa-telemetry-')) {
       return null;
     }

@@ -49,7 +49,12 @@ class Fixture {
   String noticeVersion = 'v1';
   DateTime now = DateTime.utc(2026, 12, 23);
   Completer<dynamic>? acceptGate;
-  ProductUsageService service() => ProductUsageService(
+  ProductUsageService service({
+    bool publicNoticeOnly = false,
+    bool featureQaEnabled = true,
+  }) => ProductUsageService(
+    publicNoticeOnly: publicNoticeOnly,
+    featureQaEnabled: featureQaEnabled,
     platform: UsagePlatform.web,
     accountId: () => owner,
     withdrawalStore: store,
@@ -504,10 +509,63 @@ void main() {
     expect(productUsageModuleForScreen('synthetic private name'), isNull);
   });
 
+  test('public beta rejects synthetic notices even when server claims grant', () async {
+    final f = Fixture()
+      ..noticeVersion = 'qa-telemetry-synthetic'
+      ..granted = true;
+    final s = f.service(publicNoticeOnly: true, featureQaEnabled: true);
+    expect(await s.refresh(), false);
+    expect(s.notice, isNull);
+    expect(await s.accept(version: f.noticeVersion, hash: hash), false);
+    expect(await s.foreground(), false);
+    expect(await s.record(UsageModule.catalog), false);
+    expect(s.beginFeature(UsageFeature.dictationText), isNull);
+    expect(f.events, isEmpty);
+    expect(f.featureEvents, isEmpty);
+    expect(f.calls.map((c) => c.$1), ['product_usage_status']);
+  });
+
+  test('public beta sends basic telemetry only after valid notice consent and stops on withdrawal', () async {
+    final f = Fixture()..noticeVersion = 'beta-analytics-20270101-v1';
+    final s = f.service(publicNoticeOnly: true, featureQaEnabled: true);
+    expect(await s.refresh(), false);
+    expect(await s.foreground(), false);
+    expect(f.events, isEmpty);
+    expect(await s.accept(version: f.noticeVersion, hash: 'wrong'), false);
+    expect(await s.accept(version: f.noticeVersion, hash: hash), true);
+    expect(await s.foreground(), true);
+    expect(await s.record(UsageModule.catalog), true);
+    expect(await s.record(UsageModule.catalog), true);
+    for (final feature in UsageFeature.values) {
+      expect(s.beginFeature(feature), isNull);
+    }
+    expect(s.beginCalculation(), isNull);
+    expect(f.featureEvents, isEmpty);
+    expect(f.events.map((c) => c.$2), [
+      {'p_module':'app_open','p_platform':'web'},
+      {'p_module':'catalog','p_platform':'web'},
+    ]);
+    expect(f.calls.where((c) => c.$1 == 'product_usage_record_lifecycle')
+        .map((c) => c.$2['p_kind']), ['first_open','session_start']);
+    expect(await s.withdraw(), true);
+    expect(await s.foreground(), false);
+    expect(await s.record(UsageModule.calculator), false);
+    expect(f.events.length, 2);
+    expect(f.store.instances, isEmpty);
+  });
+
+  test('feature QA flag is independently false even with synthetic notice grant', () async {
+    final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final s = f.service(featureQaEnabled: false);
+    expect(await s.refresh(), true);
+    expect(s.beginFeature(UsageFeature.ocrText), isNull);
+    expect(f.featureEvents, isEmpty);
+  });
+
   testWidgets('consent panel presents exact notice and separate withdrawal', (tester) async {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = Fixture();
-    final s = f.service();
+    final f = Fixture()..noticeVersion = 'beta-analytics-20270101-v1';
+    final s = f.service(publicNoticeOnly: true, featureQaEnabled: false);
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(body: ProductUsageConsentPanel(service: s)),
     ));
