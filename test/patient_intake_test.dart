@@ -100,7 +100,7 @@ void main() {
         patients: patients,
         operations: AgendaFake(),
         ai: AiFake(),
-        usageFactory: usage == null ? null : usage.service,
+        usageFactory: usage?.service,
       ),
     );
     await t.pumpAndSettle();
