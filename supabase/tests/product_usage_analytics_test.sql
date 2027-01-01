@@ -385,6 +385,12 @@ do $$declare status jsonb:=public.product_usage_status();begin
     or not public.product_usage_record_feature('feature_dictation_text','web')
     or not public.product_usage_record_feature('feature_ocr_text','web')
     or not public.product_usage_record_feature('feature_ocr_text','web')
+    or not public.product_usage_record_feature('feature_calculation_result','web')
+    or not public.product_usage_record_feature('feature_calculation_result','web')
+    or not public.product_usage_record_feature('feature_calculation_blocked','web')
+    or not public.product_usage_record_feature('feature_calculation_blocked','web')
+    or public.product_usage_record('feature_calculation_result','web')
+    or public.product_usage_record('feature_calculation_blocked','web')
     or public.product_usage_record_feature('arbitrary-text','web')
     or public.product_usage_record_feature('feature_ocr_text','invalid')
     or public.product_usage_record('feature_ocr_text','web')
@@ -393,7 +399,8 @@ end $$;
 reset role;
 do $$begin
   if (select count(*) from private.product_usage_daily where user_id='00000000-0000-0000-0000-000000000004'
-    and module in ('feature_dictation_text','feature_ocr_text'))<>2
+    and module in ('feature_dictation_text','feature_ocr_text',
+      'feature_calculation_result','feature_calculation_blocked'))<>4
     then raise exception 'feature dedup failed'; end if;
 end $$;
 update private.product_usage_qa_access set enabled=false where user_id='00000000-0000-0000-0000-000000000004';

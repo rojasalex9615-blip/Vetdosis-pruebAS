@@ -30,6 +30,8 @@ class _PlatformUsagePanelState extends State<PlatformUsagePanel> {
   static const features = {
     'feature_dictation_text': 'Dictado con texto recibido',
     'feature_ocr_text': 'OCR con texto reconocido',
+    'feature_calculation_result': 'Cálculo con resultado local',
+    'feature_calculation_blocked': 'Cálculo bloqueado o no válido',
   };
 
   int? _count(Object? raw) => raw is int && raw >= 0 ? raw : null;
