@@ -1,3 +1,6 @@
+import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/access_dialog_title.dart';
+import '../../../vet_ui/vet_icons.dart';
 import '../../../core/widgets/decision_dialog.dart';
 import '../domain/local_action.dart';
 import 'local_tools.dart';
@@ -193,10 +196,17 @@ class _AiScreenState extends State<AiScreen> {
   Future<void> newChat() async {
     final text = TextEditingController();
     try {
-      final title = await showDialog<String>(
+      final title = await showGlassDialog<String>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Nuevo chat privado'),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 18,
+          ),
+          title: const AccessDialogTitle(
+            'Nuevo chat privado',
+            VetIcons.sparkles,
+          ),
           content: TextField(
             controller: text,
             maxLength: 150,
@@ -232,17 +242,23 @@ class _AiScreenState extends State<AiScreen> {
     String credential = '';
     String provider = 'google', scope = 'personal';
     try {
-      final accepted = await showDialog<bool>(
+      final accepted = await showGlassDialog<bool>(
         context: context,
         builder: (c) => StatefulBuilder(
           builder: (c, set) => AlertDialog(
-            title: const Text('Proveedor y API key'),
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 18,
+            ),
+            title: const AccessDialogTitle('Proveedor y API key', VetIcons.key),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                spacing: 14,
                 children: [
                   DropdownButtonFormField<String>(
                     isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Proveedor'),
                     initialValue: provider,
                     items: [
                       for (final p in ['google', 'zai', 'openai', 'anthropic'])
@@ -256,6 +272,9 @@ class _AiScreenState extends State<AiScreen> {
                   if (canManageWorkspace && !widget.member.isPersonal)
                     DropdownButtonFormField<String>(
                       isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Alcance de la clave',
+                      ),
                       initialValue: scope,
                       items: const [
                         DropdownMenuItem(
@@ -275,11 +294,14 @@ class _AiScreenState extends State<AiScreen> {
                     enableSuggestions: false,
                     autocorrect: false,
                     decoration: const InputDecoration(
-                      labelText: 'API key (no se mostrará después)',
+                      labelText: 'API key',
+                      helperText: 'No se mostrará después.',
+                      helperMaxLines: 3,
                     ),
                   ),
-                  const Text(
-                    'El proveedor aplica sus precios o cuotas gratuitas. Los textos elegidos se enviarán allí al solicitar una respuesta. En Gemini gratuito no debes enviar información sensible, personal ni confidencial.',
+                  const VetNotice(
+                    text:
+                        'El proveedor aplica sus precios o cuotas gratuitas. Los textos elegidos se enviarán allí al solicitar una respuesta. En Gemini gratuito no debes enviar información sensible, personal ni confidencial.',
                   ),
                 ],
               ),
@@ -315,10 +337,11 @@ class _AiScreenState extends State<AiScreen> {
 
   Future<void> rotateKey(String connectionId) async {
     String newKey = '';
-    final accepted = await showDialog<bool>(
+    final accepted = await showGlassDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Renovar API key'),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        title: const AccessDialogTitle('Renovar API key', VetIcons.refresh),
         content: TextField(
           obscureText: true,
           enableSuggestions: false,
@@ -326,6 +349,7 @@ class _AiScreenState extends State<AiScreen> {
           onChanged: (value) => newKey = value,
           decoration: const InputDecoration(
             labelText: 'Nueva API key',
+            helperMaxLines: 5,
             helperText:
                 'La clave anterior dejará de utilizarse en nuevas solicitudes.',
           ),
@@ -356,14 +380,22 @@ class _AiScreenState extends State<AiScreen> {
     String visibility = chat['visibility'] as String,
         mode = chat['context_mode'] as String;
     final audience = (chat['audience'] as List).cast<String>().toSet();
-    final save = await showDialog<bool>(
+    final save = await showGlassDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
-          title: const Text('Privacidad y contexto'),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 18,
+          ),
+          title: const AccessDialogTitle(
+            'Privacidad y contexto',
+            VetIcons.shield,
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              spacing: 14,
               children: [
                 DropdownButtonFormField<String>(
                   isExpanded: true,
@@ -415,6 +447,8 @@ class _AiScreenState extends State<AiScreen> {
                 ),
                 if (visibility == 'clinic')
                   Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       for (final r in ClinicRole.values)
                         glowChip(
@@ -430,8 +464,9 @@ class _AiScreenState extends State<AiScreen> {
                         ),
                     ],
                   ),
-                const Text(
-                  'Retirar acceso evita usos futuros. No elimina respuestas ya generadas ni información enviada al proveedor. No compartas datos sensibles con roles que no deban conocerlos.',
+                const VetNotice(
+                  text:
+                      'Retirar acceso evita usos futuros. No elimina respuestas ya generadas ni información enviada al proveedor. No compartas datos sensibles con roles que no deban conocerlos.',
                 ),
               ],
             ),
@@ -672,7 +707,9 @@ class _AiScreenState extends State<AiScreen> {
                         isExpanded: true,
                         key: ValueKey(connection),
                         initialValue: selected ? connection : null,
-                        decoration: const InputDecoration(labelText: 'Proveedor'),
+                        decoration: const InputDecoration(
+                          labelText: 'Proveedor',
+                        ),
                         items: [
                           for (final c in connections)
                             DropdownMenuItem(

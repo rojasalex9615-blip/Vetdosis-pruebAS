@@ -125,15 +125,21 @@ class GlassDock extends StatelessWidget {
 Future<T?> showGlassDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
+  bool barrierDismissible = true,
 }) {
   final theme = Theme.of(context);
   final neu = theme.extension<WorkspaceStyle>()?.neumorphic == true;
   final reduced = MediaQuery.disableAnimationsOf(context);
   if (!neu || MediaQuery.highContrastOf(context)) {
-    return showDialog<T>(context: context, builder: builder);
+    return showDialog<T>(
+      barrierDismissible: barrierDismissible,
+      context: context,
+      builder: builder,
+    );
   }
   final dark = theme.brightness == Brightness.dark;
   return showDialog<T>(
+    barrierDismissible: barrierDismissible,
     context: context,
     animationStyle: reduced ? AnimationStyle.noAnimation : null,
     builder: (dialogContext) {

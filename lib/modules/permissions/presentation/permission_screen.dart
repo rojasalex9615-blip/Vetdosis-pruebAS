@@ -1,3 +1,9 @@
+import '../../../vet_ui/record_typography.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../core/widgets/decision_dialog.dart';
+import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/access_dialog_title.dart';
+import '../../../vet_ui/vet_icons.dart';
 import 'package:flutter/material.dart';
 import '../../auth/presentation/auth_view_model.dart';
 import '../../auth/domain/clinic_membership.dart';
@@ -96,21 +102,32 @@ class _PermissionScreenState extends State<PermissionScreen> {
   }) async {
     final controllers = {for (final f in fields) f.$1: TextEditingController()};
     final form = GlobalKey<FormState>();
-    final result = await showDialog<Map<String, String>>(
+    final result = await showGlassDialog<Map<String, String>>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(title),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        title: AccessDialogTitle(title, VetIcons.shield),
         content: SingleChildScrollView(
           child: Form(
             key: form,
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              spacing: 16,
               children: [
-                if (explanation != null) Text(explanation),
+                if (explanation != null)
+                  Text(explanation, style: context.recordDetail),
                 for (final f in fields)
                   TextFormField(
                     controller: controllers[f.$1],
-                    decoration: InputDecoration(labelText: f.$2),
+                    decoration: InputDecoration(
+                      labelText: f.$2,
+                      helperText: f.$1 == 'until' || f.$1 == 'reviewed'
+                          ? 'AAAA-MM-DD HH:MM'
+                          : null,
+                      helperMaxLines: 2,
+                      errorMaxLines: 4,
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                    ),
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) {
                         return 'Campo obligatorio';
@@ -164,25 +181,27 @@ class _PermissionScreenState extends State<PermissionScreen> {
       c.dispose();
     }
     if (result == null || !mounted || !allowed) return null;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showGlassDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => DecisionDialog(
         title: Text(title),
-        content: SingleChildScrollView(
-          child: Text(
-            '${explanation ?? 'El cambio quedará registrado con tu cuenta y hora del servidor.'}\n\n${fields.map((f) => '${f.$2}: ${result[f.$1]}').join('\n')}',
-          ),
+        accept: 'Confirmar cambio',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              explanation ??
+                  'El cambio quedará registrado con tu cuenta y hora del servidor.',
+              style: context.recordDetail,
+            ),
+            for (final f in fields) ...[
+              const SizedBox(height: 12),
+              Text(f.$2, style: context.recordNote),
+              Text(result[f.$1]!, style: context.recordValue),
+            ],
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirmar cambio'),
-          ),
-        ],
       ),
     );
     return confirmed == true ? result : null;
@@ -191,16 +210,18 @@ class _PermissionScreenState extends State<PermissionScreen> {
   Future<void> grant(Map member) async {
     Map? selected;
     String? procedure;
-    final selectedCode = await showDialog<String>(
+    final selectedCode = await showGlassDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Elegir permiso'),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        title: const AccessDialogTitle('Elegir permiso', VetIcons.key),
         children: [
           for (final c in rows('catalog'))
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, c['code'] as String),
               child: Text(
                 '${c['label']}${c['requires_professional'] == true ? ' · requiere habilitación' : ''}',
+                style: context.recordValue,
               ),
             ),
         ],
@@ -209,17 +230,24 @@ class _PermissionScreenState extends State<PermissionScreen> {
     if (selectedCode == null || !mounted) return;
     selected = rows('catalog').firstWhere((c) => c['code'] == selectedCode);
     if (selected['procedure_scoped'] == true) {
-      procedure = await showDialog<String>(
+      procedure = await showGlassDialog<String>(
         context: context,
         builder: (context) => SimpleDialog(
-          title: const Text('Tipo de procedimiento obligatorio'),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 20,
+          ),
+          title: const AccessDialogTitle(
+            'Tipo de procedimiento obligatorio',
+            VetIcons.clipboardList,
+          ),
           children: [
             for (final p in rows(
               'procedures',
             ).where((p) => p['active'] == true))
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(context, p['id'] as String),
-                child: Text(p['name'] as String),
+                child: Text(p['name'] as String, style: context.recordValue),
               ),
             if (!rows('procedures').any((p) => p['active'] == true))
               const Padding(
@@ -236,7 +264,7 @@ class _PermissionScreenState extends State<PermissionScreen> {
         : rows('procedures').firstWhere((p) => p['id'] == procedure)['name'];
     final values = await edit(
       'Conceder permiso',
-      [('until', 'Vence (AAAA-MM-DD HH:MM, hora local)'), ('reason', 'Motivo')],
+      [('until', 'Vence (hora local)'), ('reason', 'Motivo')],
       explanation:
           '${member['email']}\n${selected['label']}\n$procedureName\nNo otorga habilitación profesional.',
     );
@@ -277,17 +305,14 @@ class _PermissionScreenState extends State<PermissionScreen> {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 if (data != null && data!['enforcement_enabled'] != true)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text(
-                        'La beta sigue en preparación. Configura los permisos de cada persona; el puesto no concede acceso.',
-                      ),
-                    ),
+                  const VetNotice(
+                    text:
+                        'La beta sigue en preparación. Configura los permisos de cada persona. Recuerda que el puesto no concede acceso.',
+                  )
+                else
+                  const Text(
+                    'El puesto es una etiqueta visual. Los permisos y la habilitación se revisan por separado.',
                   ),
-                const Text(
-                  'El puesto es una etiqueta visual. Los permisos y la habilitación se revisan por separado.',
-                ),
                 TextButton(
                   onPressed: busy ? null : load,
                   child: const Text('Actualizar permisos'),
@@ -295,13 +320,16 @@ class _PermissionScreenState extends State<PermissionScreen> {
                 if (busy) const LinearProgressIndicator(),
                 if (error != null) Text(error!),
                 for (final m in rows('members'))
-                  Card(
+                  VetCard(
+                    padding: EdgeInsets.zero,
+                    frosted: true,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${m['email']}'),
+                          Text('${m['email']}', style: context.recordTitle),
+                          const SizedBox(height: 6),
                           Text(
                             'Puesto: ${m['job_label'] == '' ? 'Sin etiqueta' : m['job_label']}',
                           ),
@@ -309,6 +337,7 @@ class _PermissionScreenState extends State<PermissionScreen> {
                             m['professional_current'] == true
                                 ? 'Habilitación vigente'
                                 : 'Sin habilitación vigente',
+                            style: context.recordValue,
                           ),
                           if (manager)
                             Wrap(
@@ -345,12 +374,7 @@ class _PermissionScreenState extends State<PermissionScreen> {
                                         : () async {
                                             final v = await edit(
                                               'Proponer responsable',
-                                              [
-                                                (
-                                                  'until',
-                                                  'Vence (AAAA-MM-DD HH:MM, hora local)',
-                                                ),
-                                              ],
+                                              [('until', 'Vence (hora local)')],
                                               explanation:
                                                   '${m['email']} deberá aceptar la responsabilidad desde su cuenta.',
                                             );
@@ -377,7 +401,14 @@ class _PermissionScreenState extends State<PermissionScreen> {
                   ),
                 if (manager) ...[
                   const Divider(),
-                  const Text('Tipos de procedimiento'),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 20, bottom: 12),
+                    child: VetSectionHeader(
+                      title: 'Tipos de procedimiento',
+                      icon: VetIcons.clipboardList,
+                      accent: Color(0xff559edf),
+                    ),
+                  ),
                   const Text(
                     'Solo identifican el alcance; no contienen dosis ni protocolos.',
                   ),
@@ -437,7 +468,14 @@ class _PermissionScreenState extends State<PermissionScreen> {
                     ),
                 ],
                 const Divider(),
-                const Text('Concesiones'),
+                const Padding(
+                  padding: EdgeInsets.only(top: 20, bottom: 12),
+                  child: VetSectionHeader(
+                    title: 'Concesiones',
+                    icon: VetIcons.key,
+                    accent: Color(0xff917ce3),
+                  ),
+                ),
                 for (final g in rows('grants'))
                   ListTile(
                     title: Text(
@@ -475,7 +513,14 @@ class _PermissionScreenState extends State<PermissionScreen> {
                         : null,
                   ),
                 const Divider(),
-                const Text('Responsable de la clínica'),
+                const Padding(
+                  padding: EdgeInsets.only(top: 20, bottom: 12),
+                  child: VetSectionHeader(
+                    title: 'Responsable de la clínica',
+                    icon: VetIcons.userCircle,
+                    accent: Color(0xff24b7af),
+                  ),
+                ),
                 for (final d in rows(
                   'responsible',
                 ).where((d) => d['revoked_at'] == null))
@@ -533,7 +578,14 @@ class _PermissionScreenState extends State<PermissionScreen> {
                     ),
                   ),
                 const Divider(),
-                const Text('Habilitación profesional'),
+                const Padding(
+                  padding: EdgeInsets.only(top: 20, bottom: 12),
+                  child: VetSectionHeader(
+                    title: 'Habilitación profesional',
+                    icon: VetIcons.shieldCheck,
+                    accent: Color(0xff559edf),
+                  ),
+                ),
                 const Text(
                   'El primer MVZ requiere revisión por administración de plataforma fuera de la app. No se acredita por su puesto ni por su rol anterior.',
                 ),
@@ -551,16 +603,13 @@ class _PermissionScreenState extends State<PermissionScreen> {
                                     final v = await edit(
                                       'Registrar revisión profesional',
                                       [
-                                        (
-                                          'reviewed',
-                                          'Fecha de revisión (AAAA-MM-DD HH:MM)',
-                                        ),
+                                        ('reviewed', 'Fecha de revisión'),
                                         ('hash', 'SHA-256 de evidencia'),
                                         (
                                           'reference',
                                           'Referencia privada de evidencia',
                                         ),
-                                        ('until', 'Vence (AAAA-MM-DD HH:MM)'),
+                                        ('until', 'Vence'),
                                       ],
                                       explanation:
                                           '${p['name']} · ${p['license']}\nLa revisión solo habilita dentro de esta clínica.',

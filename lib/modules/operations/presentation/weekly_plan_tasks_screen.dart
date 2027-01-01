@@ -1,3 +1,5 @@
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/record_typography.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../ai/domain/ai_repository.dart';
@@ -276,7 +278,9 @@ class _WeeklyPlanTasksScreenState extends State<WeeklyPlanTasksScreen> {
         children: [
           Text(
             'Semana: ${planningDate(widget.week)} — ${planningDate(widget.week.add(const Duration(days: 6)))}',
+            style: context.recordValue,
           ),
+          const SizedBox(height: 16),
           TextField(
             key: const ValueKey('weekly-plan-body'),
             controller: body,
@@ -310,11 +314,19 @@ class _WeeklyPlanTasksScreenState extends State<WeeklyPlanTasksScreen> {
               error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
-          Text(
-            '${chosen.length} tareas seleccionadas · ${chosen.fold<int>(0, (sum, t) => sum + t.minutes)} minutos en total',
+          const SizedBox(height: 20),
+          VetSectionHeader(
+            icon: VetIcons.clipboardCheck,
+            accent: const Color(0xff907de3),
+            title:
+                '${chosen.length == 1 ? '1 tarea seleccionada' : '${chosen.length} tareas seleccionadas'} · ${chosen.fold<int>(0, (sum, t) => sum + t.minutes)} minutos en total',
           ),
-          for (var i = 0; i < tasks.length; i++)
-            Card(
+          for (var i = 0; i < tasks.length; i++) ...[
+            const SizedBox(height: 12),
+            VetCard(
+              padding: EdgeInsets.zero,
+              glassPanel: selected.contains(i),
+              accent: selected.contains(i) ? const Color(0xff53abc9) : null,
               child: CheckboxListTile(
                 key: ValueKey('weekly-task-$i'),
                 value: selected.contains(i),
@@ -328,16 +340,18 @@ class _WeeklyPlanTasksScreenState extends State<WeeklyPlanTasksScreen> {
                         }
                         reviewed = false;
                       }),
-                title: Text(tasks[i].title),
+                title: Text(tasks[i].title, style: context.recordTitle),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       '${tasks[i].day} · ${tasks[i].minutes} min · ${widget.people[tasks[i].assignee] ?? 'Sin asignar'}',
+                      style: context.recordValue,
                     ),
-                    if (tasks[i].area.isNotEmpty) Text(tasks[i].area),
+                    if (tasks[i].area.isNotEmpty)
+                      Text(tasks[i].area, style: context.recordNote),
                     if (tasks[i].instructions.isNotEmpty)
-                      Text(tasks[i].instructions),
+                      Text(tasks[i].instructions, style: context.recordDetail),
                     TextButton(
                       onPressed: busy ? null : () => editTask(i),
                       child: const Text(
@@ -348,18 +362,22 @@ class _WeeklyPlanTasksScreenState extends State<WeeklyPlanTasksScreen> {
                 ),
               ),
             ),
+          ],
+          const SizedBox(height: 12),
           for (final warning in warnings)
             Text(
               warning,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           if (chosen.any((t) => t.assignee == null))
-            const Text(
-              'Hay tareas sin asignar. Podrás elegir responsables ahora o desde la semana después de guardarlas.',
+            const VetNotice(
+              text:
+                  'Hay tareas sin asignar. Podrás elegir responsables ahora o desde la semana después de guardarlas.',
             ),
           CheckboxListTile(
-            title: const Text(
+            title: Text(
               'Revisé el plan y las tareas seleccionadas para esta semana',
+              style: context.recordValue,
             ),
             value: reviewed,
             onChanged: busy || chosen.isEmpty || warnings.isNotEmpty

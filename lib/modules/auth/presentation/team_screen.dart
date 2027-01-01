@@ -1,3 +1,6 @@
+import '../../../vet_ui/record_typography.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../core/widgets/decision_dialog.dart';
 import '../../../core/widgets/glass_surface.dart';
 import 'team_duty_screen.dart';
 import '../domain/personal_profile.dart';
@@ -78,21 +81,12 @@ class _TeamScreenState extends State<TeamScreen> {
     if (!allowed || busy) return;
     final confirmed = await showGlassDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => DecisionDialog(
+        accept: 'Confirmar',
         title: Text(title),
         content: const Text(
           'El cambio afecta el acceso a esta clínica. Quedará registrado en la bitácora.',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirmar'),
-          ),
-        ],
       ),
     );
     if (confirmed != true || !mounted || !allowed || busy) return;
@@ -159,7 +153,14 @@ class _TeamScreenState extends State<TeamScreen> {
                     child: const Text('Horarios, faltas y coberturas'),
                   ),
                 if (profiles.isNotEmpty) ...[
-                  const Text('Cumpleaños'),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 20, bottom: 12),
+                    child: VetSectionHeader(
+                      title: 'Cumpleaños',
+                      icon: VetIcons.calendar,
+                      accent: Color(0xffea779c),
+                    ),
+                  ),
                   Builder(
                     builder: (context) {
                       final today = DateTime.now();
@@ -187,6 +188,7 @@ class _TeamScreenState extends State<TeamScreen> {
                                 profile.displayName.isEmpty
                                     ? 'Sin nombre'
                                     : profile.displayName,
+                                style: context.recordTitle,
                               ),
                               subtitle: Text(
                                 profile.celebratesOn(today)
@@ -201,9 +203,18 @@ class _TeamScreenState extends State<TeamScreen> {
                   ),
                 ],
                 if (profiles.isNotEmpty) ...[
-                  const Text('Perfiles del equipo'),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 20, bottom: 12),
+                    child: VetSectionHeader(
+                      title: 'Perfiles del equipo',
+                      icon: VetIcons.userCircle,
+                      accent: Color(0xff52a8db),
+                    ),
+                  ),
                   for (final profile in profiles)
-                    Card(
+                    VetCard(
+                      padding: EdgeInsets.zero,
+                      frosted: true,
                       child: ListTile(
                         leading: CircleAvatar(
                           backgroundImage: profile.photoUrl == null
@@ -217,6 +228,7 @@ class _TeamScreenState extends State<TeamScreen> {
                           profile.displayName.isEmpty
                               ? 'Sin nombre'
                               : profile.displayName,
+                          style: context.recordTitle,
                         ),
                         subtitle: const Text('Ver perfil'),
                         trailing: const Icon(VetIcons.chevronRight, size: 18),
@@ -230,17 +242,30 @@ class _TeamScreenState extends State<TeamScreen> {
                       ),
                     ),
                 ],
-                const Text('Integrantes'),
+                const Padding(
+                  padding: EdgeInsets.only(top: 20, bottom: 12),
+                  child: VetSectionHeader(
+                    title: 'Integrantes',
+                    icon: VetIcons.usersGroup,
+                    accent: Color(0xff917ce3),
+                  ),
+                ),
                 for (final m in snapshot?['members'] as List? ?? [])
-                  Card(
+                  VetCard(
+                    padding: EdgeInsets.zero,
+                    frosted: true,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(m['email'] ?? m['user_id']),
+                          Text(
+                            m['email'] ?? m['user_id'],
+                            style: context.recordTitle,
+                          ),
                           if (m['user_id'] == widget.model.repository.userId)
-                            const Text('Tu cuenta'),
+                            Text('Tu cuenta', style: context.recordNote),
+                          const SizedBox(height: 12),
                           DropdownButtonFormField<ClinicRole>(
                             key: ValueKey('${m['user_id']}-${m['role']}'),
                             initialValue: ClinicRole.parse(m['role']),
@@ -292,15 +317,26 @@ class _TeamScreenState extends State<TeamScreen> {
                       ),
                     ),
                   ),
-                const Text('Invitaciones'),
+                const Padding(
+                  padding: EdgeInsets.only(top: 20, bottom: 12),
+                  child: VetSectionHeader(
+                    title: 'Invitaciones',
+                    icon: VetIcons.mail,
+                    accent: Color(0xff24b7af),
+                  ),
+                ),
                 for (final i in snapshot?['invitations'] as List? ?? [])
-                  ListTile(
-                    title: Text(i['email']),
-                    subtitle: Text(
-                      '${ClinicRole.parse(i['role']).label} · ${invitationState(i)}',
-                    ),
-                    trailing: invitationState(i) == 'Pendiente'
-                        ? TextButton(
+                  VetCard(
+                    frosted: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(i['email'], style: context.recordTitle),
+                        Text(
+                          '${ClinicRole.parse(i['role']).label} · ${invitationState(i)}',
+                        ),
+                        if (invitationState(i) == 'Pendiente')
+                          TextButton(
                             onPressed: busy
                                 ? null
                                 : () => change(
@@ -308,8 +344,9 @@ class _TeamScreenState extends State<TeamScreen> {
                                     () => repository.revokeInvitation(i['id']),
                                   ),
                             child: const Text('Revocar'),
-                          )
-                        : null,
+                          ),
+                      ],
+                    ),
                   ),
               ],
             ),
