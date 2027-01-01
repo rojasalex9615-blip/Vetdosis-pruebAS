@@ -112,9 +112,19 @@ void main() {
     tester,
   ) async {
     await _host(tester, ProductionMenu(onNavigate: (_) {}));
-    await tester.tap(find.text('Bovinos'));
+    // La tarjeta Bovinos ahora ocupa más alto por las placas de accesos.
+    // Un usuario desliza el catálogo; verificar el mismo gesto antes del tap.
+    final bovinos = find.text('Bovinos');
+    await tester.ensureVisible(bovinos);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Leche'));
+    expect(bovinos.hitTestable(), findsOneWidget);
+    await tester.tap(bovinos);
+    await tester.pumpAndSettle();
+    final leche = find.text('Leche');
+    await tester.ensureVisible(leche);
+    await tester.pumpAndSettle();
+    expect(leche.hitTestable(), findsOneWidget);
+    await tester.tap(leche);
     await tester.pumpAndSettle();
     expect(find.text('Calculadoras'), findsOneWidget);
     expect(find.text('Por cabeza y lote'), findsOneWidget);

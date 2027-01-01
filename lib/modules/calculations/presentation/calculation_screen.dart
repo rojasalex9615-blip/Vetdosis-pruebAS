@@ -1,3 +1,5 @@
+import '../../../core/telemetry/product_usage_consent_panel.dart';
+import '../../../core/telemetry/product_usage_service.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/neu_header_card.dart';
 import '../../../core/widgets/neu_identity.dart';
@@ -751,6 +753,7 @@ class _CalculationScreenState extends State<CalculationScreen> {
             CalculatorActionButton(
               id: selected,
               onPressed: () {
+                final observe = ProductUsageScope.beginCalculation(context);
                 if (reference?.data['factor'] != null) {
                   values['factor'] = reference!.data['factor'] as String;
                 }
@@ -759,6 +762,11 @@ class _CalculationScreenState extends State<CalculationScreen> {
                   confirmed = false;
                 });
                 model.calculate(def, values, adjustment: reference);
+                if (model.result != null) {
+                  observe?.call(UsageCalculationOutcome.result);
+                } else if (model.error != null) {
+                  observe?.call(UsageCalculationOutcome.blocked);
+                }
               },
               child: const Text('Calcular con parámetros capturados'),
             ),

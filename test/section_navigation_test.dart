@@ -291,7 +291,7 @@ void main() {
               find.byType(NavigationDestination),
             )
             .map((d) => d.label),
-        ['Inicio', 'Pacientes', 'Más'],
+        ['Inicio', 'Pacientes', 'Ajustes'],
       );
       core.navigate('Pacientes');
       await tester.pumpWidget(app(ModuleAccess.denied));
@@ -302,7 +302,7 @@ void main() {
               find.byType(NavigationDestination),
             )
             .map((d) => d.label),
-        ['Inicio', 'Más'],
+        ['Inicio', 'Ajustes'],
       );
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,

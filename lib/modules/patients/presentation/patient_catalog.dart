@@ -1,10 +1,11 @@
 import '../../../core/widgets/species_icons.dart';
 import '../../../vet_ui/vet_components.dart';
 import 'package:flutter/material.dart';
-import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/contrast.dart';
 import '../../../vet_ui/vet_format.dart';
 import '../domain/patient_models.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
 
 String patientSearchText(String text) {
   var value = text.toLowerCase().trim();
@@ -95,19 +96,13 @@ class PatientCatalogTile extends StatelessWidget {
                 if (ownerName != null && ownerName!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      ownerName!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    child: _ownerMeta(context, ownerName!),
                   ),
               ],
             ),
             trailing: Icon(
               selected ? VetIcons.checkCircle : VetIcons.chevronRight,
+              color: readableOn(VetColors.violet, theme.colorScheme.surface),
             ),
             onTap: onTap,
           ),
@@ -120,7 +115,11 @@ class PatientCatalogTile extends StatelessWidget {
 
 Widget _meta(BuildContext context, IconData icon, String text) => Row(
   children: [
-    Icon(icon, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
+    Icon(icon, size: 16, color: readableOn(switch (icon) {
+      VetIcons.scale => VetColors.brandSky,
+      VetIcons.calendar || VetIcons.calendarClock => VetColors.lilac,
+      _ => VetColors.mint,
+    }, Theme.of(context).colorScheme.surface)),
     const SizedBox(width: 6),
     Expanded(
       child: Text(
@@ -134,6 +133,31 @@ Widget _meta(BuildContext context, IconData icon, String text) => Row(
   ],
 );
 
+/// Keep the existing tutor identity as its own text node. The adjacent label
+/// is descriptive, and Wrap permits long names and enlarged text to reflow.
+Widget _ownerMeta(BuildContext context, String ownerName) {
+  final theme = Theme.of(context);
+  final style = theme.textTheme.bodySmall?.copyWith(
+    color: theme.colorScheme.onSurfaceVariant,
+  );
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(VetIcons.userPaw, size: 16, color: readableOn(VetColors.pink, theme.colorScheme.surface)),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Wrap(
+          spacing: 3,
+          children: [
+            Text('Tutor:', style: style),
+            Text(ownerName, style: style),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 String _kgLabel(double kg) {
   final trimmed = kg.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
   return '${trimmed.isEmpty ? '0' : trimmed} kg';
@@ -145,16 +169,19 @@ class PatientIdentity extends StatelessWidget {
     required this.patient,
     this.lastWeightKg,
     this.lastWeightOn,
+    this.ownerName,
   });
   final VetPatient patient;
   final double? lastWeightKg;
   final DateTime? lastWeightOn;
+  /// Provided only by a caller authorized to view owners.
+  final String? ownerName;
   @override
   Widget build(BuildContext context) {
     final age = patientAgeLabel(patient.birthDate);
     final weight = lastWeightKg;
     final weightOn = lastWeightOn;
-    return GlassSurface(
+    return VetCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,18 +206,16 @@ class PatientIdentity extends StatelessWidget {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           if (patient.breed.isNotEmpty) Text(patient.breed),
-          Text(
-            [
-              patient.sex,
-              'Nacimiento: ${patient.birthDate ?? 'Pendiente'}',
-              if (age != null) 'Edad: $age',
-            ].join(' · '),
-          ),
+          _meta(context, VetIcons.paw, patient.sex),
+          _meta(context, VetIcons.calendar, 'Nacimiento: ${patient.birthDate ?? 'Pendiente'}'),
+          if (age != null) _meta(context, VetIcons.calendarClock, 'Edad: $age'),
           if (weight != null && weightOn != null)
-            Text(
-              'Último peso: ${_kgLabel(weight)} · '
-              '${VetFormat.date(weightOn)}',
+            _meta(
+              context, VetIcons.scale,
+              'Último peso: ${_kgLabel(weight)} · ${VetFormat.date(weightOn)}',
             ),
+          if (ownerName?.trim().isNotEmpty == true)
+            _ownerMeta(context, ownerName!),
         ],
       ),
     );

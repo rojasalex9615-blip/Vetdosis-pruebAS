@@ -2,19 +2,19 @@
   {
     "file": "app-arm64-v8a-beta-release.apk",
     "package": "io.github.alexcore123r.vetdosis.beta",
-    "version_code": 219615534,
+    "version_code": 220288156,
     "certificate_sha256": "282078c521596fc2b0bfbf43bfa931723da9d9ce50055401f1152886339f3414",
-    "sha256": "0f13bcc99ce015fa1836e64abdcb90d7e831e5ca07a20f23e81d7016bdb09b76",
-    "size": 61216293,
+    "sha256": "cf13797b70387a5a8b9b3d5e1d726c2bf4d4d949e682627d6f5a81aa9fcb633e",
+    "size": 61547421,
     "abi": "arm64-v8a"
   },
   {
     "file": "app-armeabi-v7a-beta-release.apk",
     "package": "io.github.alexcore123r.vetdosis.beta",
-    "version_code": 219615534,
+    "version_code": 220288156,
     "certificate_sha256": "282078c521596fc2b0bfbf43bfa931723da9d9ce50055401f1152886339f3414",
-    "sha256": "5960349a10d6e71c6c0f3d7861ef4977470c1694880cd81958b26da461b0afaa",
-    "size": 54022297,
+    "sha256": "fe6f4b475b88b0c98ee4a26c6af9e86553f4b73e110ee8b3cfee222e63115c25",
+    "size": 54386193,
     "abi": "armeabi-v7a"
   }
 ]

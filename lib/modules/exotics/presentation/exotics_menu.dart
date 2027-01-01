@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/accent_glow.dart';
 import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_neu_choice_strip.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../../vet_ui/vet_theme.dart';
 import '../../auth/domain/clinic_membership.dart';
@@ -17,6 +18,7 @@ import '../domain/exotic_husbandry.dart';
 import '../domain/exotic_reference.dart';
 import '../domain/exotic_taxon.dart';
 import 'allometric_calculator.dart';
+import 'exotic_species_glyph.dart';
 import 'exotics_dashboard.dart';
 
 /// Consulta de valores de referencia de mamíferos pequeños no convencionales.
@@ -114,32 +116,14 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          // Con tres pestañas los segmentos ya no caben en un teléfono de
-          // 360 dp, así que se dejan desplazar en vez de recortarles el texto.
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(
-                  value: 0,
-                  label: Text('Panel Exóticos'),
-                  icon: Icon(VetIcons.paw),
-                ),
-                ButtonSegment(
-                  value: 1,
-                  label: Text('Dashboard'),
-                  icon: Icon(VetIcons.dashboard),
-                ),
-                ButtonSegment(
-                  value: 2,
-                  label: Text('Reproducción'),
-                  icon: Icon(VetIcons.heart),
-                ),
-              ],
-              selected: {_viewMode},
-              onSelectionChanged: (val) =>
-                  setState(() => _viewMode = val.first),
-            ),
+          child: VetNeuChoiceStrip<int>(
+            options: const [
+              (0, 'Panel Exóticos', VetIcons.paw, VetColors.brandSky),
+              (1, 'Dashboard', VetIcons.dashboard, VetColors.violet),
+              (2, 'Reproducción', VetIcons.heart, VetColors.pink),
+            ],
+            selected: _viewMode,
+            onChanged: (value) => setState(() => _viewMode = value),
           ),
         ),
         if (_viewMode == 1)
@@ -148,6 +132,10 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
             repository: widget.repository,
             writeRepository: widget.writeRepository,
             initialTaxon: _taxon,
+            onOpenAllometric: (taxon) => setState(() {
+              _taxon = taxon;
+              _viewMode = 0;
+            }),
           )
         else if (_viewMode == 2)
           // La misma pantalla que abre produccion.
@@ -244,15 +232,15 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       ),
       const SizedBox(height: 10),
       if (!hayReferencias)
-        const VetEmptyState(
+        const VetEmptyGradient(child: VetEmptyState(
           text:
               'Todavía no se han cargado valores citados para este grupo. Los disponibles son de mamíferos pequeños.',
           icon: VetIcons.book,
-        )
+        ))
       else
         for (final name in exoticSpecies)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 22),
             child: VetCard(
               padding: EdgeInsets.zero,
               child: InkWell(
@@ -265,11 +253,7 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const VetIconBox(
-                        icon: VetIcons.paw,
-                        accent: VetColors.turquoise,
-                        size: 52,
-                      ),
+                      _referenceSpeciesIcon(name, size: 52),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -292,11 +276,12 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
                           ],
                         ),
                       ),
-                      const Padding(
-                        padding: EdgeInsets.only(top: 14),
-                        child: Icon(
-                          VetIcons.chevronRight,
-                          color: VetColors.muted,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: VetBareIcon(
+                          icon: VetIcons.chevronRight,
+                          accent: ExoticSpeciesGlyphKind.forName(name)?.accent ?? VetColors.brandSky,
+                          size: 29, glow: true,
                         ),
                       ),
                     ],
@@ -321,14 +306,14 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       ),
       const SizedBox(height: 10),
       if (fichas.isEmpty)
-        const VetEmptyState(
+        const VetEmptyGradient(child: VetEmptyState(
           text: 'Aún no hay ficha de manejo para este grupo.',
           icon: VetIcons.leaf,
-        )
+        ))
       else
         for (final f in fichas)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 20),
             child: _FichaDeManejo(ficha: f),
           ),
       const SizedBox(height: 12),
@@ -349,6 +334,7 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       ),
       const SizedBox(height: 10),
       VetCard(
+        accent: VetColors.lilac,
         padding: EdgeInsets.zero,
         radius: 18,
         child: Padding(
@@ -391,6 +377,7 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       if (widget.tambienPecuario && widget.onNavigate != null) ...[
         const SizedBox(height: 4),
         VetCard(
+          accent: VetColors.brandAqua,
           padding: EdgeInsets.zero,
           radius: 18,
           child: InkWell(
@@ -479,11 +466,7 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
       VetCard(
         child: Row(
           children: [
-            const VetIconBox(
-              icon: VetIcons.paw,
-              accent: VetColors.turquoise,
-              size: 56,
-            ),
+            _referenceSpeciesIcon(name, size: 56),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -552,20 +535,17 @@ class _ExoticsMenuState extends State<ExoticsMenu> {
           ),
         ),
       const SizedBox(height: 16),
-      VetCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < blockList.length; i++) ...[
-              if (i > 0) const Divider(height: 24),
-              _ReferenceBlock(
-                title: blockList[i].key,
-                entries: blockList[i].value,
-              ),
-            ],
-          ],
+      for (var i = 0; i < blockList.length; i++) ...[
+        VetCard(
+          accent: const [VetColors.brandSky, VetColors.lilac, VetColors.mint, VetColors.pink, VetColors.violet, VetColors.brandAqua][i % 6],
+          glassPanel: true,
+          child: _ReferenceBlock(
+            title: blockList[i].key,
+            entries: blockList[i].value,
+          ),
         ),
-      ),
+        const SizedBox(height: 12),
+      ],
       // Deja libre el botón flotante del escáner.
       const SizedBox(height: 96),
     ];
@@ -635,6 +615,9 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
   Widget build(BuildContext context) {
     final f = widget.ficha;
     final textTheme = Theme.of(context).textTheme;
+    final (speciesIcon, taxonAccent) = _exoticVisual(f.taxon);
+    final speciesGlyph = ExoticSpeciesGlyphKind.forName(f.especie);
+    final accent = speciesGlyph?.accent ?? taxonAccent;
     return VetCard(
       padding: EdgeInsets.zero,
       radius: 18,
@@ -648,6 +631,11 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (speciesGlyph != null)
+                    ExoticSpeciesGlyph(kind: speciesGlyph, size: 34, glyphInset: .21)
+                  else
+                    VetIconBox(icon: speciesIcon, accent: accent, size: 34),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(f.especie, style: textTheme.titleSmall),
                   ),
@@ -655,7 +643,7 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                   Icon(
                     abierta ? VetIcons.arrowUp : VetIcons.arrowDown,
                     size: 18,
-                    color: VetColors.muted,
+                    color: accent,
                   ),
                 ],
               ),
@@ -669,7 +657,14 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                 _dato(context, VetIcons.bowlPaw, 'Dieta', f.dieta),
                 if (f.advertencia.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Row(
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: VetColors.warningOn(context).withValues(alpha: .07),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: VetColors.warningOn(context).withValues(alpha: .55)),
+                    ),
+                    child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
@@ -687,7 +682,7 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
                         ),
                       ),
                     ],
-                  ),
+                  )),
                 ],
               ],
             ],
@@ -704,30 +699,27 @@ class _FichaDeManejoState extends State<_FichaDeManejo> {
     String valor,
   ) {
     final textTheme = Theme.of(context).textTheme;
+    final accent = switch (icono) {
+      VetIcons.thermometer => VetColors.pink,
+      VetIcons.drop => VetColors.brandSky,
+      VetIcons.sun => VetColors.warning,
+      VetIcons.waves => VetColors.cyan,
+      _ => VetColors.mint,
+    };
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icono, size: 15, color: VetColors.muted),
-          const SizedBox(width: 8),
-          // El rotulo y el valor van en columna, no en fila: a 360 dp un
-          // "Temperatura" mas el gradiente completo no caben en una linea.
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  rotulo,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: VetColors.muted,
-                  ),
-                ),
-                Text(valor, style: textTheme.bodySmall),
-              ],
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.only(bottom: 9),
+      child: VetCard(
+        accent: accent,
+        radius: 16,
+        padding: const EdgeInsets.all(10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            VetBareIcon(icon: icono, accent: accent, size: 22, glow: true),
+            const SizedBox(width: 8),
+            Expanded(child: Text.rich(vetLabelSpan(rotulo, valor), style: textTheme.bodySmall)),
+          ],
+        ),
       ),
     );
   }
@@ -868,4 +860,27 @@ class _PacientesRecientesState extends State<_PacientesRecientes> {
       ),
     );
   }
+}
+
+(IconData, Color) _exoticVisual(ExoticTaxon taxon) => switch (taxon) {
+  ExoticTaxon.aves => (VetIcons.bird, VetColors.warning),
+  ExoticTaxon.reptiles => (VetIcons.leaf, VetColors.mint),
+  ExoticTaxon.anfibios => (VetIcons.drop, VetColors.brandSky),
+  ExoticTaxon.mamiferosPequenos => (VetIcons.rabbit, VetColors.lavender),
+  ExoticTaxon.pecesOrnamentales => (VetIcons.fish, VetColors.cyan),
+  ExoticTaxon.faunaSilvestre => (VetIcons.paw, VetColors.violet),
+};
+
+Widget _referenceSpeciesIcon(String name, {required double size}) {
+  final kind = ExoticSpeciesGlyphKind.forName(name);
+  if (kind == null) {
+    // Unknown future reference entries get a neutral book, not an invented animal.
+    return VetBareIcon(icon: VetIcons.book, accent: VetColors.brandSky, size: size * .65, glow: true);
+  }
+  return ExoticSpeciesGlyph(
+    key: ValueKey('reference-species-$name'),
+    kind: kind,
+    size: size,
+    glyphInset: .22,
+  );
 }

@@ -1,8 +1,9 @@
 ---
 import Landing from "../../components/Landing.astro";
-import { campaignSlugs } from "../../public-analytics.mjs";
+import { campaignLanguage, campaignSlugs } from "../../public-analytics.mjs";
 export function getStaticPaths() {
-  return campaignSlugs.map((slug) => ({ params: { slug } }));
+  return campaignSlugs.map((slug) => ({ params: { slug }, props: { lang: campaignLanguage(slug) } }));
 }
+const { lang } = Astro.props;
 ---
-<Landing lang="es" campaign={true} />
+<Landing lang={lang} campaign={true} />

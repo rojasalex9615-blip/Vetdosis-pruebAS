@@ -22,9 +22,12 @@ void main() {
     await tester.tap(find.text('Gestión clínica').last);
     await tester.pumpAndSettle();
     expect(model.branch, ClinicalBranch.management);
-    // Ajustes lives in the section menu, not an AppBar shortcut.
-    expect(find.byTooltip('Ajustes'), findsNothing);
-    model.navigate('Ajustes');
+    // The new direct dock destination is not an AppBar shortcut or a drawer.
+    expect(find.descendant(of: find.byType(AppBar), matching: find.byTooltip('Ajustes')), findsNothing);
+    expect(find.widgetWithText(NavigationDestination, 'Ajustes'), findsOneWidget);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Ajustes'));
+    await tester.pumpAndSettle();
+    expect(model.screen, 'Ajustes');
     await tester.pumpAndSettle();
     // Elegir un tono tiene que CAMBIAR el color, no solo guardar el indice.
     // Antes esta prueba solo comprobaba lo segundo, y por eso convivio con el

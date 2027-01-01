@@ -560,6 +560,32 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (model.active != null) ...[
+                  VetCard(
+                    accent: VetColors.brandAqua,
+                    glassPanel: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          const VetIconBox(icon: VetIcons.hospital, accent: VetColors.brandAqua),
+                          const SizedBox(width: 12),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Espacio activo', style: theme.textTheme.labelMedium),
+                            Text(model.active!.displayName, style: theme.textTheme.titleLarge),
+                          ])),
+                        ]),
+                        const SizedBox(height: 12),
+                        Wrap(spacing: 8, runSpacing: 8, children: [
+                          VetStatusBadge(label: model.active!.role.label, kind: VetBadgeKind.information),
+                          VetStatusBadge(label: model.offline ? 'Sin conexión' : 'Modo en línea', kind: model.offline ? VetBadgeKind.unverified : VetBadgeKind.success),
+                          VetStatusBadge(label: '${model.memberships.length} áreas', kind: VetBadgeKind.information),
+                        ]),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                ],
                 if (widget.identityBuilder != null) ...[
                   widget.identityBuilder!(context),
                   const SizedBox(height: 16),
@@ -571,6 +597,8 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     radius: 24,
                     emphasis: 0.45,
                     child: VetCard(
+                      accent: VetColors.brandAqua,
+                      glassPanel: true,
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const AccentIcon(
@@ -605,6 +633,8 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     model.active != null &&
                     !model.active!.isPersonal) ...[
                   VetCard(
+                    accent: VetColors.brandSky,
+                    glassPanel: true,
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const AccentIcon(VetIcons.mail, size: 28),
@@ -638,6 +668,8 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     radius: 24,
                     emphasis: 0.45,
                     child: VetCard(
+                      accent: VetColors.lilac,
+                      glassPanel: true,
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const AccentIcon(
@@ -697,6 +729,8 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     Semantics(
                       selected: model.active == member,
                       child: VetCard(
+                        accent: member.isPersonal ? VetColors.lilac : VetColors.mint,
+                        glassPanel: true,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 10,
@@ -823,6 +857,7 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                     const SizedBox(height: 12),
                   ],
                   VetCard(
+                    accent: VetColors.lilac,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -924,6 +959,7 @@ class _ClinicAccountScreenState extends State<ClinicAccountScreen> {
                 ],
                 if (!model.offline) ...[
                   VetCard(
+                    accent: VetColors.brandSky,
                     child: ExpansionTile(
                       leading: const Icon(VetIcons.plusCircle),
                       title: const Text(

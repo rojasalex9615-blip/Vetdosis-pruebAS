@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -27,6 +28,24 @@ enum UsageModule {
   const UsageModule(this.wire);
   final String wire;
 }
+
+/// Result-level observations are distinct from module openings. No user
+/// content or clinical parameters can be accepted by this API.
+enum UsageFeature {
+  dictationText('feature_dictation_text'),
+  ocrText('feature_ocr_text'),
+  calculationResult('feature_calculation_result'),
+  calculationBlocked('feature_calculation_blocked'),
+  aiSendDone('feature_ai_send_done'),
+  localToolOpen('feature_local_tool_open'),
+  localRecordSaved('feature_local_record_saved');
+
+  const UsageFeature(this.wire);
+  final String wire;
+}
+
+/// A terminal local UI state, not a clinical approval or a count of attempts.
+enum UsageCalculationOutcome { result, blocked }
 
 enum UsagePlatform { android, ios, web, other }
 
@@ -120,6 +139,7 @@ class ProductUsageService {
   final UsagePlatform platform;
   final Set<UsageModule> _pending = {};
   final Set<UsageModule> _sent = {};
+  final Set<UsageFeature> _featuresSent = {};
   DateTime? _day;
   DateTime? _backgroundSince;
   DateTime? _pendingSessionDay;
@@ -157,6 +177,7 @@ class ProductUsageService {
     _foreground = false;
     _pending.clear();
     _sent.clear();
+    _featuresSent.clear();
   }
 
   void _rollDay() {
@@ -166,6 +187,7 @@ class ProductUsageService {
       _day = day;
       _pending.clear();
       _sent.clear();
+      _featuresSent.clear();
     }
   }
 
@@ -320,6 +342,62 @@ class ProductUsageService {
       }
       return _sent.contains(module);
     });
+  }
+
+  /// Begin only while authorized against the explicit QA notice. Completion
+  /// takes no arguments; an older server or missing QA grant never disrupts
+  /// ordinary module telemetry or the clinical operation.
+  void Function()? beginFeature(UsageFeature feature) {
+    final startNotice = _notice;
+    if (!granted || startNotice == null ||
+        !startNotice.version.startsWith('qa-telemetry-')) {
+      return null;
+    }
+    final epoch = _epoch;
+    bool completed = false;
+    bool stillAllowed() => granted && epoch == _epoch &&
+        _notice?.version == startNotice.version &&
+        _notice?.hash == startNotice.hash;
+    return () {
+      if (completed || !stillAllowed()) return;
+      completed = true;
+      unawaited(_serialize(() async {
+        if (!stillAllowed()) return false;
+        _rollDay();
+        if (_featuresSent.contains(feature)) return true;
+        try {
+          final result = await _rpc('product_usage_record_feature', {
+            'p_feature': feature.wire,
+            'p_platform': platform.name,
+          });
+          if (!stillAllowed() || result != true) return false;
+          _featuresSent.add(feature);
+          return true;
+        } catch (_) {
+          // No retry queue or content retention for optional feature results.
+          return false;
+        }
+      }));
+    };
+  }
+
+  /// Exactly one terminal outcome per explicit attempt. Discard the callback
+  /// on cancellation or stale input. Neither callback receives clinical data.
+  void Function(UsageCalculationOutcome)? beginCalculation() {
+    final result = beginFeature(UsageFeature.calculationResult);
+    final blocked = beginFeature(UsageFeature.calculationBlocked);
+    if (result == null || blocked == null) return null;
+    bool completed = false;
+    return (outcome) {
+      if (completed) return;
+      completed = true;
+      switch (outcome) {
+        case UsageCalculationOutcome.result:
+          result();
+        case UsageCalculationOutcome.blocked:
+          blocked();
+      }
+    };
   }
 
   static String _uuid() {

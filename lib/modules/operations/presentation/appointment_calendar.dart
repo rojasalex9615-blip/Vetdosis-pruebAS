@@ -201,6 +201,11 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                         final isToday = DateUtils.isSameDay(day, now);
                         final isSelected = DateUtils.isSameDay(day, selected);
                         final enabled = inRange(day);
+                        final selectionGlow = MediaQuery.highContrastOf(context)
+                            ? cs.primary
+                            : theme.brightness == Brightness.dark
+                                ? const Color(0xff58e4dd)
+                                : const Color(0xff00c7ce);
                         final accent = booking == null
                             ? (isToday ? cs.tertiary : cs.primary)
                             : booking.total == 0 && !booking.hasAvailability
@@ -222,10 +227,10 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                           child: Padding(
                             padding: const EdgeInsets.all(2),
                             child: AccentGlow(
-                              color: accent,
+                              color: isSelected ? selectionGlow : accent,
                               radius: 22,
                               emphasis: isSelected
-                                  ? .75
+                                  ? 1
                                   : isToday
                                   ? .55
                                   : .25,
@@ -238,7 +243,7 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                                       booking?.hasAvailability == true),
                               child: Material(
                                 color: isSelected
-                                    ? accent.withValues(alpha: .22)
+                                    ? selectionGlow.withValues(alpha: theme.brightness == Brightness.dark ? .25 : .28)
                                     : count > 0 ||
                                           booking != null &&
                                               (booking.total > 0 ||
@@ -247,7 +252,9 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                                     : Colors.transparent,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(22),
-                                  side: isToday
+                                  side: isSelected
+                                      ? BorderSide(color: selectionGlow, width: 1.5)
+                                      : isToday
                                       ? BorderSide(color: cs.tertiary)
                                       : BorderSide.none,
                                 ),

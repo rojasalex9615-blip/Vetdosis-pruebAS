@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vetdosis_pro/modules/production/presentation/production_dashboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/core/widgets/contrast.dart';
 import 'package:vetdosis_pro/modules/aviculture/domain/aviculture_records.dart';
@@ -291,7 +292,7 @@ void main() {
   });
 
   group('Producción: «Medicación» sin partir a media palabra', () {
-    // El tile compartido (VetModuleTile) no cambia: el menú reparte las
+    // El tile perlado de producción conserva el icono contrastado: el menú reparte las
     // calculadoras rápidas en 3/2/1 columnas según el ancho disponible.
     // Con la fuente de pruebas (Ahem) toda letra mide fontSize × fontSize,
     // así que la aserción honesta es de distribución: a 320 dp caben 2
@@ -367,18 +368,35 @@ void main() {
         ]) {
           final tile = find.ancestor(
             of: find.text(label),
-            matching: find.byType(VetModuleTile),
+            matching: find.byType(ProductionToolTile),
           );
-          final icon = find.descendant(of: tile, matching: find.byType(Icon));
-          final plate = find
-              .ancestor(of: icon, matching: find.byType(Container))
-              .first;
-          final background =
-              (tester.widget<Container>(plate).decoration! as BoxDecoration)
-                  .color!;
-          expect(background.a, 1);
-          expect(contrastRatio(tester.widget<Icon>(icon).color!, background),
+          expect(tile, findsOneWidget);
+          final plate = find.descendant(of: tile, matching: find.byType(VetIconBox));
+          expect(plate, findsOneWidget);
+          expect(tester.widget<VetIconBox>(plate).softGlyphGlow, isTrue);
+          expect(tester.getSize(plate).width, tester.getSize(plate).height);
+          final icon = find.descendant(of: plate, matching: find.byType(Icon));
+          final frame = tester.widget<Container>(find.descendant(of: plate,
+            matching: find.byWidgetPredicate((w) => w is Container &&
+              w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color != null)).first);
+          final decoration = frame.decoration! as BoxDecoration;
+          expect(decoration.borderRadius, isNotNull);
+          expect(contrastRatio(tester.widget<Icon>(icon).color!, decoration.color!),
               greaterThanOrEqualTo(3));
+          final arrow = find.descendant(of: tile, matching: find.byType(VetBareIcon));
+          expect(arrow, findsOneWidget);
+          expect(tester.widget<VetBareIcon>(arrow).icon, VetIcons.chevronRight);
+          final arrowIcon = find.descendant(of: arrow, matching: find.byType(Icon));
+          final background = Theme.of(tester.element(arrow)).colorScheme.surface;
+          expect(contrastRatio(tester.widget<Icon>(arrowIcon).color!, background),
+              greaterThanOrEqualTo(3));
+          final labelText = tester.widget<Text>(find.text(label));
+          for (final word in label.split(' ')) {
+            final measure = TextPainter(text: TextSpan(text: word, style: labelText.style),
+              textDirection: TextDirection.ltr, textScaler: TextScaler.linear(escala))..layout();
+            expect(tester.getSize(find.text(label)).width, greaterThanOrEqualTo(measure.width));
+            measure.dispose();
+          }
         }
         _sinOverflow(tester);
       });

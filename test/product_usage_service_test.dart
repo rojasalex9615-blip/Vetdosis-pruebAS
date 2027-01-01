@@ -5,8 +5,17 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetdosis_pro/core/app.dart';
+import 'package:vetdosis_pro/modules/ai/presentation/ai_screen.dart';
+import 'package:vetdosis_pro/modules/ai/domain/ai_repository.dart';
+import 'ai_plans_test.dart' show AiFake, personal;
 import 'package:vetdosis_pro/modules/auth/presentation/auth_view_model.dart';
 import 'support/fake_auth.dart';
+import 'package:vetdosis_pro/modules/ai/presentation/dictation_field.dart';
+import 'package:vetdosis_pro/modules/patients/application/voice_dictation.dart';
+import 'package:vetdosis_pro/modules/doses/presentation/dose_label_scanner_screen.dart';
+import 'package:vetdosis_pro/modules/doses/presentation/commercial_package_dose_screen.dart';
+import 'package:vetdosis_pro/modules/doses/domain/commercial_package_dose.dart';
+import 'dose_label_scanner_test.dart' show LabelCatalog, testClinician;
 import 'package:vetdosis_pro/core/telemetry/product_usage_consent_panel.dart';
 import 'package:vetdosis_pro/core/telemetry/product_usage_service.dart';
 import 'package:vetdosis_pro/core/telemetry/product_usage_route_presence.dart';
@@ -36,6 +45,8 @@ class Fixture {
   final calls = <(String, Map<String, dynamic>)>[];
   String? owner = 'account-a';
   bool granted = false, available = true, offline = false, wrongHash = false;
+  bool featureSupported = true;
+  String noticeVersion = 'v1';
   DateTime now = DateTime.utc(2026, 12, 23);
   Completer<dynamic>? acceptGate;
   ProductUsageService service() => ProductUsageService(
@@ -49,7 +60,7 @@ class Fixture {
       if (name == 'product_usage_status') {
         return {
           'available': available, 'granted': granted,
-          'notice_version': 'v1', 'notice_hash': wrongHash ? 'invalid' : hash,
+          'notice_version': noticeVersion, 'notice_hash': wrongHash ? 'invalid' : hash,
           'notice_content': noticeText,
         };
       }
@@ -60,14 +71,283 @@ class Fixture {
         granted = params['p_granted'] == true;
         return granted;
       }
+      if (name == 'product_usage_record_feature' && !featureSupported) return false;
       return true;
     },
   );
+  Iterable<(String, Map<String, dynamic>)> get featureEvents =>
+      calls.where((call) => call.$1 == 'product_usage_record_feature');
   Iterable<(String, Map<String, dynamic>)> get events =>
       calls.where((call) => call.$1 == 'product_usage_record');
 }
 
+class FeatureVoiceFake implements VoiceDictation {
+  void Function(String)? emit;
+  @override
+  Future<bool> start(void Function(String) onText, void Function(String) onError) async {
+    emit = onText;
+    return true;
+  }
+  @override
+  Future<void> stop() async {}
+}
+
+class AiUsageFake extends AiFake {
+  int sends = 0;
+  bool failSend = true;
+  @override
+  Future<Map<String, dynamic>> dashboard(String clinic) async {
+    final data = await super.dashboard(clinic);
+    (data['chats'] as List).first['kind'] = AiChatKind.assistant;
+    data['connections'] = [
+      {'id': 'fixture-connection', 'provider': 'gemini', 'scope': 'personal'},
+    ];
+    return data;
+  }
+  @override
+  Future<List<Map<String, dynamic>>> models(String connection) async => [
+    {'id': 'fixture-model', 'name': 'Modelo de prueba'},
+  ];
+  @override
+  Future<void> send(String chat, String connection, String model, String message,
+      String operation, bool personal, bool team) async {
+    sends++;
+    if (failSend) throw const FormatException('Fallo sintético');
+  }
+}
+
+void featurePresenceTests() {
+  testWidgets('assistant sends only observe successful normal chat receipts', (tester) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final usage = f.service();
+    await usage.refresh();
+    final ai = AiUsageFake();
+    await tester.pumpWidget(ProductUsageScope(
+      service: usage,
+      child: MaterialApp(home: Scaffold(body: SingleChildScrollView(
+        child: AiScreen(repository: ai, member: personal, preferredProvider: 'gemini'),
+      ))),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Historial'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mi chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Elegir proveedor y modelo'));
+    await tester.pumpAndSettle();
+    final dropdown = find.widgetWithText(DropdownButtonFormField<String>, 'Modelo');
+    await tester.ensureVisible(dropdown);
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modelo de prueba').last);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('Opciones del chat'))).pop();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Mensaje sintético');
+    await tester.pumpAndSettle();
+    expect(f.featureEvents, isEmpty);
+    await tester.tap(find.text('Autorizo enviar este mensaje y el contexto elegido al proveedor seleccionado.'));
+    await tester.pumpAndSettle();
+    final send = find.byKey(const ValueKey('ai-send'));
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(ai.sends, 1);
+    expect(f.featureEvents, isEmpty);
+    ai.failSend = false;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(ai.sends, 2);
+    expect(f.featureEvents.map((e) => e.$2).toList(), [
+      {'p_feature': 'feature_ai_send_done', 'p_platform': 'web'},
+    ]);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('calculation observes one terminal outcome and only fixed keys', () async {
+    final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final s = f.service();
+    expect(s.beginCalculation(), isNull);
+    await s.refresh();
+    final cancelled = s.beginCalculation();
+    expect(cancelled, isNotNull);
+    expect(f.featureEvents, isEmpty);
+    final result = s.beginCalculation()!;
+    result(UsageCalculationOutcome.result);
+    result(UsageCalculationOutcome.blocked);
+    s.beginCalculation()?.call(UsageCalculationOutcome.result);
+    await s.record(UsageModule.calculator);
+    expect(f.featureEvents.map((e) => e.$2).toList(), [
+      {'p_feature': 'feature_calculation_result', 'p_platform': 'web'},
+    ]);
+    s.beginCalculation()?.call(UsageCalculationOutcome.blocked);
+    await s.record(UsageModule.calculator);
+    expect(f.featureEvents.map((e) => e.$2).toList(), [
+      {'p_feature': 'feature_calculation_result', 'p_platform': 'web'},
+      {'p_feature': 'feature_calculation_blocked', 'p_platform': 'web'},
+    ]);
+    await s.withdraw();
+    await s.refresh();
+    await s.accept(version: f.noticeVersion, hash: hash);
+    cancelled!(UsageCalculationOutcome.result);
+    await s.record(UsageModule.calculator);
+    expect(f.featureEvents.length, 2);
+  });
+
+  testWidgets('commercial calculation reports explicit outcome, not opening or edit', (tester) async {
+    final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final s = f.service();
+    await s.refresh();
+    await tester.pumpWidget(ProductUsageScope(
+      service: s,
+      child: const MaterialApp(home: CommercialPackageDoseScreen()),
+    ));
+    await tester.pumpAndSettle();
+    Future<void> field(String name, String value) async {
+      final target = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.labelText == name,
+      );
+      await tester.ensureVisible(target);
+      await tester.enterText(target, value);
+      await tester.pumpAndSettle();
+    }
+    final button = find.text('Calcular cantidad según empaque');
+    await field('Nombre comercial', 'Fixture aritmético');
+    expect(f.featureEvents, isEmpty);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Selecciona explícitamente la unidad del empaque antes de calcular.'), findsOneWidget);
+    expect(f.featureEvents.map((e) => e.$2).toList(), [
+      {'p_feature': 'feature_calculation_blocked', 'p_platform': 'web'},
+    ]);
+    await field('Presentación / concentración del empaque', 'Presentación ficticia');
+    await field('Posología literal del empaque', 'Ejemplo aritmético ficticio sin uso clínico');
+    await field('Especie indicada', 'Fixture');
+    await field('Vía de administración indicada', 'Fixture');
+    await field('Intervalo o frecuencia indicada', 'Fixture');
+    await field('Peso del animal (kg)', '10');
+    await field('Cantidad indicada en el empaque', '1');
+    await field('Por cada cuántos kg', '10');
+    final unit = find.byType(DropdownButtonFormField<CommercialPackageUnit>);
+    await tester.ensureVisible(unit);
+    await tester.tap(unit);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(CommercialPackageUnit.ml.label).last);
+    await tester.pumpAndSettle();
+    final confirm = find.text('La pauta del empaque es proporcional al peso');
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(f.featureEvents.length, 1);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Cantidad aritmética del producto'), findsOneWidget);
+    expect(f.featureEvents.map((e) => e.$2).toList(), [
+      {'p_feature': 'feature_calculation_blocked', 'p_platform': 'web'},
+      {'p_feature': 'feature_calculation_result', 'p_platform': 'web'},
+    ]);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('feature requires QA consent, sends fixed payload, deduplicates and fails independently', () async {
+    final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final s = f.service();
+    expect(s.beginFeature(UsageFeature.dictationText), isNull);
+    await s.refresh();
+    final observe = s.beginFeature(UsageFeature.dictationText);
+    expect(observe, isNotNull);
+    expect(f.featureEvents, isEmpty);
+    observe?.call();
+    observe?.call();
+    s.beginFeature(UsageFeature.dictationText)?.call();
+    await s.record(UsageModule.catalog);
+    expect(f.featureEvents.length, 1);
+    expect(f.featureEvents.single.$2, {
+      'p_feature': 'feature_dictation_text', 'p_platform': 'web',
+    });
+    f.featureSupported = false;
+    s.beginFeature(UsageFeature.ocrText)?.call();
+    expect(await s.record(UsageModule.calculator), true);
+    expect(s.granted, true);
+    final stale = s.beginFeature(UsageFeature.ocrText);
+    expect(stale, isNotNull);
+    await s.withdraw();
+    await s.refresh();
+    await s.accept(version: f.noticeVersion, hash: hash);
+    final count = f.featureEvents.length;
+    stale!();
+    await s.record(UsageModule.catalog);
+    expect(f.featureEvents.length, count);
+    final ordinary = Fixture()..granted = true;
+    final ordinaryService = ordinary.service();
+    await ordinaryService.refresh();
+    expect(ordinaryService.beginFeature(UsageFeature.ocrText), isNull);
+    expect(ordinary.featureEvents, isEmpty);
+  });
+
+  testWidgets('dictation records received nonempty text, not opening or typing', (tester) async {
+    final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final s = f.service();
+    await s.refresh();
+    final voice = FeatureVoiceFake();
+    final controller = TextEditingController();
+    await tester.pumpWidget(ProductUsageScope(service:s, child:MaterialApp(
+      home:Scaffold(body:DictationField(controller:controller,label:'Borrador',voice:voice)),
+    )));
+    await tester.enterText(find.byType(TextField), 'manual synthetic');
+    await tester.tap(find.text('Dictar texto'));
+    await tester.pumpAndSettle();
+    expect(f.featureEvents, isEmpty);
+    voice.emit!('   ');
+    await tester.pumpAndSettle();
+    expect(f.featureEvents, isEmpty);
+    voice.emit!('synthetic speech');
+    voice.emit!('synthetic speech repeated');
+    await tester.pumpAndSettle();
+    expect(f.featureEvents.length, 1);
+    expect(f.featureEvents.single.$2, {
+      'p_feature': 'feature_dictation_text', 'p_platform': 'web',
+    });
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  testWidgets('OCR records only nonempty recognition, not cancellation or empty result', (tester) async {
+    final f = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final s = f.service();
+    await s.refresh();
+    String? output;
+    await tester.pumpWidget(ProductUsageScope(service:s, child:MaterialApp(
+      home:Scaffold(body:SingleChildScrollView(child:DoseLabelScannerScreen(
+        member:testClinician,catalogRepository:LabelCatalog(),reader:(_) async => output,
+      ))),
+    )));
+    await tester.pumpAndSettle();
+    final button = find.text('Tomar foto de etiqueta');
+    for(final result in <String?>[null, '   ', 'synthetic label']) {
+      output = result;
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(f.featureEvents.length, result == 'synthetic label' ? 1 : 0);
+    }
+    expect(f.featureEvents.single.$2, {
+      'p_feature': 'feature_ocr_text', 'p_platform': 'web',
+    });
+  });
+}
+
 void main() {
+  featurePresenceTests();
   test('no capture without exact published notice and explicit authorization', () async {
     final f = Fixture();
     final s = f.service();

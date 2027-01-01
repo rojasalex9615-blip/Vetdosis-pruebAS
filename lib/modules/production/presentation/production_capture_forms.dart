@@ -15,6 +15,7 @@
 library;
 
 import '../../../core/widgets/brand_progress.dart';
+import '../../../core/widgets/accent_glow.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/capture_sheet.dart';
@@ -848,6 +849,7 @@ class ProductionCaptureBar extends StatelessWidget {
         children: [
           if (puedeGestionarLotes(member))
             ProductionShortcut(
+              panel: true,
               label: 'Nuevo lote',
               icon: VetIcons.layers,
               accent: const Color(0xff8860de),
@@ -855,6 +857,7 @@ class ProductionCaptureBar extends StatelessWidget {
             ),
           ProductionShortcut(
             tinted: true,
+            panel: true,
             accent: VetColors.turquoise,
             label: 'Registro productivo',
             icon: VetIcons.gauge,
@@ -862,6 +865,7 @@ class ProductionCaptureBar extends StatelessWidget {
           ),
           ProductionShortcut(
             tinted: true,
+            panel: true,
             accent: VetColors.violet,
             label: 'Evento de manejo',
             icon: VetIcons.calendar,
@@ -879,9 +883,31 @@ class ProductionActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      if (!bounds.hasBoundedWidth ||
-          bounds.maxWidth <
-              children.length * MediaQuery.textScalerOf(context).scale(224)) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final panels = children.whereType<ProductionShortcut>().where((a) => a.panel);
+      // Measure the longest whole word with the actual title style and text
+      // scaler; leave the icon row independent of this width. A narrow phone
+      // or enlarged text falls back to one column rather than splitting words.
+      double minimum = 155;
+      for (final panel in panels) {
+        for (final word in panel.label.split(RegExp(r'\s+'))) {
+          final painter = TextPainter(
+            text: TextSpan(text: word, style: Theme.of(context).textTheme.titleSmall),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          if (painter.width + 28 > minimum) minimum = painter.width + 28;
+          painter.dispose();
+        }
+      }
+      final columns = !bounds.hasBoundedWidth ? 1
+          : panels.isNotEmpty
+              ? (bounds.maxWidth >= minimum * 3 + 20 ? 3 :
+                  bounds.maxWidth >= minimum * 2 + 10 ? 2 : 1)
+              : scale < 1.35
+                  ? (bounds.maxWidth >= 500 ? 3 : bounds.maxWidth >= 292 ? 2 : 1)
+                  : 1;
+      if (columns == 1) {
         return Column(
           crossAxisAlignment: bounds.hasBoundedWidth
               ? CrossAxisAlignment.stretch
@@ -890,9 +916,16 @@ class ProductionActions extends StatelessWidget {
           children: children,
         );
       }
-      return Row(
+      return Wrap(
         spacing: 10,
-        children: [for (final action in children) Expanded(child: action)],
+        runSpacing: 10,
+        children: [
+          for (final action in children)
+            SizedBox(
+              width: (bounds.maxWidth - (columns - 1) * 10) / columns,
+              child: action,
+            ),
+        ],
       );
     },
   );
@@ -902,18 +935,58 @@ class ProductionShortcut extends StatelessWidget {
   const ProductionShortcut({
     super.key,
     this.tinted = false,
+    this.panel = false,
     required this.label,
     required this.icon,
     required this.accent,
     required this.onPressed,
   });
   final bool tinted;
+  final bool panel;
   final String label;
   final IconData icon;
   final Color accent;
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) {
+    if (panel) {
+      final theme = Theme.of(context);
+      final dark = theme.brightness == Brightness.dark;
+      final tightText = MediaQuery.textScalerOf(context).scale(14) >= 25;
+      final radius = BorderRadius.circular(22);
+      return AccentGlow(
+        color: accent, radius: 22, emphasis: .42,
+        child: VetCard(
+          radius: 22,
+          padding: EdgeInsets.zero,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              color: Color.alphaBlend(accent.withValues(alpha: dark ? .12 : .14), theme.colorScheme.surface),
+              border: Border.all(color: accent.withValues(alpha: .42)),
+            ),
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onPressed,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: tightText ? 1 : 13, vertical: 13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Center(child: VetBareIcon(icon: icon, accent: accent, size: 30, glow: true)),
+                    const SizedBox(height: 8),
+                    Text(label, key: ValueKey('production-panel-title-$label'),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleSmall),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final finish = vetAccentSurfaceStyle(context, accent);

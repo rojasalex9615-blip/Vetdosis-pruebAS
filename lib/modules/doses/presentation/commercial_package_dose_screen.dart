@@ -1,3 +1,5 @@
+import '../../../core/telemetry/product_usage_consent_panel.dart';
+import '../../../core/telemetry/product_usage_service.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/species_icons.dart';
 import '../../../core/widgets/calculator_surface.dart';
@@ -281,12 +283,14 @@ class _CommercialPackageDoseScreenState
 
   Future<void> _calculate() async {
     if (checkingWeight) return;
+    final observe = ProductUsageScope.beginCalculation(context);
     if (widget.recordedWeight != null) {
       if (!weightApplied) {
         setState(() {
           result = null;
           error = 'Revisa y selecciona el peso registrado antes de calcular.';
         });
+        observe?.call(UsageCalculationOutcome.blocked);
         return;
       }
       final snapshot = inputSnapshot;
@@ -357,11 +361,13 @@ class _CommercialPackageDoseScreenState
         result = calculated;
         error = null;
       });
+      observe?.call(UsageCalculationOutcome.result);
     } on FormatException catch (e) {
       setState(() {
         result = null;
         error = e.message;
       });
+      observe?.call(UsageCalculationOutcome.blocked);
     }
   }
 

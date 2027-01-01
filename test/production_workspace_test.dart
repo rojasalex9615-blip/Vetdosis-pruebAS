@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vetdosis_pro/vet_ui/vet_components.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetdosis_pro/modules/production/presentation/production_workspace.dart';
 import 'package:vetdosis_pro/modules/production/domain/production_session_math.dart';
@@ -159,6 +160,32 @@ void main() {
       expect(find.text('Guías de cultivo'), findsOneWidget);
     },
   );
+  testWidgets('Calculator grid keeps complete labels, separate favorite and opens actual entry', (t) async {
+    t.view.physicalSize = const Size(320, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    bool opened = false;
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: ProductionWorkspace(scope: 'Demo', userId: 'u1', clinicId: 'c1', entries: [
+        ProductionEntry(id: 'first', title: 'Conversión alimenticia de referencia', area: ProductionArea.calculators, open: () => opened = true),
+        ProductionEntry(id: 'second', title: 'Dosis calculada por lote', area: ProductionArea.calculators, open: () {}),
+      ]),
+    ))));
+    await t.pumpAndSettle();
+    final grid = find.byKey(const ValueKey('production-calculator-grid'));
+    expect(find.descendant(of: grid, matching: find.byKey(const ValueKey('favorite-first'))), findsOneWidget);
+    expect(find.descendant(of: grid, matching: find.byType(VetIconBox)), findsNWidgets(2));
+    expect(find.descendant(of: grid, matching: find.byType(VetBareIcon)), findsNWidgets(2));
+    expect(find.descendant(of: grid, matching: find.text('Dosis calculada por lote')), findsOneWidget);
+    final a = t.getRect(find.text('Conversión alimenticia de referencia'));
+    final b = t.getRect(find.text('Dosis calculada por lote'));
+    expect(a.left, lessThan(b.left));
+    await t.tap(find.text('Conversión alimenticia de referencia'));
+    await t.pumpAndSettle();
+    expect(opened, true);
+    expect(t.takeException(), isNull);
+  });
   testWidgets('favorites persist and are isolated by user and workspace', (
     t,
   ) async {

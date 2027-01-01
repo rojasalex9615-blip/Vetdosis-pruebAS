@@ -174,10 +174,17 @@ class _InventoryScreenState extends State<InventoryScreen> {
         type: 'select',
         options: catalog,
       ),
-      const RxField('price', 'Precio final unitario MXN', required: true),
+      const RxField(
+        'price',
+        'Precio unitario final MXN',
+        type: 'money',
+        required: true,
+      ),
       const RxField(
         'cost',
-        'Costo de referencia MXN (el lote conserva su costo)',
+        'Costo de referencia MXN',
+        type: 'money',
+        helper: 'El lote conserva su costo.',
         required: true,
       ),
       const RxField('minimum', 'Stock mínimo', required: true),
@@ -190,7 +197,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
     ],
     (d, op) async {
       for (final k in ['price', 'cost']) {
-        d[k] = Money.parse(d[k] as String).decimal;
+        try {
+          d[k] = Money.parse('${d[k] ?? ''}').decimal;
+        } on FormatException catch (e) {
+          final label = k == 'price' ? 'Precio unitario' : 'Costo de referencia';
+          throw FormatException('$label: ${e.message}');
+        }
       }
       for (final k in ['minimum', 'reorder']) {
         d[k] = stockQuantity(d[k] as String, zero: true);
@@ -953,25 +965,29 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
-                OutlinedButton.icon(
+                SingleChildScrollView(
+                  key: const ValueKey('inventory-action-strip'),
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                ActionChip(
                   onPressed: model.busy ? null : model.load,
-                  icon: const Icon(VetIcons.refresh, size: 18),
+                  avatar: const Icon(VetIcons.refresh, size: 18),
                   label: const Text('Actualizar'),
                 ),
-                if (model.canPrepareOrder || model.canReadFinance) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
+                const SizedBox(width: 8),
+                if (model.canPrepareOrder || model.canReadFinance)
+                  ActionChip(
                     onPressed: inventoryIdeas,
-                    icon: const Icon(VetIcons.sparkles, size: 18),
+                    avatar: const Icon(VetIcons.sparkles, size: 18),
                     label: const Text(
                       'Analizar existencias, caducidades y ventas',
                     ),
                   ),
-                ],
-                if (model.canManage) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    icon: const Icon(VetIcons.clock, size: 18),
+                if (model.canManage) const SizedBox(width: 8),
+                if (model.canManage)
+                  ActionChip(
+                    avatar: const Icon(VetIcons.clock, size: 18),
                     onPressed: model.busy
                         ? null
                         : () => entry(
@@ -997,7 +1013,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                           ),
                     label: const Text('Zona horaria'),
                   ),
-                ],
+                ])),
                 const SizedBox(height: 8),
               ],
             ),
@@ -1289,11 +1305,13 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: [
+                VetCard(
+                  accent: VetColors.brandSky,
+                  glassPanel: true,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const VetSectionHeader(title: 'Movimientos y corte', icon: VetIcons.cashRegister),
+                    const SizedBox(height: 8),
+                    VetActionGrid(children: [
                     OutlinedButton(
                       style: ActionPastel.mint.inTheme(context),
                       onPressed: model.canMoveCash ? cashMove : null,
@@ -1317,7 +1335,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         onPressed: creditAccounts,
                         child: const Text('Cuentas y abonos'),
                       ),
-                  ],
+                    ]),
+                  ]),
                 ),
               ],
               if (model.canReadFinance)
@@ -1346,7 +1365,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               for (final sh in model.rows('shifts'))
                 ListTile(
                   title: Text(
-                    '${sh['closed_at'] == null ? 'Abierto' : 'Cerrado'} · ${sh['opened_at']}',
+                    '${sh['closed_at'] == null ? 'Abierto' : 'Cerrado'} · ${VetFormat.dateTimeFromIso(sh['opened_at'])}',
                   ),
                   subtitle: Text('Cajero ${sh['cashier_id']}'),
                   onTap: () => cut(sh['id']),

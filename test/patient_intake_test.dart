@@ -18,10 +18,36 @@ import 'package:vetdosis_pro/modules/patients/domain/patient_draft.dart';
 import 'package:vetdosis_pro/modules/patients/presentation/patient_form.dart';
 import 'package:vetdosis_pro/modules/patients/presentation/patients_screen.dart';
 import 'ai_plans_test.dart' show AiFake;
+import 'product_usage_service_test.dart' show Fixture;
 import 'patients_test.dart' show membership;
 import 'patients_visual_test.dart' show CatalogPatients;
 import 'support/fake_auth.dart';
 
+const naturalCommand = 'Abre el formulario de registro de un paciente nuevo llamado Toby, canino, macho, Labrador';
+class ProposalFake extends AiFake implements AiActionRepository {
+  int proposals = 0;
+  String? reply = 'patient_intake';
+  @override
+  Future<Map<String,dynamic>> dashboard(String clinic) async {
+    final data = await super.dashboard(clinic);
+    data['connections'] = [{'id':'fixture','provider':'google','scope':'personal'}];
+    (data['chats'] as List).first['kind'] = AiChatKind.assistant;
+    return data;
+  }
+  @override
+  Future<List<Map<String,dynamic>>> models(String connection) async =>
+    [{'id':'fixture-model','name':'Modelo ficticio'}];
+  @override
+  Future<String?> proposeAction(String chat, String connection, String model,
+      String message, String operation, bool personal, bool team, String actionKind) async {
+    proposals++;
+    expect(message, naturalCommand);
+    expect(actionKind, 'patient_intake');
+    expect(personal, isFalse);
+    expect(team, isFalse);
+    return reply;
+  }
+}
 const command = 'Registra un paciente: Luna, Canino, hembra, raza: Labrador';
 
 class LocalHelpFake implements StarterAiRepository {
@@ -77,6 +103,8 @@ void main() {
     WidgetTester t, {
     ClinicRole role = ClinicRole.admin,
     bool integrated = false,
+    Fixture? usage,
+    AiRepository? ai,
   }) async {
     SharedPreferences.setMockInitialValues({
       if (integrated) 'assistant.ui.v1.user-a:a': '{"integrated":true,"y":1}',
@@ -97,7 +125,8 @@ void main() {
         requireAuth: true,
         patients: patients,
         operations: AgendaFake(),
-        ai: AiFake(),
+        ai: ai ?? AiFake(),
+        usageFactory: usage?.service,
       ),
     );
     await t.pumpAndSettle();
@@ -122,7 +151,8 @@ void main() {
   testWidgets(
     'Local shortcut, editable preview, explicit save and focus on record',
     (t) async {
-      final app = await host(t);
+      final usage = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+      final app = await host(t, usage: usage);
       await tap(t, find.text('Registrar paciente'));
       await t.enterText(
         find.descendant(
@@ -133,6 +163,7 @@ void main() {
       );
       await tap(t, find.text('Revisar alta'));
       expect(app.patients.writes, 0);
+      expect(usage.featureEvents, isEmpty);
       expect(find.text('Luna'), findsOneWidget);
       expect(find.text('Canino'), findsOneWidget);
       expect(find.text('Labrador'), findsOneWidget);
@@ -144,6 +175,9 @@ void main() {
       );
       await tap(t, find.text('Confirmar y crear paciente'));
       expect(app.patients.writes, 1);
+      expect(usage.featureEvents.map((e) => e.$2).toList(), [
+        {'p_feature': 'feature_local_record_saved', 'p_platform': 'web'},
+      ]);
       expect(app.patients.roster.last.name, 'Lunita');
       expect(app.core.screen, 'Pacientes');
       expect(
@@ -171,6 +205,55 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+  testWidgets('Natural command opens real local form without provider or write', (t) async {
+    final app = await host(t);
+    await tap(t, find.widgetWithText(OutlinedButton, 'Historial'));
+    await tap(t, find.text('Mi chat'));
+    await t.enterText(find.byType(TextField).last, naturalCommand);
+    await t.pumpAndSettle();
+    await tap(t, find.byTooltip('Revisar alta'));
+    expect(find.byType(PatientForm), findsOneWidget);
+    expect(find.text('Toby'), findsOneWidget);
+    expect(find.text('Labrador'), findsOneWidget);
+    expect(app.patients.writes, 0);
+  });
+  testWidgets('Mock model proposal requires consent and explicit opening, never writes', (t) async {
+    final provider = ProposalFake();
+    final usage = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final app = await host(t, ai: provider, usage: usage);
+    await tap(t, find.widgetWithText(OutlinedButton, 'Historial'));
+    await tap(t, find.text('Mi chat'));
+    await tap(t, find.byTooltip('Opciones del chat'));
+    await tap(t, find.byType(DropdownButtonFormField<String>).first);
+    await tap(t, find.text('Gemini (Google) · Solo mi cuenta').last);
+    await tap(t, find.byType(DropdownButtonFormField<String>).last);
+    await tap(t, find.text('Modelo ficticio').last);
+    Navigator.of(t.element(find.text('Opciones del chat').last)).pop();
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, naturalCommand);
+    await t.pumpAndSettle();
+    await tap(t, find.text('Solicitar propuesta al modelo'));
+    expect(t.widget<InkWell>(find.byKey(const ValueKey('ai-send'))).onTap, isNull);
+    expect(provider.proposals, 0);
+    await tap(t, find.textContaining('Autorizo enviar solamente'));
+    await t.ensureVisible(find.byKey(const ValueKey('ai-send')));
+    await t.tap(find.byKey(const ValueKey('ai-send')));
+    // The busy spinner remains animated behind the confirmation modal.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(provider.proposals, 1);
+    expect(usage.featureEvents, isEmpty);
+    expect(find.byType(PatientForm), findsNothing);
+    expect(app.patients.writes, 0);
+    await t.tap(find.text('Abrir').last);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PatientForm), findsOneWidget);
+    expect(find.text('Toby'), findsOneWidget);
+    expect(app.patients.writes, 0);
+    expect(usage.featureEvents.where((e) => e.$2['p_feature'] == 'feature_ai_send_done'), isEmpty);
+  });
   testWidgets('Auxiliary cannot create patients from assistant', (t) async {
     final app = await host(t, role: ClinicRole.auxiliar);
     expect(find.text('Registrar paciente'), findsNothing);
@@ -386,8 +469,13 @@ void main() {
   testWidgets(
     'Catalog command opens the commercial tab with the requested filter',
     (t) async {
-      final app = await host(t);
+      final usage = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+      final app = await host(t, usage: usage);
+      expect(usage.featureEvents, isEmpty);
       await chatCommand(t, 'Busca marca: Ejemplo', 'Buscar marca');
+      expect(usage.featureEvents.map((e) => e.$2).toList(), [
+        {'p_feature': 'feature_local_tool_open', 'p_platform': 'web'},
+      ]);
       expect(app.core.screen, 'Vademécum');
       final screen = t.widget<VademecumScreen>(find.byType(VademecumScreen));
       expect(screen.commercial, isTrue);
@@ -398,8 +486,10 @@ void main() {
   testWidgets('Calculators use the existing sheet without choosing a tool', (
     t,
   ) async {
-    final app = await host(t);
+    final usage = Fixture()..noticeVersion = 'qa-telemetry-synthetic'..granted = true;
+    final app = await host(t, usage: usage);
     await chatCommand(t, 'Abre las calculadoras', 'Elegir calculadora');
+    expect(usage.featureEvents, isEmpty);
     expect(find.text('Accesos de cálculo'), findsOneWidget);
     expect(find.text('Dosis rápida'), findsOneWidget);
     expect(app.patients.writes, 0);

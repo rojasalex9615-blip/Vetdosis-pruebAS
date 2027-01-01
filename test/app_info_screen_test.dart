@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vetdosis_pro/vet_ui/vet_components.dart';
 import 'package:vetdosis_pro/modules/about/presentation/app_info_screen.dart';
 
 const _people = [
@@ -40,6 +41,9 @@ void main() {
     expect(find.text('Alejandra Ivone Rojas Reyna ("Ale")'), findsOneWidget);
     expect(find.text('CodeRabbit'), findsOneWidget);
     expect(find.text('Revisor'), findsOneWidget);
+    expect(find.byType(VetBareIcon), findsWidgets);
+    expect(find.byType(VetIconBox), findsNothing);
+    expect(tester.widgetList<VetBareIcon>(find.byType(VetBareIcon)).map((w) => w.accent).toSet().length, greaterThan(3));
     expect(tester.takeException(), isNull);
   });
 

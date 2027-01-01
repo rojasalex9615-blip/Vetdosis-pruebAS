@@ -13,6 +13,16 @@ class ProductUsageScope extends InheritedWidget {
   static ProductUsageService? maybeOf(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<ProductUsageScope>()?.service;
 
+  /// Called from an interaction handler; never establishes a widget dependency.
+  static void Function()? beginFeature(BuildContext context, UsageFeature feature) =>
+      context.getInheritedWidgetOfExactType<ProductUsageScope>()
+          ?.service?.beginFeature(feature);
+
+  static void Function(UsageCalculationOutcome)? beginCalculation(
+    BuildContext context,
+  ) => context.getInheritedWidgetOfExactType<ProductUsageScope>()
+      ?.service?.beginCalculation();
+
   @override
   bool updateShouldNotify(ProductUsageScope oldWidget) =>
       !identical(service, oldWidget.service);

@@ -101,6 +101,7 @@ void main() {
     expect(find.textContaining('Edad:'), findsOneWidget);
     expect(find.textContaining('Último peso: 12.5 kg'), findsOneWidget);
     expect(find.textContaining('mar 2026'), findsOneWidget);
+    expect(find.text('Tutor:'), findsOneWidget);
     expect(find.text('Tutora DEMO'), findsOneWidget);
 
     await tester.tap(find.text('Rex'));
@@ -118,6 +119,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Edad:'), findsNothing);
     expect(find.textContaining('Último peso'), findsNothing);
+    expect(find.text('Tutor:'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -161,12 +163,15 @@ void main() {
           patient: patient(birthDate: '2021-06-01'),
           lastWeightKg: 8.2,
           lastWeightOn: DateTime(2026, 2, 14),
+          ownerName: 'Tutora DEMO',
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Edad:'), findsOneWidget);
     expect(find.textContaining('Último peso: 8.2 kg'), findsOneWidget);
+    expect(find.text('Tutor:'), findsOneWidget);
+    expect(find.text('Tutora DEMO'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

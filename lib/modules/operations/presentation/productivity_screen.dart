@@ -1,4 +1,5 @@
 import '../../../core/widgets/accent_glow.dart';
+import '../../../core/widgets/action_pastels.dart';
 import 'package:flutter/material.dart';
 import '../../core/presentation/module_page.dart';
 import '../../ai/domain/ai_repository.dart';
@@ -9,6 +10,9 @@ import '../../prescribing/presentation/rx_entry_screen.dart';
 import '../domain/operations_repository.dart';
 import 'weekly_plan_tasks_screen.dart';
 import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/vet_theme.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 const _days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 String _date(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
@@ -44,8 +48,12 @@ class _ProductivityScreenState extends State<ProductivityScreen> {
     try {
       final next = await widget.repository.productivity(widget.member.clinicId,_date(week));
       if (mounted) setState(() => data=next);
-    } catch (_) {
-      if (mounted) setState(() => error='No se pudo cargar la planificación. Revisa los permisos de equipo, el plan de la clínica y SQL 14L.');
+    } catch (e) {
+      if (mounted) {
+        setState(() => error=e is PostgrestException && e.message.contains('team_access_required')
+          ? 'La planificación de equipo requiere un plan de clínica con equipo y permiso vigente de consulta o gestión.'
+          : 'No se pudo cargar la planificación. Revisa conexión y acceso, e inténtalo nuevamente.');
+      }
     } finally { if (mounted) setState(() => busy=false); }
   }
   Future<void> write(String action,Map<String,dynamic> values,String operation) =>
@@ -149,17 +157,27 @@ class _ProductivityScreenState extends State<ProductivityScreen> {
     final unassigned=tasks.where((t)=>t['assigned_to']==null&&t['completed_at']==null).length;
     return ModulePage(embedded:widget.embedded,title:'Productividad y semana',actions:[IconButton(onPressed:busy?null:load,icon:const Icon(VetIcons.refresh))],
       body:ListView(shrinkWrap:widget.embedded,physics:widget.embedded?const NeverScrollableScrollPhysics():null,padding:const EdgeInsets.all(16),children:[
-        Row(children:[IconButton(onPressed:busy?null:(){week=week.subtract(const Duration(days:7));load();},icon:const Icon(VetIcons.chevronLeft)),
-          Expanded(child:Text('${_date(week)} — ${_date(week.add(const Duration(days:6)))}',textAlign:TextAlign.center)),
-          IconButton(onPressed:busy?null:(){week=week.add(const Duration(days:7));load();},icon:const Icon(VetIcons.chevronRight))]),
+        VetCard(accent: VetColors.lilac, glassPanel: true, child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const VetSectionHeader(title:'Semana de trabajo', icon: VetIcons.calendar, bareIcon:true, accent: VetColors.violet),
+            Row(children:[IconButton(onPressed:busy?null:(){week=week.subtract(const Duration(days:7));load();},icon:const Icon(VetIcons.chevronLeft), tooltip:'Semana anterior'),
+              Expanded(child:Text('${_date(week)} — ${_date(week.add(const Duration(days:6)))}',textAlign:TextAlign.center)),
+              IconButton(onPressed:busy?null:(){week=week.add(const Duration(days:7));load();},icon:const Icon(VetIcons.chevronRight), tooltip:'Semana siguiente')]),
+          ],
+        )),
+        const SizedBox(height: 12),
         if(busy)const LinearProgressIndicator(),
-        if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
+        if(error!=null) VetCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            VetNotice(text: error!, icon: VetIcons.info, kind: VetBadgeKind.warning),
+            TextButton.icon(onPressed:busy?null:load,icon:const Icon(VetIcons.refresh),label:const Text('Reintentar')),
+          ])),
         if(!busy&&error==null)...[
-          Text('$completed de ${tasks.length} tareas completadas · $unassigned sin asignar'),
+          VetCard(accent: VetColors.brandAqua, glassPanel:true, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[const VetSectionHeader(title:'Avance de la semana',icon:VetIcons.checklist,bareIcon:true,accent:VetColors.turquoise), Text('$completed de ${tasks.length} tareas completadas · $unassigned sin asignar'), const SizedBox(height:8), LinearProgressIndicator(value:tasks.isEmpty?0:completed/tasks.length)])),
           if(manage)...[
             if(data['can_profile']==true)Wrap(spacing:8,children:[
-              OutlinedButton(onPressed:editProfile,child:const Text('Recursos y objetivos')),
-              OutlinedButton(onPressed:availability,child:const Text('Disponibilidad del equipo')),
+              OutlinedButton(style:ActionPastel.sky.inTheme(context),onPressed:editProfile,child:const Text('Recursos y objetivos')),
+              OutlinedButton(style:ActionPastel.lilac.inTheme(context),onPressed:availability,child:const Text('Disponibilidad del equipo')),
             ]),
             Wrap(spacing:8,children:[
               TextButton(onPressed:()=>plan(),child:const Text('Editar plan semanal')),
@@ -177,7 +195,7 @@ class _ProductivityScreenState extends State<ProductivityScreen> {
                 })),
             ]),
             Wrap(spacing:8,children:[FilledButton(onPressed:generate,child:const Text('Preparar semana')),
-              OutlinedButton(onPressed:()=>task(),child:const Text('Agregar tarea manual'))]),
+              OutlinedButton(style:ActionPastel.mint.inTheme(context),onPressed:()=>task(),child:const Text('Agregar tarea manual'))]),
           ],
           if(tasks.isEmpty)const Padding(padding:EdgeInsets.all(16),child:Text('Aún no hay tareas programadas para esta semana.')),
           for(var day=0;day<7;day++)if(tasks.any((t)=>t['scheduled_on']==_date(week.add(Duration(days:day)))))...[

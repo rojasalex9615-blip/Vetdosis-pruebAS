@@ -1,3 +1,5 @@
+import '../../../core/telemetry/product_usage_consent_panel.dart';
+import '../../../core/telemetry/product_usage_service.dart';
 import 'package:flutter/material.dart';
 import '../../patients/application/voice_dictation.dart';
 import '../../../vet_ui/vet_icons.dart';
@@ -62,6 +64,7 @@ class _DictationFieldState extends State<DictationField>
       return;
     }
     final request = ++generation;
+    final observeText = ProductUsageScope.beginFeature(context, UsageFeature.dictationText);
     final original = widget.controller.text.trimRight();
     setState(() {
       listening = true;
@@ -81,6 +84,7 @@ class _DictationFieldState extends State<DictationField>
             return;
           }
           widget.controller.text = value;
+          if (text.trim().isNotEmpty) observeText?.call();
           widget.onChanged?.call();
         },
         (message) {
