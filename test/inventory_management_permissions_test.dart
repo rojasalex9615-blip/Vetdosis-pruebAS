@@ -7,7 +7,7 @@ import 'package:vetdosis_pro/modules/inventory/presentation/inventory_screen.dar
 import 'package:vetdosis_pro/modules/inventory/presentation/inventory_view_model.dart';
 import 'dispensing_permissions_test.dart' show DispensingRepo;
 import 'package:vetdosis_pro/modules/inventory/presentation/payments_view_model.dart';
-import 'inventory_test.dart' show data, member;
+import 'inventory_test.dart' show data, member, tapVisible;
 
 class ManagementRepo extends DispensingRepo
     implements InventoryManagementRepository {
@@ -96,10 +96,12 @@ void main() {
       await tester.scrollUntilVisible(cost, 150, scrollable: scroll);
       expect(find.textContaining('El lote conserva su costo.'), findsOneWidget);
       await tester.enterText(cost, '20.25');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       final save = find.widgetWithText(FilledButton, 'Guardar');
       await tester.scrollUntilVisible(save, 150, scrollable: scroll);
-      await tester.tap(save);
-      await tester.pumpAndSettle();
+      await tapVisible(tester, save);
+      expect(repo.writes, hasLength(1));
       final write = repo.writes.singleWhere((w) => w['command'] == 'inv_product_save');
       final payload = write['p_data'] as Map;
       expect(payload['price'], '30.50');
