@@ -1,35 +1,13 @@
+import {communityClient} from './community-auth.js';
 const root=document.querySelector('[data-community]');
 if (root) {
 const en=document.documentElement.lang==='en', t=(es,english)=>en?english:es;
 const q=s=>root.querySelector(s), msg=(s)=>q('[data-message]').textContent=s;
-const endpoint=root.dataset.project, key=root.dataset.key;
-const allowed=location.hostname==='vetdosis-registro-qa.pages.dev'||['localhost','127.0.0.1'].includes(location.hostname);
-const configured=allowed && endpoint==='https://wtrelwtztkddfktrfdpb.supabase.co' && key && (key.startsWith('sb_publishable_')||key.split('.').length===3);
+const {rpc}=communityClient(root);
 const category={bug:t('🐛 Error','🐛 Bug'),idea:t('💡 Idea','💡 Idea'),opinion:t('💬 Opinión','💬 Feedback')};
 const status={received:t('Recibido','Received'),review:t('En revisión','In review'),resolved:t('Resuelto','Resolved')};
 const moderation={pending:t('Pendiente de moderación · solo tú','Awaiting moderation · only you'),rejected:t('No publicado · solo tú','Not published · only you')};
 let board=null, filter='all', busy=false;
-function sessionToken(){
- if (!configured) return null;
- for(const name of ['sb-wtrelwtztkddfktrfdpb-auth-token','flutter.sb-wtrelwtztkddfktrfdpb-auth-token']){
-  try{
-   let s=JSON.parse(localStorage.getItem(name)||'null');
-   if(typeof s==='string')s=JSON.parse(s);
-   if(s?.access_token && Number(s.expires_at)*1000>Date.now()+10000)return s.access_token;
-  }catch{}
- }
- return null;
-}
-async function rpc(name,payload,write=false){
- if(!configured)throw new Error('disabled');
- const token=sessionToken();
- if(write&&!token)throw new Error('login');
- const headers={'apikey':key,'Content-Type':'application/json'};
- if(token)headers.Authorization='Bearer '+token;
- const res=await fetch(endpoint+'/rest/v1/rpc/'+name,{method:'POST',headers,body:JSON.stringify(payload),referrerPolicy:'no-referrer',cache:'no-store'});
- if(!res.ok){const out=await res.json().catch(()=>({}));if(res.status===401||res.status===403)throw new Error('login');if(out.message==='community_rate_limited')throw new Error('rate');throw new Error('unavailable');}
- return res.json();
-}
 function el(tag,content){const x=document.createElement(tag);if(content!==undefined)x.textContent=content;return x}
 function render(){
  const enabled=board?.enabled===true, signed=enabled&&board?.signed_in===true;

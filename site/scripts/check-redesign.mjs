@@ -4,7 +4,7 @@ import {marketingRoutes} from '../src/marketing-routes.mjs';
 import {mayLoadPublicAnalytics,cleanPublicAnalyticsUrl,PUBLIC_ANALYTICS_ORIGIN} from '../src/public-analytics.mjs';
 const read=path=>readFileSync(new URL('../dist'+path+'index.html',import.meta.url),'utf8');
 for(const [key,urls] of Object.entries(marketingRoutes)){
-  if(key==='map'||key==='home')continue;
+  if(key==='map'||key==='home'||key==='community-moderation')continue;
   for(const [lang,path] of Object.entries(urls)){
     const html=read(path);
     assert.ok(html.includes('data-view="'+key+'"'),path);

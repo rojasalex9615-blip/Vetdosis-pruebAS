@@ -1,0 +1,51 @@
+---
+import SiteHeader from "./SiteHeader.astro";
+import SiteFooter from "./SiteFooter.astro";
+import "../styles/global.css";
+import "../styles/liquid-portal.css";
+import "../styles/launch-design.css";
+import "../styles/community.css";
+const {lang="es"}=Astro.props;
+const en=lang==="en";
+const t=(es:string,eng:string)=>en?eng:es;
+const app=en?"/app/?acceso=ingresar&lang=en":"/app/?acceso=ingresar";
+const board=en?"/en/community/":"/comunidad/";
+const esPath="/comunidad/moderacion/",enPath="/en/community/moderation/";
+const project=import.meta.env.PUBLIC_COMMUNITY_SUPABASE_URL||"",key=import.meta.env.PUBLIC_COMMUNITY_SUPABASE_KEY||"";
+---
+<html lang={en?"en":"es-MX"}>
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="no-referrer"/><title>{t("Moderación","Moderation")} · VetDosis Pro · QA</title><link rel="alternate" hreflang="es-MX" href={"https://vetdosis-pro.pages.dev"+esPath}/><link rel="alternate" hreflang="en" href={"https://vetdosis-pro.pages.dev"+enPath}/></head>
+<body class="liquid-portal" data-theme="light" data-view="community-moderation">
+<script is:inline>try{const s=localStorage.getItem('vetdosis-marketing-theme');if(s==='dark'||(!s&&matchMedia('(prefers-color-scheme: dark)').matches))document.body.dataset.theme='dark'}catch{}</script>
+<SiteHeader lang={lang} page="community-moderation"/>
+<main class="community moderation" data-moderation data-project={project} data-key={key}>
+<section class="community-hero">
+<p class="eyebrow">VETDOSIS PRO · QA</p>
+<h1>{t("Moderación","Moderation")} <em>{t("de la comunidad.","workspace.")}</em></h1>
+<p>{t("Área restringida. Revisa el contenido y decide qué se publica. Todas las decisiones quedan auditadas.","Restricted area. Review content and decide what gets published. Every decision is audited.")}</p>
+<a href={board}>{t("← Volver a Comunidad","← Back to Community")}</a>
+</section>
+<aside class="community-warning">{t("Si encuentras datos personales o clínicos, no los publiques ni los copies. Rechaza por privacidad. Las pruebas QA deben contener únicamente datos ficticios.","If you find personal or clinical data, do not publish or copy it. Reject for privacy. QA tests must include fictional data only.")}</aside>
+<section class="community-access">
+<div><h2>{t("Acceso de moderación","Moderator access")}</h2><p data-moderation-message aria-live="polite">{t("Comprobando permisos…","Checking access…")}</p></div><div class="community-actions"><a class="button" href={app}>{t("Iniciar sesión en VetDosis","Sign in to VetDosis")}</a><button class="button" type="button" data-moderation-refresh>{t("Actualizar","Refresh")}</button></div>
+</section>
+<section class="community-board" data-moderation-panel hidden>
+<div class="community-board-head"><h2>{t("Cola de revisión","Review queue")}</h2><p data-moderation-counts></p></div>
+<p>{t("Hasta 100 publicaciones y 100 respuestas; las pendientes aparecen primero.","Up to 100 posts and 100 replies; pending items appear first.")}</p>
+<div class="community-filters" role="group" aria-label={t("Filtrar revisión","Filter review")}><button type="button" data-moderation-filter="pending" aria-pressed="true">{t("Pendientes","Pending")}</button><button type="button" data-moderation-filter="all" aria-pressed="false">{t("Todo","All")}</button></div>
+<h3>{t("Publicaciones","Posts")}</h3><div data-moderation-posts></div>
+<h3>{t("Respuestas","Replies")}</h3><div data-moderation-replies></div>
+</section>
+</main>
+<SiteFooter lang={lang}/>
+<script>import '../scripts/community-moderation.js';</script>
+</body></html>
+<style>
+.moderation [hidden]{display:none!important}
+.moderation form{display:grid;gap:10px}
+.moderation form label{display:grid;gap:6px}
+.moderation .community-actions button:disabled{opacity:.6}
+.moderation .community-post{overflow-wrap:anywhere}
+.moderation .community-payload{white-space:pre-wrap;background:var(--surface);border-radius:12px;padding:12px}
+.moderation .community-hero a{color:inherit}
+</style>
