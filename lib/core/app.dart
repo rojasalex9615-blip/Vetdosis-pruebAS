@@ -529,7 +529,7 @@ class VetDosisApp extends StatelessWidget {
       (states) => states.contains(WidgetState.selected) ? active : idle,
     );
 
-    const counterStyle = TextStyle(fontSize: 11, height: 1.2);
+    const counterStyle = TextStyle(fontSize: 12, height: 1.2);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -574,7 +574,7 @@ class VetDosisApp extends StatelessWidget {
               counterStyle: counterStyle,
               floatingLabelBehavior: FloatingLabelBehavior.auto,
               hintStyle: TextStyle(
-                fontSize: 13,
+                fontSize: 12,
                 color: scheme.onSurfaceVariant,
               ),
               hintMaxLines: 2,
@@ -805,7 +805,7 @@ class VetDosisApp extends StatelessWidget {
               dialTextStyle: TextStyle(
                 fontFamily: VetTheme.fontFamily,
                 fontWeight: FontWeight.w600,
-                fontSize: 15,
+                fontSize: 16,
                 shadows: [
                   Shadow(color: violet.withValues(alpha: .32), blurRadius: 5),
                 ],

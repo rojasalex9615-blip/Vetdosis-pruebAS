@@ -1,3 +1,5 @@
+import '../../welcome/domain/product_catalog.dart'
+    show launchTrialNotice, freePlanSummary, launchOffers;
 import '../../welcome/presentation/launch_catalog_panel.dart';
 import 'storage_budget_panel.dart';
 import 'package:flutter/material.dart';
@@ -349,7 +351,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: VetPlanCard(
                   name: '${p['name']}',
                   price: p['code'] == 'free'
-                      ? 'Gratis'
+                      ? r'$0 MXN/mes'
                       : price(
                           p[period == 'annual'
                               ? 'annual_cents'
@@ -449,11 +451,60 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Catálogo de planes y servicios', style: theme.textTheme.titleMedium),
+                    Text(
+                      'Catálogo de planes y servicios',
+                      style: theme.textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 6),
-                    const Text('Consulta precios de lanzamiento, beneficios y próximos servicios en Producto y costos.'),
+                    const Text(
+                      r'Gratis · $0 MXN/mes. Acceso permanente sin tarjeta ni cargos.',
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(freePlanSummary),
+                    const SizedBox(height: 4),
+                    const Divider(height: 24),
+                    Text(
+                      'Lanzamiento · MXN al mes',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const Text(
+                      'Primeras 100 suscripciones de pago. IVA incluido.',
+                    ),
+                    for (final offer in launchOffers)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                offer.name,
+                                style: theme.textTheme.labelLarge,
+                              ),
+                            ),
+                            Text(
+                              '\$${offer.launchPesos}',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Regular \$${offer.regularPesos}',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    const Divider(height: 24),
+                    const Text(launchTrialNotice),
+                    const Text(
+                      'Prueba y cobros aún desactivados. Consulta precios de referencia y beneficios en Producto y costos.',
+                    ),
                     const SizedBox(height: 8),
-                    VetSurfaceAction(label: 'Ver producto y costos', icon: VetIcons.arrowForward, accent: VetColors.brandSky, onPressed: widget.onOpenCatalog),
+                    VetSurfaceAction(
+                      label: 'Ver producto y costos',
+                      icon: VetIcons.arrowForward,
+                      accent: VetColors.brandSky,
+                      onPressed: widget.onOpenCatalog,
+                    ),
                   ],
                 ),
               ),
@@ -482,15 +533,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           r['plan_code'] == 'individual'
                               ? 'Espacio individual'
                               : r['plan_code'] == 'clinic'
-                                  ? 'Espacio de clínica'
-                                  : 'Solicitud de plan',
+                              ? 'Espacio de clínica'
+                              : 'Solicitud de plan',
                         ),
                         subtitle: Text(
                           r['period'] == 'annual'
                               ? 'Anual'
                               : r['period'] == 'monthly'
-                                  ? 'Mensual'
-                                  : 'Periodo no disponible',
+                              ? 'Mensual'
+                              : 'Periodo no disponible',
                         ),
                       ),
                   ],
@@ -513,7 +564,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: FilledButton.icon(
-                  onPressed: !model.busy && !saving && r['requested_by'] == widget.member.userId
+                  onPressed:
+                      !model.busy &&
+                          !saving &&
+                          r['requested_by'] == widget.member.userId
                       ? () => checkout(r['id'] as String)
                       : null,
                   icon: const Icon(VetIcons.lock),

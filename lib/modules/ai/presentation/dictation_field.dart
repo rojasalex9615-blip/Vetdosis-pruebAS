@@ -126,7 +126,7 @@ class _DictationFieldState extends State<DictationField>
           labelText: widget.label,
           alignLabelWithHint: true,
           counterStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
-            fontSize: 11,
+            fontSize: 12,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),

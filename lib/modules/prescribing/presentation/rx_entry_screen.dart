@@ -19,12 +19,14 @@ class RxField {
     this.type = 'text',
     this.options = const {},
     this.required = false,
+    this.helper,
   });
   final (String, IconData)? panel;
   final String? hint;
   final String key, label, type;
   final Map<String, String> options;
   final bool required;
+  final String? helper;
 }
 
 class RxEntryScreen extends StatefulWidget {
@@ -368,6 +370,9 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
       child: TextFormField(
         initialValue: data[f.key]?.toString() ?? '',
         enabled: !busy,
+        keyboardType: f.type == 'money'
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : null,
         maxLines: f.type == 'text' ? null : 1,
         maxLength: f.key.contains('reason') ? 1000 : 4000,
         decoration: InputDecoration(
@@ -378,16 +383,21 @@ class _RxEntryScreenState extends State<RxEntryScreen> {
           labelText: medicationEntry && f.key == 'observed'
               ? 'Fecha y hora (UTC) *'
               : '${f.label}${f.required ? ' *' : ''}',
-          helperMaxLines: medicationEntry || f.hint != null ? 4 : null,
-          helperText:
-              f.hint ??
-              (f.type == 'instant'
-                  ? (medicationEntry && f.key == 'observed'
-                        ? 'Hora observada de aplicación en UTC.\nAAAA-MM-DDTHH:MM:SSZ'
-                        : 'AAAA-MM-DDTHH:MM:SSZ (UTC)')
-                  : f.type == 'quantity'
-                  ? 'Cantidad real exacta; no una dosis sugerida'
-                  : null),
+          helperMaxLines: f.type == 'money'
+              ? 6
+              : medicationEntry || f.hint != null
+              ? 4
+              : null,
+          helperText: f.type == 'money'
+              ? '${f.helper == null ? '' : '${f.helper} '}Ej.: 30, 30.50 o 30,50; sin separadores de miles.'
+              : f.hint ??
+                    (f.type == 'instant'
+                        ? (medicationEntry && f.key == 'observed'
+                              ? 'Hora observada de aplicación en UTC.\nAAAA-MM-DDTHH:MM:SSZ'
+                              : 'AAAA-MM-DDTHH:MM:SSZ (UTC)')
+                        : f.type == 'quantity'
+                        ? 'Cantidad real exacta; no una dosis sugerida'
+                        : null),
         ),
         onChanged: (v) => setState(() => data[f.key] = v),
       ),

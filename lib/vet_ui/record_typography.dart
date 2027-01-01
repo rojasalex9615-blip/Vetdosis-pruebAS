@@ -11,7 +11,7 @@ extension RecordTypography on BuildContext {
   ).textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.w500, height: 1.5);
 
   TextStyle get recordNote => Theme.of(this).textTheme.bodySmall!.copyWith(
-    fontSize: 13,
+    fontSize: 12,
     height: 1.5,
     color: Theme.of(this).colorScheme.onSurfaceVariant,
   );

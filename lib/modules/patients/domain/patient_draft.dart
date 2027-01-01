@@ -8,12 +8,30 @@ class PatientDraft {
   });
   final String name, species, breed, sex;
 
+  static const _lead =
+      r'^(?:por favor,?\s+)?(?:(?:quiero|necesito|puedes|podrías|podrias)\s+)?';
   static final _command = RegExp(
-    r'^(?:registra(?:r)?|crea(?:r)?|agrega(?:r)?|da(?:r)? de alta|nuevo)\s+(?:(?:a|un|al)\s+)?(?:nuevo\s+)?paciente\b[\s:,]*',
+    _lead +
+        r'(?:registra(?:r)?|crea(?:r)?|agrega(?:r)?|da(?:r)? de alta|nuevo)\s+(?:(?:a un|a|un|al)\s+)?(?:nuevo\s+)?paciente\b(?:\s+nuevo\b)?(?:\s+llamad[oa]\b)?[\s:,]*',
     caseSensitive: false,
   );
-
-  static bool isCommand(String text) => _command.hasMatch(text.trim());
+  static const _fill =
+      r'(?:(?:realiza(?:r)?|haz|hacer)\s+(?:un |el )?llenado\s+(?:de |del )?|(?:abre|abrir|llena(?:r)?|completa(?:r)?|prepara(?:r)?)\s+)'
+      r'(?:(?:el|un)\s+)?(?:formulario(?:\s+de\s+(?:registro|alta))?|registro|alta)';
+  static final _formCommand = RegExp(
+    _lead +
+        _fill +
+        r'\s+(?:(?:de|para|del)\s+)?(?:un\s+)?(?:nuevo\s+)?paciente\b(?:\s+nuevo\b)?(?:\s+llamad[oa]\b)?[\s:,]*',
+    caseSensitive: false,
+  );
+  static final _unspecified = RegExp(
+    _lead + _fill + r'(?:\s+por favor)?[.!?]?$',
+    caseSensitive: false,
+  );
+  static bool needsRecordType(String text) =>
+      _unspecified.hasMatch(text.trim());
+  static bool isCommand(String text) =>
+      _command.hasMatch(text.trim()) || _formCommand.hasMatch(text.trim());
 
   /// Accept an explicit name and labeled fields, or name, species, sex.
   /// An ambiguous field stays out of the record until the user completes it.
@@ -21,6 +39,8 @@ class PatientDraft {
     final parts = text
         .trim()
         .replaceFirst(_command, '')
+        .replaceFirst(_formCommand, '')
+        .replaceFirst(RegExp(r'[.!?]$'), '')
         .split(RegExp(r'[,;\n]'));
     final values = <String, String>{};
     final label = RegExp(
@@ -41,6 +61,8 @@ class PatientDraft {
               ? 'sexo'
               : index == 1
               ? 'especie'
+              : isCommand(text) && index == 3
+              ? 'raza'
               : '');
       if (key.isEmpty ||
           values.containsKey(key) ||

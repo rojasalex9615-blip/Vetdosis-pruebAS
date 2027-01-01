@@ -187,14 +187,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ),
       const RxField(
         'price',
-        'Precio final unitario MXN',
+        'Precio unitario final MXN',
         panel: ('Precios y reposición', Icons.sell_outlined),
+        type: 'money',
         required: true,
       ),
       const RxField(
         'cost',
         'Costo de referencia MXN',
-        hint: 'Cada lote conserva su costo.',
+        type: 'money',
+        helper: 'El lote conserva su costo.',
         required: true,
       ),
       const RxField('minimum', 'Stock mínimo', required: true),
@@ -211,7 +213,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
     ],
     (d, op) async {
       for (final k in ['price', 'cost']) {
-        d[k] = Money.parse(d[k] as String).decimal;
+        try {
+          d[k] = Money.parse('${d[k] ?? ''}').decimal;
+        } on FormatException catch (e) {
+          final label = k == 'price' ? 'Precio unitario' : 'Costo de referencia';
+          throw FormatException('$label: ${e.message}');
+        }
       }
       for (final k in ['minimum', 'reorder']) {
         d[k] = stockQuantity(d[k] as String, zero: true);

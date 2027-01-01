@@ -51,7 +51,14 @@ void main() {
       ));
       final cards = find.byWidgetPredicate((widget) =>
           widget is VetCard && widget.glassPanel);
-      expect(cards, findsNWidgets(launchOffers.length));
+      expect(cards, findsNWidgets(launchOffers.length + 1));
+      final free = find.ancestor(of: find.text('Gratis'), matching: cards);
+      expect(free, findsOneWidget);
+      expect(find.descendant(of: free, matching: find.text(r'$0 MXN/mes')), findsOneWidget);
+      expect(find.descendant(of: free, matching: find.textContaining('250 MiB')), findsOneWidget);
+      expect(find.textContaining('15 días de prueba'), findsOneWidget);
+      expect(find.textContaining('primeras 50 activaciones'), findsOneWidget);
+      expect(find.textContaining('La prueba y los cobros aún no están activos'), findsOneWidget);
       final accents = tester.widgetList<VetCard>(cards).map((card) => card.accent).toSet();
       expect(accents.length, launchOffers.length);
       final context = tester.element(cards.first);
@@ -84,7 +91,13 @@ void main() {
       home: const Scaffold(body: SingleChildScrollView(child: LaunchCatalogPanel(showRoadmap: false))),
     ));
     expect(find.byType(VetCard), findsNothing);
-    expect(find.byType(Card), findsNWidgets(launchOffers.length + 1));
+    expect(find.byType(Card), findsNWidgets(launchOffers.length + 2));
+    expect(find.text('Gratis'), findsOneWidget);
+    expect(find.text(r'$0 MXN/mes'), findsOneWidget);
+    for (final offer in launchOffers) {
+      expect(find.text(offer.name), findsOneWidget);
+    }
+    expect(find.text('Plan Hospital · Próximamente'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
