@@ -1,3 +1,8 @@
+import '../../../core/widgets/decision_dialog.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
+import '../../../vet_ui/record_typography.dart';
 import 'package:flutter/material.dart';
 import '../../core/presentation/module_page.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -140,19 +145,11 @@ class _PromotionsScreenState extends State<PromotionsScreen> {
   Future<void> archive(Map<String, dynamic> promotion) async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => DecisionDialog(
         title: const Text('Archivar promoción'),
         content: Text('¿Archivar ${promotion['title']}?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Archivar'),
-          ),
-        ],
+        kind: DecisionKind.archive,
+        accept: 'Archivar',
       ),
     );
     if (yes != true) return;
@@ -235,7 +232,7 @@ class _PromotionsScreenState extends State<PromotionsScreen> {
                 ),
               for (final client in eligible)
                 ListTile(
-                  title: Text('${client['name']}'),
+                  title: Text('${client['name']}', style: context.recordValue),
                   subtitle: Text(
                     channel == 'whatsapp'
                         ? '${client['phone']}'
@@ -324,8 +321,10 @@ class _PromotionsScreenState extends State<PromotionsScreen> {
       physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Crea promociones, recompensas y eventos. Los descuentos son informativos; aplicarlos en una venta requiere capturar el precio correspondiente en Caja.',
+        const VetNotice(
+          icon: VetIcons.tagPercent,
+          text:
+              'Crea promociones, recompensas y eventos. Los descuentos son informativos; aplicarlos en una venta requiere capturar el precio correspondiente en Caja.',
         ),
         if (busy) const LinearProgressIndicator(),
         if (error != null)
@@ -361,7 +360,10 @@ class _PromotionsScreenState extends State<PromotionsScreen> {
             ],
           ),
         for (final promotion in promotions.where((p) => p['active'] == true))
-          Card(
+          ClinicalRecordCard(
+            accent: promotion['kind'] == 'recompensa'
+                ? VetColors.lilac
+                : VetColors.brandSky,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -369,13 +371,20 @@ class _PromotionsScreenState extends State<PromotionsScreen> {
                 children: [
                   Text(
                     '${promotion['title']} · ${promotion['kind']}',
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: context.recordTitle,
                   ),
-                  Text('${promotion['message']}'),
+                  const SizedBox(height: 6),
+                  Text('${promotion['message']}', style: context.recordDetail),
                   if ('${promotion['conditions'] ?? ''}'.isNotEmpty)
-                    Text('Condiciones: ${promotion['conditions']}'),
+                    Text(
+                      'Condiciones: ${promotion['conditions']}',
+                      style: context.recordNote,
+                    ),
                   if (promotion['discount_percent'] != null)
-                    Text('Descuento: ${promotion['discount_percent']}%'),
+                    Text(
+                      'Descuento: ${promotion['discount_percent']}%',
+                      style: context.recordValue,
+                    ),
                   if (promotion['starts_on'] != null ||
                       promotion['ends_on'] != null)
                     Text(
@@ -647,7 +656,10 @@ class _LoyaltyAccountScreenState extends State<_LoyaltyAccountScreen> {
           for (final balance in balances)
             ListTile(
               title: Text('${balance['title']}'),
-              trailing: Text('${balance['units']} disponibles'),
+              subtitle: Text(
+                '${balance['units']} disponibles',
+                style: context.recordValue,
+              ),
             ),
           Text('Movimientos', style: Theme.of(context).textTheme.titleLarge),
           for (final movement in movements)

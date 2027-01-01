@@ -1,3 +1,5 @@
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/record_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import '../domain/form_models.dart';
@@ -56,9 +58,13 @@ class _FormPdfScreenState extends State<FormPdfScreen> {
     body: Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(12),
-          child: Text(
-            widget.signed
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+          child: VetNotice(
+            icon: widget.signed ? VetIcons.documentCheck : VetIcons.document,
+            kind: widget.signed
+                ? VetBadgeKind.success
+                : VetBadgeKind.information,
+            text: widget.signed
                 ? 'Firmado · Archivo original conservado'
                 : 'Vista previa · Este archivo exacto se conservará al confirmar.',
           ),
@@ -74,24 +80,29 @@ class _FormPdfScreenState extends State<FormPdfScreen> {
           ),
         ),
         if (widget.signed)
-          SafeArea(top: false, child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: OutlinedButton.icon(
-              onPressed: busy ? null : () => Printing.sharePdf(
-                bytes: widget.pdf.bytes,
-                filename: 'VetDosis-documento.pdf',
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: OutlinedButton.icon(
+                onPressed: busy
+                    ? null
+                    : () => Printing.sharePdf(
+                        bytes: widget.pdf.bytes,
+                        filename: 'VetDosis-documento.pdf',
+                      ),
+                icon: const Icon(VetIcons.share),
+                label: const Text('Enviar PDF por correo o WhatsApp'),
               ),
-              icon: const Icon(VetIcons.share),
-              label: const Text('Enviar PDF por correo o WhatsApp'),
             ),
-          )),
+          ),
         if (widget.confirm != null) ...[
           CheckboxListTile(
             value: accepted,
             onChanged: busy
                 ? null
                 : (v) => setState(() => accepted = v ?? false),
-            title: Text(widget.confirmLabel),
+            title: Text(widget.confirmLabel, style: context.recordDetail),
           ),
           if (error != null)
             Padding(padding: const EdgeInsets.all(8), child: Text(error!)),

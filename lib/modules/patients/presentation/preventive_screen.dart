@@ -1,3 +1,4 @@
+import '../../../vet_ui/record_typography.dart';
 import '../../../vet_ui/vet_theme.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/clinical_panel.dart';
@@ -359,10 +360,8 @@ class _PreventiveScreenState extends State<PreventiveScreen>
               ],
             ),
             const SizedBox(height: 16),
-            Text(
-              'Próximas fechas confirmadas',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text('Próximas fechas confirmadas', style: context.recordTitle),
+            const SizedBox(height: 6),
             const Text(
               'Solo se confirman con autoridad veterinaria vigente. Retirar una indicación no cancela una cita en Agenda ni registra una aplicación.',
             ),
@@ -379,9 +378,12 @@ class _PreventiveScreenState extends State<PreventiveScreen>
                     children: [
                       Text(
                         '${p['due_date']} · ${p['type']} · ${p['coverage']}',
+                        style: context.recordValue,
                       ),
-                      const Text(
+                      const SizedBox(height: 6),
+                      Text(
                         'Confirmada por veterinario autorizado. No equivale a aplicación.',
+                        style: context.recordNote,
                       ),
                       for (final link
                           in model
@@ -441,10 +443,8 @@ class _PreventiveScreenState extends State<PreventiveScreen>
                 ),
               ),
             const SizedBox(height: 16),
-            Text(
-              'Historial del carnet',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text('Historial del carnet', style: context.recordTitle),
+            const SizedBox(height: 6),
             const Text(
               'Consulta por separado las vacunas y las desparasitaciones. Cada ficha conserva fecha, producto o cobertura, lote y próxima fecha cuando esos datos fueron registrados.',
             ),
@@ -462,7 +462,10 @@ class _PreventiveScreenState extends State<PreventiveScreen>
                   softGlyphGlow: true,
                 ),
                 tilePadding: EdgeInsets.zero,
-                title: Text(type == 'vacuna' ? 'Vacunas' : 'Desparasitaciones'),
+                title: Text(
+                  type == 'vacuna' ? 'Vacunas' : 'Desparasitaciones',
+                  style: context.recordTitle,
+                ),
                 subtitle: Text(switch (events
                     .where((e) => e.data['type'] == type)
                     .length) {
@@ -492,9 +495,9 @@ class _PreventiveScreenState extends State<PreventiveScreen>
                           children: [
                             Text(
                               '${event.data['coverage'] ?? event.data['product'] ?? (type == 'vacuna' ? 'Cobertura desconocida' : 'Tipo de desparasitación no especificado')}',
-                              style: Theme.of(context).textTheme.titleSmall,
+                              style: context.recordTitle,
                             ),
-                            const SizedBox(height: 8),
+                            const Divider(height: 20),
                             _bookletDetail(
                               'Fecha',
                               preventiveDateLabel(event.data),
@@ -582,8 +585,11 @@ class _PreventiveScreenState extends State<PreventiveScreen>
 }
 
 Widget _bookletDetail(String label, String value) => Padding(
-  padding: const EdgeInsets.only(bottom: 4),
-  child: Text('$label: $value'),
+  padding: const EdgeInsets.only(bottom: 8),
+  child: Text.rich(
+    vetLabelSpan(label, value),
+    style: const TextStyle(height: 1.5),
+  ),
 );
 
 String appointmentLabel(dynamic state) => switch (state) {

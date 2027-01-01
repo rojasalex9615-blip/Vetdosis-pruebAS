@@ -1,3 +1,9 @@
+import '../../../core/widgets/decision_dialog.dart';
+import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
+import '../../../vet_ui/record_typography.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../domain/booking_calendar.dart';
@@ -53,19 +59,12 @@ class _BookingHoursScreenState extends State<BookingHoursScreen> {
     if (busy || leaving) return;
     final discard = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Cambios sin guardar'),
-        content: const Text('¿Salir sin guardar los horarios?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Seguir editando'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Salir sin guardar'),
-          ),
-        ],
+      builder: (c) => const DecisionDialog(
+        title: Text('Cambios sin guardar'),
+        content: Text('¿Salir sin guardar los horarios?'),
+        kind: DecisionKind.discard,
+        cancel: 'Seguir editando',
+        accept: 'Salir sin guardar',
       ),
     );
     if (discard == true && mounted) {
@@ -140,8 +139,10 @@ class _BookingHoursScreenState extends State<BookingHoursScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
-            'Define por separado cuándo abre el local y cuándo se brindan servicios. Los espacios de agenda se calculan dentro del horario de servicios, por responsable.',
+          const VetNotice(
+            icon: VetIcons.clock,
+            text:
+                'Define por separado cuándo abre el local y cuándo se brindan servicios. Los espacios de agenda se calculan dentro del horario de servicios, por responsable.',
           ),
           const SizedBox(height: 12),
           TextField(
@@ -155,7 +156,8 @@ class _BookingHoursScreenState extends State<BookingHoursScreen> {
           ),
           const SizedBox(height: 12),
           for (var i = 1; i <= 7; i++)
-            Card(
+            ClinicalRecordCard(
+              accent: week.containsKey('$i') ? VetColors.brandSky : null,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -163,7 +165,7 @@ class _BookingHoursScreenState extends State<BookingHoursScreen> {
                   children: [
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(weekdays[i - 1]),
+                      title: Text(weekdays[i - 1], style: context.recordTitle),
                       subtitle: Text(
                         week.containsKey('$i')
                             ? 'Con atención'

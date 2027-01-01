@@ -1,3 +1,8 @@
+import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
+import '../../../vet_ui/record_typography.dart';
 import 'cash_summary.dart';
 import 'package:flutter/material.dart';
 import '../../auth/domain/clinic_membership.dart';
@@ -195,8 +200,10 @@ class _CreditAccountsScreenState extends State<CreditAccountsScreen> {
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Registra únicamente dinero ya recibido. Cada abono conserva su medio y turno; no genera otra venta ni mueve inventario.',
+        const VetNotice(
+          icon: VetIcons.wallet,
+          text:
+              'Registra únicamente dinero ya recibido. Cada abono conserva su medio y turno; no genera otra venta ni mueve inventario.',
         ),
         if (busy) const LinearProgressIndicator(),
         TextButton(
@@ -204,7 +211,9 @@ class _CreditAccountsScreenState extends State<CreditAccountsScreen> {
           child: const Text('Actualizar historial'),
         ),
         for (final row in rows)
-          Card(
+          ClinicalRecordCard(
+            accent: selected == row['sale_id'] ? VetColors.lilac : null,
+            highlighted: selected == row['sale_id'],
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -212,7 +221,7 @@ class _CreditAccountsScreenState extends State<CreditAccountsScreen> {
                 children: [
                   Text(
                     '${row['debtor']} · ${row['sale_id']}',
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: context.recordTitle,
                   ),
                   const SizedBox(height: 8),
                   CashSummary(
@@ -268,7 +277,9 @@ class _CreditAccountsScreenState extends State<CreditAccountsScreen> {
             child: const Text('Cargar más cuentas'),
           ),
         if (selected != null) ...[
-          Text('Abono para $selected'),
+          const SizedBox(height: 16),
+          Text('Abono para $selected', style: context.recordTitle),
+          const SizedBox(height: 12),
           TextField(
             controller: amount,
             enabled: !busy,
@@ -276,6 +287,7 @@ class _CreditAccountsScreenState extends State<CreditAccountsScreen> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => setState(() => confirmed = false),
           ),
+          const SizedBox(height: 16),
           TextField(
             controller: reference,
             enabled: !busy,

@@ -1,3 +1,4 @@
+import '../../../vet_ui/record_typography.dart';
 import '../../../vet_ui/vet_theme.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -118,7 +119,7 @@ class _AppointmentPatientPickerState extends State<AppointmentPatientPicker> {
                 size: 34,
                 softGlyphGlow: true,
               ),
-              title: Text(patient['name']),
+              title: Text(patient['name'], style: context.recordTitle),
               subtitle: Text(
                 [
                   patient['species'],
@@ -126,11 +127,13 @@ class _AppointmentPatientPickerState extends State<AppointmentPatientPicker> {
                     'Tutor: ${patient['owner_name']}',
                   if ((patient['owner_phone'] as String? ?? '').isNotEmpty)
                     patient['owner_phone'],
-                ].join(' · '),
+                ].join('\n'),
+                style: context.recordNote,
               ),
               onTap: () => Navigator.pop(context, patient),
             ),
           ),
+        const SizedBox(height: 8),
         const Divider(),
         TextButton(
           onPressed: busy
@@ -138,8 +141,9 @@ class _AppointmentPatientPickerState extends State<AppointmentPatientPicker> {
               : () => Navigator.pop(context, <String, dynamic>{}),
           child: const Text('Agendar sin expediente vinculado'),
         ),
-        const Text(
+        Text(
           'Agendar sin expediente no crea un paciente ni un propietario. Puedes registrar sus datos desde Pacientes.',
+          style: context.recordNote,
         ),
       ],
     ),

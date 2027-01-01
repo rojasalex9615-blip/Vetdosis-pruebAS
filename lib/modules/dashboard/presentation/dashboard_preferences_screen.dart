@@ -1,3 +1,6 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/clinical_panel.dart';
+import '../../../vet_ui/record_typography.dart';
 import '../../../core/widgets/brand_progress.dart';
 import 'package:flutter/material.dart';
 
@@ -23,7 +26,11 @@ const dashboardHomeModules = <DashboardModuleOption>[
   DashboardModuleOption('cash', 'Caja', 'Caja'),
   DashboardModuleOption('forms', 'Formatos', 'Formatos'),
   DashboardModuleOption('statistics', 'Estadísticas', 'Estadísticas'),
-  DashboardModuleOption('clinical_calculations', 'Cálculos clínicos', 'Cálculos clínicos'),
+  DashboardModuleOption(
+    'clinical_calculations',
+    'Cálculos clínicos',
+    'Cálculos clínicos',
+  ),
   DashboardModuleOption('scanner', 'Escáner', 'Escanear producto'),
 ];
 
@@ -97,7 +104,8 @@ class _DashboardPreferencesScreenState
         order = widget.eligibleModules.map((module) => module.id).toList();
         loading = false;
         loadFailed = true;
-        message = 'No se pudieron cargar las preferencias guardadas. Reintenta la carga o restablece los valores iniciales antes de guardar.';
+        message =
+            'No se pudieron cargar las preferencias guardadas. Reintenta la carga o restablece los valores iniciales antes de guardar.';
       });
     }
   }
@@ -184,14 +192,11 @@ class _DashboardPreferencesScreenState
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                Text(
-                  'Organiza tus accesos',
-                  style: theme.textTheme.titleLarge,
-                ),
+                Text('Organiza tus accesos', style: theme.textTheme.titleLarge),
                 const SizedBox(height: 6),
                 Text(
                   'Elige qué tarjetas aparecen en Inicio, marca favoritos y ajusta el orden. Solo se muestran módulos implementados, habilitados para la clínica y autorizados para tu función.',
-                  style: theme.textTheme.bodyMedium,
+                  style: context.recordDetail,
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -202,12 +207,17 @@ class _DashboardPreferencesScreenState
                 ),
                 const SizedBox(height: 16),
                 if (widget.eligibleModules.isEmpty)
-                  const Text('No hay módulos de Inicio elegibles con los permisos actuales.')
+                  const Text(
+                    'No hay módulos de Inicio elegibles con los permisos actuales.',
+                  )
                 else
                   for (var index = 0; index < order.length; index++)
-                    Card(
+                    ClinicalRecordCard(
                       key: ValueKey(order[index]),
-                      margin: const EdgeInsets.only(bottom: 8),
+                      accent: draft.favorites.contains(order[index])
+                          ? VetColors.lilac
+                          : null,
+                      highlighted: draft.favorites.contains(order[index]),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
                         child: Column(
@@ -215,9 +225,7 @@ class _DashboardPreferencesScreenState
                           children: [
                             Text(
                               byId[order[index]]!.label,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: context.recordTitle,
                             ),
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
@@ -236,7 +244,8 @@ class _DashboardPreferencesScreenState
                             Row(
                               children: [
                                 IconButton(
-                                  tooltip: draft.favorites.contains(order[index])
+                                  tooltip:
+                                      draft.favorites.contains(order[index])
                                       ? 'Quitar de favoritos'
                                       : 'Marcar como favorito',
                                   onPressed: saving
@@ -244,20 +253,22 @@ class _DashboardPreferencesScreenState
                                       : () => setState(
                                           () => draft = draft.withFavorite(
                                             order[index],
-                                            !draft.favorites.contains(order[index]),
+                                            !draft.favorites.contains(
+                                              order[index],
+                                            ),
                                           ),
                                         ),
                                   icon: Icon(
                                     draft.favorites.contains(order[index])
                                         ? Icons.star_rounded
                                         : Icons.star_outline_rounded,
-                                    color: draft.favorites.contains(order[index])
+                                    color:
+                                        draft.favorites.contains(order[index])
                                         ? theme.colorScheme.primary
                                         : theme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
-                                const Text('Favorito'),
-                                const Spacer(),
+                                const Expanded(child: Text('Favorito')),
                                 IconButton(
                                   tooltip: 'Mover arriba',
                                   onPressed: saving || index == 0
@@ -270,7 +281,9 @@ class _DashboardPreferencesScreenState
                                   onPressed: saving || index == order.length - 1
                                       ? null
                                       : () => _move(index, 1),
-                                  icon: const Icon(Icons.arrow_downward_rounded),
+                                  icon: const Icon(
+                                    Icons.arrow_downward_rounded,
+                                  ),
                                 ),
                               ],
                             ),

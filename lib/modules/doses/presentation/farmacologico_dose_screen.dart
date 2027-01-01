@@ -1,3 +1,4 @@
+import '../../../vet_ui/record_typography.dart';
 import '../../../vet_ui/vet_theme.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../../vet_ui/clinical_panel.dart';
@@ -604,19 +605,27 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                     pauta.indicacion.isEmpty
                         ? 'Sin indicación'
                         : pauta.indicacion,
+                    style: context.recordTitle,
                   ),
-                  subtitle: Text(
-                    [
-                      pauta.dosisTexto,
-                      if (pauta.via case final via?
-                          when via.isNotEmpty && via != '--')
-                        via,
-                      if (pauta.intervalo case final intervalo?
-                          when intervalo.isNotEmpty && intervalo != '--')
-                        intervalo,
-                      pauta.citaVisible,
-                    ].join(' · '),
-                    style: theme.textTheme.bodySmall,
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 4),
+                      Text(
+                        [
+                          pauta.dosisTexto,
+                          if (pauta.via case final via?
+                              when via.isNotEmpty && via != '--')
+                            via,
+                          if (pauta.intervalo case final intervalo?
+                              when intervalo.isNotEmpty && intervalo != '--')
+                            intervalo,
+                        ].join(' · '),
+                        style: context.recordValue,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(pauta.citaVisible, style: context.recordNote),
+                    ],
                   ),
                   isThreeLine: true,
                   trailing: _pauta?.id == pauta.id
@@ -686,7 +695,13 @@ class _FarmacologicoDoseScreenState extends State<FarmacologicoDoseScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(dosis!.texto, style: theme.textTheme.headlineMedium),
+                      Text(
+                        dosis!.texto,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          height: 1.25,
+                        ),
+                      ),
                       if (_pauta!.intervalo != null &&
                           _pauta!.intervalo!.isNotEmpty &&
                           _pauta!.intervalo != '--')

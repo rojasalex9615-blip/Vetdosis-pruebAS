@@ -1,3 +1,7 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
+import '../../../vet_ui/record_typography.dart';
 import '../../core/presentation/unsaved_form_scope.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -153,9 +157,12 @@ class _TemplateEditorState extends State<TemplateEditor> {
             horizontal: 16,
             vertical: 24,
           ),
-          icon: Icon(
-            VetIcons.plusCircle,
-            color: Theme.of(context).colorScheme.primary,
+          icon: const Center(
+            child: VetIconBox(
+              icon: VetIcons.documentPlus,
+              accent: VetColors.lilac,
+              softGlyphGlow: true,
+            ),
           ),
           title: const Text('Nueva pregunta'),
           content: SingleChildScrollView(
@@ -287,8 +294,10 @@ class _TemplateEditorState extends State<TemplateEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Plantilla de referencia. La clínica es responsable de revisar y aprobar el contenido final. Guardar crea una versión nueva.',
+            const VetNotice(
+              icon: VetIcons.documentCheck,
+              text:
+                  'Plantilla de referencia. La clínica es responsable de revisar y aprobar el contenido final. Guardar crea una versión nueva.',
             ),
             TextFormField(
               initialValue: schema['title'],
@@ -301,35 +310,40 @@ class _TemplateEditorState extends State<TemplateEditor> {
             ),
             Padding(
               padding: const EdgeInsets.only(top: 20, bottom: 8),
-              child: Text(
-                'Campos del documento',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              child: Text('Campos del documento', style: context.recordTitle),
             ),
-            const Text(
+            Text(
               'Define qué datos variables se capturan al llenar el formato. Los datos protegidos del paciente, tutor y profesional no se pueden eliminar.',
+              style: context.recordNote,
             ),
             for (final f in (schema['fields'] as List).cast<Map>())
-              ListTile(
-                leading: Icon(
-                  f['locked'] == true ? VetIcons.lock : VetIcons.pencil,
+              ClinicalRecordCard(
+                child: ListTile(
+                  leading: VetIconBox(
+                    icon: f['locked'] == true ? VetIcons.lock : VetIcons.pencil,
+                    accent: f['locked'] == true
+                        ? VetColors.brandSky
+                        : VetColors.lilac,
+                    size: 32,
+                    softGlyphGlow: true,
+                  ),
+                  title: Text(f['label'], style: context.recordValue),
+                  subtitle: Text(
+                    '${f['type']} · ${f['required'] == true ? 'obligatorio' : 'opcional'}',
+                  ),
+                  trailing: f['locked'] == true
+                      ? null
+                      : IconButton(
+                          tooltip: 'Eliminar pregunta',
+                          onPressed: busy
+                              ? null
+                              : () {
+                                  (schema['fields'] as List).remove(f);
+                                  changed();
+                                },
+                          icon: const Icon(VetIcons.trash),
+                        ),
                 ),
-                title: Text(f['label']),
-                subtitle: Text(
-                  '${f['type']} · ${f['required'] == true ? 'obligatorio' : 'opcional'}',
-                ),
-                trailing: f['locked'] == true
-                    ? null
-                    : IconButton(
-                        tooltip: 'Eliminar pregunta',
-                        onPressed: busy
-                            ? null
-                            : () {
-                                (schema['fields'] as List).remove(f);
-                                changed();
-                              },
-                        icon: const Icon(VetIcons.trash),
-                      ),
               ),
             OutlinedButton(
               onPressed: busy ? null : addField,

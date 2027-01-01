@@ -1,3 +1,7 @@
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
+import '../../../vet_ui/record_typography.dart';
 import 'package:flutter/material.dart';
 import '../../auth/domain/clinic_membership.dart';
 import '../../inventory/domain/inventory_models.dart';
@@ -155,6 +159,14 @@ class _ServiceCommissionPanelState extends State<ServiceCommissionPanel> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
+          scrollable: true,
+          icon: const Center(
+            child: VetIconBox(
+              icon: VetIcons.coins,
+              accent: VetColors.brandSky,
+              softGlyphGlow: true,
+            ),
+          ),
           title: const Text('Registrar comisión pagada'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -166,6 +178,7 @@ class _ServiceCommissionPanelState extends State<ServiceCommissionPanel> {
                 'Confirma únicamente cuando hayas entregado este pago al colaborador.',
               ),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: method,
                 decoration: const InputDecoration(labelText: 'Medio de pago'),
                 items: const [
@@ -264,6 +277,13 @@ class _ServiceCommissionPanelState extends State<ServiceCommissionPanel> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
+          icon: const Center(
+            child: VetIconBox(
+              icon: VetIcons.wallet,
+              accent: VetColors.lilac,
+              softGlyphGlow: true,
+            ),
+          ),
           title: const Text('Registrar reintegro recibido'),
           content: SingleChildScrollView(
             child: Column(
@@ -402,7 +422,7 @@ class _ServiceCommissionPanelState extends State<ServiceCommissionPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return ClinicalRecordCard(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -412,8 +432,10 @@ class _ServiceCommissionPanelState extends State<ServiceCommissionPanel> {
               admin ? 'Comisiones del equipo' : 'Mis comisiones',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const Text(
+            const SizedBox(height: 6),
+            Text(
               'El cobro del servicio y el pago al colaborador se registran por separado.',
+              style: context.recordNote,
             ),
             if (busy) const LinearProgressIndicator(),
             if (error != null)
@@ -422,11 +444,14 @@ class _ServiceCommissionPanelState extends State<ServiceCommissionPanel> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             if (data != null) ...[
+              const Divider(height: 24),
               Text(
                 'Por liquidar (servicios cobrados): ${Money.parse('${data!['outstanding']}').display}',
+                style: context.recordTitle,
               ),
               Text(
                 'Servicios aún sin cobrar: ${Money.parse('${data!['awaiting_collection']}').display}',
+                style: context.recordDetail,
               ),
               if (items.isEmpty) const Text('No hay comisiones registradas.'),
               for (final item in items) ...[
@@ -461,7 +486,8 @@ class _ServiceCommissionPanelState extends State<ServiceCommissionPanel> {
                 ),
               ],
               for (final item in items.where(hasAdjustment))
-                Card(
+                ClinicalRecordCard(
+                  accent: VetColors.lilac,
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(

@@ -1,3 +1,4 @@
+import '../../../vet_ui/record_typography.dart';
 import '../../../vet_ui/vet_theme.dart';
 import '../../../vet_ui/vet_icons.dart';
 import '../../../vet_ui/vet_components.dart';
@@ -367,14 +368,19 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
           if (busy) const LinearProgressIndicator(),
           if (error != null) Text(error!),
           if (w != null) ...[
+            const SizedBox(height: 12),
             Text(
               w.enabled
                   ? 'Generador habilitado. Última ejecución: ${w.raw['runtime']['last_run_at'] ?? 'sin ejecución registrada'}.'
                   : 'Generador todavía desactivado en servidor. Las órdenes automáticas no pueden crearse hasta su activación revisada.',
+              style: context.recordValue,
             ),
-            const Text(
+            const SizedBox(height: 6),
+            Text(
               'Los avisos de esta bandeja no acreditan una notificación externa entregada. El canal con la app cerrada se verifica en la integración final.',
+              style: context.recordNote,
             ),
+            const SizedBox(height: 12),
             if (w.raw['route'] == null)
               const Text('Sin responsables de avisos configurados.')
             else
@@ -387,6 +393,7 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
               const Text(
                 'Hay un destinatario sin autorización vigente. Revisa los responsables de avisos.',
               ),
+            const SizedBox(height: 8),
             if (w.canManage)
               OutlinedButton(
                 onPressed: opening ? null : route,
@@ -459,12 +466,30 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
                     children: [
                       Text(
                         '${r['patient_name']} · ${r['label']} · versión ${r['version']}',
+                        style: context.recordTitle,
                       ),
-                      Text(r['instructions']),
+                      const SizedBox(height: 6),
+                      Text(r['instructions'], style: context.recordDetail),
+                      const Divider(height: 20),
                       Text(
-                        '${r['first_day']} a ${r['last_day']} · ${r['zone']}\n${(r['minutes'] as List).map((m) => timeLabel(m as int)).join(', ')}',
+                        '${r['first_day']} a ${r['last_day']}',
+                        style: context.recordValue,
                       ),
-                      Text('Autorizó: ${r['author_id']} · ${r['created_at']}'),
+                      Text(
+                        (r['minutes'] as List)
+                            .map((m) => timeLabel(m as int))
+                            .join(', '),
+                        style: context.recordTitle,
+                      ),
+                      Text(r['zone'], style: context.recordNote),
+                      const SizedBox(height: 8),
+                      Text.rich(
+                        vetLabelSpan(
+                          'Autorizó',
+                          '${r['author_id']} · ${r['created_at']}',
+                        ),
+                        style: context.recordNote,
+                      ),
                       if (r['replaces_id'] != null)
                         Text('Sustituye: ${r['replaces_id']}'),
                       if (r['stop'] != null)
@@ -522,9 +547,28 @@ class _HospitalAutomationScreenState extends State<HospitalAutomationScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${n['patient_name']} · ${n['task_label']}'),
                       Text(
-                        '${n['stage'] == 'mvz' ? 'Escalación al MVZ' : 'Primer aviso'} · ${n['created_at']}\nDestinatario: ${n['recipient_id']} · Tarea: ${n['task_state']}',
+                        '${n['patient_name']} · ${n['task_label']}',
+                        style: context.recordTitle,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${n['stage'] == 'mvz' ? 'Escalación al MVZ' : 'Primer aviso'} · ${n['created_at']}',
+                        style: context.recordNote,
+                      ),
+                      const SizedBox(height: 8),
+                      Text.rich(
+                        vetLabelSpan('Destinatario', '${n['recipient_id']}'),
+                        style: context.recordDetail,
+                      ),
+                      Text.rich(
+                        vetLabelSpan('Tarea', switch (n['task_state']) {
+                          'pending' => 'Pendiente',
+                          'done' => 'Realizada',
+                          'cancelled' => 'Cancelada',
+                          _ => 'Sin estado confirmado',
+                        }),
+                        style: context.recordDetail,
                       ),
                       if (n['response'] != null)
                         Text(

@@ -1,7 +1,11 @@
+import '../../../vet_ui/vet_icons.dart';
+import '../../../vet_ui/vet_theme.dart';
+import '../../../vet_ui/vet_components.dart';
+import '../../../vet_ui/clinical_panel.dart';
+import '../../../vet_ui/record_typography.dart';
 import '../../../vet_ui/vet_format.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/widgets/contrast.dart';
 import '../domain/production_unit.dart';
 import '../domain/production_unit_repository.dart';
 
@@ -92,7 +96,6 @@ class _ProductionUnitsScreenState extends State<ProductionUnitsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
     final unidades = _unidades;
     return Scaffold(
       appBar: AppBar(title: Text(widget.activity)),
@@ -114,11 +117,7 @@ class _ProductionUnitsScreenState extends State<ProductionUnitsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           itemCount: lista.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, i) => _TarjetaUnidad(
-            unidad: lista[i],
-            textTheme: tema.textTheme,
-            fondo: tema.colorScheme.surface,
-          ),
+          itemBuilder: (context, i) => _TarjetaUnidad(unidad: lista[i]),
         ),
       },
     );
@@ -142,60 +141,59 @@ class _Centrado extends StatelessWidget {
 /// El conteo va grande porque es el dato que se busca de un vistazo; el resto
 /// queda en segundo plano en lugar de ocupar un parrafo.
 class _TarjetaUnidad extends StatelessWidget {
-  const _TarjetaUnidad({
-    required this.unidad,
-    required this.textTheme,
-    required this.fondo,
-  });
+  const _TarjetaUnidad({required this.unidad});
 
   final ProductionUnit unidad;
-  final TextTheme textTheme;
-  final Color fondo;
-
   @override
   Widget build(BuildContext context) {
-    final tinta = inkOn(fondo);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: fondo,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  unidad.name,
-                  style: textTheme.titleMedium?.copyWith(color: tinta),
-                ),
-                Text(
-                  'Guardado local: ${VetFormat.date((unidad.updatedAt ?? unidad.createdAt).toLocal())} · ${TimeOfDay.fromDateTime((unidad.updatedAt ?? unidad.createdAt).toLocal()).format(context)}',
-                  style: textTheme.bodySmall,
-                ),
-                if (unidad.notes case final String nota)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(nota, style: textTheme.bodySmall),
+    return ClinicalRecordCard(
+      accent: VetColors.brandSky,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const VetIconBox(
+              icon: VetIcons.barn,
+              accent: VetColors.brandSky,
+              softGlyphGlow: true,
+              size: 34,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(unidad.name, style: context.recordTitle),
+                  Text(
+                    'Guardado local: ${VetFormat.date((unidad.updatedAt ?? unidad.createdAt).toLocal())} · ${TimeOfDay.fromDateTime((unidad.updatedAt ?? unidad.createdAt).toLocal()).format(context)}',
+                    style: context.recordNote,
                   ),
-              ],
+                  if (unidad.headcount case final int cuantos)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(
+                        spacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text('$cuantos', style: context.recordTitle),
+                          Text(
+                            cuantos == 1 ? 'animal' : 'animales',
+                            style: context.recordNote,
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (unidad.notes case final String nota)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(nota, style: context.recordDetail),
+                    ),
+                ],
+              ),
             ),
-          ),
-          if (unidad.headcount case final int cuantos)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '$cuantos',
-                  style: textTheme.headlineSmall?.copyWith(color: tinta),
-                ),
-                Text('animales', style: textTheme.labelSmall),
-              ],
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -253,6 +251,13 @@ class _FormularioUnidadState extends State<_FormularioUnidad> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    icon: const Center(
+      child: VetIconBox(
+        icon: VetIcons.barn,
+        accent: VetColors.lilac,
+        softGlyphGlow: true,
+      ),
+    ),
     title: const Text('Registrar unidad'),
     content: SingleChildScrollView(
       child: Column(
@@ -273,6 +278,7 @@ class _FormularioUnidadState extends State<_FormularioUnidad> {
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(
               labelText: 'Animales',
+              helperMaxLines: 4,
               helperText: 'Opcional. Lo que cuentes tú; no se calcula.',
             ),
           ),

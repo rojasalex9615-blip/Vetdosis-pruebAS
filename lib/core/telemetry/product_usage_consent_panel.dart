@@ -1,3 +1,7 @@
+import '../../vet_ui/vet_icons.dart';
+import '../../vet_ui/vet_theme.dart';
+import '../../vet_ui/vet_components.dart';
+import '../../vet_ui/record_typography.dart';
 import 'package:flutter/material.dart';
 import 'product_usage_service.dart';
 
@@ -10,8 +14,8 @@ class ProductUsageScope extends InheritedWidget {
 
   final ProductUsageService? service;
 
-  static ProductUsageService? maybeOf(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<ProductUsageScope>()?.service;
+  static ProductUsageService? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ProductUsageScope>()?.service;
 
   @override
   bool updateShouldNotify(ProductUsageScope oldWidget) =>
@@ -24,7 +28,8 @@ class ProductUsageConsentPanel extends StatefulWidget {
   final ProductUsageService service;
 
   @override
-  State<ProductUsageConsentPanel> createState() => _ProductUsageConsentPanelState();
+  State<ProductUsageConsentPanel> createState() =>
+      _ProductUsageConsentPanelState();
 }
 
 class _ProductUsageConsentPanelState extends State<ProductUsageConsentPanel> {
@@ -50,7 +55,10 @@ class _ProductUsageConsentPanelState extends State<ProductUsageConsentPanel> {
     final service = widget.service;
     final notice = service.notice;
     if (accept && notice == null) return;
-    setState(() { _busy = true; _message = null; });
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
     final result = accept
         ? await service.accept(version: notice!.version, hash: notice.hash)
         : await service.withdraw();
@@ -58,9 +66,12 @@ class _ProductUsageConsentPanelState extends State<ProductUsageConsentPanel> {
     setState(() {
       _busy = false;
       _message = accept
-          ? (result ? 'Analítica autorizada.' : 'No se confirmó la autorización.')
-          : (result ? 'Analítica desactivada.' :
-              'Captura detenida; retirada pendiente. Vuelve a intentarlo al conectar.');
+          ? (result
+                ? 'Analítica autorizada.'
+                : 'No se confirmó la autorización.')
+          : (result
+                ? 'Analítica desactivada.'
+                : 'Captura detenida; retirada pendiente. Vuelve a intentarlo al conectar.');
     });
   }
 
@@ -71,20 +82,51 @@ class _ProductUsageConsentPanelState extends State<ProductUsageConsentPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Analítica de uso opcional',
-            style: Theme.of(context).textTheme.titleLarge),
-        const Text('Tu decisión no limita las funciones clínicas de VetDosis.'),
-        Text(service.granted ? 'Autorizada' : 'Desactivada'),
+        Text(
+          'Analítica de uso opcional',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+            height: 1.25,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Tu decisión no limita las funciones clínicas de VetDosis.',
+          style: context.recordDetail,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            VetIconBox(
+              icon: service.granted ? VetIcons.shieldCheck : VetIcons.shield,
+              accent: service.granted ? VetColors.turquoise : VetColors.lilac,
+              size: 32,
+              softGlyphGlow: true,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                service.granted ? 'Autorizada' : 'Desactivada',
+                style: context.recordTitle,
+              ),
+            ),
+          ],
+        ),
         if (notice != null) ...[
-          Text('Aviso: ${notice.version}'),
-          SelectableText(notice.text),
+          const Divider(height: 24),
+          Text('Aviso: ${notice.version}', style: context.recordValue),
+          const SizedBox(height: 6),
+          SelectableText(notice.text, style: context.recordDetail),
+          const SizedBox(height: 16),
           FilledButton(
             onPressed: _busy || service.withdrawalPending || service.granted
-                ? null : () => _choose(true),
+                ? null
+                : () => _choose(true),
             child: const Text('Autorizar analítica'),
           ),
         ] else
           const Text('No hay un aviso analítico publicado disponible.'),
+        const SizedBox(height: 8),
         OutlinedButton(
           onPressed: _busy ? null : () => _choose(false),
           child: const Text('No autorizar o retirar permiso'),

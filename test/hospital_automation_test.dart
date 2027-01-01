@@ -373,6 +373,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Crear orden diaria en servidor'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Crear orden diaria en servidor').hitTestable(),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Crear orden diaria en servidor'));
     await tester.pumpAndSettle();
     final form = tester.widget<RxEntryScreen>(find.byType(RxEntryScreen));
