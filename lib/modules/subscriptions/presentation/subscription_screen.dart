@@ -1,3 +1,4 @@
+import '../../welcome/domain/product_catalog.dart' show launchTrialNotice, freePlanSummary;
 import '../../welcome/presentation/launch_catalog_panel.dart';
 import 'storage_budget_panel.dart';
 import 'package:flutter/material.dart';
@@ -349,7 +350,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: VetPlanCard(
                   name: '${p['name']}',
                   price: p['code'] == 'free'
-                      ? 'Gratis'
+                      ? r'$0 MXN/mes'
                       : price(
                           p[period == 'annual'
                               ? 'annual_cents'
@@ -451,7 +452,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   children: [
                     Text('Catálogo de planes y servicios', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 6),
-                    const Text('Consulta precios de lanzamiento, beneficios y próximos servicios en Producto y costos.'),
+                    const Text(r'Gratis · $0 MXN/mes. Acceso permanente sin tarjeta ni cargos.'),
+                     const SizedBox(height: 4),
+                     const Text(freePlanSummary),
+                     const SizedBox(height: 4),
+                     const Text(launchTrialNotice),
+                     const Text('Prueba y cobros aún desactivados. Consulta precios de referencia y beneficios en Producto y costos.'),
                     const SizedBox(height: 8),
                     VetSurfaceAction(label: 'Ver producto y costos', icon: VetIcons.arrowForward, accent: VetColors.brandSky, onPressed: widget.onOpenCatalog),
                   ],
