@@ -203,8 +203,19 @@ class _FormsScreenState extends State<FormsScreen> {
         await Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (_) =>
-                FormPdfScreen(pdf: pdf, title: 'PDF firmado', signed: true),
+            builder: (_) => FormPdfScreen(
+              pdf: pdf,
+              title: 'PDF firmado',
+              signed: true,
+              receipt:
+                  model.individualFlow &&
+                      widget.repository is FormIssuanceRepository
+                  ? () => (widget.repository as FormIssuanceRepository).receipt(
+                      doc.id,
+                      pdf.hash,
+                    )
+                  : null,
+            ),
           ),
         );
       } else if (model.individualFlow) {
@@ -272,6 +283,7 @@ class _FormsScreenState extends State<FormsScreen> {
         context,
         MaterialPageRoute<void>(
           builder: (_) => BrandingEditor(
+            clinicName: widget.member.displayName,
             repository: widget.repository,
             clinicId: widget.member.clinicId,
             schema: model.templates.first.schema,

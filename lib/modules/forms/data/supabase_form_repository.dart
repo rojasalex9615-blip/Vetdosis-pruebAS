@@ -9,7 +9,28 @@ class SupabaseFormRepository
         FormRepository,
         FormTemplatePermissionRepository,
         FormDraftRepository,
-        FormWorkflowRepository {
+        FormWorkflowRepository,
+        FormIssuanceRepository {
+  @override
+  Future<void> issueSigned(
+    String id,
+    int revision,
+    String pdfHash,
+    List signature,
+  ) async {
+    await rpc('form_issue_signed', {
+      'p_id': id,
+      'p_revision': revision,
+      'p_pdf_hash': pdfHash,
+      'p_signature': signature,
+      'p_confirmed': true,
+    });
+  }
+
+  @override
+  Future<ReviewedPdf> receipt(String id, String pdfHash) =>
+      edge({'action': 'issuance', 'document': id, 'pdf_hash': pdfHash});
+
   SupabaseFormRepository(this.client);
   final SupabaseClient client;
   @override

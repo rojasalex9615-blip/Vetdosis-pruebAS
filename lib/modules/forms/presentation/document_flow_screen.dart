@@ -255,25 +255,55 @@ class _DocumentFlowScreenState extends State<DocumentFlowScreen> {
       if (!mounted) {
         return;
       }
-      await Navigator.push(
+      final reviewed = await Navigator.push<bool>(
         context,
-        MaterialPageRoute<void>(
+        MaterialPageRoute<bool>(
           builder: (_) => FormPdfScreen(
             pdf: pdf,
             title: 'Revisión final del PDF',
-            signed: document.state == 'signed',
-            actionLabel: 'Emitir y conservar este PDF',
+            signed: document.signed,
+            actionLabel: 'Continuar a mi firma de emisión',
             confirmLabel:
-                'Revisé este PDF completo y confirmo su emisión. Las firmas y la autorización corresponden a las personas indicadas.',
-            confirm: issue
-                ? () async {
-                    await widget.repository.finalize(
-                      widget.id,
-                      revision,
-                      pdf.hash,
-                    );
-                  }
-                : null,
+                'Revisé el PDF completo, sus firmas y la autorización correspondiente.',
+            confirm: issue ? () async {} : null,
+          ),
+        ),
+      );
+      if (!issue || reviewed != true || !mounted) return;
+      final issuer = widget.repository as FormIssuanceRepository;
+      await Navigator.push<bool>(
+        context,
+        MaterialPageRoute<bool>(
+          builder: (_) => RxEntryScreen(
+            title: 'Firma de emisión',
+            reviewText:
+                'La constancia se vincula al PDF revisado de ${document.snapshot['patient']['name']}. El servidor registrará tu identidad y la hora de emisión.',
+            fields: const [
+              RxField(
+                'signature',
+                'Tu firma de emisión',
+                type: 'signature',
+                required: true,
+              ),
+              RxField(
+                'confirmed',
+                'Firmo personalmente y confirmo la emisión de esta versión.',
+                type: 'checkbox',
+                required: true,
+              ),
+            ],
+            submitLabel: 'Emitir y conservar este PDF',
+            submit: (data, _) async {
+              if (data['confirmed'] != true) {
+                throw StateError('explicit_confirmation_required');
+              }
+              await issuer.issueSigned(
+                widget.id,
+                revision,
+                pdf.hash,
+                data['signature'] as List,
+              );
+            },
           ),
         ),
       );

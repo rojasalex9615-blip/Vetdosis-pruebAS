@@ -64,15 +64,14 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
       if(logo.width>3000 || logo.height>3000 || logo.width*logo.height>4000000) throw Error('logo_dimensions');
     } else throw Error('invalid_logo');
   }
+  const receipt=schema.type==='issuance_receipt';
   let page,y;
   const addPage=()=>{
     page=pdf.addPage([595.28,841.89]);y=790;
-    if(templatePreview) {
-      page.drawRectangle({x:0,y:751,width:595.28,height:91,color:rgb(.94,.97,.99)});
-      page.drawRectangle({x:44,y:752,width:85,height:4,color:rgb(.04,.57,.57)});
-      page.drawText('VISTA PREVIA   /   SIN FIRMAR',{x:44,y:801,size:9,font,color:rgb(.07,.36,.39)});
-      page.drawText(String(pdf.getPageCount()),{x:535,y:25,size:9,font});
-    }
+    page.drawRectangle({x:0,y:751,width:595.28,height:91,color:rgb(.94,.97,.99)});
+    page.drawRectangle({x:44,y:752,width:85,height:4,color:rgb(.04,.57,.57)});
+    page.drawText(templatePreview?'VISTA PREVIA   /   SIN FIRMAR':receipt?'CONSTANCIA   /   EMISIÓN':tutorPreview?'REVISIÓN   /   TUTOR':'VETDOSIS PRO   /   DOCUMENTO',{x:44,y:801,size:9,font,color:rgb(.07,.36,.39)});
+    page.drawText(String(pdf.getPageCount()),{x:535,y:25,size:9,font});
     if(snapshot.clinic_name){let label=Array.from(String(snapshot.clinic_name));while(label.length && font.widthOfTextAtSize(label.join(''),10)>390)label.pop();page.drawText(label.join(''),{x:44,y:775,size:10,font});}
     if(logo){const scale=Math.min(100/logo.width,50/logo.height);page.drawImage(logo,{x:448,y:774,width:logo.width*scale,height:logo.height*scale});}
     page.drawLine({start:{x:44,y:752},end:{x:551,y:752},thickness:1,color:rgb(.4,.4,.4)});
@@ -82,11 +81,12 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
   addPage();
   const line=(text,size=10)=>{
     if(y<60)addPage();
-    const style=templatePreview ? {color:size>=11 ? rgb(.11,.17,.31) : rgb(.26,.32,.41)} : {};
+    const style={color:size>=11 ? rgb(.11,.17,.31) : rgb(.20,.26,.35)};
     page.drawText(text,{x:44,y,size,font,...style});
     y-=size+5;
   };
-  const paragraph=(text,size=10)=>{
+  const wrap=(text,size,width)=>{
+    const lines=[];
     const cleaned=String(text??'').replace(/\r/g,'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
     if(cleaned.length>16000)throw Error('text_too_long');
     for(const segment of cleaned.split('\n')) {
@@ -94,16 +94,62 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
       for(const word of segment.split(/\s+/)) {
         if(!word)continue;
         const candidate=current?current+' '+word:word;
-        if(font.widthOfTextAtSize(candidate,size)<=502){current=candidate;continue;}
-        if(current){line(current,size);current='';}
-        if(font.widthOfTextAtSize(word,size)<=502){current=word;continue;}
+        if(font.widthOfTextAtSize(candidate,size)<=width){current=candidate;continue;}
+        if(current){lines.push(current);current='';}
+        if(font.widthOfTextAtSize(word,size)<=width){current=word;continue;}
         for(const ch of word){
-          if(font.widthOfTextAtSize(current+ch,size)>502){line(current,size);current='';}
+          if(font.widthOfTextAtSize(current+ch,size)>width){lines.push(current);current='';}
           current+=ch;
         }
       }
-      line(current,size);
+      lines.push(current);
     }
+    return lines;
+  };
+  const paragraph=(text,size=10)=>{for(const row of wrap(text,size,502))line(row,size);};
+  // Repeat column names when a long row or a multi-page table continues.
+  const table=(columns,rows)=>{
+    if(!columns.length || columns.length>8 || rows.some(r=>r.length!==columns.length)){
+      paragraph(columns.join(' | '),9);
+      for(const row of rows)paragraph(row.join(' | '),9);
+      return;
+    }
+    const width=507/columns.length;
+    const cells=row=>row.map(value=>wrap(value,9,width-12));
+    const headings=cells(columns);
+    const height=row=>Math.max(...row.map(cell=>cell.length));
+    const stripe=(row,offset,count,fill)=>{
+      const h=count*13+9;
+      page.drawRectangle({x:44,y:y-h+10,width:507,height:h,color:fill});
+      row.forEach((cell,i)=>cell.slice(offset,offset+count).forEach((t,j)=>{
+        page.drawText(t,{font,size:9,x:50+i*width,y:y-3-j*13,color:rgb(.1,.18,.29)});
+      }));
+      y-=h;
+    };
+    const header=()=>stripe(headings,0,height(headings),rgb(.83,.93,.95));
+    if(height(headings)>20){
+      paragraph(columns.join(' | '),9);
+      for(const row of rows)paragraph(row.join(' | '),9);
+      return;
+    }
+    if(y<105+height(headings)*13)addPage();
+    header();
+    rows.forEach((row,i)=>{
+      const data=cells(row);
+      for(let j=0;j<height(data);){
+        if(y<82){addPage();header();}
+        const count=Math.min(height(data)-j,Math.floor((y-68)/13));
+        stripe(data,j,count,i%2?rgb(.94,.96,.99):rgb(.98,.99,1));
+        j+=count;
+      }
+    });
+  };
+  const section=(title)=>{
+    if(y<130)addPage();
+    y-=7;
+    page.drawRectangle({x:41,y:y-7,width:513,height:24,color:rgb(.91,.94,.99)});
+    page.drawText(title,{x:48,y,size:11,font,color:rgb(.22,.23,.50)});
+    y-=27;
   };
   // A blank template describes capture, never an issued record or a signature.
   // Leave the document path and its frozen signatures independent of this guide.
@@ -113,13 +159,6 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
       checkbox:'Casilla', single:'Una opción', multiple:'Varias opciones', table:'Tabla',
       number:'Número', person:'Integrante del equipo', consent:'Consentimiento vinculado',
       signature:'Firma en pantalla',
-    };
-    const section=(title)=>{
-      if(y<130)addPage();
-      y-=7;
-      page.drawRectangle({x:41,y:y-7,width:513,height:24,color:rgb(.91,.94,.99)});
-      page.drawText(title,{x:48,y,size:11,font,color:rgb(.22,.23,.50)});
-      y-=27;
     };
     y-=12;
     paragraph(schema.title,17);
@@ -143,10 +182,17 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
     if(bytes.length>2097152)throw Error('pdf_too_large');
     return {bytes,hash:await pdfHash(bytes)};
   }
-  if(snapshot.clinic_name)paragraph(snapshot.clinic_name,11);
-  if(brand.header && brand.header!==snapshot.clinic_name)paragraph(brand.header,11);
+  y-=10;
+  if(snapshot.clinic_name && font.widthOfTextAtSize(snapshot.clinic_name,10)>390)paragraph(snapshot.clinic_name,11);
+  if(brand.header && brand.header!==snapshot.clinic_name)paragraph(brand.header,10);
   if(!brand.header && !snapshot.clinic_name)paragraph('[Membrete configurable]',11);
-  paragraph(schema.title,15);
+  y-=8;
+  paragraph(schema.title,17);
+  if(snapshot.prepared_at){
+    const utc=new Date(snapshot.prepared_at).toISOString();
+    paragraph((receipt?'Emisión':'Preparación para revisión')+' · '+utc.slice(0,10)+' · '+utc.slice(11,19)+' UTC',10);
+  }
+  section(receipt?'Responsables y documento emitido':'Identificación y contenido');
   if(tutorPreview)paragraph('VISTA PREVIA PARA EL TUTOR · PENDIENTE DE SU FIRMA',11);
   if(formIdentity){
     paragraph(`Documento elaborado por: ${formIdentity.author.name}`,10);
@@ -155,8 +201,8 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
     paragraph(`Cédula profesional: ${formIdentity.responsible.license}`,10);
     paragraph(formIdentity.authorizationLabel,9);
   }
-  paragraph(`Versión de plantilla: ${snapshot.template_version??'propuesta'} · Contenido de referencia revisable por la clínica.`,9);
-  if(snapshot.prepared_at)paragraph(`Firmas capturadas para revisión (servidor UTC): ${snapshot.prepared_at}`,9);
+  if(!receipt)paragraph(`Versión de plantilla: ${snapshot.template_version??'propuesta'} · Contenido de referencia revisable por la clínica.`,9);
+
   if(identity) {
     paragraph(`MVZ responsable: ${identity.responsible.name}`,11);
     paragraph(`Cédula profesional: ${identity.responsible.license}`,10);
@@ -166,14 +212,20 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
   }
   for(const f of schema.fields) {
     if(f.type==='signature')continue;
+    if(receipt){
+      paragraph(`${f.label}: ${values[f.id]}`,10);
+      y-=5;
+      continue;
+    }
+    if(formIdentity && (f.id==='mvz_name'||f.id==='mvz_license'))continue;
+    if(y<105)addPage();
     paragraph(f.label,11);
     let value=values[f.id];
     if(f.id==='patient')value=snapshot.patient ? `${snapshot.patient.name} · ${snapshot.patient.species} · ${snapshot.patient.breed??''} · ${snapshot.patient.sex??''}` : '[Paciente vinculado]';
     if(f.type==='person' && snapshot.staff_labels?.[value])value=snapshot.staff_labels[value];
     if(f.id==='owner')value=snapshot.owner?.name??'[Propietario vinculado]';
     if(f.type==='table') {
-      paragraph((f.columns??[]).join(' | '),9);
-      for(const row of value??[])paragraph(row.join(' | '),9);
+      table(f.columns??[],value??[]);
     } else {
       if(f.id==='privacy_url' && typeof value==='string' && value.startsWith('https://')) {
         if(y<60)addPage();
@@ -187,6 +239,7 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
     y-=5;
   }
   if(snapshot.professional_profile_version && snapshot.professional_issuer_profile){paragraph(`Titular de los datos: ${snapshot.professional_profile_version.name} · Emisor responsable: ${snapshot.professional_issuer_profile.name}`,9);}
+  if(schema.clauses.length)section('Cláusulas e indicaciones');
   for(const clause of schema.clauses){paragraph(clause.text);y-=7;}
   let tutorPng,mvzPng;
   if(!templatePreview) {
@@ -204,15 +257,39 @@ export async function renderForm(snapshot, fontBytes, { templatePreview = false,
       ...(!snapshot.clinical ? [['Firma del tutor',values.signer_name,values.signer_id,tutorPng]] : []),
       [snapshot.signature_label??'Firma del MVZ responsable',snapshot.professional_issuer_profile && snapshot.signature_label==='Firma del MVZ responsable' ? snapshot.professional_issuer_profile.name : values.mvz_name,snapshot.professional_issuer_profile && snapshot.signature_label==='Firma del MVZ responsable' ? snapshot.professional_issuer_profile.license : values.mvz_license,mvzPng],
     ];
+    if(y<232)addPage();
+    section(receipt?'Firma de emisión':'Firmas y atribución');
     for(const [title,name,number,png] of signatures) {
       if(y<190)addPage();paragraph(`${title}: ${name}`);
       if(number !== null)paragraph(`Identificación / cédula: ${number}`);
+      if(y<138)addPage();
+      page.drawLine({start:{x:44,y:y-69},end:{x:270,y:y-69},thickness:.7,color:rgb(.35,.52,.58)});
       const img=await pdf.embedPng(png);page.drawImage(img,{x:44,y:y-65,width:216,height:65});y-=90;
     }
     if(tutorPreview)paragraph('El tutor debe revisar este contenido y firmar personalmente. Esta vista previa no es un documento emitido.',10);
-    paragraph('La confirmación final y su hora del servidor constan en el registro de VetDosis Pro. El archivo se conserva sin regeneración tras la confirmación.',9);
+    if(receipt)paragraph('Esta constancia complementa el PDF original identificado por su huella SHA-256. La firma acredita la emisión y no sustituye la autorización clínica.',9);
+    else paragraph('La confirmación final y su hora del servidor constan en el registro de VetDosis Pro. El archivo se conserva sin regeneración tras la confirmación.',9);
     if(schema.type==='euthanasia')paragraph('La constatación de muerte se documenta posteriormente en una entrada vinculada; no modifica este consentimiento.',9);
   }
   const bytes=await pdf.save();if(bytes.length>2097152)throw Error('pdf_too_large');
   return {bytes,hash:await pdfHash(bytes),tutorPng,mvzPng,consultationPng,authorPng,attentionPng};
+}
+
+
+// Input comes exclusively from form_issue_receipt under the reader's session.
+export async function renderIssueReceipt(r,font) {
+  if(!r?.issuer || !r.responsible || !r.license || !r.issued_at || !/^[a-f0-9]{64}$/.test(r.pdf_hash))throw Error('invalid_issuance');
+  const fields=[
+    ['title','Documento'],['patient','Paciente'],['responsible','MVZ responsable'],
+    ['license','Cédula del MVZ responsable'],['issuer','Emitido por'],
+    ...(r.issuer_license?[['issuer_license','Cédula de quien emite']]:[]),
+    ['revision','Revisión'],['event_id','Registro de emisión'],['pdf_hash','SHA-256 del PDF original'],
+  ];
+  return renderForm({
+    schema:{title:'Constancia de emisión',type:'issuance_receipt',clauses:[],
+      fields:fields.map(([id,label])=>({id:id==='patient'?'patient_name':id,label,type:'text'}))},
+    values:{...r,patient_name:r.patient,mvz_name:r.issuer,mvz_license:null},
+    clinic_name:r.clinic_name,branding:r.branding,document_id:r.document_id,
+    clinical:true,prepared_at:r.issued_at,mvz_signature:r.signature,signature_label:'Firma de quien emite',
+  },font);
 }

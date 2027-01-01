@@ -11,8 +11,10 @@ class FormPdfScreen extends StatefulWidget {
     required this.pdf,
     required this.title,
     this.confirm,
+    this.receipt,
     this.signed = false,
     this.templatePreview = false,
+    this.isReceipt = false,
     this.actionLabel = 'Confirmar y conservar PDF firmado',
     this.confirmLabel =
         'El tutor y el MVZ revisaron este PDF completo y confirman el contenido y sus firmas.',
@@ -20,7 +22,8 @@ class FormPdfScreen extends StatefulWidget {
   final ReviewedPdf pdf;
   final String title;
   final Future<void> Function()? confirm;
-  final bool signed, templatePreview;
+  final Future<ReviewedPdf> Function()? receipt;
+  final bool signed, templatePreview, isReceipt;
   final String confirmLabel;
   final String actionLabel;
   @override
@@ -30,6 +33,37 @@ class FormPdfScreen extends StatefulWidget {
 class _FormPdfScreenState extends State<FormPdfScreen> {
   bool accepted = false, busy = false;
   String? error;
+  Future<void> showReceipt() async {
+    setState(() => busy = true);
+    try {
+      final receipt = await widget.receipt!();
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => FormPdfScreen(
+            pdf: receipt,
+            title: 'Constancia de emisión',
+            isReceipt: true,
+            signed: true,
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Constancia no disponible. Revisa permisos y conexión. Los documentos anteriores pueden carecer de constancia.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> confirm() async {
     if (busy) {
       return;
@@ -65,7 +99,9 @@ class _FormPdfScreenState extends State<FormPdfScreen> {
             kind: widget.signed
                 ? VetBadgeKind.success
                 : VetBadgeKind.information,
-            text: widget.signed
+            text: widget.isReceipt
+                ? "Firma y fecha de emisión vinculadas al PDF original."
+                : widget.signed
                 ? 'Firmado · Archivo original conservado'
                 : widget.templatePreview
                 ? 'Vista previa de referencia · Sin firma ni registro en el expediente.'
@@ -81,9 +117,17 @@ class _FormPdfScreenState extends State<FormPdfScreen> {
             canChangeOrientation: false,
             allowPrinting: widget.signed,
             allowSharing: widget.signed,
-            pdfFileName: 'VetDosis-documento.pdf',
+            pdfFileName: widget.isReceipt
+                ? 'VetDosis-constancia.pdf'
+                : 'VetDosis-documento.pdf',
           ),
         ),
+        if (widget.receipt != null)
+          TextButton.icon(
+            icon: const Icon(VetIcons.documentCheck),
+            onPressed: busy ? null : showReceipt,
+            label: const Text('Ver constancia de emisión'),
+          ),
         if (widget.signed)
           SafeArea(
             top: false,
@@ -94,7 +138,9 @@ class _FormPdfScreenState extends State<FormPdfScreen> {
                     ? null
                     : () => Printing.sharePdf(
                         bytes: widget.pdf.bytes,
-                        filename: 'VetDosis-documento.pdf',
+                        filename: widget.isReceipt
+                            ? 'VetDosis-constancia.pdf'
+                            : 'VetDosis-documento.pdf',
                       ),
                 icon: const Icon(VetIcons.share),
                 label: const Text('Enviar PDF por correo o WhatsApp'),

@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {PDFDocument} from 'pdf-lib';
 import {PNG} from 'pngjs';
-import {renderForm,pdfHash,signatureImage} from '../functions/_shared/forms_pdf.mjs';
+import {renderForm,renderIssueReceipt,pdfHash,signatureImage} from '../functions/_shared/forms_pdf.mjs';
 const font=readFileSync(new URL('../functions/forms-pdf/DejaVuSans.ttf',import.meta.url));
 const catalog=JSON.parse(readFileSync(new URL('../../assets/clinical/forms.reference.v1.json',import.meta.url)));
 const schema=catalog.templates.find(t=>t.type==='euthanasia');
@@ -184,4 +184,20 @@ test('all eight unsigned guides preserve the template fields and clauses without
    for(const field of template.fields)assert.ok(text.includes(compact(field.label)),field.label);
    for(const clause of template.clauses)assert.ok(text.includes(compact(clause.text)),clause.id);
  }
+});
+
+test('issuance receipt preserves server time, document reference and the actual signature',async()=>{
+ const original=await renderForm(snapshot(),font);
+ const row={document_id:'doc-test',revision:4,pdf_hash:original.hash,issued_at:'2026-12-07T11:30:17-06:00',
+   branding:{header:'Dirección: Calle de prueba\nRegistro del establecimiento: VET-TEST'},
+   clinic_name:'Clínica de prueba',title:'Consentimiento general',patient:'Paciente ficticio',
+   issuer:'Persona emisora',responsible:'MVZ responsable',license:'LIC-TEST',event_id:'event-test',
+   signature:[[0.1,0.2],[0.6,0.9],null]};
+ const result=await renderIssueReceipt(row,font);
+ const text=execFileSync('pdftotext',['-','-'],{input:result.bytes,encoding:'utf8'});
+ for(const label of ['17:30:17 UTC','VET-TEST','Calle de prueba','event-test',original.hash,'Firma de quien emite: Persona emisora'])assert.ok(text.includes(label),label);
+ assert.ok(!text.includes('Cédula de quien emite'));
+ assert.deepEqual(result.mvzPng,signatureImage(row.signature));
+ assert.equal(await pdfHash(original.bytes),original.hash);
+ await assert.rejects(renderIssueReceipt({...row,signature:[]},font));
 });

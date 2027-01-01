@@ -139,6 +139,7 @@ class _ClinicIdentityState extends State<ClinicIdentity> {
         context,
         MaterialPageRoute<void>(
           builder: (_) => BrandingEditor(
+            clinicName: widget.member.displayName,
             repository: widget.repository!,
             clinicId: widget.member.clinicId,
             schema: templates.first.schema,
@@ -197,6 +198,20 @@ class _ClinicIdentityState extends State<ClinicIdentity> {
                   : 'Clínica activa',
             ),
           ),
+          if (widget.editable &&
+              snapshot.connectionState == ConnectionState.done)
+            if (snapshot.data?['header'] case final String header
+                when header.trim().isNotEmpty &&
+                    header.trim() != widget.member.displayName)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  header,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(height: 1.5),
+                ),
+              ),
           if (widget.editable &&
               widget.member.role == ClinicRole.admin &&
               widget.repository != null)

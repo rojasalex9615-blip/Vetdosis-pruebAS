@@ -1,3 +1,4 @@
+import '../domain/clinic_letterhead.dart';
 import '../../../vet_ui/vet_components.dart';
 import '../../core/presentation/unsaved_form_scope.dart';
 import '../../ai/domain/ai_repository.dart';
@@ -79,6 +80,7 @@ class _DocumentEditorState extends State<DocumentEditor> {
   String? authorshipFingerprint;
   bool shareProfileSignature = false;
   int professionalGeneration = 0;
+  late final letterhead = ClinicLetterhead(branding['header'] as String? ?? '');
   bool get clinical => clinicalTypes.contains(schema['type']);
   int signatureGeneration = 0;
   List<List<double>?> tutor = [], mvz = [];
@@ -232,6 +234,7 @@ class _DocumentEditorState extends State<DocumentEditor> {
   }
 
   Future<void> saveDraft() async {
+    if (letterhead.error case final message?) throw FormatException(message);
     validateValues(schema, values);
     if (document == null) {
       if (patientId == null) {
@@ -903,15 +906,24 @@ class _DocumentEditorState extends State<DocumentEditor> {
                       },
               ),
             const SizedBox(height: 18),
+            if (letterhead.details.isNotEmpty)
+              VetCard(
+                child: Text(
+                  letterhead.details.entries
+                      .map((e) => '${e.key}: ${e.value}')
+                      .join('\n'),
+                ),
+              ),
             TextFormField(
-              initialValue: branding['header'],
+              initialValue: letterhead.notes,
               maxLength: 2000,
               enabled: !busy,
               decoration: const InputDecoration(
                 labelText: 'Membrete del documento',
               ),
               onChanged: (v) {
-                branding['header'] = v;
+                letterhead.notes = v;
+                branding['header'] = letterhead.header;
                 changed();
               },
             ),

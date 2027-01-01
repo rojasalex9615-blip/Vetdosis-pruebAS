@@ -85,3 +85,13 @@ abstract interface class FormWorkflowRepository {
   Future<void> flowAction(String action, Map<String, dynamic> arguments);
   Future<ReviewedPdf> tutorPreview(String id);
 }
+
+abstract interface class FormIssuanceRepository {
+  Future<void> issueSigned(
+    String id,
+    int revision,
+    String pdfHash,
+    List signature,
+  );
+  Future<ReviewedPdf> receipt(String id, String pdfHash);
+}

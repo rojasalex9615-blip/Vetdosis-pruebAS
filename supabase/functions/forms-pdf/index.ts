@@ -1,6 +1,6 @@
 import { betaAccess } from "../_shared/beta_access.ts";
 import { createClient } from '@supabase/supabase-js';
-import { renderForm } from '../_shared/forms_pdf.mjs';
+import { renderForm, renderIssueReceipt } from '../_shared/forms_pdf.mjs';
 
 // Service credentials are server-only Supabase secrets, never Flutter compile-time defines.
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -22,6 +22,20 @@ Deno.serve(async req => {
   try {
     const text=await req.text();if(text.length>500000)return reply({error:'request_too_large'},413);
     const input=JSON.parse(text);
+    if(input.action==='issuance') {
+      const args={p_id:input.document};
+      const allowed=async()=>{
+        const {data,error}=await user.rpc('form_document_snapshot',args);
+        return !error && data?.state==='signed' && data.pdf_hash===input.pdf_hash;
+      };
+      if(!await allowed())return reply({error:'receipt_access_denied'},403);
+      const server=createClient(url,serviceKey,{auth:{persistSession:false}});
+      const {data,error}=await server.rpc('form_issue_receipt',args);
+      if(error||!data||data.pdf_hash!==input.pdf_hash)return reply({error:'receipt_unavailable'},403);
+      const rendered=await renderIssueReceipt(data,font);
+      if(!await allowed())return reply({error:'receipt_access_changed'},403);
+      return reply({pdf:base64(rendered.bytes),hash:rendered.hash});
+    }
     if(input.action==='template') {
       if(!await betaAccess(user,true,input.clinic))return reply({error:'beta_write_denied'},403);
       // This RPC validates schema locks and verifies admin/responsible-MVZ access.

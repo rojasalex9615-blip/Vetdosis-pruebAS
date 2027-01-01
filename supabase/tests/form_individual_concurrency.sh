@@ -8,7 +8,7 @@ for attempt in 1 2;do
  docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 > "$work_dir/issue-$attempt.log" 2>&1 <<'SQL' &
 select id as doc,revision,pdf_hash from public.form_documents where branding->>'header'='Synthetic individual flow' \gset
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000170',false);set role authenticated;
-select public.form_document_finalize(:'doc',:revision,:'pdf_hash');
+select public.form_issue_signed(:'doc',:revision,:'pdf_hash','[[0.1,0.2],[0.8,0.7],null]',true);
 create function pg_temp.assert_true(v boolean) returns void language plpgsql as $$begin if v is distinct from true then raise exception 'Invalid signed document';end if;end$$;
 select pg_temp.assert_true(public.form_read_pdf(:'doc')->>'hash'=:'pdf_hash');
 select pg_temp.assert_true(not(public.form_document_snapshot(:'doc')->'snapshot' ? 'form_identity'));
@@ -18,6 +18,7 @@ done
 for attempt in 1 2;do eval "pid=\$issue_$attempt";wait "$pid" || { cat "$work_dir/issue-$attempt.log";exit 1; };done
 result=$(docker exec "$container_name" psql -U postgres -Atc "select count(*) from private.form_flow_events where kind='issuance' and document_id=(select id from public.form_documents where branding->>'header'='Synthetic individual flow')")
 [ "$result" = 1 ] || { echo 'Concurrent confirmations duplicated issuance';exit 1; }
+docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/form_issue_receipt.sql > "$work_dir/receipt.log" 2>&1 || { tail -c 1800 "$work_dir/receipt.log";exit 1; }
 # Simultaneous corrections of the same revision must have only one winner.
 for attempt in 1 2; do
  docker exec -i "$container_name" psql -U postgres -v ON_ERROR_STOP=1 > "$work_dir/correction-$attempt.log" 2>&1 <<SQL &
